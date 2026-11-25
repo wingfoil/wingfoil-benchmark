@@ -9,7 +9,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parse, stringify } from 'yaml';
 
@@ -20,7 +20,7 @@ import { runCampaign } from '../../src/runner/index.js';
 import { executionResumable, nextExecution } from '../../src/results/index.js';
 import { gitCli, systemProcess } from '../../src/core/index.js';
 import { writeArmsNamed } from '../support/arm-fixture.js';
-import { completeCampaignYaml, writeRepo } from '../support/campaign-fixture.js';
+import { completeCampaignYaml, writeCampaignElement, writeRepo } from '../support/campaign-fixture.js';
 import { dryRunProfileYaml, priceCampaign, writeDryRunProfile } from '../support/dry-run-fixture.js';
 import { repoPath } from '../support/paths.js';
 import {
@@ -143,11 +143,20 @@ function budgetedRepository(estimateEur: number, budget: { warn_eur: number; cei
   return file;
 }
 
+/** The identity of the campaign file `file`, the name of its results directory. */
+function campaignIdOf(file: string): string {
+  const loaded = loadCampaign(file);
+  if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
+  return loaded.value.id;
+}
+
 /** `campaign run`, with the maintainer's answers to any question, in order; none means no terminal. */
 async function start(file: string, ports: Doubles, answers?: string[], ...flags: string[]) {
   let stdout = '';
   let stderr = '';
   const questions: string[] = [];
+  // The element the gate reads (task-166): the campaign file's own, approved.
+  writeCampaignElement(dirname(dirname(file)), 'approved', `campaigns/${basename(file)}`);
   const code = await main(
     ['campaign', 'run', file, ...flags],
     {
@@ -502,6 +511,70 @@ describe('campaign.feature', () => {
     expect(resumed.code).toBe(0);
     expect(readFileSync(kept, 'utf8')).toBe(before);
     expect(existsSync(join(root, 'results', loaded.value.id, '2'))).toBe(false);
+  });
+
+  it('@F1.3 A campaign without its element is refused', async () => {
+    const file = budgetedRepository(0.01, { warn_eur: 30, ceiling_eur: 100 });
+    const root = join(file, '..', '..');
+    const ports = doubles();
+    // Given no element names the file; start() would write one, so the command line is run directly
+    let stderr = '';
+    const code = await main(['campaign', 'run', file], { stdout: () => undefined, stderr: (t) => (stderr += t) }, ports);
+    expect(code).toBe(1);
+    expect(stderr).toContain('not started: no campaign element');
+    expect(ports.recorded.builds).toEqual([]);
+    expect(existsSync(join(root, 'results', campaignIdOf(file)))).toBe(false);
+  });
+
+  it('@F1.3 An element without consent is refused', async () => {
+    const file = budgetedRepository(0.01, { warn_eur: 30, ceiling_eur: 100 });
+    const root = join(file, '..', '..');
+    writeCampaignElement(root, 'pending', `campaigns/${basename(file)}`);
+    let stderr = '';
+    const code = await main(['campaign', 'run', file], { stdout: () => undefined, stderr: (t) => (stderr += t) }, doubles());
+    expect(code).toBe(1);
+    expect(stderr).toContain('is pending, and records no spending consent');
+  });
+
+  it('@F1.3 A dry run checks the gates and writes nothing', async () => {
+    const file = budgetedRepository(0.01, { warn_eur: 30, ceiling_eur: 100 });
+    const root = join(file, '..', '..');
+    const passed = await start(file, doubles(), undefined, '--dry-run');
+    expect(passed.code).toBe(0);
+    expect(passed.stdout).toContain('dry run: the gates pass');
+    expect(existsSync(join(root, 'results', campaignIdOf(file)))).toBe(false);
+    expect(existsSync(join(root, 'docs', 'calibration'))).toBe(false);
+  });
+
+  it('@F1.3 A finished run appends its line to the ledger', async () => {
+    const file = budgetedRepository(0.01, { warn_eur: 30, ceiling_eur: 100 });
+    const root = join(file, '..', '..');
+    const result = await start(file, doubles());
+    expect(result.code).toBe(0);
+    const ledger = readFileSync(join(root, 'docs', 'calibration', 'v0.0-ledger.md'), 'utf8');
+    const lines = ledger.split('\n').filter((line) => line.includes('campaign run T3'));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('| 2');
+  });
+
+  it('@F1.4 A resumed run appends one line per attempt', async () => {
+    const file = budgetedRepository(0.01, { warn_eur: 30, ceiling_eur: 100 });
+    const root = join(file, '..', '..');
+    const loaded = loadCampaign(file);
+    if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
+    const ledgerFile = join(root, 'docs', 'calibration', 'v0.0-ledger.md');
+    const lineCount = () =>
+      readFileSync(ledgerFile, 'utf8')
+        .split('\n')
+        .filter((line) => line.includes('campaign run T3')).length;
+
+    await start(file, doubles({ stopOf: (request) => (request.step === 1 ? 'quota exhausted' : undefined) }));
+    expect(lineCount()).toBe(1);
+    const resumed = await start(file, doubles(), undefined, '--resume', `${loaded.value.id}/1`);
+    expect(resumed.code).toBe(0);
+    const text = readFileSync(ledgerFile, 'utf8');
+    expect(text).toContain('attempt 2');
+    expect(lineCount()).toBe(2);
   });
 
   it('@F1.2 The cost is estimated before any run starts', async () => {

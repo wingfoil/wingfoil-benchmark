@@ -28,7 +28,7 @@ phases:
       - memory.approve
     approval: { by_role: approver }
   - name: run
-    description: "bench campaign run (approved → running on start)."
+    description: "bench campaign run (approved → running on start). It refuses to start without the campaign's element past its spending gate (campaign_file names the file; REQ-CLI-03, task-166), --dry-run checks the same gates, and every finished run appends its line to the release's ledger (REQ-NFR-06)."
     role: tech-lead
     actions:
       - memory.submit            # approved → running
