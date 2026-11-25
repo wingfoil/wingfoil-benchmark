@@ -92,7 +92,11 @@ export function writeRepo(
  * The campaign element of `campaigns/campaign.yaml` (task-166): the gate of `bench campaign run` reads it. `approved`
  * by default in {@link writeRepo}; a test of the gate rewrites it or removes it.
  */
-export function writeCampaignElement(root: string, status: string, campaignFile = 'campaigns/campaign.yaml'): void {
+export function writeCampaignElement(
+  root: string,
+  status: string,
+  campaignFile = 'campaigns/campaign.yaml',
+): void {
   const directory = join(root, 'docs', 'memory', 'campaign');
   mkdirSync(directory, { recursive: true });
   const name =

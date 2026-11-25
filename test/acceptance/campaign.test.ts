@@ -519,7 +519,11 @@ describe('campaign.feature', () => {
     const ports = doubles();
     // Given no element names the file; start() would write one, so the command line is run directly
     let stderr = '';
-    const code = await main(['campaign', 'run', file], { stdout: () => undefined, stderr: (t) => (stderr += t) }, ports);
+    const code = await main(
+      ['campaign', 'run', file],
+      { stdout: () => undefined, stderr: (t) => (stderr += t) },
+      ports,
+    );
     expect(code).toBe(1);
     expect(stderr).toContain('not started: no campaign element');
     expect(ports.recorded.builds).toEqual([]);
@@ -531,7 +535,11 @@ describe('campaign.feature', () => {
     const root = join(file, '..', '..');
     writeCampaignElement(root, 'pending', `campaigns/${basename(file)}`);
     let stderr = '';
-    const code = await main(['campaign', 'run', file], { stdout: () => undefined, stderr: (t) => (stderr += t) }, doubles());
+    const code = await main(
+      ['campaign', 'run', file],
+      { stdout: () => undefined, stderr: (t) => (stderr += t) },
+      doubles(),
+    );
     expect(code).toBe(1);
     expect(stderr).toContain('is pending, and records no spending consent');
   });

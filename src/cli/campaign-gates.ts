@@ -67,7 +67,9 @@ export function campaignGate(
 ): { readonly element?: CampaignElement; readonly issues: readonly Issue[] } {
   const file = relative(repoRoot, campaignFile).split('\\').join('/');
   const elements = elementsNaming(repoRoot, file);
-  const refuse = (message: string) => ({ issues: [{ path: 'campaign', message: `not started: ${message}` }] });
+  const refuse = (message: string) => ({
+    issues: [{ path: 'campaign', message: `not started: ${message}` }],
+  });
   if (elements.length === 0) {
     return refuse(
       `no campaign element in ${ELEMENTS_DIR.split('\\').join('/')}/ names ${file} as its campaign_file: ` +
@@ -92,9 +94,20 @@ const LEDGER_HEADER =
   '| Date | Element | Kind | Consent | Model | Ceiling | Cost | Source |\n|---|---|---|---|---|---|---|---|\n';
 
 /**
+ * A ledger line's stable identity: its Source cell (the run directory) and its attempt. The other cells change between
+ * calls (the Consent cell names the element's status at the time), so a line is never compared whole. A line without a
+ * run directory (the header, prose) is its own identity.
+ */
+export function ledgerIdentity(line: string): string {
+  const source = /`(results\/[^`]+?)\/`/.exec(line)?.[1];
+  if (source === undefined) return line;
+  return `${source}#${/; attempt (\d+)/.exec(line)?.[1] ?? '1'}`;
+}
+
+/**
  * Append the ledger line of every run of the execution `results/<execution>/` to the release's ledger
  * (`docs/calibration/<release>-ledger.md`), through `scripts/ledger-lines.mjs`'s format (task-166, task-161): one line
- * per run, whatever the agent. A line already in the ledger is not written again, so that a resume adds only the
+ * per run, whatever the agent. A line whose run directory and attempt are already in the ledger is not written again, so that a resume adds only the
  * runs it ran and the attempts it added (a run's line names its attempt). Returns the lines written.
  */
 export function appendLedgerLines(
@@ -104,7 +117,8 @@ export function appendLedgerLines(
   ceilingEur: number,
 ): { readonly written: number; readonly error?: string } {
   const script = fileURLToPath(new URL('../../scripts/ledger-lines.mjs', import.meta.url));
-  const link = `[${element.id.split('-').slice(0, 2).join('-')}](../memory/campaign/${element.id}.md)`;
+  // The element's file is known: link it from the ledger (docs/calibration/) rather than rebuilding its path.
+  const link = `[${element.id.split('-').slice(0, 2).join('-')}](../../${element.path})`;
   const run = spawnSync(
     process.execPath,
     [
@@ -123,18 +137,16 @@ export function appendLedgerLines(
     { encoding: 'utf8' },
   );
   if (run.status !== 0) return { written: 0, error: `ledger-lines.mjs failed: ${run.stderr.trim()}` };
-  const ledger = join(
-    repoRoot,
-    'docs',
-    'calibration',
-    `${element.release ?? 'unreleased'}-ledger.md`,
-  );
+  const ledger = join(repoRoot, 'docs', 'calibration', `${element.release ?? 'unreleased'}-ledger.md`);
   mkdirSync(dirname(ledger), { recursive: true });
   if (!existsSync(ledger)) {
-    writeFileSync(ledger, `# Spending ledger — release ${element.release ?? 'unreleased'}\n\n${LEDGER_HEADER}`);
+    writeFileSync(
+      ledger,
+      `# Spending ledger — release ${element.release ?? 'unreleased'}\n\n${LEDGER_HEADER}`,
+    );
   }
-  const present = new Set(readFileSync(ledger, 'utf8').split('\n'));
-  const fresh = run.stdout.split('\n').filter((line) => line !== '' && !present.has(line));
+  const present = new Set(readFileSync(ledger, 'utf8').split('\n').map(ledgerIdentity));
+  const fresh = run.stdout.split('\n').filter((line) => line !== '' && !present.has(ledgerIdentity(line)));
   if (fresh.length > 0) {
     const text = readFileSync(ledger, 'utf8');
     appendFileSync(ledger, `${text.endsWith('\n') ? '' : '\n'}${fresh.join('\n')}\n`);

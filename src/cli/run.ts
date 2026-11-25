@@ -85,7 +85,14 @@ export async function main(
   if (verb === 'validate') return validateCampaign(file, io);
   if (verb === 'estimate') return estimateCommand(file, io);
   if (verb === 'run')
-    return runCampaignCommand(file, io, ports, flags.allowSpending === true, flags.resume, flags.dryRun === true);
+    return runCampaignCommand(
+      file,
+      io,
+      ports,
+      flags.allowSpending === true,
+      flags.resume,
+      flags.dryRun === true,
+    );
   io.stderr(USAGE);
   return EXIT.usage;
 }
@@ -288,7 +295,9 @@ async function runCampaignCommand(
   const resume = resumeTarget === undefined ? undefined : checkResume(checked.value, resumeTarget);
   if (resume !== undefined && !resume.ok) return report(resume.issues, io);
   if (dryRun) {
-    io.stdout(`dry run: the gates pass (${element.id} is ${element.status}); nothing was started or written\n`);
+    io.stdout(
+      `dry run: the gates pass (${element.id} is ${element.status}); nothing was started or written\n`,
+    );
     return EXIT.ok;
   }
 
@@ -477,7 +486,8 @@ async function runCampaignCommand(
     const eur = loops.reduce((total, loop) => total + loop.costEur, 0);
     io.stdout(`review loops: ${count(loops.length, 'loop')}, ${eur.toFixed(4)} EUR\n`);
   }
-  return summary.completed ? EXIT.ok : EXIT.failure;
+  // A run without its ledger line is a failure too: nothing may leave a run unrecorded and still exit 0 (task-166).
+  return summary.completed && ledger.error === undefined ? EXIT.ok : EXIT.failure;
 }
 
 /** The real ports for a checked campaign: {@link portsFor} its pins. */

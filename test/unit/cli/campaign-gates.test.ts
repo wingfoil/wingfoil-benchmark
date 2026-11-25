@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { main } from '../../../src/cli/index.js';
-import { appendLedgerLines, campaignGate } from '../../../src/cli/campaign-gates.js';
+import { appendLedgerLines, campaignGate, ledgerIdentity } from '../../../src/cli/campaign-gates.js';
 import type { CampaignElement } from '../../../src/cli/campaign-gates.js';
 import { doubles } from '../../support/runner-doubles.js';
 import { writeCampaignElement, writeRepo } from '../../support/campaign-fixture.js';
@@ -43,21 +43,29 @@ describe('the gates of bench campaign run (task-166)', () => {
     expect(existsSync(join(root, 'results'))).toBe(false);
   });
 
-  it.each(['draft', 'pending', 'rejected'])('refuses an element still %s: no spending consent', async (status) => {
-    const { root, file } = writeRepo();
-    writeCampaignElement(root, status);
-    const result = await runWith(['campaign', 'run', file]);
-    expect(result.code).toBe(1);
-    expect(result.stderr).toContain(`campaign-001-fixture is ${status}, and records no spending consent`);
-  });
+  it.each(['draft', 'pending', 'rejected'])(
+    'refuses an element still %s: no spending consent',
+    async (status) => {
+      const { root, file } = writeRepo();
+      writeCampaignElement(root, status);
+      const result = await runWith(['campaign', 'run', file]);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain(`campaign-001-fixture is ${status}, and records no spending consent`);
+    },
+  );
 
   it('refuses two elements naming the same file', () => {
     const { root, file } = writeRepo();
-    const text = readFileSync(elementFile(root), 'utf8');
-    writeCampaignElement(root, 'approved');
+    const second = readFileSync(elementFile(root), 'utf8').replace(
+      'id: campaign-001-fixture',
+      'id: campaign-002-other',
+    );
+    writeFileSync(join(root, 'docs', 'memory', 'campaign', 'campaign-002-other.md'), second);
     const gate = campaignGate(root, file);
-    expect(gate.element?.id).toBe('campaign-001-fixture');
-    expect(text).toContain('campaign_file: campaigns/campaign.yaml');
+    expect(gate.element).toBeUndefined();
+    expect(gate.issues[0]?.message).toContain(
+      'not started: campaign-001-fixture, campaign-002-other all name',
+    );
   });
 
   it('writes one ledger line per finished run, and a second pass adds nothing already there', async () => {
@@ -73,8 +81,47 @@ describe('the gates of bench campaign run (task-166)', () => {
     expect(result.stdout).toContain(`ledger: ${lines.length} line`);
     expect(lines[0]).toContain('campaign-001-fixture approved at launch');
     const id = /results\/([0-9a-f]{12})\/1\//.exec(lines[0] ?? '')?.[1] ?? '';
-    const again = appendLedgerLines(root, campaignGate(root, file).element as CampaignElement, `${id}/1`, 100);
+    const again = appendLedgerLines(
+      root,
+      campaignGate(root, file).element as CampaignElement,
+      `${id}/1`,
+      100,
+    );
     expect(again.written).toBe(0);
+  });
+
+  it('a resume after the element moved to running writes no line twice (the Consent cell is not the identity)', async () => {
+    const { root, file } = writeRepo();
+    priceCampaign(file);
+    vi.stubEnv('BENCH_AGENT_TOKEN_FILE', writeToken());
+    vi.stubEnv('BENCH_WINGFOIL_REPO', root);
+    const result = await runWith(['campaign', 'run', file, '--allow-spending']);
+    expect(result.code).toBe(0);
+    const ledgerFile = join(root, 'docs', 'calibration', 'v0.0-ledger.md');
+    const runLines = () =>
+      readFileSync(ledgerFile, 'utf8')
+        .split('\n')
+        .filter((line) => line.includes('campaign run S'));
+    const before = runLines();
+    expect(before.length).toBeGreaterThan(1);
+    const id = /results\/([0-9a-f]{12})\/1\//.exec(before[0] ?? '')?.[1] ?? '';
+
+    writeCampaignElement(root, 'running');
+    const element = campaignGate(root, file).element as CampaignElement;
+    const again = appendLedgerLines(root, element, `${id}/1`, 100);
+    expect(again.written).toBe(0);
+    const after = runLines();
+    expect(after).toEqual(before);
+    expect(new Set(after.map(ledgerIdentity)).size).toBe(after.length);
+    expect(after.every((line) => line.includes('approved at launch'))).toBe(true);
+  });
+
+  it('keys a ledger line on its run directory and attempt, not on its other cells', () => {
+    const line = (consent: string, kind = '') =>
+      `| 2026-01-01 | e | campaign run S1 1, b arm (x${kind}) | ${consent} | m | 1 € | 0 | \`results/x/1/runs/S1/b/m/r1/\`; none |`;
+    expect(ledgerIdentity(line('a approved at launch'))).toBe(ledgerIdentity(line('a running at launch')));
+    expect(ledgerIdentity(line('a', '; attempt 2'))).not.toBe(ledgerIdentity(line('a')));
+    expect(ledgerIdentity('| Date | Element |')).toBe('| Date | Element |');
   });
 
   it('passes an approved element, and a dry run checks the same gates and writes nothing', async () => {
