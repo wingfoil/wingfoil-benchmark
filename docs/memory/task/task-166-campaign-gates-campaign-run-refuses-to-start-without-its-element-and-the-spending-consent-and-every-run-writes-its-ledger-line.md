@@ -2,7 +2,7 @@
 id: task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
 type: task
 title: "Campaign gates: campaign run refuses to start without its element and the spending consent, and every run writes its ledger line"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W20
 features: []          # e.g. [F1.1, F3.1]
@@ -42,12 +42,27 @@ runs `scripts/ledger-lines.mjs campaign` for the execution and appends to `docs/
 element's `release`; created with the table header if absent) every line not already there: a resume adds only the
 runs and attempts it added, since a line names its attempt. Consent cell: the element and its status at launch.
 
+A ledger line's identity is its Source cell (the run directory) plus its attempt (`ledgerIdentity`), never the whole
+line: the Consent cell embeds the element's status at the call, which changes (approved → running) between a run and
+its `--resume`. A failure of `scripts/ledger-lines.mjs` makes `campaign run` exit non-zero (after printing its usual
+summary), so a run is never left without its ledger line behind an exit 0.
+
 ## Execution notes
 
 - Tests: `test/unit/cli/campaign-gates.test.ts`, five scenarios in `campaign.feature` (1.3) with acceptance tests;
   `writeRepo` now writes an approved element. `npm run test -- test/unit test/bin test/acceptance`: all pass except
   `traceability.test.ts` "bug links" (task-164 done, bug-052 approved), which fails the same way without this change
   (the worktree's memory is older than main's).
-- Not done here: `scripts/pre-review.sh main` and the full suites (on the approver's go); the independent review (dl-020).
+- Not done here: the full suites (on the approver's go).
+
+### Review
+
+- Round 1 (reviewer, independent): (1) blocker, ledger dedup on mutable cell text: fixed structurally, lines keyed on
+  Source + attempt (`ledgerIdentity`), red test with several runs and the element moved to `running` before the second
+  pass (no line twice, the first pass's Consent cell kept); (2) the two-elements test now writes a second element file
+  and expects `not started: … all name`; (3) `npm run pre-review -- main` run after the fix: prettier, eslint, tsc and
+  the changed files' tests green, one red, `traceability.test.ts` "bug links" (task-164 done, bug-052 approved),
+  failing the same way without this change (the worktree's memory is older than main's); (4) the ledger's Element link
+  uses `element.path`; (5) a `ledger-lines.mjs` failure now makes `campaign run` exit non-zero. Round 2 pending.
 - Ledger lines carry no `--token-file` scan (the scan says "not run"), as `ledger-lines.mjs` does without it.
 - `wingfoil workflow next`: declared next step for this element was `work-item.start`; observed as declared.
