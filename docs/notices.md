@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line -->
+### N-022 · 2026-11-25 · trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-25T20:53:05Z
+- **Line:** trunk
+- **Element:** trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
+- **Reason:** work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line waits for the approver
+- **Ready:** yes
+- **Head:** 9da6951c
+- **Evidence:** run task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-022 --reason 'Approved work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line at 9da6951c: run task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line/review/2 completed'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer -->
 ### N-021 · 2026-11-25 · trunk:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer
 
