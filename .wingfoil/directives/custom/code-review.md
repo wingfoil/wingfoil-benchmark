@@ -53,7 +53,9 @@ Five rules, in force for every round of every task; `work-item`'s review step st
 4. **A final review.** After the last fix, a short final review reads the final diff (the last commit's, or the
    task's whole diff when nothing else was read since), even when the last round had nits only.
 5. **The full suites before in-review.** `scripts/full-suites.sh` runs on the task's branch before every move to
-   in-review, and its log is named in the Review notes.
+   in-review, and its log is named in the Review notes. `bash scripts/full-suites-gate.sh` checks it: it exits 1
+   unless the summary has a line for the branch's HEAD commit, tree clean, with every stage 0, so a commit made after
+   the suites ran needs them again.
 
 ## The reviewer's brief
 
