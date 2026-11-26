@@ -21,7 +21,7 @@ import type {
   Result,
   ReviewLoop,
 } from '../core/index.js';
-import type { RunnerOptions, RunPins } from '../runner/index.js';
+import type { MachineProbes, RunnerOptions, RunPins } from '../runner/index.js';
 
 import {
   CODEX_AUTH_VARIABLE,
@@ -56,6 +56,10 @@ export interface Ports {
   readonly images?: ImagePort;
   /** The review loop's reviewer (task-149); the adapter its pinned agent names when not given. */
   readonly reviewerAgent?: AgentPort;
+  /** What the machine reports to a campaign's `machine` checks (dl-037 F); the system's when not given. */
+  readonly machineProbes?: MachineProbes;
+  /** Tells the approver of a campaign's events (dl-037 F); `notify-send`, else the log, when not given. */
+  readonly notify?: (text: string) => void;
 }
 
 /** The command line's usage, printed on `--help` and on a usage error. */

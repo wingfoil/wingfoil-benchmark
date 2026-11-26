@@ -56,6 +56,7 @@ import { agentIdentityFor } from './identity.js';
 import { prepareProjectRules, PROJECT_RULES } from './project-rules.js';
 import type { HarnessArtefact } from './harness.js';
 import { copyEnvironment } from './workspace.js';
+import { quotaWaitMs } from './machine.js';
 import { executeReviewLoop, writeNoLoop } from './review-loop.js';
 import type { LoopSummary } from './review-loop.js';
 
@@ -103,6 +104,11 @@ export interface RunnerOptions {
    * container, the run ends `interrupted`, and no further run starts. The command line owns the process's signals.
    */
   readonly signal?: AbortSignal;
+  /**
+   * Tells the approver (dl-037 F): a campaign stopped, a run failed, the campaign ended. The command line passes
+   * `notify-send` with the log as its fallback; without it a notice is a log line.
+   */
+  readonly notify?: (text: string) => void;
   /** The date `execution.json` records (REQ-FMT-06 as amended); `new Date()` unless injected (task-079). */
   readonly date?: () => Date;
   /**
@@ -312,6 +318,8 @@ export interface RunPlan {
   readonly ceilingEur?: number;
   /** The campaign's `fail_fast.same_error` (REQ-RUN-19): no run starts once that many failed the same way. */
   readonly failFast?: number;
+  /** The campaign's quota wait (dl-037 F, REQ-RUN-13): absent, a run at the quota stops the campaign. */
+  readonly quotaWait?: { readonly maxHours?: number | undefined; readonly resetHours?: number | undefined };
 }
 
 /** What one execution of a campaign or a dry run produced. */
@@ -462,6 +470,14 @@ function campaignPlan(checked: CheckedCampaign): RunPlan {
     origin: { campaign: campaign.id },
     ceilingEur: campaign.spec.budget.ceiling_eur,
     ...(campaign.spec.fail_fast === undefined ? {} : { failFast: campaign.spec.fail_fast.same_error }),
+    ...(campaign.spec.quota_wait === true
+      ? {
+          quotaWait: {
+            maxHours: campaign.spec.quota_wait_max_hours,
+            resetHours: campaign.spec.quota_reset_hours,
+          },
+        }
+      : {}),
   };
 }
 
@@ -571,7 +587,13 @@ export async function runPlan(plan: RunPlan, options: RunnerOptions, resume?: nu
   else {
     options.log?.(`${plan.noun} ${plan.id}: stopped, ${stop.detail}`);
     recordExecution({ state: 'stopped', reason: stop.reason, detail: stop.detail, ended });
+    notice(plan, options, `${plan.id} stopped (${stop.reason}): ${stop.detail}`);
   }
+  notice(
+    plan,
+    options,
+    `${plan.id} ended: ${stop === undefined ? 'completed' : STOPPED[stop.reason]}, ${countRuns(ran.runs.length)}`,
+  );
   const outcome = stop === undefined ? 'completed' : STOPPED[stop.reason];
   return {
     execution,
@@ -742,6 +764,8 @@ async function executeRuns(
   let spent = spentBefore;
   /** The failed runs so far, by step and error (REQ-RUN-19's `fail_fast`). */
   const failures = new Map<string, number>();
+  /** What the campaign has waited for the quota so far, in milliseconds: `quota_wait_max_hours` bounds the total. */
+  let quotaWaited = 0;
   for (const next of planned) {
     const { scenario, arm, model, repetition } = next;
     // The maintainer's interrupt (REQ-RUN-19): no run starts after it.
@@ -763,35 +787,44 @@ async function executeRuns(
       };
     }
     let run: RunResult;
-    try {
-      run = await executeRun(
-        {
-          plan,
-          scenario,
-          arm,
-          model,
-          repetition,
-          execution,
-          resultsDir,
-          leftovers,
-          spent,
-          // Whatever an earlier attempt left moves aside first (task-080): 1 for a first run.
-          attempts: nextAttempt(runOutputDir(resultsDir, next)),
-          // Taken above for every arm of the plan, which is where `arm` comes from.
-          armDigest: armDigests.get(arm.name) as string,
-          ...(arm.requires === undefined ? {} : { harness: harnesses.get(arm.requires) }),
-          ...(arm.docsOf === undefined
-            ? {}
-            : { projectRules: projectRules.get(arm.name)?.get(`${scenario.id}@${scenario.version}`) }),
-        },
-        options,
-      );
-    } finally {
-      // dl-024: whatever the agent kept for this run's resumes goes with it.
-      options.agent.endRun?.();
+    for (;;) {
+      try {
+        run = await executeRun(
+          {
+            plan,
+            scenario,
+            arm,
+            model,
+            repetition,
+            execution,
+            resultsDir,
+            leftovers,
+            spent,
+            // Whatever an earlier attempt left moves aside first (task-080): 1 for a first run.
+            attempts: nextAttempt(runOutputDir(resultsDir, next)),
+            // Taken above for every arm of the plan, which is where `arm` comes from.
+            armDigest: armDigests.get(arm.name) as string,
+            ...(arm.requires === undefined ? {} : { harness: harnesses.get(arm.requires) }),
+            ...(arm.docsOf === undefined
+              ? {}
+              : { projectRules: projectRules.get(arm.name)?.get(`${scenario.id}@${scenario.version}`) }),
+          },
+          options,
+        );
+      } finally {
+        // dl-024: whatever the agent kept for this run's resumes goes with it.
+        options.agent.endRun?.();
+      }
+      spent += spentEur(run.steps, plan.pins) + (run.loop?.costEur ?? 0);
+      // A campaign that waits out the quota (dl-037 F) runs the run again after the reset, as a resume does.
+      if (run.outcome !== 'quota exhausted' || plan.quotaWait === undefined) break;
+      const waited = await waitForQuota(plan, plan.quotaWait, run, next, quotaWaited, options);
+      if (waited === undefined) break;
+      quotaWaited += waited;
+      if (aborted(options.signal)) break;
     }
     results.push(run);
-    spent += spentEur(run.steps, plan.pins) + (run.loop?.costEur ?? 0);
+    if (run.outcome === 'failed') notice(plan, options, `run ${runName(next)} failed: ${run.error ?? ''}`);
     // A loop's quota, interrupt or ceiling stops the campaign as a step's would; the run keeps `completed` (REQ-RUN-21).
     if (run.loop?.outcome === 'quota exhausted') {
       return {
@@ -846,6 +879,52 @@ async function executeRuns(
     }
   }
   return { runs: results };
+}
+
+/** Whether the maintainer's interrupt has come by now: read afresh, after a wait that may have ended by it. */
+function aborted(signal: AbortSignal | undefined): boolean {
+  return signal?.aborted === true;
+}
+
+/** Tells the approver of a campaign's event (dl-037 F); a dry run tells no one. */
+function notice(plan: RunPlan, options: Pick<RunnerOptions, 'log' | 'notify'>, text: string): void {
+  if (!('campaign' in plan.origin)) return;
+  if (options.notify !== undefined) options.notify(text);
+  else options.log?.(`notice: ${text}`);
+}
+
+/** How long a campaign that waits for the quota waits at most, when its file does not say: a day. */
+const QUOTA_WAIT_MAX_HOURS = 24;
+
+/**
+ * Wait out the quota a run met (dl-037 F, REQ-RUN-13): until the reset its last message states, else the campaign
+ * file's `quota_reset_hours`. Returns how long it waited, in milliseconds, with the wait's start and end logged; or
+ * undefined when it does not wait — no reset to wait for, or one that would take the campaign past
+ * `quota_wait_max_hours` — and the campaign stops as it does without `quota_wait`. The agent's time is the runs' own:
+ * a wait is in no step's duration, only in the wall time.
+ */
+async function waitForQuota(
+  plan: RunPlan,
+  wait: NonNullable<RunPlan['quotaWait']>,
+  run: RunResult,
+  planned: PlannedRun,
+  waitedSoFar: number,
+  options: RunnerOptions,
+): Promise<number | undefined> {
+  const date = options.date ?? (() => new Date());
+  const message = (run.steps.at(-1)?.transcript ?? []).join('\n');
+  const ms = quotaWaitMs(message, date().getTime(), wait.resetHours);
+  const maxMs = (wait.maxHours ?? QUOTA_WAIT_MAX_HOURS) * 3_600_000;
+  if (ms === undefined || waitedSoFar + ms > maxMs) return undefined;
+  const hours = (ms / 3_600_000).toFixed(2);
+  options.log?.(
+    `${plan.noun} ${plan.id}: quota wait starts at ${date().toISOString()}, ${hours} h for ${runName(planned)}`,
+  );
+  notice(plan, options, `${plan.id} waits ${hours} h for the quota`);
+  const sleep = options.sleep ?? ((delay: number) => pause(delay, options.signal));
+  await sleep(ms);
+  options.log?.(`${plan.noun} ${plan.id}: quota wait ends at ${date().toISOString()}`);
+  return ms;
 }
 
 interface RunContext {
