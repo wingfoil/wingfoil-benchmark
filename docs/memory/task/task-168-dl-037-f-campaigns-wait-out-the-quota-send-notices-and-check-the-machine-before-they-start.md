@@ -2,7 +2,7 @@
 id: task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
 type: task
 title: "dl-037 F: campaigns wait out the quota, send notices and check the machine before they start"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W20
 features: []          # e.g. [F1.1, F3.1]
@@ -39,9 +39,24 @@ campaign stops, fails a run or ends, and a campaign does not start on a machine 
 
 ## Design
 
-<!-- To be written when the task starts. -->
+- Campaign fields (`src/core/campaign.ts`): `quota_wait`, `quota_wait_max_hours` (24 when unset, the campaign's total
+  wait), `quota_reset_hours` (the fallback when the message states no reset), `machine: {sleep_inhibited,
+  min_free_memory_mb, min_free_disk_gb}`.
+- `src/runner/machine.ts`: `quotaWaitMs` reads the reset (epoch after a `|`, ISO time, `in N hours|minutes`), a reset
+  in the past is no reset; `desktopNotice` (`notify-send`, else a `notice:` log line, never throws); `checkMachine`
+  with injectable probes (sleep is inhibited when `WINGFOIL_SLEEP_INHIBITED=1`).
+- `src/runner/run.ts`: a run that ends `quota exhausted` in a `quota_wait` campaign is waited for (the wait goes
+  through `options.sleep`, so tests run it at once), then run again; `nextAttempt` moves the earlier attempt to
+  `attempts/<k>/`. Notices through `options.notify`, for campaigns only.
+- `src/cli/run.ts`: the machine check runs after the gates and before the estimate; `--dry-run` prints it.
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
+- Evidence (branch commit 9f51580f): `test/unit/runner/quota-wait.test.ts` (13 tests, red before `machine.ts`
+  existed), a CLI case in `test/acceptance/campaign.test.ts`; full suite 163 files / 2640 tests green;
+  typecheck and lint green. No real-agent session: 0 EUR.
+- `scripts/pre-review.sh main`: everything green except `test:bin` "W5's Ends with: a campaign refuses to start above
+  the ceiling", which fails on task-166's gate (no campaign element for the fixture): bug-056 (task-182), not this
+  task.
+- Not done, by design: a review loop that stops at the quota still stops the campaign (acceptance criterion 1 names
+  the run's quota only). The independent review (dl-020) and the full suites on the approver's go are the next steps.
