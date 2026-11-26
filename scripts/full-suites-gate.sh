@@ -11,6 +11,11 @@ MAIN="${WFB_MAIN:-$(git worktree list --porcelain 2> /dev/null | sed -n '1s/^wor
 OUT="${WFB_OUT:-$MAIN/.cache/full-suites}"
 branch="${1:-$(git rev-parse --abbrev-ref HEAD)}"
 head="$(git rev-parse HEAD)" || { echo "full-suites-gate: no HEAD" >&2; exit 2; }
+status="$(git status --porcelain)" || { echo "full-suites-gate: git status failed" >&2; exit 2; }
+if [ -n "$status" ]; then
+  echo "full-suites-gate: the tree has uncommitted changes: the suites tested a commit, not this tree" >&2
+  exit 1
+fi
 shopt -s nullglob
 for file in "$OUT"/*/summary.txt; do
   while IFS= read -r line; do

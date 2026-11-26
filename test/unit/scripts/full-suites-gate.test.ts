@@ -70,6 +70,26 @@ describe('full-suites-gate.sh', () => {
     }
   });
 
+  it('refuses when the tree has an uncommitted edit after the green run', () => {
+    const { repo, out } = fixture((sha) => `task/x ${sha}: ${GREEN}(log x.txt)`);
+    writeFileSync(join(repo, 'edit.txt'), 'x');
+    const result = gate(repo, out);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('uncommitted changes');
+  });
+
+  it('refuses a single missing stage, RUNNER included, and takes the branch as an argument', () => {
+    const { repo, out } = fixture((sha) => `task/x ${sha}: LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 (log x.txt)`);
+    expect(gate(repo, out).status).toBe(1);
+    const green = fixture((sha) => `task/y ${sha}: ${GREEN}(log x.txt)`);
+    const named = spawnSync('bash', [SCRIPT, 'task/y'], {
+      cwd: green.repo,
+      encoding: 'utf8',
+      env: { ...process.env, WFB_OUT: green.out, WFB_MAIN: green.repo },
+    });
+    expect(named.status).toBe(0);
+  });
+
   it('refuses when HEAD moved after the suites ran', () => {
     const { repo, out } = fixture((sha) => `task/x ${sha}: ${GREEN}(log x.txt)`);
     git(repo, 'commit', '-q', '--allow-empty', '-m', 'later');
