@@ -2,10 +2,11 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { checkCampaign, runCampaign } from '../../../src/runner/index.js';
-import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
-import { doubles } from '../../support/runner-doubles.js';
-import { checkMachine, desktopNotice, quotaWaitMs } from '../../../src/runner/machine.js';
+import { checkCampaign, runCampaign } from '../../src/runner/index.js';
+import { completeCampaignYaml, writeRepo } from '../support/campaign-fixture.js';
+import { doubles, NO_USAGE } from '../support/runner-doubles.js';
+import { interruptibleWait } from '../../src/runner/run.js';
+import { checkMachine, desktopNotice, quotaWaitMs } from '../../src/runner/machine.js';
 
 const HOUR = 3_600_000;
 const NOW = Date.parse('2026-11-26T10:00:00Z');
@@ -96,7 +97,7 @@ describe('the machine check (dl-037 F)', () => {
   });
 });
 
-describe('a campaign that waits out the quota (dl-037 F, REQ-RUN-13)', () => {
+describe('runner.feature, a campaign that waits out the quota and tells the approver (dl-037 F, REQ-RUN-13, REQ-RUN-08, REQ-RUN-19, REQ-NFR-08)', () => {
   /** S1 (two steps) twice, with `extra` campaign fields. */
   function campaign(extra: Record<string, unknown>) {
     const { file } = writeRepo(
@@ -120,8 +121,15 @@ describe('a campaign that waits out the quota (dl-037 F, REQ-RUN-13)', () => {
     return checked.value;
   }
 
-  /** The agent meets the quota once, in step 1, and says when it resets (or does not). */
-  const quotaOnce = (message = `Claude AI usage limit reached|${(NOW + 2 * HOUR) / 1000}`) => {
+  /**
+   * The agent meets the quota once, in step 1, and says when it resets (or does not): in the limit message the adapter
+   * classified. The transcript may hold anything before it, as a tool's output does.
+   */
+  const quotaOnce = (
+    message = `Claude AI usage limit reached|${(NOW + 2 * HOUR) / 1000}`,
+    transcript: readonly string[] = [],
+    costUsd = 0,
+  ) => {
     let met = 0;
     return {
       stopOf: (request: { step: number }) => {
@@ -129,11 +137,13 @@ describe('a campaign that waits out the quota (dl-037 F, REQ-RUN-13)', () => {
         met += 1;
         return 'quota exhausted' as const;
       },
-      transcriptOf: () => [`{"result":"${message}"}`],
+      limitMessageOf: () => message,
+      transcriptOf: () => [...transcript, `{"result":"${message}"}`],
+      usageOf: () => ({ ...NO_USAGE, costUsd, costEur: costUsd }),
     };
   };
 
-  it('waits until the reset read from the message, runs the run again and keeps the first attempt', async () => {
+  it('@F1.3 A campaign with quota_wait waits for the reset and runs the run again', async () => {
     const waits: number[] = [];
     const logs: string[] = [];
     const summary = await runCampaign(campaign({ quota_wait: true }), {
@@ -156,7 +166,79 @@ describe('a campaign that waits out the quota (dl-037 F, REQ-RUN-13)', () => {
     expect(logs.some((line) => line.includes('quota wait ends at'))).toBe(true);
   });
 
-  it('uses the campaign file when the message names no reset, and stops past quota_wait_max_hours', async () => {
+  it('@F1.3 A quota wait reads the reset only from the limit message, else from the campaign file', async () => {
+    const waits: number[] = [];
+    const decoy = `{"type":"tool_result","content":"| id | ts |\\n| 1 | 1234567890 |\\n 2020-01-01T00:00:00Z"}`;
+    await runCampaign(campaign({ quota_wait: true }), {
+      ...doubles(quotaOnce(undefined, [decoy])),
+      date: () => new Date(NOW),
+      sleep: (ms) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
+    });
+    expect(waits).toEqual([2 * HOUR]);
+
+    // No limit message at all: the transcript's decoys are not read, the campaign file's fallback is.
+    waits.length = 0;
+    await runCampaign(campaign({ quota_wait: true, quota_reset_hours: 4 }), {
+      ...doubles({ ...quotaOnce('', [decoy]), limitMessageOf: () => undefined }),
+      date: () => new Date(NOW),
+      sleep: (ms) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
+    });
+    expect(waits).toEqual([4 * HOUR]);
+  });
+
+  it('@F1.3 A run again after a quota wait starts no run past the ceiling or the interrupt', async () => {
+    // The quota-hit attempt's cost reaches the ceiling: no wait, no rerun, the run's results kept.
+    const waits: number[] = [];
+    const capped = await runCampaign(
+      campaign({ quota_wait: true, budget: { warn_eur: 0.5, ceiling_eur: 1 } }),
+      {
+        ...doubles(quotaOnce(undefined, [], 2)),
+        date: () => new Date(NOW),
+        sleep: (ms) => {
+          waits.push(ms);
+          return Promise.resolve();
+        },
+      },
+    );
+    expect(waits).toEqual([]);
+    expect(capped.outcome).toBe('budget exhausted');
+    expect(capped.runs.map((run) => run.outcome)).toEqual(['quota exhausted']);
+
+    // An interrupt during the wait stops the campaign as an interrupt, not as the quota, and nothing is run again.
+    const abort = new AbortController();
+    const interrupted = await runCampaign(campaign({ quota_wait: true }), {
+      ...doubles(quotaOnce()),
+      date: () => new Date(NOW),
+      signal: abort.signal,
+      sleep: () => {
+        abort.abort();
+        return new Promise<void>(() => {});
+      },
+    });
+    expect(interrupted.outcome).toBe('interrupted');
+    expect(interrupted.runs.map((run) => run.outcome)).toEqual(['quota exhausted']);
+  });
+
+  it('@F1.3 An interrupt cuts any wait short', async () => {
+    const abort = new AbortController();
+    const waiting = interruptibleWait(HOUR, {
+      sleep: () => new Promise<void>(() => {}),
+      signal: abort.signal,
+    });
+    abort.abort();
+    await expect(waiting).resolves.toBeUndefined();
+    await expect(
+      interruptibleWait(HOUR, { sleep: () => Promise.resolve(), signal: undefined }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('@F1.3 A campaign stops at the quota past its wait maximum', async () => {
     const waits: number[] = [];
     const sleep = (ms: number) => {
       waits.push(ms);
@@ -187,7 +269,7 @@ describe('a campaign that waits out the quota (dl-037 F, REQ-RUN-13)', () => {
     expect(summary.outcome).toBe('quota exhausted');
   });
 
-  it('sends a notice when it stops, when a run fails and when it ends', async () => {
+  it('@F1.3 A campaign tells the approver when it stops, when a run fails and when it ends', async () => {
     const notices: string[] = [];
     await runCampaign(campaign({ fail_fast: { same_error: 2 }, repetitions: { S1: 3 } }), {
       ...doubles({ errorOf: () => 'boom' }),

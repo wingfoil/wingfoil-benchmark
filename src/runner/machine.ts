@@ -26,14 +26,16 @@ export function quotaWaitMs(
 }
 
 function resetOf(message: string, now: number): number | undefined {
-  const epoch = /\|\s*(\d{10})\b/.exec(message)?.[1];
-  if (epoch !== undefined) return Number(epoch) * 1000 - now;
-  const iso = /\b(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2}))/.exec(
-    message,
-  )?.[1];
-  if (iso !== undefined) {
-    const at = Date.parse(iso);
-    if (!Number.isNaN(at)) return at - now;
+  // The first reset still to come: one already past is no reset, and must not mask a later one.
+  for (const [, epoch] of message.matchAll(/\|\s*(\d{10})\b/g)) {
+    const left = Number(epoch) * 1000 - now;
+    if (left > 0) return left;
+  }
+  for (const [, iso] of message.matchAll(
+    /\b(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2}))/g,
+  )) {
+    const left = Date.parse(iso as string) - now;
+    if (left > 0) return left;
   }
   const duration = /\bin (\d+(?:\.\d+)?) (hours?|minutes?)\b/i.exec(message);
   if (duration !== null) {

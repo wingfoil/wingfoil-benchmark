@@ -88,6 +88,11 @@ export interface StepOutcome {
    */
   readonly stop?: 'cap reached' | 'quota exhausted' | 'rate limited';
   /**
+   * The message the agent's own result carried when it stopped at the subscription's usage limit: the only text a
+   * campaign that waits out the quota (dl-037 F) reads the reset from, never the transcript's tool output.
+   */
+  readonly limitMessage?: string;
+  /**
    * Set when the agent cannot say what the invocation used (REQ-RUN-09 as amended in 1.35): Codex's stream with no
    * `turn.completed` that failed or stopped at the quota (a rate limit is the runner's to wait out, and is not marked).
    * The runner then counts the step at its bound, as a killed one, never as free.

@@ -165,6 +165,21 @@ describe('reading a session (REQ-RUN-09)', () => {
     ).toBe('failed');
   });
 
+  it('carries the usage limit result as the limit message, not a tool output before it (dl-037 F)', () => {
+    const session = readSession(
+      [
+        '{"type":"user","message":{"content":[{"type":"tool_result","content":"| 1 | 1234567890 |"}]}}',
+        '{"type":"result","is_error":true,"terminal_reason":"api_error","result":"Claude AI usage limit reached|1760000000"}',
+      ],
+      RATE,
+    );
+    expect(session.limitMessage).toBe('Claude AI usage limit reached|1760000000');
+    expect(
+      readSession(['{"type":"result","is_error":false,"terminal_reason":"completed","result":"done"}'], RATE)
+        .limitMessage,
+    ).toBeUndefined();
+  });
+
   // bug-010, task-051: the 429 calibration's dry run 2 ended on (Claude Code 2.1.280), reconstructed from the fields
   // bug-010 quotes — the transcript itself was lost with task-050's worktree.
   const RATE_LIMITED_ASSISTANT =
