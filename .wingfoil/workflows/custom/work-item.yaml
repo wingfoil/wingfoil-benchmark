@@ -44,10 +44,13 @@ phases:
       `scripts/pre-review.sh main`; a task's diff stays under about 1 200 lines, split at its Design when larger.
       The rounds, their reviewer, every finding's severity and outcome are recorded in a `### Review` subsection
       of the task's Execution notes, one entry per round (dl-020). Then, never on a self-review, in-progress →
-      in-review, within the limit on in-review. The practice since v0.3, which task-167 writes down, adds: the
-      reviewer works in a temporary directory of its own, never in the main checkout, whose reflog is checked
-      after every round; a short final review reads the final diff; and task-167 weighs moving the full suites
-      before in-review.
+      in-review, within the limit on in-review. The review practice (the `code-review` directive's five rules): the
+      reviewer works in a temporary directory of its own, never in the main checkout; the author runs
+      `bash scripts/review-guard.sh start` before a round and `check` after it, so the reflog of the main checkout is
+      checked after every round; figures in notes come from a script whose command is quoted; after the last fix a
+      short final review reads the final diff; the full suites run before every move to in-review, with
+      `scripts/full-suites.sh` on the task's branch, their log named in the Review notes. Every round's brief is
+      `review/round-brief.md`.
     role: reviewer
     actions:
       - memory.submit
