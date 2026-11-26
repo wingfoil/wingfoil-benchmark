@@ -8,19 +8,19 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer -->
-### N-020 · 2026-11-25 · trunk:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer -->
+### N-021 · 2026-11-25 · trunk:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-11-25T20:04:51Z
+- **Opened:** 2026-11-25T20:44:47Z
 - **Line:** trunk
 - **Element:** trunk:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer
-- **Reason:** work-item.approve@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer waits for the approver
+- **Reason:** work-item.real-agent-check@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer waits for the approver
 - **Ready:** yes
-- **Head:** 936ceb17
-- **Evidence:** run task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer/review/2 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-020 --reason 'Approved work-item.approve@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer at 936ceb17: run task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer/review/2 completed'`
+- **Head:** 17bd5338
+- **Evidence:** run task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-021 --reason 'Approved work-item.real-agent-check@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer at 17bd5338: run task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer/done/1 completed, checks integrated:pass'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-164-fix-bug-052-the-review-loop-s-usage.json-and-loop.json-written-by-a-tested-writer -->
 ### N-019 · 2026-11-25 · trunk:task-164-fix-bug-052-the-review-loop-s-usage.json-and-loop.json-written-by-a-tested-writer
@@ -137,6 +137,34 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line -->
+### N-022 · 2026-11-25 · trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
+
+- **Status:** closed 2026-11-26T09:55:30Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-25T20:53:05Z
+- **Line:** trunk
+- **Element:** trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
+- **Reason:** work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line waits for the approver
+- **Ready:** yes
+- **Head:** 9da6951c
+- **Evidence:** run task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-022 --reason 'Approved work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line at 9da6951c: run task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line/review/2 completed'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer -->
+### N-020 · 2026-11-25 · trunk:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer
+
+- **Status:** closed 2026-11-25T20:32:46Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-25T20:04:51Z
+- **Line:** trunk
+- **Element:** trunk:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer
+- **Reason:** work-item.approve@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer waits for the approver
+- **Ready:** yes
+- **Head:** 936ceb17
+- **Evidence:** run task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-020 --reason 'Approved work-item.approve@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer at 936ceb17: run task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer/review/2 completed'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-164-fix-bug-052-the-review-loop-s-usage.json-and-loop.json-written-by-a-tested-writer -->
 ### N-018 · 2026-11-25 · trunk:task-164-fix-bug-052-the-review-loop-s-usage.json-and-loop.json-written-by-a-tested-writer
