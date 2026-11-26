@@ -84,5 +84,27 @@ export function writeRepo(
   mkdirSync(join(root, 'campaigns'));
   const file = join(root, 'campaigns', 'campaign.yaml');
   writeFileSync(file, typeof yaml === 'string' ? yaml : stringify(yaml));
+  writeCampaignElement(root, 'approved');
   return { root, file };
+}
+
+/**
+ * The campaign element of `campaigns/campaign.yaml` (task-166): the gate of `bench campaign run` reads it. `approved`
+ * by default in {@link writeRepo}; a test of the gate rewrites it or removes it.
+ */
+export function writeCampaignElement(
+  root: string,
+  status: string,
+  campaignFile = 'campaigns/campaign.yaml',
+): void {
+  const directory = join(root, 'docs', 'memory', 'campaign');
+  mkdirSync(directory, { recursive: true });
+  const name =
+    campaignFile === 'campaigns/campaign.yaml'
+      ? 'campaign-001-fixture'
+      : `campaign-fixture-${campaignFile.replace(/^.*\//, '').replace(/\.yaml$/, '')}`;
+  writeFileSync(
+    join(directory, `${name}.md`),
+    `---\nid: ${name}\ntype: campaign\nstatus: ${status}\nrelease: v0.0\ncampaign_file: ${campaignFile}\n---\n\n## Purpose\n`,
+  );
 }

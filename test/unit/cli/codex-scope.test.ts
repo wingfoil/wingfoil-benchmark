@@ -1,11 +1,11 @@
 import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CODEX_SCOPE_END, codexScopeIssues } from '../../../src/cli/codex-scope.js';
 import { main } from '../../../src/cli/index.js';
-import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
+import { completeCampaignYaml, writeCampaignElement, writeRepo } from '../../support/campaign-fixture.js';
 import { repoPath } from '../../support/paths.js';
 import { doubles } from '../../support/runner-doubles.js';
 import { tempDir } from '../../support/scenario-fixture.js';
@@ -410,8 +410,10 @@ describe("dl-024's scope in the commands", () => {
     const now = () => Date.parse('2026-10-28T12:00:00Z');
     const stepA = join(root, 'campaigns', 'codex-terra-step-a.yaml');
     const other = join(root, 'campaigns', 'codex-terra-other.yaml');
-    for (const file of [stepA, other])
+    for (const file of [stepA, other]) {
       writeFileSync(file, stringify({ extends: 'presets/harness-vs-docs.yaml' }));
+      writeCampaignElement(root, 'approved', `campaigns/${basename(file)}`);
+    }
 
     const passed = await cli(['campaign', 'run', stepA, '--allow-spending'], root, now);
     const refused = await cli(['campaign', 'run', other, '--allow-spending'], root, now);
