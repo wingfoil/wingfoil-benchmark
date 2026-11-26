@@ -55,8 +55,51 @@ describe('review-guard.sh', () => {
     const result = guard('check', main);
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('HEAD moved');
-    expect(result.stdout).toContain('branch extra added');
-    expect(result.stdout).toContain('branch side removed');
+    expect(result.stdout).toContain('note: branch extra added');
+    expect(result.stdout).toContain('note: branch side removed');
+  });
+
+  it('lists the reflog entries written since start, by their subjects', () => {
+    const main = fixture();
+    guard('start', main);
+    git(main, 'commit', '-q', '--allow-empty', '-m', 'second');
+    git(main, 'reset', '-q', '--hard', 'HEAD~1');
+    const result = guard('check', main);
+    expect(result.stdout).toContain('reflog entries written');
+    expect(result.stdout).toMatch(/ commit: second/);
+    expect(result.stdout).toMatch(/ reset: moving to HEAD~1/);
+  });
+
+  it('keeps one record per worktree: a second start does not hide a move from the first', () => {
+    const main = fixture();
+    const base = tempDir('bench-review-guard-two-');
+    const a = join(base, 'a');
+    const b = join(base, 'b');
+    git(main, 'worktree', 'add', '-q', '-b', 'task/a', a);
+    git(main, 'worktree', 'add', '-q', '-b', 'task/b', b);
+    const run = (mode: string, cwd: string) => spawnSync('bash', [SCRIPT, mode], { cwd, encoding: 'utf8' });
+    expect(run('start', a).status).toBe(0);
+    git(main, 'commit', '-q', '--allow-empty', '-m', 'between the starts');
+    expect(run('start', b).status).toBe(0);
+    const first = run('check', a);
+    expect(first.status).toBe(1);
+    expect(first.stdout).toContain('HEAD moved');
+    const second = run('check', b);
+    expect(second.status).toBe(0);
+    expect(second.stdout).toContain('review-guard: unchanged');
+  });
+
+  it("reports another session's commit on its own branch as a note, not as a move", () => {
+    const main = fixture();
+    const other = join(tempDir('bench-review-guard-other-'), 'wt');
+    git(main, 'worktree', 'add', '-q', '-b', 'task/other', other);
+    guard('start', main);
+    git(other, 'commit', '-q', '--allow-empty', '-m', 'their work');
+    const result = guard('check', main);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('note: branch task/other moved');
+    expect(result.stdout).toContain(`checked out in ${other}`);
+    expect(result.stdout).toContain('review-guard: unchanged');
   });
 
   it('reports a checkout and back as a reflog move only', () => {

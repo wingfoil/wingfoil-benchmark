@@ -47,7 +47,7 @@ phases:
       in-review, within the limit on in-review. The review practice (the `code-review` directive's five rules): the
       reviewer works in a temporary directory of its own, never in the main checkout; the author runs
       `bash scripts/review-guard.sh start` before a round and `check` after it, so the reflog of the main checkout is
-      checked after every round; figures in notes come from a script whose command is quoted; after the last fix a
+      checked after every round (the author repairs only a move the round caused and reports any other); figures in notes come from a script whose command is quoted; after the last fix a
       short final review reads the final diff; the full suites run before every move to in-review, with
       `scripts/full-suites.sh` on the task's branch, their log named in the Review notes. Every round's brief is
       `review/round-brief.md`.

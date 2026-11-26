@@ -43,8 +43,11 @@ Five rules, in force for every round of every task; `work-item`'s review step st
    clone or export of the branch under review), never in the main checkout: it does not check out, reset or commit
    there.
 2. **The reflog after every round.** The author runs `bash scripts/review-guard.sh start` before a round and
-   `bash scripts/review-guard.sh check` after it; the main checkout's HEAD, reflog and branches must be unchanged. A
-   moved checkout is a finding of the round, and is repaired before the next one.
+   `bash scripts/review-guard.sh check` after it (its record belongs to the author's own worktree, so concurrent
+   sessions do not share one); the main checkout's HEAD, reflog and current branch must be unchanged. The guard lists
+   the reflog entries written since start: the author repairs only a move the round caused (a reset or checkout by a
+   reviewer or helper) before the next round, and reports any other (another session's commit on `main`, a `note:`
+   line about a branch checked out in another worktree) without touching it (directive multi-session).
 3. **Figures from a script.** Figures in notes come from a script whose command is quoted next to them; a typed
    figure is a should-fix.
 4. **A final review.** After the last fix, a short final review reads the final diff (the last commit's, or the
