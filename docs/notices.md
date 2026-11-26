@@ -8,19 +8,19 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line -->
-### N-022 · 2026-11-25 · trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line -->
+### N-023 · 2026-11-26 · trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-11-25T20:53:05Z
+- **Opened:** 2026-11-26T10:06:54Z
 - **Line:** trunk
 - **Element:** trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
-- **Reason:** work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line waits for the approver
+- **Reason:** work-item.real-agent-check@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line waits for the approver
 - **Ready:** yes
-- **Head:** 9da6951c
-- **Evidence:** run task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line/review/2 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-022 --reason 'Approved work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line at 9da6951c: run task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line/review/2 completed'`
+- **Head:** ebf8d8f4
+- **Evidence:** run task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-023 --reason 'Approved work-item.real-agent-check@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line at ebf8d8f4: run task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line/done/1 completed, checks integrated:pass'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer -->
 ### N-021 · 2026-11-25 · trunk:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer
@@ -151,6 +151,42 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:halt-trunk-rejected-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review -->
+### N-025 · 2026-11-26 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+
+- **Status:** closed 2026-11-26T12:02:29Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-11-26T10:44:35Z
+- **Line:** trunk
+- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+- **Reason:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review rejected 2 times in review: rule it first (npx wingfoil memory history task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:uncommitted-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/start/2 -->
+### N-024 · 2026-11-26 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+
+- **Status:** closed 2026-11-26T10:42:56Z — nothing is left uncommitted
+- **Kind:** uncommitted
+- **Opened:** 2026-11-26T10:16:49Z
+- **Line:** trunk
+- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+- **Reason:** work-item.start@task:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review left uncommitted files after answering completed, so it is recorded as check-failed: worktree:scripts/review-guard.sh
+- **Unblock:** `look at the file (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line -->
+### N-022 · 2026-11-25 · trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
+
+- **Status:** closed 2026-11-26T09:55:30Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-25T20:53:05Z
+- **Line:** trunk
+- **Element:** trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
+- **Reason:** work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line waits for the approver
+- **Ready:** yes
+- **Head:** 9da6951c
+- **Evidence:** run task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-022 --reason 'Approved work-item.approve@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line at 9da6951c: run task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line/review/2 completed'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer -->
 ### N-020 · 2026-11-25 · trunk:task-165-fix-bug-055-a-reviewer-s-findings-after-unfenced-prose-reach-the-fixer

@@ -62,7 +62,7 @@ export interface Ports {
 export const USAGE =
   'usage: bench campaign validate <file>\n' +
   '       bench campaign estimate <file>\n' +
-  '       bench campaign run <file> [--resume <campaign-id>/<n>] [--allow-spending]\n' +
+  '       bench campaign run <file> [--resume <campaign-id>/<n>] [--allow-spending] [--dry-run]\n' +
   '       bench campaign compare <campaign-id>/<n> <campaign-id>/<n>\n' +
   '       bench campaign presets\n' +
   '       bench scenario validate <id>@<version> [--holdout <path>]\n' +

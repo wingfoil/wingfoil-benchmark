@@ -19,6 +19,7 @@ import {
 } from '../runner/index.js';
 import type { CheckedCampaign, Estimate } from '../runner/index.js';
 
+import { appendLedgerLines, campaignGate } from './campaign-gates.js';
 import { compareCommand } from './compare.js';
 import { configureCommand } from './configure.js';
 import { dryRunCommand } from './dry-run.js';
@@ -83,7 +84,15 @@ export async function main(
   }
   if (verb === 'validate') return validateCampaign(file, io);
   if (verb === 'estimate') return estimateCommand(file, io);
-  if (verb === 'run') return runCampaignCommand(file, io, ports, flags.allowSpending === true, flags.resume);
+  if (verb === 'run')
+    return runCampaignCommand(
+      file,
+      io,
+      ports,
+      flags.allowSpending === true,
+      flags.resume,
+      flags.dryRun === true,
+    );
   io.stderr(USAGE);
   return EXIT.usage;
 }
@@ -109,12 +118,16 @@ const EXECUTION_TARGET = /^[0-9a-f]{12}\/[1-9]\d*$/;
  * `run`'s flags (REQ-CLI-03 as amended, task-080): {@link SPENDING_FLAG} and `--resume <campaign-id>/<n>`, each at
  * most once, in any order; undefined for anything else.
  */
-function runFlags(argv: readonly string[]): { allowSpending?: true; resume?: string } | undefined {
+function runFlags(
+  argv: readonly string[],
+): { allowSpending?: true; resume?: string; dryRun?: true } | undefined {
   let allowSpending: true | undefined;
+  let dryRun: true | undefined;
   let resume: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === SPENDING_FLAG && allowSpending === undefined) allowSpending = true;
+    else if (argument === '--dry-run' && dryRun === undefined) dryRun = true;
     else if (
       argument === '--resume' &&
       resume === undefined &&
@@ -127,6 +140,7 @@ function runFlags(argv: readonly string[]): { allowSpending?: true; resume?: str
   return {
     ...(allowSpending === undefined ? {} : { allowSpending }),
     ...(resume === undefined ? {} : { resume }),
+    ...(dryRun === undefined ? {} : { dryRun }),
   };
 }
 
@@ -268,13 +282,24 @@ async function runCampaignCommand(
   ports?: Ports,
   allowSpending = false,
   resumeTarget?: string,
+  dryRun = false,
 ): Promise<number> {
   const checked = checkCampaign(file);
   if (!checked.ok) return report(checked.issues, io);
+  // The approver's gates first (task-166): the campaign's element, past its spending gate. A dry run checks the same.
+  const gate = campaignGate(checked.value.campaign.repoRoot, checked.value.campaign.file);
+  if (gate.element === undefined) return report(gate.issues, io);
+  const { element } = gate;
   for (const line of armsFromHistory(checked.value.arms)) io.stdout(line);
   // A resume that could mix results is refused first, by its reason (REQ-RUN-19, task-080).
   const resume = resumeTarget === undefined ? undefined : checkResume(checked.value, resumeTarget);
   if (resume !== undefined && !resume.ok) return report(resume.issues, io);
+  if (dryRun) {
+    io.stdout(
+      `dry run: the gates pass (${element.id} is ${element.status}); nothing was started or written\n`,
+    );
+    return EXIT.ok;
+  }
 
   // What the runs need from this machine, all at once and before the estimate (bug-014): a campaign never gets as far
   // as its estimate to stop on a variable nobody declared. A missing variable is always refused; a path that names
@@ -431,6 +456,15 @@ async function runCampaignCommand(
     // The campaign could not start at all: no Docker daemon, no results directory, no image.
     return report([{ path: 'campaign', message: reasonOf(error) }], io);
   }
+  // Every finished run's line, whatever the agent, in the release's ledger (task-166).
+  const ledger = appendLedgerLines(
+    checked.value.campaign.repoRoot,
+    element,
+    `${checked.value.campaign.id}/${summary.execution}`,
+    ceiling_eur,
+  );
+  if (ledger.error !== undefined) io.stderr(`campaign: ${ledger.error}\n`);
+  else io.stdout(`ledger: ${count(ledger.written, 'line')} written\n`);
   const ended = (outcome: string) => summary.runs.filter((run) => run.outcome === outcome).length;
   // The runs that stopped at a cap, at the quota or by an interrupt, after the usual two counts (task-024, task-079).
   const stopped = (['cap reached', 'quota exhausted', 'interrupted'] as const)
@@ -452,7 +486,8 @@ async function runCampaignCommand(
     const eur = loops.reduce((total, loop) => total + loop.costEur, 0);
     io.stdout(`review loops: ${count(loops.length, 'loop')}, ${eur.toFixed(4)} EUR\n`);
   }
-  return summary.completed ? EXIT.ok : EXIT.failure;
+  // A run without its ledger line is a failure too: nothing may leave a run unrecorded and still exit 0 (task-166).
+  return summary.completed && ledger.error === undefined ? EXIT.ok : EXIT.failure;
 }
 
 /** The real ports for a checked campaign: {@link portsFor} its pins. */

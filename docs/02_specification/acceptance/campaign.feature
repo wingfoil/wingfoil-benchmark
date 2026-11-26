@@ -1,6 +1,6 @@
 # Acceptance — Campaign (v0.1, v0.2, v0.3)
 # Traces to: F1.1, F1.2, F1.3, F1.4 (v0.2) · J2 steps 1–2, 4 · experiment design §3 (pins), §6 (budget) · K4 · bug-013, dl-012 · dl-022 (v0.3)
-# Version: 1.2 · Status: Approved (1.0, 2026-09-22; 1.1, 2026-10-05); 1.2 (v0.3, task-101, 2026-10-24) for review
+# Version: 1.3 · Status: Approved (1.0, 2026-09-22; 1.1, 2026-10-05); 1.2 (v0.3, task-101, 2026-10-24); 1.3 (v0.4, task-166, 2026-11-25: the gates and the ledger) for review
 
 Feature: Campaign definition, cost estimate and budget guard
   As the WingFoil maintainer
@@ -123,6 +123,39 @@ Feature: Campaign definition, cost estimate and budget guard
     Then the campaign does not start
     And no agent session is started
     And no command-line option can make it start
+
+  @F1.3 @error
+  Scenario: A campaign without its element is refused
+    Given no campaign element names the campaign file as its campaign_file
+    When the maintainer starts the campaign
+    Then the campaign does not start, with the reason
+    And nothing is built and no result is written
+
+  @F1.3 @error
+  Scenario: An element without consent is refused
+    Given the campaign's element is still draft or pending, before its spending gate
+    When the maintainer starts the campaign
+    Then the campaign does not start, naming the element and its state
+
+  @F1.3
+  Scenario: A dry run checks the gates and writes nothing
+    Given the campaign's element is approved
+    When the maintainer starts the campaign with --dry-run
+    Then the gates are checked, as for a start
+    And no result and no ledger line is written
+
+  @F1.3
+  Scenario: A finished run appends its line to the ledger
+    Given the campaign's element is approved
+    When the campaign finishes its runs
+    Then the release's ledger holds one line for each run, in the format of scripts/ledger-lines.mjs
+    And a second pass writes no line twice
+
+  @F1.4
+  Scenario: A resumed run appends one line per attempt
+    Given an execution whose run failed on its first attempt
+    When the execution is resumed and the run completes
+    Then the ledger holds a line for the attempt the resume added, and none of the earlier lines again
 
   @F1.3
   Scenario: A run that exceeds its own cost cap is stopped
