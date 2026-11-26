@@ -78,16 +78,33 @@ describe('full-suites-gate.sh', () => {
     expect(result.stderr).toContain('uncommitted changes');
   });
 
-  it('refuses a single missing stage, RUNNER included, and takes the branch as an argument', () => {
+  it('refuses a single missing stage, RUNNER included', () => {
     const { repo, out } = fixture((sha) => `task/x ${sha}: LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 (log x.txt)`);
     expect(gate(repo, out).status).toBe(1);
-    const green = fixture((sha) => `task/y ${sha}: ${GREEN}(log x.txt)`);
-    const named = spawnSync('bash', [SCRIPT, 'task/y'], {
-      cwd: green.repo,
-      encoding: 'utf8',
-      env: { ...process.env, WFB_OUT: green.out, WFB_MAIN: green.repo },
-    });
-    expect(named.status).toBe(0);
+  });
+
+  it("checks the named branch's commit and tree, not the checkout it runs in", () => {
+    // The main checkout is on `main` at commit A; the worktree of task/x is one commit ahead; the line names it.
+    const { repo, out } = fixture((sha) => `task/x ${sha}: ${GREEN}(log x.txt)`);
+    git(repo, 'branch', '-m', 'main');
+    const wt = join(tempDir('bench-gate-wt-'), 'x');
+    git(repo, 'worktree', 'add', '-q', '-b', 'task/x', wt);
+    git(wt, 'commit', '-q', '--allow-empty', '-m', 'on task');
+    const line = `task/x ${git(wt, 'rev-parse', '--short', 'HEAD')}: ${GREEN}(log x.txt)`;
+    writeFileSync(join(out, '2026-11-26', 'summary.txt'), `${line}\n`);
+    const run = (...args: string[]) =>
+      spawnSync('bash', [SCRIPT, ...args], {
+        cwd: repo,
+        encoding: 'utf8',
+        env: { ...process.env, WFB_OUT: out, WFB_MAIN: repo },
+      });
+    expect(run('task/x').status).toBe(0);
+    expect(run().status).toBe(1); // the caller's own branch, main, has no line
+    writeFileSync(join(wt, 'edit.txt'), 'x');
+    const dirty = run('task/x');
+    expect(dirty.status).toBe(1);
+    expect(dirty.stderr).toContain('uncommitted changes');
+    expect(run('task/none').status).toBe(1);
   });
 
   it('refuses when HEAD moved after the suites ran', () => {

@@ -4,16 +4,27 @@
 # marked DIRTY, CHANGED or GIT-ERROR and whose every stage exited 0 (RUNNER may be `-`: a branch from before
 # task-177 has no such stage). Exit 1 names what is missing; exit 2 when there is no repository. Reads git and the
 # summary files only; runs no suite, writes nothing, starts no agent.
+# The branch's commit and tree are read in the worktree that has it checked out, wherever the gate runs.
 # Usage: scripts/full-suites-gate.sh [<branch>]   (default: the current branch)
 set -uo pipefail
 MAIN="${WFB_MAIN:-$(git worktree list --porcelain 2> /dev/null | sed -n '1s/^worktree //p')}"
 [ -n "$MAIN" ] || { echo "full-suites-gate: not in a git repository, and WFB_MAIN is not set" >&2; exit 2; }
 OUT="${WFB_OUT:-$MAIN/.cache/full-suites}"
 branch="${1:-$(git rev-parse --abbrev-ref HEAD)}"
-head="$(git rev-parse HEAD)" || { echo "full-suites-gate: no HEAD" >&2; exit 2; }
-status="$(git status --porcelain)" || { echo "full-suites-gate: git status failed" >&2; exit 2; }
+# The subject is the branch named, not the checkout the gate runs in: its worktree is found as full-suites.sh finds it.
+dir=''
+wt=''
+while IFS= read -r line; do
+  case "$line" in
+    'worktree '*) wt="${line#worktree }" ;;
+    "branch refs/heads/$branch") dir="$wt" ;;
+  esac
+done < <(git -C "$MAIN" worktree list --porcelain 2> /dev/null)
+[ -n "$dir" ] || { echo "full-suites-gate: no worktree has $branch checked out" >&2; exit 1; }
+head="$(git -C "$dir" rev-parse HEAD)" || { echo "full-suites-gate: no HEAD in $dir" >&2; exit 2; }
+status="$(git -C "$dir" status --porcelain)" || { echo "full-suites-gate: git status failed in $dir" >&2; exit 2; }
 if [ -n "$status" ]; then
-  echo "full-suites-gate: the tree has uncommitted changes: the suites tested a commit, not this tree" >&2
+  echo "full-suites-gate: the tree of $branch has uncommitted changes: the suites tested a commit, not this tree" >&2
   exit 1
 fi
 shopt -s nullglob
