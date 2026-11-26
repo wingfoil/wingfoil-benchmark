@@ -28,7 +28,11 @@ function fixture(line: (sha: string) => string) {
 }
 
 const gate = (repo: string, out: string) =>
-  spawnSync('bash', [SCRIPT], { cwd: repo, encoding: 'utf8', env: { ...process.env, WFB_OUT: out, WFB_MAIN: repo } });
+  spawnSync('bash', [SCRIPT], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: { ...process.env, WFB_OUT: out, WFB_MAIN: repo },
+  });
 
 describe('full-suites-gate.sh', () => {
   it('passes on a line for HEAD with a clean tree and every stage 0', () => {
@@ -39,12 +43,16 @@ describe('full-suites-gate.sh', () => {
   });
 
   it('accepts a RUNNER stage of - (a branch from before task-177)', () => {
-    const { repo, out } = fixture((sha) => `task/x ${sha}: LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER - (log x.txt)`);
+    const { repo, out } = fixture(
+      (sha) => `task/x ${sha}: LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER - (log x.txt)`,
+    );
     expect(gate(repo, out).status).toBe(0);
   });
 
   it('refuses a stage that is not 0', () => {
-    const { repo, out } = fixture((sha) => `task/x ${sha}: LINT 0 TEST 1 BUILD 0 BIN 0 DOCKER 0 RUNNER 0 (log x.txt)`);
+    const { repo, out } = fixture(
+      (sha) => `task/x ${sha}: LINT 0 TEST 1 BUILD 0 BIN 0 DOCKER 0 RUNNER 0 (log x.txt)`,
+    );
     const result = gate(repo, out);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('run scripts/full-suites.sh task/x');
