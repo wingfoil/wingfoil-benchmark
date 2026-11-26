@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:decision-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/4 -->
-### N-026 · 2026-11-26 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-11-26T13:32:50Z
-- **Line:** trunk
-- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
-- **Reason:** decision (run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/4): Do you give the go to run `scripts/full-suites.sh task/task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review` on the branch at `ac6d130b`? The move of trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review to in-review would wait until `full-suites-gate.sh` exits 0 and the log is named in the Review notes. The code review is otherwise clean.
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-026 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line -->
 ### N-023 · 2026-11-26 · trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
 
@@ -162,6 +151,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/4 -->
+### N-026 · 2026-11-26 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+
+- **Status:** closed 2026-11-26T16:32:21Z — rejected by the approver: Go given and used: scripts/full-suites.sh ran on ac6d130b (log task_task-167-…-ac6d130b-161510.txt): LINT, TEST, BUILD and RUNNER 0, BIN 1 and DOCKER 1. The red tests are bug-056 (task-166's campaign gate refuses the bin and docker fixtures' campaigns), not this change. Park the task until bug-056's fix is done, then the suites run again. Also: scripts/full-suites-gate.sh is committed 100644, make it executable like its siblings.
+- **Kind:** decision
+- **Opened:** 2026-11-26T13:32:50Z
+- **Line:** trunk
+- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+- **Reason:** decision (run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/4): Do you give the go to run `scripts/full-suites.sh task/task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review` on the branch at `ac6d130b`? The move of trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review to in-review would wait until `full-suites-gate.sh` exits 0 and the log is named in the Review notes. The code review is otherwise clean.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-026 --reason "<ruling>" [--reject]`
 
 <!-- key:halt-trunk-rejected-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review -->
 ### N-025 · 2026-11-26 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
