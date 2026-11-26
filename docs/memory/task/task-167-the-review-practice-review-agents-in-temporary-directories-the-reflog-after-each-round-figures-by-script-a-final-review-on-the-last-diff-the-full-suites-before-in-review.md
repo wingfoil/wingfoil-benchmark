@@ -2,7 +2,7 @@
 id: task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
 type: task
 title: "The review practice: review agents in temporary directories, the reflog after each round, figures by script, a final review on the last diff, the full suites before in-review"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W20
 features: []          # e.g. [F1.1, F3.1]
@@ -115,9 +115,21 @@ fixed. Before the merge, `npm run pre-review -- main` was green up to that one t
 round was not made (`bash scripts/review-guard.sh start` was refused in the headless run): the round-2 reviewer was
 read-only and the main checkout was not touched by this session.
 
-**Full suites.** Not yet run, on purpose: they run on the task's branch at its final commit, on the approver's go
-(directive testing), before the move to in-review, and `bash scripts/full-suites-gate.sh` must then exit 0. Their log
-and each stage's exit code are named here at that point. This step (backlog → in-progress) does not need them.
+**Round 3 (park of 85e69e44).** Finding 2 (a gate that checks the caller's checkout instead of the subject it names),
+fixed for the class: `scripts/full-suites-gate.sh` now finds the worktree that has `<branch>` checked out
+(`git worktree list --porcelain`, as `full-suites.sh` does) and reads `HEAD` and `git status` there with `git -C`; no
+worktree for the branch exits 1. The old test that passed only because the caller's HEAD matched is replaced by a test
+that runs the gate from the main checkout (on `main`, another commit) for `task/x`: green for the named branch, red for
+the caller's own, red on an uncommitted edit in the named worktree, red for an unknown branch (10 tests). Finding 3
+(this paragraph) updated. `npm run pre-review -- main`: green (markdown, prettier, eslint, tsc, tests 28 + 35).
+
+**Full suites (finding 1, not closed by this step).** Not run: `scripts/full-suites.sh` is heavy (lint, tests, build,
+bin, docker, runner, niced, one branch at a time) and directive testing runs it only on the approver's go, which this
+headless step does not have; running it before the final commit would also test a commit that the approver's
+review may still change. They run on the branch at its final commit on the approver's go, before the move to
+in-review (in-review is a later transition than this one, backlog → in-progress); the log and each stage's exit code
+go here at that point, and `bash scripts/full-suites-gate.sh task/task-167-…` (any checkout) must then exit 0. Until
+then the gate exits 1 at HEAD, as it should.
 
 **`wingfoil` commands, declared vs observed.** `npx --no-install wingfoil workflow next plan-006-release-v0.4`: declared
 the step's next actions; observed the ready list with this step, `work-item.start@task-167`, action `memory.submit`,
