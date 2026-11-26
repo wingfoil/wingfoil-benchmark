@@ -2,12 +2,12 @@
 id: task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
 type: task
 title: "dl-037 F: campaigns wait out the quota, send notices and check the machine before they start"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W20
 features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: [REQ-RUN-13, REQ-RUN-19, REQ-NFR-03]
+acceptance: [campaign.feature, runner.feature]
+requirements: [REQ-RUN-13, REQ-RUN-19, REQ-NFR-03, REQ-NFR-07, REQ-NFR-08]
 fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
 tags: ["campaign","runner","dl-037","v0.4"]
 ---
@@ -58,5 +58,16 @@ campaign stops, fails a run or ends, and a campaign does not start on a machine 
 - `scripts/pre-review.sh main`: everything green except `test:bin` "W5's Ends with: a campaign refuses to start above
   the ceiling", which fails on task-166's gate (no campaign element for the fixture): bug-056 (task-182), not this
   task.
+- Review fixes (branch commit 787556c7), the four reasons of the park: (1) `mayStart(next)` (interrupt, ceiling) runs
+  before every `executeRun`, a rerun included, and before a quota wait, so a quota-hit attempt that reached the ceiling
+  is not waited for nor rerun, and an interrupt during the wait stops the campaign as `interrupt`, the quota-hit run
+  kept in the results; (2) the reset is read from `StepOutcome.limitMessage` (the usage-limit result the Claude adapter
+  classified, carried on `StepResult`), never the transcript; no message means the campaign file's
+  `quota_reset_hours`; `resetOf` skips a past reset instead of letting it mask a later one; the Codex adapter sets no
+  `limitMessage` yet, so Codex campaigns use the fallback; (3) REQ-NFR-07/08 are in the element's requirements, the
+  scenarios of REQ-RUN-13 (1.61), REQ-NFR-07 and REQ-NFR-08 are written in `runner.feature` / `campaign.feature`
+  (tagged `@F1.3`), and the tests are titled after them (`test/acceptance/quota-wait.test.ts`, moved from unit);
+  (4) `interruptibleWait` in `run.ts` serves the step's rate limit, the review loop and the quota wait. Full suite 163
+  files / 2644 tests green, typecheck and lint green; no real-agent session: 0 EUR.
 - Not done, by design: a review loop that stops at the quota still stops the campaign (acceptance criterion 1 names
   the run's quota only). The independent review (dl-020) and the full suites on the approver's go are the next steps.
