@@ -160,6 +160,30 @@ describe("the loop's metrics in the aggregate (task-150, REQ-SCO-16)", () => {
     expect(JSON.stringify(aggregate)).not.toContain('Because of');
   });
 
+  // task-169 AC 3, closed by ruling N-031: no execution carries a hold-out marker (task-150 deviation 1, REQ-CLI-10:
+  // `campaign run` never reads the hold-out), so REQ-RES-02's excluded branch has no trigger. This pins today's
+  // behaviour: every run's loop findings are published, whatever the arm.
+  it('publishes the findings of every run with a loop, in every arm (no hold-out branch exists)', () => {
+    const dir = execution(
+      [
+        { arm: 'baseline', steps: ONE_STEP },
+        { arm: 'wingfoil', steps: ONE_STEP, harnessCommit: 'abc1234' },
+      ],
+      PINS,
+    );
+    for (const arm of ['baseline', 'wingfoil'])
+      writeReviewLoop(runDir(dir, arm), {
+        outcome: 'clean',
+        rounds: [{ findings: [loopFinding('blocker', 'src/cart.ts', 3, `Finding of ${arm}`)] }],
+      });
+    const loops = aggregated(dir).review_loops ?? [];
+    expect(loops.map((loop) => loop.run)).toEqual([nameOf('baseline'), nameOf('wingfoil')]);
+    expect(loops.map((loop) => loop.rounds[0]?.findings?.map((finding) => finding.title))).toEqual([
+      ['Finding of baseline'],
+      ['Finding of wingfoil'],
+    ]);
+  });
+
   it("names a reviewer's session counted at its bound, and counts it at the bound", () => {
     const dir = execution([{ arm: 'baseline', steps: ONE_STEP }], PINS);
     writeReviewLoop(runDir(dir, 'baseline'), {
