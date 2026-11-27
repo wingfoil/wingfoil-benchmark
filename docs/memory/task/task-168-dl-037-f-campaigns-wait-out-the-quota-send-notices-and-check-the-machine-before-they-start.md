@@ -69,5 +69,13 @@ campaign stops, fails a run or ends, and a campaign does not start on a machine 
   (tagged `@F1.3`), and the tests are titled after them (`test/acceptance/quota-wait.test.ts`, moved from unit);
   (4) `interruptibleWait` in `run.ts` serves the step's rate limit, the review loop and the quota wait. Full suite 163
   files / 2644 tests green, typecheck and lint green; no real-agent session: 0 EUR.
+- Round-2 fix (branch commit abb1e871): the park's should-fix (a vacuous test whose decoys were past resets) is fixed;
+  the decoys in `@F1.3 A quota wait reads the reset only from the limit message, else from the campaign file` are an
+  epoch and ISO times at NOW+1h, sooner than the real NOW+2h reset and the 4 h fallback, so a transcript read waits
+  1 h and fails both expectations.
+- Review round 3 (fix diff abb1e871 only, code-review): clean, no blocker, no should-fix. `npm run test --
+  test/acceptance/quota-wait.test.ts`: 1 file, 16 tests passed; `resetOf` (`src/runner/machine.ts:28`) returns the
+  decoy's 1 h on a joined transcript, so the test pins the read source. Nit, fixed here: these notes did not name the
+  round-2 fix. Task diff main...HEAD 756+/53-, under 1 200 lines. No real-agent session: 0 EUR.
 - Not done, by design: a review loop that stops at the quota still stops the campaign (acceptance criterion 1 names
   the run's quota only). The independent review (dl-020) and the full suites on the approver's go are the next steps.
