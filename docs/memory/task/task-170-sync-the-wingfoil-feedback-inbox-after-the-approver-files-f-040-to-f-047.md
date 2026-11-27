@@ -2,7 +2,7 @@
 id: task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
 type: task
 title: "Sync the WingFoil feedback inbox after the approver files F-040 to F-047"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W20
 features: []          # e.g. [F1.1, F3.1]
@@ -31,9 +31,25 @@ waits for the approver's filing, and may move earlier if that is done sooner.
 
 ## Design
 
-<!-- To be written when the task starts. -->
+No design change: the sync is `scripts/wingfoil-sync.mjs` by `COLLABORATION.md`'s mapping, and a note's status is set
+only by what WingFoil published.
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
+- **Approver's ruling (N-034, 2026-11-27):** F-040 to F-047 are filed; WingFoil's `origin/main` (`ffad37db869e`) reads
+  all eight in `docs/09_retrospectives/rl-v1/rel-v0.4-planning-feedback-triage.md` (since 2026-11-05), and bug-477,
+  478, 488, 489, 492 and dl-214, 215, 218 cite them. The checkout (`~/Workspaces/WingFoil2`) is outside this run's
+  reach, so the approver's session ran the sync read-only; this run did not run it.
+- **AC 1 — output quoted (approver's run):** `node scripts/wingfoil-sync.mjs ~/Workspaces/WingFoil2 v0.3.2`
+  (`6de2e13c004b`), grep-ref `origin/main`. Counts: resolved 25, captured 6, needs-info 4, open 15. Every note's
+  status unchanged (F-040 to F-050: not read by retro-v0.3: unchanged). Warnings: F-046 cited by dl-215, F-009 and
+  F-030 by dl-219, F-023 by dl-225, F-035 by dl-226, none named by a row.
+- **AC 2:** no note changes status or `answered_by`: the retrospective that would read F-040 to F-050 is WingFoil's
+  retro-v0.4, which has not run. Nothing to move; the four `needs-info` notes keep their answers (task-112).
+- **AC 3:** the ledger's README records a sync on 2026-11-27 with no change and that F-040 to F-050 wait for
+  retro-v0.4. `memory amend`/`park` (triage row 9): F-015 and F-020 already hold both (resolved), and task-127
+  adopted the verbs (`amendable`, `returns:`), so no new note is filed.
+- **AC 4:** `test/unit/docs/wingfoil-feedback.test.ts` and `test/unit/scripts/wingfoil-sync.test.ts`: 14 passed (the
+  global coverage threshold fails on a two-file run, as expected). `scripts/pre-review.sh` is refused to a headless
+  run; it, the full suites and the independent review (dl-020) are for the review step, on the approver's go.
+- Commit in the task branch: the README's `Last sync` paragraph.
