@@ -2,7 +2,7 @@
 id: task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
 type: task
 title: "Test gaps and cleanups left in v0.2's and v0.3's notes"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W20
 features: []          # e.g. [F1.1, F3.1]
@@ -119,6 +119,11 @@ Order of work, one small commit per item, tests red first for behaviour:
   agent and failed the same way (WebFetch permission not granted, before any page was read); a `curl` of the page needs an
   approval a headless run cannot get. The site stays unread. Ruling asked of the approver: accept the stored-aggregate
   check above as AC 4's evidence, or read the site and compare its table.
+- **AC 4, ruling N-032 (approved):** the stored-aggregate check is AC 4's evidence. The site is generated from
+  `aggregate.json` alone (REQ-RES-02), and the approver's session read the published execution 81ebb2691f9c/1 on
+  2026-11-27: its figures match the stored aggregate (e.g. S1 baseline-docs M-K1 0.4609 EUR published, 0.46087 stored),
+  and the site shows no per-arm USD totals, which `docs/evaluate.md` takes from the release notes and the aggregate. No
+  site fetch is needed; AC 4 is closed with `docs/evaluate.md` unchanged.
 - **AC 2, the whole class (review of 2026-11-27).** `.prettierignore`'s unanchored `docs/` also hid `test/unit/docs/`
   (six test files, five of them unformatted). Now `/docs/`, `/dist/`, `/coverage/`, `/runs/`, `/results/` and `/spikes/`
   are anchored, and `npm run format` formatted `test/unit/docs/{evaluate-page,required-lists,runner-config,
