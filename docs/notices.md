@@ -8,20 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
-### N-036 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-11-27T15:41:01Z
-- **Line:** trunk
-- **Element:** trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
-- **Reason:** work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 waits for the approver
-- **Ready:** yes
-- **Head:** 9ecbadc5
-- **Evidence:** run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-036 --reason 'Approved work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 at 9ecbadc5: run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed'`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
 ### N-035 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
 
@@ -193,6 +179,20 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
+### N-036 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+
+- **Status:** closed 2026-11-27T16:06:02Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T15:41:01Z
+- **Line:** trunk
+- **Element:** trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+- **Reason:** work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 waits for the approver
+- **Ready:** yes
+- **Head:** 9ecbadc5
+- **Evidence:** run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-036 --reason 'Approved work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 at 9ecbadc5: run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
 ### N-033 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
