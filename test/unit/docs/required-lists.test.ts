@@ -23,7 +23,7 @@ function frontmatters(dir: string): { file: string; fields: Record<string, unkno
 const filled = (value: unknown) => Array.isArray(value) && value.length > 0;
 
 describe('required list fields stay non-empty (task-109)', () => {
-  it("gives every task past draft at least one requirement", () => {
+  it('gives every task past draft at least one requirement', () => {
     const tasks = frontmatters('task').filter((task) => task.fields['status'] !== 'draft');
     expect(tasks.length).toBeGreaterThan(0);
     for (const task of tasks) expect(filled(task.fields['requirements']), task.file).toBe(true);

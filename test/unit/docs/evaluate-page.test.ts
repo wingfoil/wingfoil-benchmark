@@ -9,7 +9,9 @@ import { repoPath } from '../../support/paths.js';
 
 const read = (file: string) => readFileSync(repoPath(file), 'utf8');
 const tracked = new Set(
-  execFileSync('git', ['ls-files', '-z'], { cwd: repoPath(''), encoding: 'utf8', maxBuffer: 2 ** 28 }).split('\0'),
+  execFileSync('git', ['ls-files', '-z'], { cwd: repoPath(''), encoding: 'utf8', maxBuffer: 2 ** 28 }).split(
+    '\0',
+  ),
 );
 
 /** Every Markdown link's target in `text`, code spans and fences left out. */
@@ -58,14 +60,19 @@ describe('the evaluation page for AI agents (task-155)', () => {
     expect(links[4]).toBe('docs/01_vision/09_experiment-design.md');
   });
 
-  it.each(['llms.txt', 'docs/evaluate.md'])('resolves every relative link of %s to a tracked file', (file) => {
-    const relative = targets(read(file)).filter((target) => !/^[a-z]+:/.test(target) && !target.startsWith('#'));
-    expect(relative.length).toBeGreaterThan(0);
-    for (const target of relative) {
-      const path = normalize(join(dirname(file), target.split('#')[0] as string));
-      expect(tracked.has(path), `${file}: ${target}`).toBe(true);
-    }
-  });
+  it.each(['llms.txt', 'docs/evaluate.md'])(
+    'resolves every relative link of %s to a tracked file',
+    (file) => {
+      const relative = targets(read(file)).filter(
+        (target) => !/^[a-z]+:/.test(target) && !target.startsWith('#'),
+      );
+      expect(relative.length).toBeGreaterThan(0);
+      for (const target of relative) {
+        const path = normalize(join(dirname(file), target.split('#')[0] as string));
+        expect(tracked.has(path), `${file}: ${target}`).toBe(true);
+      }
+    },
+  );
 
   it('has the eight headings of docs/evaluate.md, in order, and no other', () => {
     const headings = [...read('docs/evaluate.md').matchAll(/^## (.+)$/gm)].map((match) => match[1]);
@@ -83,7 +90,10 @@ describe('the evaluation page for AI agents (task-155)', () => {
   it("resolves the page's links to its own headings, and the stored runs its commands read", () => {
     const page = read('docs/evaluate.md');
     const anchors = [...page.matchAll(/^## (.+)$/gm)].map((match) =>
-      (match[1] as string).toLowerCase().replace(/[^a-z0-9 -]/g, '').replace(/ /g, '-'),
+      (match[1] as string)
+        .toLowerCase()
+        .replace(/[^a-z0-9 -]/g, '')
+        .replace(/ /g, '-'),
     );
     for (const target of targets(page).filter((one) => one.startsWith('#')))
       expect(anchors, target).toContain(target.slice(1));

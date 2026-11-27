@@ -36,10 +36,12 @@ const memory = load(wingfoil('memory.yaml')) as {
 };
 
 const included = config.include.map((path) => ({ path, file: wingfoil(path) }));
-const workflows = included.filter(({ file }) => existsSync(file)).map(({ path, file }) => ({
-  path,
-  workflow: load(file) as Workflow,
-}));
+const workflows = included
+  .filter(({ file }) => existsSync(file))
+  .map(({ path, file }) => ({
+    path,
+    workflow: load(file) as Workflow,
+  }));
 
 /** A `where` value WingFoil reads as a list: one string, or several. */
 function typesOf(value: unknown): string[] | undefined {
@@ -53,7 +55,9 @@ function states(type: string): string[] {
   const entry = memory.types[type];
   if (entry === undefined) throw new Error(`no element type ${type} in memory.yaml`);
   const machine = entry.states ?? memory.defaults.states;
-  const rejects = Object.values(machine.gates ?? {}).flatMap((gate) => (gate.reject === undefined ? [] : [gate.reject]));
+  const rejects = Object.values(machine.gates ?? {}).flatMap((gate) =>
+    gate.reject === undefined ? [] : [gate.reject],
+  );
   return [...machine.sequence, ...rejects, ...Object.values(machine.returns ?? {}), 'deprecated'];
 }
 
@@ -69,7 +73,9 @@ describe('the composed workflows fit this repository (task-127)', () => {
   });
 
   it('includes only sub-workflows that are loaded', () => {
-    const subs = new Set(workflows.filter(({ workflow }) => workflow.kind === 'sub').map(({ workflow }) => workflow.name));
+    const subs = new Set(
+      workflows.filter(({ workflow }) => workflow.kind === 'sub').map(({ workflow }) => workflow.name),
+    );
     for (const { path, workflow } of workflows) {
       for (const phase of workflow.phases) {
         if (phase.include !== undefined) expect(subs.has(phase.include), `${path} ${phase.name}`).toBe(true);
@@ -81,7 +87,8 @@ describe('the composed workflows fit this repository (task-127)', () => {
     for (const { path, workflow } of workflows) {
       const keys = workflow.phases.map((phase) => phase.name);
       for (const phase of workflow.phases) {
-        if (phase.fallback !== undefined) expect(keys, `${path} ${phase.name}`).toContain(phase.fallback.step);
+        if (phase.fallback !== undefined)
+          expect(keys, `${path} ${phase.name}`).toContain(phase.fallback.step);
       }
     }
   });
@@ -107,11 +114,15 @@ describe('the composed workflows fit this repository (task-127)', () => {
       const added = workflow.phases.flatMap((phase) =>
         (phase.actions ?? [])
           .map(String)
-          .map((action) => (action.startsWith('memory.add') ? /\btype\s*:\s*["']?([\w-]+)/.exec(action)?.[1] : undefined))
+          .map((action) =>
+            action.startsWith('memory.add') ? /\btype\s*:\s*["']?([\w-]+)/.exec(action)?.[1] : undefined,
+          )
           .filter((type): type is string => type !== undefined),
       );
       const selected = workflow.phases.flatMap((phase) => typesOf(phase.where?.['type']) ?? []);
-      const reach = [...new Set([...(workflow.element === undefined ? [] : [workflow.element]), ...added, ...selected])];
+      const reach = [
+        ...new Set([...(workflow.element === undefined ? [] : [workflow.element]), ...added, ...selected]),
+      ];
       for (const phase of workflow.phases) {
         const targets: { types: string[]; state: string; action: string }[] = [];
         for (const action of (phase.actions ?? []).map(String)) {
@@ -126,7 +137,10 @@ describe('the composed workflows fit this repository (task-127)', () => {
         }
         for (const { types, state, action } of targets) {
           if (types.length === 0) continue; // no type in reach: WingFoil's own resolution decides
-          expect(types.flatMap((type) => states(type)), `${path} ${phase.name} ${action}`).toContain(state);
+          expect(
+            types.flatMap((type) => states(type)),
+            `${path} ${phase.name} ${action}`,
+          ).toContain(state);
         }
       }
     }
@@ -138,7 +152,8 @@ describe('the composed workflows fit this repository (task-127)', () => {
       for (const phase of workflow.phases) {
         const status = phase.where?.['status'];
         if (status === undefined) continue;
-        const types = typesOf(phase.where?.['type']) ?? (phase.iterate_over === undefined ? [] : [phase.iterate_over]);
+        const types =
+          typesOf(phase.where?.['type']) ?? (phase.iterate_over === undefined ? [] : [phase.iterate_over]);
         expect(types.length, `${path} ${phase.name}: a status filter needs a type`).toBeGreaterThan(0);
         // With several types, each state must belong to at least one of their machines.
         const known = types.flatMap((type) => states(type));
