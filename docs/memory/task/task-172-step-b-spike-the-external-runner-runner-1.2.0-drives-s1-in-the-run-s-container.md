@@ -2,7 +2,7 @@
 id: task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
 type: task
 title: "Step-B spike: the external runner (runner-1.2.0) drives S1 in the run's container"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -40,7 +40,18 @@ and dl-037's fallback (E, or the following campaign) is put to the approver.
 
 ## Design
 
-<!-- To be written when the task starts. -->
+Order of work, each stage gated on the one before (the spike stops at the first gap and names it):
+
+1. Pack the runner's files at the tag per criterion 1; check the digest with `manifest.mjs --digest`.
+2. Offline checks in the run's image: R1 (container mode, exit 12, `waiting.json`), R2 (wrapper rules a waiting
+   item through `gate.mjs --container` as the fixed approver), R3 (one adapter for every tier), R4 (one record per
+   launch) with the fixture that covers subagent usage.
+3. On WingFoil 0.4 (if G picked it): doctor, dry run, scripted end-to-end story.
+4. The one real-agent dry run on S1 only after the approver's spending consent and ceiling are on file; none is
+   spent before. If consent is absent the task records that and puts the question to the approver.
+5. Wrapper size judged against dl-021 (T1, T12); checks and independent review (dl-020) per criterion 6.
+
+Code lands on this task's branch; any gap found is filed as an element, and dl-037's fallback goes to the approver.
 
 ## Execution notes
 
