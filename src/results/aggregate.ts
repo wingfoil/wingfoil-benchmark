@@ -107,7 +107,11 @@ export interface Group {
     readonly holdout: HoldoutAggregate;
     readonly cost: CostAggregate;
     /** A public suite's tests failing at a step and not at the previous step it is scored at. */
-    readonly regressions: readonly { readonly suite: string; readonly step: number; readonly value: Value<number> }[];
+    readonly regressions: readonly {
+      readonly suite: string;
+      readonly step: number;
+      readonly value: Value<number>;
+    }[];
     /** Each check on each of its steps (REQ-SCO-06, task-035): a tally of one per run, passed or not. */
     readonly checks: readonly CheckAggregate[];
     /** M-F1 (REQ-SCO-12, task-039), when the group's scenario lists decisions. */
@@ -165,7 +169,12 @@ export interface ReviewLoopEntry {
   readonly run: string;
   readonly outcome: string;
   readonly reason?: string;
-  readonly reviewer: { readonly agent: string; readonly version: string; readonly model: string; readonly effort: string };
+  readonly reviewer: {
+    readonly agent: string;
+    readonly version: string;
+    readonly model: string;
+    readonly effort: string;
+  };
   readonly max_rounds: number;
   readonly rounds: readonly StoredRound[];
 }
@@ -563,7 +572,9 @@ export function aggregateExecution(executionDir: string): Result<AggregateFile> 
   const groups = grouped.map(aggregateGroup);
   // The runs the campaign planned and the execution never started (REQ-CLI-06 as amended): listed, never guessed.
   const ran = new Set(
-    executionRuns(executionDir).map((runDir) => relative(join(executionDir, 'runs'), runDir).split(sep).join('/')),
+    executionRuns(executionDir).map((runDir) =>
+      relative(join(executionDir, 'runs'), runDir).split(sep).join('/'),
+    ),
   );
   const notRun = (plannedRuns(pins.value) ?? []).filter((name) => !ran.has(name));
   const parity = paritySection(runs.map(parityRunOf), model);
@@ -615,7 +626,9 @@ function mVOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_v'> {
   const clean = measured.flatMap(({ run, metrics }) =>
     metrics.roundsToClean === undefined ? [] : [{ run, value: metrics.roundsToClean }],
   );
-  const notClean = measured.filter(({ loop }) => loop.outcome.startsWith('not clean at ')).map(({ run }) => run);
+  const notClean = measured
+    .filter(({ loop }) => loop.outcome.startsWith('not clean at '))
+    .map(({ run }) => run);
   const others = measured.filter(
     ({ loop }) => loop.outcome !== CLEAN && !loop.outcome.startsWith('not clean at '),
   );
@@ -630,7 +643,9 @@ function mVOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_v'> {
     metrics.fixInduced === undefined ? [] : [{ run, value: metrics.fixInduced }],
   );
   const share = (value: { fix_induced: number; findings: number }) => value.fix_induced / value.findings;
-  const costs = measured.flatMap(({ run, metrics }) => (metrics.cost === undefined ? [] : [{ run, ...metrics.cost }]));
+  const costs = measured.flatMap(({ run, metrics }) =>
+    metrics.cost === undefined ? [] : [{ run, ...metrics.cost }],
+  );
   const loopCost = (pick: (cost: (typeof costs)[number]) => SessionFigures): LoopCostAggregate => {
     const of = (figure: (f: SessionFigures) => number) =>
       valueOf(
@@ -663,7 +678,9 @@ function mVOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_v'> {
         runs: others.filter(({ loop }) => loop.outcome === outcome).map(({ run }) => run),
       })),
       fix_induced: valueOf(induced, (a, b) => share(a) - share(b)),
-      fix_induced_undefined: measured.filter(({ metrics }) => metrics.fixInduced === undefined).map(({ run }) => run),
+      fix_induced_undefined: measured
+        .filter(({ metrics }) => metrics.fixInduced === undefined)
+        .map(({ run }) => run),
       cost: {
         reviewer: loopCost((cost) => cost.reviewer),
         fixer: loopCost((cost) => cost.fixer),
@@ -690,7 +707,14 @@ function medianOf(values: readonly number[]): number | undefined {
  */
 export function scoredRunsOf(
   executionDir: string,
-): Result<(MRRun & { readonly scenario: string; readonly version: string; readonly arm: string; readonly model: string })[]> {
+): Result<
+  (MRRun & {
+    readonly scenario: string;
+    readonly version: string;
+    readonly arm: string;
+    readonly model: string;
+  })[]
+> {
   const campaign = basename(dirname(executionDir));
   const execution = Number(basename(executionDir));
   const runs: ScoredRun[] = [];
@@ -708,7 +732,12 @@ export function writeAggregate(executionDir: string, aggregate: AggregateFile): 
   writeFileSync(join(executionDir, AGGREGATE_FILE), `${JSON.stringify(aggregate, undefined, 2)}\n`);
 }
 
-function readScored(executionDir: string, runDir: string, campaign: string, execution: number): Result<ScoredRun> {
+function readScored(
+  executionDir: string,
+  runDir: string,
+  campaign: string,
+  execution: number,
+): Result<ScoredRun> {
   const at = relative(executionDir, runDir).split(/[\\/]/).join('/');
   const run = readStoredRun(runDir);
   if (!run.ok) return fail(run.issues.map((issue) => ({ ...issue, path: `${at}/${issue.path}` })));
@@ -724,7 +753,10 @@ function readScored(executionDir: string, runDir: string, campaign: string, exec
   const version = (data as { score_version?: unknown } | null)?.score_version;
   if (version !== SCORE_VERSION) {
     return fail([
-      { path: label, message: `score_version ${String(version)} is not the one aggregation reads (${SCORE_VERSION})` },
+      {
+        path: label,
+        message: `score_version ${String(version)} is not the one aggregation reads (${SCORE_VERSION})`,
+      },
     ]);
   }
   const parsed = parseWith(scoreSchema, data, SCORE_FILE);
@@ -765,7 +797,12 @@ function aggregateGroup(runs: readonly ScoredRun[]): Group {
   const losses = runs.flatMap((run) => [
     ...(run.score.expected_failure === null
       ? []
-      : [{ run: run.name, reason: `expected failure (missing ${run.score.expected_failure.missing.join(', ')})` }]),
+      : [
+          {
+            run: run.name,
+            reason: `expected failure (missing ${run.score.expected_failure.missing.join(', ')})`,
+          },
+        ]),
     ...('not_reached' in run.score.final ? [{ run: run.name, reason: 'final not reached' }] : []),
   ]);
   return {
@@ -778,7 +815,9 @@ function aggregateGroup(runs: readonly ScoredRun[]): Group {
     preliminary: runs.length === 1,
     losses,
     metrics: {
-      m_q1: snapshots(runs.map((run) => ({ name: run.name, steps: run.score.steps, final: run.score.final }))),
+      m_q1: snapshots(
+        runs.map((run) => ({ name: run.name, steps: run.score.steps, final: run.score.final })),
+      ),
       holdout: holdoutOf(runs),
       cost: costOf(runs),
       regressions: regressionsOf(runs),
@@ -868,7 +907,9 @@ export function mRAcross(earlier: readonly MRRun[], newer: readonly MRRun[]): MR
   const differ = PINS_COMPARED.filter(([, of]) => new Set(pooled.map(of)).size > 1).map(([pin]) => pin);
   if (differ.length > 0) return { ...base, pins_differ: differ };
   const m_r1 = agreement(pooled);
-  const measured = pooled.every((run) => run.score.determinism !== undefined && 'paths' in run.score.determinism);
+  const measured = pooled.every(
+    (run) => run.score.determinism !== undefined && 'paths' in run.score.determinism,
+  );
   const inputOf = (run: MRRun) => run.score.determinism as { interface: string[]; paths: string[] };
   return {
     ...base,
@@ -912,10 +953,16 @@ function mROf(runs: readonly ScoredRun[]): MRAggregate {
       ? {}
       : {
           m_r2: {
-            ...similarity(base.runs, measured.map((input) => input.interface)),
+            ...similarity(
+              base.runs,
+              measured.map((input) => input.interface),
+            ),
             version: mR2Version(reached[0] as MRRun),
           },
-          m_r3: similarity(base.runs, measured.map((input) => input.paths)),
+          m_r3: similarity(
+            base.runs,
+            measured.map((input) => input.paths),
+          ),
         }),
   };
 }
@@ -936,7 +983,11 @@ function agreement(runs: readonly MRRun[]): MRAggregate['m_r1'] {
 }
 
 /** The Jaccard figures of two sets of items. */
-function pairOf(runs: readonly [string, string], x: readonly string[], y: readonly string[]): Similarity['pairs'][number] {
+function pairOf(
+  runs: readonly [string, string],
+  x: readonly string[],
+  y: readonly string[],
+): Similarity['pairs'][number] {
   const a = new Set(x);
   const b = new Set(y);
   const intersection = [...a].filter((item) => b.has(item)).length;
@@ -971,7 +1022,9 @@ function meanOf(pairs: readonly Similarity['pairs'][number][]): Similarity {
 }
 
 function mQ2Of(runs: readonly ScoredRun[]): MQ2Aggregate | undefined {
-  const scored = runs.flatMap((run) => (run.score.m_q2 === undefined ? [] : [{ run: run.name, m_q2: run.score.m_q2 }]));
+  const scored = runs.flatMap((run) =>
+    run.score.m_q2 === undefined ? [] : [{ run: run.name, m_q2: run.score.m_q2 }],
+  );
   if (scored.length === 0) return undefined;
   const measured = scored.flatMap(({ run, m_q2 }) => ('lint' in m_q2 ? [{ run, m: m_q2 }] : []));
   const ratio = (part: number, whole: number) => (whole === 0 ? 0 : part / whole);
@@ -1007,7 +1060,9 @@ function mQ2Of(runs: readonly ScoredRun[]): MQ2Aggregate | undefined {
 }
 
 function mF1Of(runs: readonly ScoredRun[]): MF1Aggregate | undefined {
-  const scored = runs.flatMap((run) => (run.score.m_f1 === undefined ? [] : [{ run: run.name, m_f1: run.score.m_f1 }]));
+  const scored = runs.flatMap((run) =>
+    run.score.m_f1 === undefined ? [] : [{ run: run.name, m_f1: run.score.m_f1 }],
+  );
   if (scored.length === 0) return undefined;
   // The decisions, in the order the first run that reached its final snapshot lists them.
   const ids: string[] = [];
@@ -1020,7 +1075,10 @@ function mF1Of(runs: readonly ScoredRun[]): MF1Aggregate | undefined {
     share: valueOf(
       scored.map(({ run, m_f1 }) => ({
         run,
-        value: 'not_reached' in m_f1 ? { passed: 0, total: ids.length } : { passed: m_f1.consistent, total: m_f1.total },
+        value:
+          'not_reached' in m_f1
+            ? { passed: 0, total: ids.length }
+            : { passed: m_f1.consistent, total: m_f1.total },
       })),
       byRatio,
     ),
@@ -1031,7 +1089,10 @@ function mF1Of(runs: readonly ScoredRun[]): MF1Aggregate | undefined {
         consistent: valueOf(
           scored.map(({ run }, index) => {
             const outcome = outcomes[index];
-            return { run, value: { passed: outcome === 'respected' || outcome === 'revised' ? 1 : 0, total: 1 } };
+            return {
+              run,
+              value: { passed: outcome === 'respected' || outcome === 'revised' ? 1 : 0, total: 1 },
+            };
           }),
           byRatio,
         ),
@@ -1047,7 +1108,9 @@ function mF1Of(runs: readonly ScoredRun[]): MF1Aggregate | undefined {
 }
 
 function mF2Of(runs: readonly ScoredRun[]): MF2Aggregate | undefined {
-  const scored = runs.flatMap((run) => (run.score.m_f2 === undefined ? [] : [{ run: run.name, steps: run.score.m_f2.steps }]));
+  const scored = runs.flatMap((run) =>
+    run.score.m_f2 === undefined ? [] : [{ run: run.name, steps: run.score.m_f2.steps }],
+  );
   if (scored.length === 0) return undefined;
   const numbers = [...new Set(scored.flatMap((entry) => entry.steps.map((s) => s.n)))].sort((a, b) => a - b);
   return {
@@ -1107,7 +1170,8 @@ function snapshots(runs: readonly Snapshots[]): { steps: StepAggregate[]; final:
       const found = run.steps.find((s) => s.n === n);
       if (found === undefined) continue;
       if ('not_reached' in found) notReached.push(run.name);
-      else reached.push({ name: run.name, suites: found.suites, ...(found.m_q1 ? { m_q1: found.m_q1 } : {}) });
+      else
+        reached.push({ name: run.name, suites: found.suites, ...(found.m_q1 ? { m_q1: found.m_q1 } : {}) });
     }
     return { step: n, ...snapshot(reached, notReached) };
   });
@@ -1121,7 +1185,11 @@ function snapshots(runs: readonly Snapshots[]): { steps: StepAggregate[]; final:
   const finalIds = [...totals.keys()];
   const reached = runs.map((run) => {
     if (!('not_reached' in run.final)) {
-      return { name: run.name, suites: run.final.suites, ...(run.final.m_q1 ? { m_q1: run.final.m_q1 } : {}) };
+      return {
+        name: run.name,
+        suites: run.final.suites,
+        ...(run.final.m_q1 ? { m_q1: run.final.m_q1 } : {}),
+      };
     }
     const suites = finalIds.map((id) => ({ id, passed: 0, total: totals.get(id) ?? 0 }));
     return {
@@ -1161,7 +1229,9 @@ function snapshot(
 
 function holdoutOf(runs: readonly ScoredRun[]): HoldoutAggregate {
   const scored = runs.flatMap((run) =>
-    run.score.holdout.scored ? [{ name: run.name, steps: run.score.holdout.steps, final: run.score.holdout.final }] : [],
+    run.score.holdout.scored
+      ? [{ name: run.name, steps: run.score.holdout.steps, final: run.score.holdout.final }]
+      : [],
   );
   const notScored = runs.flatMap((run) =>
     run.score.holdout.scored ? [] : [{ run: run.name, reason: run.score.holdout.reason }],
@@ -1193,7 +1263,9 @@ function costOf(runs: readonly ScoredRun[]): CostAggregate {
 }
 
 /** M-K3 across a group (task-040): each figure over the runs that recorded it, or nothing. */
-function setupOf(runs: readonly ScoredRun[]): Pick<CostAggregate, 'setup_cost_eur' | 'setup_wall_time_ms' | 'manual_tokens'> {
+function setupOf(
+  runs: readonly ScoredRun[],
+): Pick<CostAggregate, 'setup_cost_eur' | 'setup_wall_time_ms' | 'manual_tokens'> {
   const recorded = runs.flatMap((run) => {
     const setup = run.score.cost.setup;
     return setup === undefined || 'not_recorded' in setup ? [] : [{ run: run.name, setup }];
@@ -1204,8 +1276,14 @@ function setupOf(runs: readonly ScoredRun[]): Pick<CostAggregate, 'setup_cost_eu
     setup.manual_tokens === undefined ? [] : [{ run, value: setup.manual_tokens }],
   );
   return {
-    setup_cost_eur: valueOf(recorded.map(({ run, setup }) => ({ run, value: setup.cost_eur })), byNumber),
-    setup_wall_time_ms: valueOf(recorded.map(({ run, setup }) => ({ run, value: setup.wall_time_ms })), byNumber),
+    setup_cost_eur: valueOf(
+      recorded.map(({ run, setup }) => ({ run, value: setup.cost_eur })),
+      byNumber,
+    ),
+    setup_wall_time_ms: valueOf(
+      recorded.map(({ run, setup }) => ({ run, value: setup.wall_time_ms })),
+      byNumber,
+    ),
     ...(manual.length === 0 ? {} : { manual_tokens: valueOf(manual, byNumber) }),
   };
 }
@@ -1222,7 +1300,13 @@ function mean(values: readonly number[]): number {
 function breakEvenSideOf(runs: readonly string[], values: readonly number[]): BreakEvenSide {
   if (values.length === 0) return { runs, n: 0 };
   const round = (value: number) => Math.round(value * 1e6) / 1e6;
-  return { runs, n: values.length, mean: mean(values), min: round(Math.min(...values)), max: round(Math.max(...values)) };
+  return {
+    runs,
+    n: values.length,
+    mean: mean(values),
+    min: round(Math.min(...values)),
+    max: round(Math.max(...values)),
+  };
 }
 
 /** One comparison of M-K4 by REQ-RES-03's rule, `better` the way the arm should be; not measured when a side is empty. */
@@ -1237,7 +1321,10 @@ function comparedBy(
   });
   const base = figures(baseline);
   const other = figures(arm);
-  const sides = { baseline: breakEvenSideOf(base.runs, base.values), arm: breakEvenSideOf(other.runs, other.values) };
+  const sides = {
+    baseline: breakEvenSideOf(base.runs, base.values),
+    arm: breakEvenSideOf(other.runs, other.values),
+  };
   if (base.values.length === 0 || other.values.length === 0) {
     return { comparison: { outcome: 'not measured', ...sides }, delta: 0 };
   }
@@ -1259,9 +1346,12 @@ export function breakEvenEntry(
   arm: readonly BreakEvenRun[],
   mK3: number,
 ): Pick<BreakEven, 'value' | 'reason' | 'm_k3_eur' | 'quality' | 'step_cost'> {
-  const finals = (runs: readonly BreakEvenRun[]) => runs.map((run) => ({ name: run.name, value: run.finalMQ1 }));
+  const finals = (runs: readonly BreakEvenRun[]) =>
+    runs.map((run) => ({ name: run.name, value: run.finalMQ1 }));
   const steps = (runs: readonly BreakEvenRun[]) =>
-    runs.filter((run) => run.stepCosts.length > 0).map((run) => ({ name: run.name, value: mean(run.stepCosts) }));
+    runs
+      .filter((run) => run.stepCosts.length > 0)
+      .map((run) => ({ name: run.name, value: mean(run.stepCosts) }));
   const quality = comparedBy('higher', finals(baseline), finals(arm));
   const cost = comparedBy('lower', steps(baseline), steps(arm));
   const entry = { m_k3_eur: mK3, quality: quality.comparison, step_cost: cost.comparison };
@@ -1322,7 +1412,9 @@ function mK3s(grouped: readonly ScoredRun[][]): MK3[] {
     const first = runs[0] as ScoredRun;
     const setups = runs.map((run) => {
       const setup = run.score.cost.setup;
-      return setup === undefined || 'not_recorded' in setup ? { name: run.name } : { name: run.name, setupEur: setup.cost_eur };
+      return setup === undefined || 'not_recorded' in setup
+        ? { name: run.name }
+        : { name: run.name, setupEur: setup.cost_eur };
     });
     // The configuration's cost, recorded once per run that read it (REQ-SCO-08 as amended in 1.50): counted once.
     const configured = runs.find((run) => run.configuredEur !== undefined)?.configuredEur;
@@ -1350,7 +1442,9 @@ function breakEven(grouped: readonly ScoredRun[][], mK3: readonly MK3[]): BreakE
     const base = reference.map(breakEvenRun);
     const arm = runs.map(breakEvenRun);
     if (base.includes(undefined) || arm.includes(undefined)) continue;
-    const cost = mK3.find((m) => m.scenario === first.scenario && m.version === first.version && m.arm === first.arm);
+    const cost = mK3.find(
+      (m) => m.scenario === first.scenario && m.version === first.version && m.arm === first.arm,
+    );
     entries.push({
       scenario: first.scenario,
       version: first.version,
@@ -1458,7 +1552,10 @@ function byRatio(a: Tally, b: Tally): number {
 }
 
 /** A Value from each run's figure, in the order given; the first lowest and first highest from two runs. */
-function valueOf<T>(entries: readonly { run: string; value: T }[], compare: (a: T, b: T) => number): Value<T> {
+function valueOf<T>(
+  entries: readonly { run: string; value: T }[],
+  compare: (a: T, b: T) => number,
+): Value<T> {
   const value = { n: entries.length, runs: entries.map((e) => e.run), values: entries.map((e) => e.value) };
   if (entries.length < 2) return value;
   let min = entries[0]?.value as T;
@@ -1518,7 +1615,9 @@ function controlComparisons(
   const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   return comparisons.sort(
     (a, b) =>
-      byCodeUnit(a.scenario, b.scenario) || byCodeUnit(a.version, b.version) || byCodeUnit(a.harness, b.harness),
+      byCodeUnit(a.scenario, b.scenario) ||
+      byCodeUnit(a.version, b.version) ||
+      byCodeUnit(a.harness, b.harness),
   );
 }
 
@@ -1554,7 +1653,17 @@ function controlMetric(entry: MapEntry, harness: Group, control: Group): Control
   // note, which names its unreached runs even when none reached.
   if (harnessFigures.values.length === 0 || controlFigures.values.length === 0) return [];
   const result = compare(entry.better, controlFigures, harnessFigures);
-  const side = ({ n, mean, min, max }: { n: number; mean: number; min: number; max: number }): ControlSide => ({
+  const side = ({
+    n,
+    mean,
+    min,
+    max,
+  }: {
+    n: number;
+    mean: number;
+    min: number;
+    max: number;
+  }): ControlSide => ({
     n,
     mean,
     min,

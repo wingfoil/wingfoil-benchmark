@@ -56,9 +56,10 @@ function hashOf(file: string): string | undefined {
 
 /** Every `run.json` below `dir`, in path order. */
 function runRecords(dir: string): string[] {
-  return directories(dir).flatMap((name) => runRecords(join(dir, name))).concat(
-    existsSync(join(dir, 'run.json')) ? [join(dir, 'run.json')] : [],
-  ).sort();
+  return directories(dir)
+    .flatMap((name) => runRecords(join(dir, name)))
+    .concat(existsSync(join(dir, 'run.json')) ? [join(dir, 'run.json')] : [])
+    .sort();
 }
 
 /** The directories directly in `dir`, sorted; none when it does not exist. */

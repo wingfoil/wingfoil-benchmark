@@ -111,7 +111,9 @@ function judged1(
 }
 
 function hasV2Check(scoreFile: string): boolean {
-  return (readScore(scoreFile)?.checks ?? []).some((check) => check.kind === 'content' && check.match === 'words');
+  return (readScore(scoreFile)?.checks ?? []).some(
+    (check) => check.kind === 'content' && check.match === 'words',
+  );
 }
 
 function readScore(file: string): z.infer<typeof scoreChecksSchema> | undefined {

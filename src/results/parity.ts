@@ -176,7 +176,10 @@ function meanOf(values: readonly number[]): number {
 function localTime(run: ParityRun, profile: LocalProfile): { none: number; prefix: number } {
   const fresh = run.tokens.input + run.tokens.cacheCreation;
   const decode = run.tokens.output / profile.decode;
-  return { none: (fresh + run.tokens.cacheRead) / profile.prefill + decode, prefix: fresh / profile.prefill + decode };
+  return {
+    none: (fresh + run.tokens.cacheRead) / profile.prefill + decode,
+    prefix: fresh / profile.prefill + decode,
+  };
 }
 
 function cellOf(runs: readonly ParityRun[]): ParityCell {
@@ -257,14 +260,20 @@ export function paritySection(runs: readonly ParityRun[], model: string): Parity
   const summary: ParitySummary[] = [];
   const cell = (scenario: string, version: string, arm: string, of: string) =>
     runs
-      .filter((run) => run.scenario === scenario && run.version === version && run.arm === arm && run.model === of)
+      .filter(
+        (run) => run.scenario === scenario && run.version === version && run.arm === arm && run.model === of,
+      )
       .sort((a, b) => natural(a.name, b.name));
   for (const other of others) {
     const pair = [model, other];
     // The weak model: the cheaper baselines over the scenario versions both models ran the baseline on, each scenario
     // version weighing the same (the mean of its runs, then the mean of those).
     const versions = (of: string) =>
-      new Set(runs.filter((run) => run.arm === BASELINE && run.model === of).map((r) => `${r.scenario}@${r.version}`));
+      new Set(
+        runs
+          .filter((run) => run.arm === BASELINE && run.model === of)
+          .map((r) => `${r.scenario}@${r.version}`),
+      );
     const shared = [...versions(model)].filter((key) => versions(other).has(key));
     if (shared.length === 0) continue;
     const baselineCost = (of: string) =>
@@ -272,7 +281,9 @@ export function paritySection(runs: readonly ParityRun[], model: string): Parity
         shared.map((key) =>
           meanOf(
             runs
-              .filter((run) => run.arm === BASELINE && run.model === of && `${run.scenario}@${run.version}` === key)
+              .filter(
+                (run) => run.arm === BASELINE && run.model === of && `${run.scenario}@${run.version}` === key,
+              )
               .map((run) => run.costEur),
           ),
         ),
@@ -300,21 +311,36 @@ export function paritySection(runs: readonly ParityRun[], model: string): Parity
         const weakHarness = cell(scenario, version, harness, weak);
         const strongBaseline = cell(scenario, version, BASELINE, strong);
         const lacking =
-          weakHarness.length === 0 ? `no ${harness} run on ${weak}` : strongBaseline.length === 0 ? `no baseline run on ${strong}` : undefined;
+          weakHarness.length === 0
+            ? `no ${harness} run on ${weak}`
+            : strongBaseline.length === 0
+              ? `no baseline run on ${strong}`
+              : undefined;
         if (lacking !== undefined) {
           missing += 1;
-          unmatched.push({ scenario, version, harness, weak_model: weak, strong_model: strong, reason: lacking });
+          unmatched.push({
+            scenario,
+            version,
+            harness,
+            weak_model: weak,
+            strong_model: strong,
+            reason: lacking,
+          });
           continue;
         }
         const k = Math.min(weakHarness.length, strongBaseline.length);
         const sample = (cellRuns: readonly ParityRun[]) => cellRuns.slice(0, k);
         const w = sample(weakHarness);
         const s = sample(strongBaseline);
-        const reference = (cellRuns: readonly ParityRun[]) => (cellRuns.length === 0 ? undefined : cellOf(sample(cellRuns)));
+        const reference = (cellRuns: readonly ParityRun[]) =>
+          cellRuns.length === 0 ? undefined : cellOf(sample(cellRuns));
         const control = runs
           .filter(
             (run) =>
-              run.docsOf === harness && run.scenario === scenario && run.version === version && run.model === weak,
+              run.docsOf === harness &&
+              run.scenario === scenario &&
+              run.version === version &&
+              run.model === weak,
           )
           .sort((a, b) => natural(a.name, b.name));
         const weakBaseline = reference(cell(scenario, version, BASELINE, weak));
@@ -355,7 +381,8 @@ export function paritySection(runs: readonly ParityRun[], model: string): Parity
         if (k < 3) preliminary += 1;
         const agentSeconds = sc.time_ms / 1000;
         const breakEven = (mode: keyof LocalTime) =>
-          LOCAL_PROFILES.find((profile) => (wc.local[profile.id]?.[mode] ?? Infinity) <= agentSeconds)?.id ?? 'none';
+          LOCAL_PROFILES.find((profile) => (wc.local[profile.id]?.[mode] ?? Infinity) <= agentSeconds)?.id ??
+          'none';
         entries.push({
           scenario,
           version,
@@ -371,10 +398,23 @@ export function paritySection(runs: readonly ParityRun[], model: string): Parity
           break_even: { no_cache: breakEven('no_cache_s'), prefix_cache: breakEven('prefix_cache_s') },
         });
       }
-      summary.push({ weak_model: weak, strong_model: strong, harness, holds, fails, preliminary, unmatched: missing });
+      summary.push({
+        weak_model: weak,
+        strong_model: strong,
+        harness,
+        holds,
+        fails,
+        preliminary,
+        unmatched: missing,
+      });
     }
   }
   // With no scenario matched in any pair there is nothing to read, whatever is unmatched: no section.
   if (entries.length === 0) return undefined;
-  return { local_profiles: { assumption: LOCAL_ASSUMPTION, profiles: LOCAL_PROFILES }, entries, unmatched, summary };
+  return {
+    local_profiles: { assumption: LOCAL_ASSUMPTION, profiles: LOCAL_PROFILES },
+    entries,
+    unmatched,
+    summary,
+  };
 }

@@ -1,6 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -43,8 +52,12 @@ describe('bench transcripts pack (REQ-RES-06 as amended in 1.22, task-047)', () 
     );
 
     const record = (id: string, arm: string) =>
-      (JSON.parse(readFileSync(join(executionDir, RUN(id, arm), 'run.json'), 'utf8')) as Record<string, unknown>)
-        .transcripts;
+      (
+        JSON.parse(readFileSync(join(executionDir, RUN(id, arm), 'run.json'), 'utf8')) as Record<
+          string,
+          unknown
+        >
+      ).transcripts;
     expect(record('TC', 'baseline')).toEqual({
       release: 'abcdef012345-1',
       asset: 'transcripts.tar.gz',
@@ -107,7 +120,9 @@ describe('bench transcripts pack (REQ-RES-06 as amended in 1.22, task-047)', () 
     expect((await benchSite(root, 'transcripts', 'pack', EXECUTION)).code).toBe(0);
     rmSync(join(executionDir, RUN('TD', 'wingfoil'), 'steps', '01', 'transcript.jsonl'));
     expect((await benchSite(root, 'transcripts', 'pack', EXECUTION)).code).toBe(0);
-    const record = JSON.parse(readFileSync(join(executionDir, RUN('TD', 'wingfoil'), 'run.json'), 'utf8')) as Record<string, unknown>;
+    const record = JSON.parse(
+      readFileSync(join(executionDir, RUN('TD', 'wingfoil'), 'run.json'), 'utf8'),
+    ) as Record<string, unknown>;
     expect(record.transcripts).toBeUndefined();
     expect(readdirSync(join(root, 'releases', 'abcdef012345-1'))).toEqual(['transcripts.tar.gz']);
   }, 120_000);
@@ -122,8 +137,12 @@ describe('bench transcripts pack (REQ-RES-06 as amended in 1.22, task-047)', () 
     // ... and one that leads nowhere
     rmSync(file);
     symlinkSync('/nonexistent', file);
-    expect((await benchSite(root, 'transcripts', 'pack', EXECUTION)).stderr).toContain('is not a regular file');
-    expect(refused.stderr).toContain('runs/TC@1.0/baseline/fake-model/r1/steps/01/transcript.jsonl: is not a regular file');
+    expect((await benchSite(root, 'transcripts', 'pack', EXECUTION)).stderr).toContain(
+      'is not a regular file',
+    );
+    expect(refused.stderr).toContain(
+      'runs/TC@1.0/baseline/fake-model/r1/steps/01/transcript.jsonl: is not a regular file',
+    );
     expect(existsSync(join(root, ARCHIVE))).toBe(false);
   }, 120_000);
 
@@ -252,7 +271,10 @@ describe('the harness artifacts beside the transcripts (REQ-CLI-11 as amended, R
   it('refuses a cache that is not what the runs installed, naming the file, and writes nothing', async () => {
     const { root, executionDir } = await withHarness(true);
     const before = readFileSync(join(executionDir, RUN('TC', 'baseline'), 'run.json'), 'utf8');
-    writeFileSync(join(root, '.cache', 'harnesses', 'wingfoil', COMMIT, 'installed.tgz'), 'rebuilt to other bytes');
+    writeFileSync(
+      join(root, '.cache', 'harnesses', 'wingfoil', COMMIT, 'installed.tgz'),
+      'rebuilt to other bytes',
+    );
     const packed = await benchSite(root, 'transcripts', 'pack', EXECUTION);
     expect(packed.code).toBe(1);
     expect(packed.stderr).toBe(
@@ -265,7 +287,11 @@ describe('the harness artifacts beside the transcripts (REQ-CLI-11 as amended, R
 
   it('refuses runs that recorded one harness with different digests, or without them', async () => {
     const cases: [string[], (record: Record<string, string>) => Record<string, string>, string][] = [
-      [['TD'], (record) => ({ ...record, installed_sha256: sha('another build') }), 'the runs with different digests'],
+      [
+        ['TD'],
+        (record) => ({ ...record, installed_sha256: sha('another build') }),
+        'the runs with different digests',
+      ],
       [['TC', 'TD'], (record) => ({ ...record, tarball_sha256: 'none' }), 'a run without its digests'],
     ];
     for (const [ids, change, reason] of cases) {
@@ -283,7 +309,7 @@ describe('the harness artifacts beside the transcripts (REQ-CLI-11 as amended, R
     }
   }, 120_000);
 
-  it('removes an earlier pack\'s harness asset when the execution now packs none', async () => {
+  it("removes an earlier pack's harness asset when the execution now packs none", async () => {
     const { root } = await withHarness(true);
     expect((await benchSite(root, 'transcripts', 'pack', EXECUTION)).code).toBe(0);
     expect(existsSync(join(root, HARNESSES))).toBe(true);
@@ -311,7 +337,7 @@ describe('the harness artifacts beside the transcripts (REQ-CLI-11 as amended, R
   }, 120_000);
 });
 
-describe("bench transcripts pack and earlier attempts (REQ-CLI-11 as amended in 1.26, task-080)", () => {
+describe('bench transcripts pack and earlier attempts (REQ-CLI-11 as amended in 1.26, task-080)', () => {
   it("packs an earlier attempt's transcripts beside the run's own", async () => {
     const { root, executionDir } = await withTranscripts();
     const dir = join(executionDir, RUN('TC', 'baseline'), 'attempts', '1', 'steps', '01');
@@ -370,7 +396,10 @@ describe("bench transcripts pack and the review loops' transcripts (REQ-CLI-11 a
     const { root, executionDir } = await withTranscripts();
     const attempt = join(RUN('TC', 'baseline'), 'attempts', '1');
     reviewLoop(executionDir, attempt, [{ n: 1, fixed: false }]);
-    writeFileSync(join(executionDir, attempt, 'review', '1', 'fixer.jsonl'), '{"type":"result","result":"failed"}\n');
+    writeFileSync(
+      join(executionDir, attempt, 'review', '1', 'fixer.jsonl'),
+      '{"type":"result","result":"failed"}\n',
+    );
 
     const packed = await benchSite(root, 'transcripts', 'pack', EXECUTION);
     expect(packed.code, packed.stderr).toBe(0);
@@ -457,7 +486,9 @@ describe("bench transcripts pack and the review loops' transcripts (REQ-CLI-11 a
 
     const packed = await benchSite(root, 'transcripts', 'pack', EXECUTION);
     expect(packed.code, packed.stderr).toBe(0);
-    const record = JSON.parse(readFileSync(join(executionDir, RUN('TC', 'wingfoil'), 'run.json'), 'utf8')) as {
+    const record = JSON.parse(
+      readFileSync(join(executionDir, RUN('TC', 'wingfoil'), 'run.json'), 'utf8'),
+    ) as {
       transcripts?: { release?: string };
     };
     expect(record.transcripts?.release).toBe('abcdef012345-1');
@@ -470,16 +501,20 @@ describe("bench transcripts pack and the review loops' transcripts (REQ-CLI-11 a
     ['rounds that are not a list', { rounds: 'none' }],
     ['a round number that is a path', { rounds: [{ n: '../..', fixed: false }] }],
     ['a round with no number', { rounds: [null] }],
-  ])('refuses a loop record with %s', async (_name, loop) => {
-    const { root, executionDir } = await withTranscripts();
-    reviewLoop(executionDir, RUN('TC', 'baseline'), [{ n: 1, fixed: false }]);
-    writeFileSync(join(executionDir, RUN('TC', 'baseline'), 'review', 'loop.json'), JSON.stringify(loop));
+  ])(
+    'refuses a loop record with %s',
+    async (_name, loop) => {
+      const { root, executionDir } = await withTranscripts();
+      reviewLoop(executionDir, RUN('TC', 'baseline'), [{ n: 1, fixed: false }]);
+      writeFileSync(join(executionDir, RUN('TC', 'baseline'), 'review', 'loop.json'), JSON.stringify(loop));
 
-    const refused = await benchSite(root, 'transcripts', 'pack', EXECUTION);
-    expect(refused.code).toBe(1);
-    expect(refused.stderr).toContain('review/loop.json: cannot be read');
-    expect(existsSync(join(root, ARCHIVE))).toBe(false);
-  }, 120_000);
+      const refused = await benchSite(root, 'transcripts', 'pack', EXECUTION);
+      expect(refused.code).toBe(1);
+      expect(refused.stderr).toContain('review/loop.json: cannot be read');
+      expect(existsSync(join(root, ARCHIVE))).toBe(false);
+    },
+    120_000,
+  );
 
   it('refuses a review path that is a file, and leaves out a folder that is not a round', async () => {
     const file = await withTranscripts();
@@ -495,7 +530,9 @@ describe("bench transcripts pack and the review loops' transcripts (REQ-CLI-11 a
     writeFileSync(join(notes, 'reviewer.jsonl'), '{"type":"result"}\n');
     const packed = await benchSite(stray.root, 'transcripts', 'pack', EXECUTION);
     expect(packed.code, packed.stderr).toBe(0);
-    expect(execFileSync('tar', ['-tzf', join(stray.root, ARCHIVE)], { encoding: 'utf8' })).not.toContain('review/notes');
+    expect(execFileSync('tar', ['-tzf', join(stray.root, ARCHIVE)], { encoding: 'utf8' })).not.toContain(
+      'review/notes',
+    );
   }, 120_000);
 
   it('refuses a transcript reached through a linked folder, whichever folder of its path is the link', async () => {
@@ -548,16 +585,20 @@ describe("bench transcripts pack and the review loops' transcripts (REQ-CLI-11 a
     120_000,
   );
 
-  it.each(['steps', 'attempts', 'attempts/1/steps'])('refuses %s when it is a file, by name', async (place) => {
-    const { root, executionDir } = await withTranscripts();
-    const run = join(executionDir, RUN('TC', 'wingfoil'));
-    rmSync(join(run, place), { recursive: true, force: true });
-    mkdirSync(join(run, place, '..'), { recursive: true });
-    writeFileSync(join(run, place), 'not a folder\n');
-    const refused = await benchSite(root, 'transcripts', 'pack', EXECUTION);
-    expect(refused.code).toBe(1);
-    expect(refused.stderr).toContain(`r1/${place}: is not a directory`);
-  }, 120_000);
+  it.each(['steps', 'attempts', 'attempts/1/steps'])(
+    'refuses %s when it is a file, by name',
+    async (place) => {
+      const { root, executionDir } = await withTranscripts();
+      const run = join(executionDir, RUN('TC', 'wingfoil'));
+      rmSync(join(run, place), { recursive: true, force: true });
+      mkdirSync(join(run, place, '..'), { recursive: true });
+      writeFileSync(join(run, place), 'not a folder\n');
+      const refused = await benchSite(root, 'transcripts', 'pack', EXECUTION);
+      expect(refused.code).toBe(1);
+      expect(refused.stderr).toContain(`r1/${place}: is not a directory`);
+    },
+    120_000,
+  );
 
   it("says a run's steps are gone when only an earlier attempt's remain, and not for a run holding nothing", async () => {
     const { root, executionDir } = await withTranscripts();
@@ -569,20 +610,26 @@ describe("bench transcripts pack and the review loops' transcripts (REQ-CLI-11 a
     expect(packed.stdout).toContain(
       'no step transcript on this machine: results/abcdef012345/1/runs/TC@1.0/wingfoil/fake-model/r1\n',
     );
-    expect(packed.stdout).not.toContain('no step transcript on this machine: results/abcdef012345/1/runs/TD@1.0/baseline');
+    expect(packed.stdout).not.toContain(
+      'no step transcript on this machine: results/abcdef012345/1/runs/TD@1.0/baseline',
+    );
   }, 120_000);
 
-  it.each([0, -1, 1e21])('refuses a loop record whose round is numbered %s', async (n) => {
-    const { root, executionDir } = await withTranscripts();
-    reviewLoop(executionDir, RUN('TC', 'baseline'), [{ n: 1, fixed: false }]);
-    writeFileSync(
-      join(executionDir, RUN('TC', 'baseline'), 'review', 'loop.json'),
-      JSON.stringify({ rounds: [{ n, fixed: false }] }),
-    );
-    const refused = await benchSite(root, 'transcripts', 'pack', EXECUTION);
-    expect(refused.code).toBe(1);
-    expect(refused.stderr).toContain('review/loop.json: cannot be read');
-  }, 120_000);
+  it.each([0, -1, 1e21])(
+    'refuses a loop record whose round is numbered %s',
+    async (n) => {
+      const { root, executionDir } = await withTranscripts();
+      reviewLoop(executionDir, RUN('TC', 'baseline'), [{ n: 1, fixed: false }]);
+      writeFileSync(
+        join(executionDir, RUN('TC', 'baseline'), 'review', 'loop.json'),
+        JSON.stringify({ rounds: [{ n, fixed: false }] }),
+      );
+      const refused = await benchSite(root, 'transcripts', 'pack', EXECUTION);
+      expect(refused.code).toBe(1);
+      expect(refused.stderr).toContain('review/loop.json: cannot be read');
+    },
+    120_000,
+  );
 });
 
 describe("bench transcripts pack and the configuring sessions' transcripts (REQ-CLI-11 as amended in 1.50, task-160)", () => {
@@ -594,7 +641,10 @@ describe("bench transcripts pack and the configuring sessions' transcripts (REQ-
   function readsConfiguration(executionDir: string, run: string, records: number): void {
     const file = join(executionDir, run, 'run.json');
     const record = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
-    writeFileSync(file, `${JSON.stringify({ ...record, configured: { of: 'wingfoil', records, cost_eur: 0.07 } })}\n`);
+    writeFileSync(
+      file,
+      `${JSON.stringify({ ...record, configured: { of: 'wingfoil', records, cost_eur: 0.07 } })}\n`,
+    );
   }
 
   function session(root: string, n: number, text = '{"type":"result","result":"configured"}\n'): void {
@@ -640,7 +690,9 @@ describe("bench transcripts pack and the configuring sessions' transcripts (REQ-
     session(root, 1);
     const packed = await benchSite(root, 'transcripts', 'pack', EXECUTION);
     expect(packed.code, packed.stderr).toBe(0);
-    expect(execFileSync('tar', ['-tzf', join(root, ARCHIVE)], { encoding: 'utf8' })).not.toContain('configuring/');
+    expect(execFileSync('tar', ['-tzf', join(root, ARCHIVE)], { encoding: 'utf8' })).not.toContain(
+      'configuring/',
+    );
   }, 120_000);
 
   it('names a session missing from this machine, and packs the others', async () => {
@@ -704,18 +756,22 @@ describe("bench transcripts pack and the configuring sessions' transcripts (REQ-
     ['no sessions', { of: 'wingfoil', records: 0 }],
     ['a count that is not a number', { of: 'wingfoil', records: '1' }],
     ['nothing at all', null],
-  ])('refuses a configured record with %s', async (_name, configured) => {
-    const { root, executionDir } = await withTranscripts();
-    const file = join(executionDir, RUN('TC', 'baseline'), 'run.json');
-    const record = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
-    writeFileSync(file, JSON.stringify({ ...record, configured }));
-    const refused = await benchSite(root, 'transcripts', 'pack', EXECUTION);
-    expect(refused.code).toBe(1);
-    expect(refused.stderr).toContain('runs/TC@1.0/baseline/fake-model/r1/run.json: its configured record');
-    expect(existsSync(join(root, ARCHIVE))).toBe(false);
-  }, 120_000);
+  ])(
+    'refuses a configured record with %s',
+    async (_name, configured) => {
+      const { root, executionDir } = await withTranscripts();
+      const file = join(executionDir, RUN('TC', 'baseline'), 'run.json');
+      const record = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+      writeFileSync(file, JSON.stringify({ ...record, configured }));
+      const refused = await benchSite(root, 'transcripts', 'pack', EXECUTION);
+      expect(refused.code).toBe(1);
+      expect(refused.stderr).toContain('runs/TC@1.0/baseline/fake-model/r1/run.json: its configured record');
+      expect(existsSync(join(root, ARCHIVE))).toBe(false);
+    },
+    120_000,
+  );
 
-  it("refuses a session reached through a linked harness folder", async () => {
+  it('refuses a session reached through a linked harness folder', async () => {
     const { root, executionDir } = await withTranscripts();
     readsConfiguration(executionDir, RUN('TC', 'baseline'), 1);
     const elsewhere = join(root, 'elsewhere', '1');

@@ -51,7 +51,11 @@ const storedRunSchema = z.object({
   repetition: z.number().int(),
   outcome: z.string(),
   setup: z
-    .object({ tree: z.string().optional(), duration_ms: z.number().optional(), usage: stepUsageSchema.optional() })
+    .object({
+      tree: z.string().optional(),
+      duration_ms: z.number().optional(),
+      usage: stepUsageSchema.optional(),
+    })
     .optional(),
   manual: z.object({ tokens: z.number() }).optional(),
   harness: z.object({ commit: z.string() }).optional(),
@@ -180,7 +184,12 @@ export function readStepUsage(runDir: string, n: number): Result<StepUsage> {
   const parsed = parseWith(stepUsageSchema, data, file);
   return parsed.ok
     ? ok(parsed.value)
-    : fail(parsed.issues.map((issue) => ({ ...issue, path: issue.path === file ? file : `${file}.${issue.path}` })));
+    : fail(
+        parsed.issues.map((issue) => ({
+          ...issue,
+          path: issue.path === file ? file : `${file}.${issue.path}`,
+        })),
+      );
 }
 
 const stepCommitsSchema = z.object({ messages: z.array(z.string()) });
@@ -202,7 +211,12 @@ export function readStepCommits(runDir: string, n: number): Result<readonly stri
   const parsed = parseWith(stepCommitsSchema, data, file);
   return parsed.ok
     ? ok(parsed.value.messages)
-    : fail(parsed.issues.map((issue) => ({ ...issue, path: issue.path === file ? file : `${file}.${issue.path}` })));
+    : fail(
+        parsed.issues.map((issue) => ({
+          ...issue,
+          path: issue.path === file ? file : `${file}.${issue.path}`,
+        })),
+      );
 }
 
 /** The files an execution's pins are copied to, beside its runs: a campaign's, or a dry run's (task-021). */

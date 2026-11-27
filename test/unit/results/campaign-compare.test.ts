@@ -43,9 +43,17 @@ function pins(
  */
 async function executions(): Promise<string> {
   const [tc, td] = [STAND_INS[0], STAND_INS[1]];
-  const { root } = await storedRun({ variant: tc, steps: [{}, {}], into: { root: tempDir('bench-cmp-'), execution: EARLIER } });
+  const { root } = await storedRun({
+    variant: tc,
+    steps: [{}, {}],
+    into: { root: tempDir('bench-cmp-'), execution: EARLIER },
+  });
   await storedRun({ variant: tc, steps: [{}, CANCEL], into: { root, execution: EARLIER, arm: 'wingfoil' } });
-  await storedRun({ variant: tc, steps: [{}, CANCEL], into: { root, execution: EARLIER, model: 'other-model' } });
+  await storedRun({
+    variant: tc,
+    steps: [{}, CANCEL],
+    into: { root, execution: EARLIER, model: 'other-model' },
+  });
   await storedRun({
     variant: tc,
     steps: [{}, CANCEL],
@@ -105,9 +113,15 @@ describe('compareExecutions (REQ-SCO-13, task-083)', () => {
         reason: `not compared: no slice of model other-model in ${NEWER}`,
       },
     ]);
-    expect(result.value.only_in).toEqual([{ execution: NEWER, scenario: 'TD', version: '1.0', arm: 'baseline', model: 'fake-model' }, { execution: NEWER, scenario: 'TD', version: '1.0', arm: 'wingfoil', model: 'fake-model' }]);
+    expect(result.value.only_in).toEqual([
+      { execution: NEWER, scenario: 'TD', version: '1.0', arm: 'baseline', model: 'fake-model' },
+      { execution: NEWER, scenario: 'TD', version: '1.0', arm: 'wingfoil', model: 'fake-model' },
+    ]);
     // The baseline has no delta of its own: only the other arms' rows, one per metric of C's map
-    expect(result.value.rows.map((row) => `${row.arm} ${row.metric}`)).toEqual(['wingfoil M-Q1', 'wingfoil M-K1']);
+    expect(result.value.rows.map((row) => `${row.arm} ${row.metric}`)).toEqual([
+      'wingfoil M-Q1',
+      'wingfoil M-K1',
+    ]);
     expect(result.value.rows.every((row) => row.cross_model === false)).toBe(true);
   }, 240_000);
 
@@ -117,10 +131,11 @@ describe('compareExecutions (REQ-SCO-13, task-083)', () => {
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
 
     expect(result.value.comparison_version).toBe(2);
-    expect(result.value.m_r_across.map((entry) => `${entry.scenario}@${entry.version}/${entry.arm} ${entry.model}`)).toEqual([
-      'TC@1.0/baseline fake-model',
-      'TC@1.0/wingfoil fake-model',
-    ]);
+    expect(
+      result.value.m_r_across.map(
+        (entry) => `${entry.scenario}@${entry.version}/${entry.arm} ${entry.model}`,
+      ),
+    ).toEqual(['TC@1.0/baseline fake-model', 'TC@1.0/wingfoil fake-model']);
     const [baseline] = result.value.m_r_across;
     expect(baseline?.earlier?.n).toBe(1);
     expect(baseline?.newer?.n).toBe(1);
@@ -144,23 +159,33 @@ describe('compareExecutions (REQ-SCO-13, task-083)', () => {
     const result = compareExecutions(root, EARLIER, NEWER, categories);
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
     const byArm = Object.fromEntries(result.value.m_r_across.map((entry) => [entry.arm, entry]));
-    expect(byArm['baseline-docs']?.note).toBe("not measured: pins other than the agent's differ: harnesses.wingfoil");
+    expect(byArm['baseline-docs']?.note).toBe(
+      "not measured: pins other than the agent's differ: harnesses.wingfoil",
+    );
     expect(byArm.baseline?.note ?? '').not.toContain('pins other than');
   });
 
   it.each([
-    [{ agents: ['codex', 'codex'] as const }, "not measured: the same agent, codex, on both sides"],
+    [{ agents: ['codex', 'codex'] as const }, 'not measured: the same agent, codex, on both sides'],
     [{ caps: [1, 2] as const }, "not measured: pins other than the agent's differ: caps"],
-    [{ approver: ['v1', 'v2'] as const }, "not measured: pins other than the agent's differ: approver_policy"],
+    [
+      { approver: ['v1', 'v2'] as const },
+      "not measured: pins other than the agent's differ: approver_policy",
+    ],
     // The rate moves where run_cost_eur stops a run, as the caps do (review 3).
     [{ rate: [0.9, 0.8] as const }, "not measured: pins other than the agent's differ: currency"],
-  ])('measures M-R across only across two agents, under the same caps and approver (review 2): %o', (pair, note) => {
-    const root = handBuiltPair(pair);
-    const result = compareExecutions(root, EARLIER, NEWER, categories);
-    if (!result.ok) throw new Error(JSON.stringify(result.issues));
-    expect(result.value.m_r_across.length).toBeGreaterThan(0);
-    expect(result.value.m_r_across.map((entry) => entry.note)).toEqual(result.value.m_r_across.map(() => note));
-  });
+  ])(
+    'measures M-R across only across two agents, under the same caps and approver (review 2): %o',
+    (pair, note) => {
+      const root = handBuiltPair(pair);
+      const result = compareExecutions(root, EARLIER, NEWER, categories);
+      if (!result.ok) throw new Error(JSON.stringify(result.issues));
+      expect(result.value.m_r_across.length).toBeGreaterThan(0);
+      expect(result.value.m_r_across.map((entry) => entry.note)).toEqual(
+        result.value.m_r_across.map(() => note),
+      );
+    },
+  );
 
   it('gives the same bytes for the same two executions', async () => {
     const root = await executions();
@@ -195,14 +220,20 @@ function handBuiltPair({
 }): string {
   const root = tempDir('bench-cmp-');
   [EARLIER, NEWER].forEach((target, i) => {
-    handBuilt(root, target, 'm', arms.map((arm) => ({ arm, q1: [1] })), {
-      models: { default: 'm' },
-      agent: { name: agents[i], version: '1.0.0' },
-      harnesses: { wingfoil: { tool: 'wingfoil', version: harness[i] } },
-      caps: { step_time_s: 60, step_tokens: 1000, run_cost_eur: caps[i] },
-      approver_policy: approver[i],
-      currency: { usd_to_eur: rate[i] },
-    });
+    handBuilt(
+      root,
+      target,
+      'm',
+      arms.map((arm) => ({ arm, q1: [1] })),
+      {
+        models: { default: 'm' },
+        agent: { name: agents[i], version: '1.0.0' },
+        harnesses: { wingfoil: { tool: 'wingfoil', version: harness[i] } },
+        caps: { step_time_s: 60, step_tokens: 1000, run_cost_eur: caps[i] },
+        approver_policy: approver[i],
+        currency: { usd_to_eur: rate[i] },
+      },
+    );
   });
   return root;
 }
@@ -307,7 +338,12 @@ describe('compareExecutions over hand-built aggregates (task-083 review)', () =>
     ]);
     const [q1] = compared(root).rows;
     expect(q1).toMatchObject({
-      earlier: { delta: expect.closeTo(2 / 3, 9) as number, certainty: 'within variance', arm: { n: 3 }, baseline: { n: 3, min: 0, max: 1 } },
+      earlier: {
+        delta: expect.closeTo(2 / 3, 9) as number,
+        certainty: 'within variance',
+        arm: { n: 3 },
+        baseline: { n: 3, min: 0, max: 1 },
+      },
       newer: { delta: 0, certainty: 'preliminary' },
       change: expect.closeTo(-2 / 3, 9) as number,
     });
@@ -352,8 +388,14 @@ describe('compareExecutions over hand-built aggregates (task-083 review)', () =>
 
   it('does not compare a scenario whose runs recorded no hash on either side', () => {
     const root = tempDir('bench-cmp-');
-    handBuilt(root, EARLIER, 'm', [{ arm: 'baseline', q1: [1], hash: [] }, { arm: 'wingfoil', q1: [1], hash: [] }]);
-    handBuilt(root, NEWER, 'm', [{ arm: 'baseline', q1: [1], hash: [] }, { arm: 'wingfoil', q1: [1], hash: [] }]);
+    handBuilt(root, EARLIER, 'm', [
+      { arm: 'baseline', q1: [1], hash: [] },
+      { arm: 'wingfoil', q1: [1], hash: [] },
+    ]);
+    handBuilt(root, NEWER, 'm', [
+      { arm: 'baseline', q1: [1], hash: [] },
+      { arm: 'wingfoil', q1: [1], hash: [] },
+    ]);
     const result = compared(root);
     expect(result.rows).toEqual([]);
     expect(result.not_compared[0]?.reason).toBe(
@@ -388,12 +430,21 @@ describe('compareExecutions over hand-built aggregates (task-083 review)', () =>
 
   it('says there is no baseline to take a delta against, rather than not measured', () => {
     const root = tempDir('bench-cmp-');
-    handBuilt(root, EARLIER, 'm', [{ arm: 'baseline', q1: [1] }, { arm: 'wingfoil', q1: [1] }]);
+    handBuilt(root, EARLIER, 'm', [
+      { arm: 'baseline', q1: [1] },
+      { arm: 'wingfoil', q1: [1] },
+    ]);
     handBuilt(root, NEWER, 'm', [{ arm: 'wingfoil', q1: [1] }]);
     const rows = compared(root).rows;
     expect(rows.map((row) => [row.earlier, row.newer])).toEqual([
-      [expect.objectContaining({ delta: 0 }), { note: 'no baseline', arm: { n: 1, mean: 1, min: 1, max: 1 } }],
-      [expect.objectContaining({ delta: 0 }), { note: 'no baseline', arm: { n: 1, mean: 1, min: 1, max: 1 } }],
+      [
+        expect.objectContaining({ delta: 0 }),
+        { note: 'no baseline', arm: { n: 1, mean: 1, min: 1, max: 1 } },
+      ],
+      [
+        expect.objectContaining({ delta: 0 }),
+        { note: 'no baseline', arm: { n: 1, mean: 1, min: 1, max: 1 } },
+      ],
     ]);
     expect(rows.every((row) => !('change' in row))).toBe(true);
   });
@@ -433,8 +484,14 @@ describe('compareExecutions over hand-built aggregates (task-083 review)', () =>
 
   it('gives the same bytes when it compares the same two executions again', () => {
     const root = tempDir('bench-cmp-');
-    handBuilt(root, EARLIER, 'm', [{ arm: 'baseline', q1: [0, 1] }, { arm: 'wingfoil', q1: [1, 1] }]);
-    handBuilt(root, NEWER, 'm', [{ arm: 'baseline', q1: [1] }, { arm: 'wingfoil', q1: [0] }]);
+    handBuilt(root, EARLIER, 'm', [
+      { arm: 'baseline', q1: [0, 1] },
+      { arm: 'wingfoil', q1: [1, 1] },
+    ]);
+    handBuilt(root, NEWER, 'm', [
+      { arm: 'baseline', q1: [1] },
+      { arm: 'wingfoil', q1: [0] },
+    ]);
     const file = writeComparison(root, compared(root));
     const first = readFileSync(file, 'utf8');
     writeComparison(root, compared(root));
@@ -453,8 +510,14 @@ describe('compareExecutions, after its second review (task-083)', () => {
 
   it('labels a cross-model default row with both models, as the groups it compares', () => {
     const root = tempDir('bench-cmp-');
-    handBuilt(root, EARLIER, 'm', [{ arm: 'baseline', q1: [1] }, { arm: 'wingfoil', q1: [1] }]);
-    handBuilt(root, NEWER, 'n', [{ arm: 'baseline', q1: [1] }, { arm: 'wingfoil', q1: [1] }]);
+    handBuilt(root, EARLIER, 'm', [
+      { arm: 'baseline', q1: [1] },
+      { arm: 'wingfoil', q1: [1] },
+    ]);
+    handBuilt(root, NEWER, 'n', [
+      { arm: 'baseline', q1: [1] },
+      { arm: 'wingfoil', q1: [1] },
+    ]);
     expect(compared(root).rows.map((row) => row.model)).toEqual(['m → n', 'm → n']);
   });
 });
@@ -484,4 +547,3 @@ describe('compareExecutions, after its third review (task-083)', () => {
     expect(e1?.earlier).toEqual({ note: 'not measured' });
   });
 });
-

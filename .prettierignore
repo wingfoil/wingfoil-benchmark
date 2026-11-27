@@ -2,7 +2,7 @@ docs/
 dist/
 coverage/
 runs/
-results/
+/results/
 spikes/
 package-lock.json
 *.md
