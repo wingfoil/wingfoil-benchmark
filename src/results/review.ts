@@ -101,7 +101,12 @@ export interface StoredRound {
 
 /** A run's stored loop, and what each of its sessions cost. */
 export interface StoredLoop {
-  readonly reviewer: { readonly agent: string; readonly version: string; readonly model: string; readonly effort: string };
+  readonly reviewer: {
+    readonly agent: string;
+    readonly version: string;
+    readonly model: string;
+    readonly effort: string;
+  };
   /** Both prompts' SHA-256, as the loop ran them: pins a dry run's loop is matched by (task-151). */
   readonly promptSha256: string;
   readonly fixerPromptSha256: string;
@@ -165,7 +170,12 @@ export function readLoop(runDir: string, rate: () => Result<number>): Result<Sto
     }
     rounds.push({
       n: round.n,
-      findings: read.value.findings.map(({ severity, file, line, title }) => ({ severity, file, line, title })),
+      findings: read.value.findings.map(({ severity, file, line, title }) => ({
+        severity,
+        file,
+        line,
+        title,
+      })),
       fixed: round.fixed,
     });
   }
@@ -213,7 +223,12 @@ export function readLoop(runDir: string, rate: () => Result<number>): Result<Sto
   if (issues.length > 0) return fail(issues);
   const { reviewer, max_rounds, outcome, reason, prompt_sha256, fixer_prompt_sha256 } = loop.value;
   return ok({
-    reviewer: { agent: reviewer.agent.name, version: reviewer.agent.version, model: reviewer.model, effort: reviewer.effort },
+    reviewer: {
+      agent: reviewer.agent.name,
+      version: reviewer.agent.version,
+      model: reviewer.model,
+      effort: reviewer.effort,
+    },
     promptSha256: prompt_sha256,
     fixerPromptSha256: fixer_prompt_sha256,
     maxRounds: max_rounds,
@@ -265,7 +280,17 @@ function headerPath(text: string): string | null {
   return path.startsWith('b/') ? path.slice(2) : path;
 }
 
-const C_ESCAPES: Readonly<Record<string, number>> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 };
+const C_ESCAPES: Readonly<Record<string, number>> = {
+  a: 7,
+  b: 8,
+  t: 9,
+  n: 10,
+  v: 11,
+  f: 12,
+  r: 13,
+  '"': 34,
+  '\\': 92,
+};
 
 /**
  * A path git quoted C-style (`core.quotePath`, task-150's review): its escapes and octal bytes read back, the bytes
@@ -388,6 +413,11 @@ export function runReviewMetrics(loop: StoredLoop): RunReviewMetrics {
     ...(findings === 0 ? {} : { fixInduced: { fix_induced: induced, findings } }),
     ...(loop.outcome === 'no loop'
       ? {}
-      : { cost: { reviewer: loop.reviewers.reduce(addFigures, ZERO), fixer: loop.fixers.reduce(addFigures, ZERO) } }),
+      : {
+          cost: {
+            reviewer: loop.reviewers.reduce(addFigures, ZERO),
+            fixer: loop.fixers.reduce(addFigures, ZERO),
+          },
+        }),
   };
 }

@@ -56,7 +56,10 @@ const BASELINE = 'baseline';
 const short = (run: string) => run.split('/').at(-1) ?? run;
 
 const tally = (t: Tally) => `${t.passed}/${t.total}`;
-const pair = <K extends string>(a: K, b: K) => (t: Readonly<Record<K, number>>) => `${t[a]}/${t[b]}`;
+const pair =
+  <K extends string>(a: K, b: K) =>
+  (t: Readonly<Record<K, number>>) =>
+    `${t[a]}/${t[b]}`;
 const eur = (n: number) => `${n.toFixed(4)} EUR`;
 const count = (n: number) => String(n);
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
@@ -64,9 +67,13 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 /** A `Value` as one line's text: each run's figure, then the range from two runs; or that there is none. */
 function valueText<T>(value: Value<T> | undefined, format: (t: T) => string): string {
   if (value === undefined || value.n === 0) return 'no value';
-  const figures = value.values.map((figure, index) => `${format(figure)} (${short(value.runs[index] ?? '')})`);
+  const figures = value.values.map(
+    (figure, index) => `${format(figure)} (${short(value.runs[index] ?? '')})`,
+  );
   const range =
-    value.min === undefined || value.max === undefined ? '' : `; range ${format(value.min)}–${format(value.max)}`;
+    value.min === undefined || value.max === undefined
+      ? ''
+      : `; range ${format(value.min)}–${format(value.max)}`;
   return `${figures.join(', ')}${range}`;
 }
 
@@ -78,7 +85,8 @@ function metricLines(metric: Metric, group: Group, aggregate: AggregateFile): st
   switch (metric) {
     case 'M-Q1': {
       const lines = [`- final M-Q1: ${valueText(m.m_q1.final.m_q1, tally)}`];
-      if (m.m_q1.final.not_reached.length > 0) lines.push(`- final not reached: ${m.m_q1.final.not_reached.join(', ')}`);
+      if (m.m_q1.final.not_reached.length > 0)
+        lines.push(`- final not reached: ${m.m_q1.final.not_reached.join(', ')}`);
       return lines;
     }
     case 'M-Q1-holdout':
@@ -112,7 +120,9 @@ function metricLines(metric: Metric, group: Group, aggregate: AggregateFile): st
             // A final not reached loses every test the seed passed (task-039): said, not a plain figure.
             ...(m.m_d3.not_reached.length === 0
               ? []
-              : [`- final not reached, a loss of every test the seed passed: ${m.m_d3.not_reached.join(', ')}`]),
+              : [
+                  `- final not reached, a loss of every test the seed passed: ${m.m_d3.not_reached.join(', ')}`,
+                ]),
           ];
     case 'M-F1':
       if (m.m_f1 === undefined) return [NOT_MEASURED];
@@ -174,7 +184,8 @@ function metricLines(metric: Metric, group: Group, aggregate: AggregateFile): st
     case 'M-E1': {
       // M-E1's checks only: the gate (M-E2) counts violations too, and is not a directive (task-118 review round 1).
       const directive = m.checks.filter(
-        (check) => DIRECTIVE_KINDS.includes(check.kind) && check.steps.some((step) => step.violations !== undefined),
+        (check) =>
+          DIRECTIVE_KINDS.includes(check.kind) && check.steps.some((step) => step.violations !== undefined),
       );
       if (m.checks.length === 0) return ['- no check in this scenario'];
       if (directive.length === 0) return ['- no directive check in this scenario'];
@@ -202,9 +213,14 @@ interface BreakEvenV1 {
 function breakEvenLine(group: Group, entries: readonly BreakEven[]): string {
   if (group.arm === BASELINE) return `- ${BASELINE}: the arm the others are compared with`;
   const entry = entries.find(
-    (e) => e.scenario === group.scenario && e.version === group.version && e.model === group.model && e.arm === group.arm,
+    (e) =>
+      e.scenario === group.scenario &&
+      e.version === group.version &&
+      e.model === group.model &&
+      e.arm === group.arm,
   );
-  if (entry === undefined) return `- ${group.arm}: no break-even (no baseline, or a run scored before step costs)`;
+  if (entry === undefined)
+    return `- ${group.arm}: no break-even (no baseline, or a run scored before step costs)`;
   const value = typeof entry.value === 'number' ? `${entry.value} runs` : entry.value;
   if (!('quality' in entry)) {
     const v1 = entry as unknown as BreakEvenV1;
@@ -227,9 +243,11 @@ function breakEvenLine(group: Group, entries: readonly BreakEven[]): string {
 
 function determinismLines(group: Group): string[] {
   const r = group.metrics.m_r;
-  const notReached = r.not_reached.length === 0 ? [] : [`- not reached, left out: ${r.not_reached.join(', ')}`];
+  const notReached =
+    r.not_reached.length === 0 ? [] : [`- not reached, left out: ${r.not_reached.join(', ')}`];
   if (r.n < 2) return [`- ${group.arm}: n = ${r.n}: no value`, ...notReached];
-  if (r.pins_differ !== undefined) return [`- ${group.arm}: pins differ (${r.pins_differ.join(', ')}): no value`, ...notReached];
+  if (r.pins_differ !== undefined)
+    return [`- ${group.arm}: pins differ (${r.pins_differ.join(', ')}): no value`, ...notReached];
   const over = r.runs.join(', ');
   const similarity = (name: string, s: typeof r.m_r2) =>
     s === undefined
@@ -256,7 +274,9 @@ function pinnedWingFoil(executionDir: string): string[] {
   if (file === undefined) return [];
   const read = readYamlFile(file);
   if (!read.ok) return [];
-  const harnesses = (read.value as { harnesses?: Record<string, { tool?: unknown; version?: unknown }> } | null)?.harnesses;
+  const harnesses = (
+    read.value as { harnesses?: Record<string, { tool?: unknown; version?: unknown }> } | null
+  )?.harnesses;
   // Two harnesses pinning the same WingFoil version name one version.
   return [
     ...new Set(
@@ -276,7 +296,9 @@ function templateClause(templates: ReadonlyMap<string, string[]>): string {
   const labels = new Set([...templates.values()].flat());
   if (labels.size === 0) return '';
   if (labels.size === 1) return `, whose template is that of WingFoil ${[...labels].join('')}`;
-  const each = [...templates.entries()].map(([arm, armLabels]) => `${arm}: ${armLabels.join(', ')}`).join('; ');
+  const each = [...templates.entries()]
+    .map(([arm, armLabels]) => `${arm}: ${armLabels.join(', ')}`)
+    .join('; ');
   return `, whose template is that of the WingFoil each arm ran (${each})`;
 }
 
@@ -285,7 +307,12 @@ function readRecord(file: string, label: string): Result<z.infer<typeof recordSc
   try {
     const parsed = recordSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')));
     if (parsed.success) return ok(parsed.data);
-    return fail([{ path: label, message: `does not record ${parsed.error.issues.map((i) => i.path.join('.')).join(', ')}` }]);
+    return fail([
+      {
+        path: label,
+        message: `does not record ${parsed.error.issues.map((i) => i.path.join('.')).join(', ')}`,
+      },
+    ]);
   } catch (error) {
     return fail([{ path: label, message: `cannot be read: ${(error as Error).message}` }]);
   }
@@ -318,7 +345,9 @@ export function findingNote(request: FindingRequest): Result<FindingNote> {
   const metric = request.metric as Metric;
   const file = join(request.executionDir, AGGREGATE_FILE);
   if (!existsSync(file)) {
-    return fail([{ path: request.executionDir, message: `has no ${AGGREGATE_FILE}: score it first (bench score)` }]);
+    return fail([
+      { path: request.executionDir, message: `has no ${AGGREGATE_FILE}: score it first (bench score)` },
+    ]);
   }
   let aggregate: AggregateFile;
   try {
@@ -327,7 +356,9 @@ export function findingNote(request: FindingRequest): Result<FindingNote> {
     return fail([{ path: file, message: `cannot be read: ${(error as Error).message}` }]);
   }
   const version = `${request.scenario}@${request.version}`;
-  const ofVersion = aggregate.groups.filter((g) => g.scenario === request.scenario && g.version === request.version);
+  const ofVersion = aggregate.groups.filter(
+    (g) => g.scenario === request.scenario && g.version === request.version,
+  );
   if (ofVersion.length === 0) {
     const known = [...new Set(aggregate.groups.map((g) => `${g.scenario}@${g.version}`))].join(', ');
     return fail([{ path: '--scenario', message: `${version} is not in the execution (${known})` }]);
@@ -372,7 +403,12 @@ export function findingNote(request: FindingRequest): Result<FindingNote> {
     }
   }
   const hash = hashes.size === 1 ? [...hashes].join('') : `its runs disagree: ${[...hashes].join(', ')}`;
-  const values = groups.flatMap((group) => ['', `### ${group.arm}`, '', ...metricLines(metric, group, aggregate)]);
+  const values = groups.flatMap((group) => [
+    '',
+    `### ${group.arm}`,
+    '',
+    ...metricLines(metric, group, aggregate),
+  ]);
   // Each arm under a heading of its own: a label after a list would be read as part of its last item.
   const actual = groups.flatMap((group, index) => [
     ...(index === 0 ? [] : ['']),
@@ -447,7 +483,11 @@ export function findingNote(request: FindingRequest): Result<FindingNote> {
   return ok({ id, text: `${lines.join('\n')}\n` });
 }
 
-function bugBlock(actual: readonly string[], facts: readonly string[], reproduce: readonly string[]): string[] {
+function bugBlock(
+  actual: readonly string[],
+  facts: readonly string[],
+  reproduce: readonly string[],
+): string[] {
   return [
     '```yaml',
     'severity: ""           # to fill: critical | high | medium | low',
@@ -479,11 +519,11 @@ function bugBlock(actual: readonly string[], facts: readonly string[], reproduce
     '',
     '## Triage & Execution Notes',
     '',
-    '<!-- to fill: at triage, as WingFoil\'s template asks. -->',
+    "<!-- to fill: at triage, as WingFoil's template asks. -->",
     '',
     '### Retrospective',
     '',
-    '<!-- to fill: notes for WingFoil\'s retrospective, as its template asks. -->',
+    "<!-- to fill: notes for WingFoil's retrospective, as its template asks. -->",
     '```',
   ];
 }

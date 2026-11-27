@@ -18,10 +18,15 @@ export function nextExecution(resultsRoot: string, campaignId: string): number {
   try {
     names = readdirSync(dir);
   } catch (error) {
-    throw new Error(`cannot read the results directory ${dir}: ${(error as Error).message}`, { cause: error });
+    throw new Error(`cannot read the results directory ${dir}: ${(error as Error).message}`, {
+      cause: error,
+    });
   }
   const numbers = names
-    .filter((name) => EXECUTION.test(name) && Number(name) <= Number.MAX_SAFE_INTEGER && isDirectory(join(dir, name)))
+    .filter(
+      (name) =>
+        EXECUTION.test(name) && Number(name) <= Number.MAX_SAFE_INTEGER && isDirectory(join(dir, name)),
+    )
     .map(Number);
   return Math.max(0, ...numbers) + 1;
 }

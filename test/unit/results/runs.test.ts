@@ -37,7 +37,7 @@ const RECORD = {
 };
 
 describe('executionRuns (REQ-FMT-06)', () => {
-  it("lists every run of an execution that has a run.json, in path order, and nothing else", () => {
+  it('lists every run of an execution that has a run.json, in path order, and nothing else', () => {
     const execution = tempDir('bench-results-');
     run(execution, 'T3@1.0/wingfoil/fake-model/r1', RECORD);
     run(execution, 'T3@1.0/baseline/fake-model/r2', RECORD);
@@ -92,7 +92,14 @@ describe('readStoredRun (task-027)', () => {
     };
     const dir = run(tempDir('bench-results-'), 'r', {
       ...RECORD,
-      manual: { file: 'CLAUDE.md', sha256: 's', bytes: 40, tokens: 10, method: 'bytes-div-4', method_version: 1 },
+      manual: {
+        file: 'CLAUDE.md',
+        sha256: 's',
+        bytes: 40,
+        tokens: 10,
+        method: 'bytes-div-4',
+        method_version: 1,
+      },
       setup: { ...RECORD.setup, usage },
     });
     const result = readStoredRun(dir);
@@ -195,4 +202,3 @@ describe('executionRate (task-029, REQ-RUN-09)', () => {
     });
   });
 });
-

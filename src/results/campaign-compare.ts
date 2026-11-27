@@ -251,7 +251,8 @@ function named(side: Side): ComparedExecution {
 /** Why `target` names no execution of a campaign, if it does not: a dry run, or not `<campaign-id>/<n>`. */
 function targetIssue(target: string): Issue | undefined {
   if (target.startsWith(`${DRY_RUNS}/`)) return { path: target, message: 'a dry run is never compared' };
-  if (!TARGET.test(target)) return { path: target, message: 'is not an execution of a campaign: <campaign-id>/<n>' };
+  if (!TARGET.test(target))
+    return { path: target, message: 'is not an execution of a campaign: <campaign-id>/<n>' };
   return undefined;
 }
 
@@ -277,10 +278,14 @@ function readSide(root: string, target: string): Result<Side> {
   try {
     parsed = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
-    return fail([{ path: `${where}/${AGGREGATE_FILE}`, message: `cannot be read: ${(error as Error).message}` }]);
+    return fail([
+      { path: `${where}/${AGGREGATE_FILE}`, message: `cannot be read: ${(error as Error).message}` },
+    ]);
   }
   if (!aggregateShape.safeParse(parsed).success) {
-    return fail([{ path: `${where}/${AGGREGATE_FILE}`, message: 'is not an aggregate this comparison reads' }]);
+    return fail([
+      { path: `${where}/${AGGREGATE_FILE}`, message: 'is not an aggregate this comparison reads' },
+    ]);
   }
   // The pins that differ are listed from it (REQ-SCO-13): a campaign file that cannot be read is refused, never empty.
   const pins = readYamlFile(join(dir, 'campaign.yaml'));
@@ -363,7 +368,8 @@ function compareGroups(
     );
     if (inBoth.length === 0) continue;
     const notCompared = (reason: string) => {
-      for (const group of inBoth) out.notCompared.push({ scenario, version, arm: group.arm, model: group.model, reason });
+      for (const group of inBoth)
+        out.notCompared.push({ scenario, version, arm: group.arm, model: group.model, reason });
     };
     const of = (groups: readonly Group[]) =>
       groups.filter((group) => group.scenario === scenario && group.version === version);
@@ -407,10 +413,10 @@ function compareGroups(
         ...(acrossNote !== undefined
           ? { note: acrossNote }
           : 'unreadable' in earlierRuns
-          ? { note: `not measured: ${earlierRuns.unreadable}` }
-          : 'unreadable' in newerRuns
-            ? { note: `not measured: ${newerRuns.unreadable}` }
-            : mRAcross(earlierRuns, newerRuns)),
+            ? { note: `not measured: ${earlierRuns.unreadable}` }
+            : 'unreadable' in newerRuns
+              ? { note: `not measured: ${newerRuns.unreadable}` }
+              : mRAcross(earlierRuns, newerRuns)),
       });
     }
     const earlierBaseline = earlierBy.get(`${name}/baseline`);
@@ -517,7 +523,8 @@ function hashesOf(root: string, groups: readonly Group[]): string[] {
 /** A value of a campaign file at `path`, as a string a person reads; `none` when absent. */
 function pinAt(pins: Record<string, unknown>, path: readonly string[]): string {
   let node: unknown = pins;
-  for (const key of path) node = node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined;
+  for (const key of path)
+    node = node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined;
   if (node === undefined || node === null) return 'none';
   // The slices' models, in the file's order.
   if (Array.isArray(node)) {
@@ -525,7 +532,10 @@ function pinAt(pins: Record<string, unknown>, path: readonly string[]): string {
   }
   if (typeof node === 'object') {
     const { tool, version, commit } = node as { tool?: unknown; version?: unknown; commit?: unknown };
-    return [tool, version, commit].filter((part) => part !== undefined).map(String).join(' ');
+    return [tool, version, commit]
+      .filter((part) => part !== undefined)
+      .map(String)
+      .join(' ');
   }
   return String(node);
 }
@@ -544,17 +554,25 @@ function acrossNoteOf(
   arm: string,
 ): string | undefined {
   const agentName = (pins: Record<string, unknown>) => pinAt(pins, ['agent', 'name']);
-  if (agentName(before) === agentName(after)) return `not measured: the same agent, ${agentName(after)}, on both sides`;
+  if (agentName(before) === agentName(after))
+    return `not measured: the same agent, ${agentName(after)}, on both sides`;
   const others = [
     ...differ
       .map((d) => d.pin)
       .filter((pin) => !pin.startsWith('agent.') && !pin.startsWith('models.'))
       // The baseline runs no harness: another arm's harness and digest do not shape its runs. Any other arm keeps
       // every harness, since a docs control's rules are generated from its source's (REQ-SCO-07 as amended in 1.36).
-      .filter((pin) => arm !== 'baseline' || pin === `arm_digests.${arm}` || !/^(harnesses|arm_digests)\./.test(pin)),
-    ...['caps', 'approver_policy', 'currency'].filter((key) => canonicalJson(before[key] ?? null) !== canonicalJson(after[key] ?? null)),
+      .filter(
+        (pin) =>
+          arm !== 'baseline' || pin === `arm_digests.${arm}` || !/^(harnesses|arm_digests)\./.test(pin),
+      ),
+    ...['caps', 'approver_policy', 'currency'].filter(
+      (key) => canonicalJson(before[key] ?? null) !== canonicalJson(after[key] ?? null),
+    ),
   ];
-  return others.length === 0 ? undefined : `not measured: pins other than the agent's differ: ${others.join(', ')}`;
+  return others.length === 0
+    ? undefined
+    : `not measured: pins other than the agent's differ: ${others.join(', ')}`;
 }
 
 /** The pins that differ (REQ-SCO-13): the default model, the agent, each model's effort and each arm's harness. */
@@ -565,7 +583,8 @@ function pinsDiffer(before: Record<string, unknown>, after: Record<string, unkno
   };
   const effortModels = (pins: Record<string, unknown>) => {
     const agent = pins.agent;
-    const effort = agent !== null && typeof agent === 'object' ? (agent as { effort?: unknown }).effort : undefined;
+    const effort =
+      agent !== null && typeof agent === 'object' ? (agent as { effort?: unknown }).effort : undefined;
     return effort !== null && typeof effort === 'object' ? Object.keys(effort) : [];
   };
   const union = (a: readonly string[], b: readonly string[]) => [...new Set([...a, ...b])].sort();

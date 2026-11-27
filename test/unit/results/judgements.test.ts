@@ -23,7 +23,10 @@ const V2 = {
   id: 'd3',
   kind: 'content',
   match: 'words',
-  steps: [{ n: 4, passed: false }, { n: 5, not_reached: true }],
+  steps: [
+    { n: 4, passed: false },
+    { n: 5, not_reached: true },
+  ],
 };
 const V1 = { id: 'd3', kind: 'content', steps: [{ n: 4, passed: true }] };
 
@@ -33,7 +36,9 @@ describe('readJudgements', () => {
   });
 
   it('reads each judgement with the automatic verdict of its step', () => {
-    const dir = execution([V2], { judgements: [{ run: RUN, check: 'd3', step: 4, verdict: 'pass', note: 'n' }] });
+    const dir = execution([V2], {
+      judgements: [{ run: RUN, check: 'd3', step: 4, verdict: 'pass', note: 'n' }],
+    });
     expect(readJudgements(dir)).toEqual({
       ok: true,
       value: [{ run: RUN, check: 'd3', step: 4, verdict: 'pass', note: 'n', automatic: 'fail' }],
@@ -44,7 +49,10 @@ describe('readJudgements', () => {
     expect(readJudgements(execution([V1], { judgements: [] }))).toEqual({
       ok: false,
       issues: [
-        { path: 'judgements.json', message: 'lies beside an execution with no v2 content check, which is not judged' },
+        {
+          path: 'judgements.json',
+          message: 'lies beside an execution with no v2 content check, which is not judged',
+        },
       ],
     });
     expect(readJudgements(execution([V2], { judgements: [] }))).toEqual({
@@ -54,11 +62,14 @@ describe('readJudgements', () => {
   });
 
   it('refuses a step the check did not reach, and a run whose score.json cannot be read', () => {
-    expect(readJudgements(execution([V2], { judgements: [{ run: RUN, check: 'd3', step: 5, verdict: 'fail' }] })))
-      .toEqual({
-        ok: false,
-        issues: [{ path: 'judgements.json.judgements[0].step', message: 'the check scored no step 5 of the run' }],
-      });
+    expect(
+      readJudgements(execution([V2], { judgements: [{ run: RUN, check: 'd3', step: 5, verdict: 'fail' }] })),
+    ).toEqual({
+      ok: false,
+      issues: [
+        { path: 'judgements.json.judgements[0].step', message: 'the check scored no step 5 of the run' },
+      ],
+    });
     const other = 'runs/S3@1.1/baseline/m/r2';
     const dir = execution([V2], { judgements: [{ run: other, check: 'd3', step: 4, verdict: 'fail' }] });
     mkdirSync(join(dir, other), { recursive: true });
@@ -66,12 +77,16 @@ describe('readJudgements', () => {
     writeFileSync(join(dir, other, 'score.json'), '{');
     expect(readJudgements(dir)).toEqual({
       ok: false,
-      issues: [{ path: 'judgements.json.judgements[0].run', message: `'${other}' has no readable score.json` }],
+      issues: [
+        { path: 'judgements.json.judgements[0].run', message: `'${other}' has no readable score.json` },
+      ],
     });
   });
 
   it('refuses a judgement with a field the schema does not have', () => {
-    const dir = execution([V2], { judgements: [{ run: RUN, check: 'd3', step: 4, verdict: 'pass', by: 'me' }] });
+    const dir = execution([V2], {
+      judgements: [{ run: RUN, check: 'd3', step: 4, verdict: 'pass', by: 'me' }],
+    });
     expect(readJudgements(dir).ok).toBe(false);
   });
 });

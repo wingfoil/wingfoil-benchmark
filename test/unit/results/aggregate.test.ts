@@ -2,10 +2,15 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { AGGREGATE_FILE, aggregateExecution, breakEvenEntry, plannedRuns, writeAggregate } from '../../../src/results/index.js';
+import {
+  AGGREGATE_FILE,
+  aggregateExecution,
+  breakEvenEntry,
+  plannedRuns,
+  writeAggregate,
+} from '../../../src/results/index.js';
 import { CAMPAIGN, execution } from '../../support/aggregate-fixture.js';
 import type { RunSpec, Suite } from '../../support/aggregate-fixture.js';
-
 
 const name = (arm: string, r = 1, model = 'model-a', scenario = 'T3') =>
   `${CAMPAIGN}/1/runs/${scenario}@1.0/${arm}/${model}/r${r}`;
@@ -16,7 +21,12 @@ function aggregate(dir: string) {
   return result.value;
 }
 
-const s = (id: string, passed: number, total: number, failed?: string[]): Suite => ({ id, passed, total, failed });
+const s = (id: string, passed: number, total: number, failed?: string[]): Suite => ({
+  id,
+  passed,
+  total,
+  failed,
+});
 
 describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
   it('groups the runs by scenario version, arm and model, each run named by its path under results/', () => {
@@ -33,7 +43,9 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
       1,
       'model-a',
     ]);
-    expect(file.groups.map((g) => [g.scenario, g.version, g.arm, g.model, g.runs, g.n, g.preliminary])).toEqual([
+    expect(
+      file.groups.map((g) => [g.scenario, g.version, g.arm, g.model, g.runs, g.n, g.preliminary]),
+    ).toEqual([
       ['S9', '1.0', 'baseline', 'model-a', [name('baseline', 1, 'model-a', 'S9')], 1, true],
       ['T3', '1.0', 'baseline', 'model-a', [name('baseline')], 1, true],
       ['T3', '1.0', 'wingfoil', 'model-a', [name('wingfoil', 1), name('wingfoil', 2)], 2, false],
@@ -78,13 +90,19 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
     ]);
     const file = aggregate(dir);
     expect(file.groups.map((g) => g.model)).toEqual(['model-a']);
-    expect(file.slices.map((g) => [g.model, g.runs])).toEqual([['model-b', [name('baseline', 1, 'model-b')]]]);
+    expect(file.slices.map((g) => [g.model, g.runs])).toEqual([
+      ['model-b', [name('baseline', 1, 'model-b')]],
+    ]);
   });
 
   it('marks an expected failure as a loss, naming the capability, and keeps what it measured', () => {
-    const dir = execution([{ arm: 'wingfoil', steps: [[s('a', 1, 1)]], expectedFailure: ['workflow-engine'] }]);
+    const dir = execution([
+      { arm: 'wingfoil', steps: [[s('a', 1, 1)]], expectedFailure: ['workflow-engine'] },
+    ]);
     const [group] = aggregate(dir).groups;
-    expect(group?.losses).toEqual([{ run: name('wingfoil'), reason: 'expected failure (missing workflow-engine)' }]);
+    expect(group?.losses).toEqual([
+      { run: name('wingfoil'), reason: 'expected failure (missing workflow-engine)' },
+    ]);
     expect(group?.metrics.m_q1.final.m_q1.values).toEqual([{ passed: 1, total: 1 }]);
   });
 
@@ -129,11 +147,7 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
     const dir = execution([
       {
         arm: 'baseline',
-        steps: [
-          [s('p', 1, 3, ['t2', 't3'])],
-          [s('p', 2, 3, ['t3'])],
-          [s('p', 1, 3, ['t1', 't3'])],
-        ],
+        steps: [[s('p', 1, 3, ['t2', 't3'])], [s('p', 2, 3, ['t3'])], [s('p', 1, 3, ['t1', 't3'])]],
       },
     ]);
     const [group] = aggregate(dir).groups;
@@ -267,12 +281,18 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
 
     it('counts two empty sets as alike', () => {
       const empty = { interface: [], paths: [] };
-      const [group] = aggregate(execution([rep(1, { determinism: empty }), rep(2, { determinism: empty })])).groups;
+      const [group] = aggregate(
+        execution([rep(1, { determinism: empty }), rep(2, { determinism: empty })]),
+      ).groups;
       expect(group?.metrics.m_r).toMatchObject({ m_r2: { mean: 1 }, m_r3: { mean: 1 } });
     });
 
     it('gives M-R1 alone for runs scored before task-042, never a zero', () => {
-      const older = (r: number): RunSpec => ({ arm: 'wingfoil', r, steps: [[s('a', 2, 3, ['oracle/c.test.ts > c'])]] });
+      const older = (r: number): RunSpec => ({
+        arm: 'wingfoil',
+        r,
+        steps: [[s('a', 2, 3, ['oracle/c.test.ts > c'])]],
+      });
       const [group] = aggregate(execution([older(1), older(2)])).groups;
       expect(group?.metrics.m_r).toEqual({
         n: 2,
@@ -286,8 +306,18 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
   describe('M-K3, the setup, in the cost of a group (task-040)', () => {
     it("keeps the setup's cost, wall time and manual tokens of the runs that recorded them", () => {
       const dir = execution([
-        { arm: 'wingfoil', r: 1, steps: [[s('a', 1, 1)]], setup: { costEur: 0, wallTimeMs: 2000, manualTokens: 463 } },
-        { arm: 'wingfoil', r: 2, steps: [[s('a', 1, 1)]], setup: { costEur: 0.5, wallTimeMs: 3000, manualTokens: 463 } },
+        {
+          arm: 'wingfoil',
+          r: 1,
+          steps: [[s('a', 1, 1)]],
+          setup: { costEur: 0, wallTimeMs: 2000, manualTokens: 463 },
+        },
+        {
+          arm: 'wingfoil',
+          r: 2,
+          steps: [[s('a', 1, 1)]],
+          setup: { costEur: 0.5, wallTimeMs: 3000, manualTokens: 463 },
+        },
         { arm: 'wingfoil', r: 3, steps: [[s('a', 1, 1)]], setup: 'not recorded' },
       ]);
       const [group] = aggregate(dir).groups;
@@ -385,12 +415,20 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
     it('counts a final not reached as a pass rate of 0, and a run with no reached step is left out of the step cost', () => {
       const unfinished = arm({ steps: [[s('a', 1, 1)], 'not reached'], stepCosts: [0.1, 0] });
       const [entry] = aggregate(execution([baseline(), unfinished])).break_even;
-      expect(entry).toMatchObject({ value: 'not applicable', reason: 'quality', quality: { arm: { mean: 0 } } });
+      expect(entry).toMatchObject({
+        value: 'not applicable',
+        reason: 'quality',
+        quality: { arm: { mean: 0 } },
+      });
     });
 
     it('is "never" when the arm\'s step cost is the same, or higher with fewer than three runs', () => {
-      expect(aggregate(execution([baseline(), arm({ stepCosts: [0.2, 0.2] })])).break_even[0]?.value).toBe('never');
-      expect(aggregate(execution([baseline(), arm({ stepCosts: [0.3, 0.3] })])).break_even[0]?.value).toBe('never');
+      expect(aggregate(execution([baseline(), arm({ stepCosts: [0.2, 0.2] })])).break_even[0]?.value).toBe(
+        'never',
+      );
+      expect(aggregate(execution([baseline(), arm({ stepCosts: [0.3, 0.3] })])).break_even[0]?.value).toBe(
+        'never',
+      );
     });
 
     it("averages each run's reached steps, then the runs of each group", () => {
@@ -443,7 +481,9 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
 
     it('leaves out an arm with no baseline on its model; a setup not recorded is left out of M-K3, at 0 alone', () => {
       expect(aggregate(execution([arm()])).break_even).toEqual([]);
-      expect(aggregate(execution([baseline(), arm({ setup: 'not recorded' })])).break_even[0]?.m_k3_eur).toBe(0);
+      expect(aggregate(execution([baseline(), arm({ setup: 'not recorded' })])).break_even[0]?.m_k3_eur).toBe(
+        0,
+      );
       expect(aggregate(execution([baseline(), arm({ setup: undefined })])).break_even[0]?.m_k3_eur).toBe(0);
     });
   });
@@ -536,7 +576,10 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
             m_f1: {
               consistent: 2,
               total: 2,
-              decisions: [respected('D1'), { id: 'D3', outcome: 'revised', failed: [], check: 'd3-revision' }],
+              decisions: [
+                respected('D1'),
+                { id: 'D3', outcome: 'revised', failed: [], check: 'd3-revision' },
+              ],
             },
           },
         },
@@ -632,7 +675,7 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
       });
     });
 
-    it("keeps M-D3 per run; a final not reached loses every test that passed on the seed", () => {
+    it('keeps M-D3 per run; a final not reached loses every test that passed on the seed', () => {
       const dir = execution([
         {
           arm: 'baseline',
@@ -720,8 +763,18 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
       found: Array.from({ length: violations }, () => ({ dependency: 'x' })),
     });
     const dir = execution([
-      { arm: 'baseline', r: 1, steps: [[s('a', 1, 1)]], checks: [{ id: 'r1', kind: 'dependencies', steps: [step(1, 2)] }] },
-      { arm: 'baseline', r: 2, steps: [[s('a', 1, 1)]], checks: [{ id: 'r1', kind: 'dependencies', steps: [step(1, 0)] }] },
+      {
+        arm: 'baseline',
+        r: 1,
+        steps: [[s('a', 1, 1)]],
+        checks: [{ id: 'r1', kind: 'dependencies', steps: [step(1, 2)] }],
+      },
+      {
+        arm: 'baseline',
+        r: 2,
+        steps: [[s('a', 1, 1)]],
+        checks: [{ id: 'r1', kind: 'dependencies', steps: [step(1, 0)] }],
+      },
     ]);
     const [group] = aggregate(dir).groups;
     const runs = [name('baseline', 1), name('baseline', 2)];
@@ -780,10 +833,18 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
     writeFileSync(scoreFile, original.replace('"score_version":1', '"score_version":2'));
     expect(aggregateExecution(dir)).toMatchObject({
       ok: false,
-      issues: [{ path: 'runs/T3@1.0/baseline/model-a/r1/score.json', message: expect.stringMatching(/score_version/) }],
+      issues: [
+        {
+          path: 'runs/T3@1.0/baseline/model-a/r1/score.json',
+          message: expect.stringMatching(/score_version/),
+        },
+      ],
     });
 
-    writeFileSync(scoreFile, original.replace('"scenario_hash":"sha256:T3"', '"scenario_hash":"sha256:other"'));
+    writeFileSync(
+      scoreFile,
+      original.replace('"scenario_hash":"sha256:T3"', '"scenario_hash":"sha256:other"'),
+    );
     expect(aggregateExecution(dir)).toMatchObject({
       ok: false,
       issues: [
@@ -797,7 +858,12 @@ describe('aggregateExecution (F5.1, REQ-FMT-07)', () => {
     writeFileSync(scoreFile, '{ not json');
     expect(aggregateExecution(dir)).toMatchObject({
       ok: false,
-      issues: [{ path: 'runs/T3@1.0/baseline/model-a/r1/score.json', message: expect.stringMatching(/^is not JSON/) }],
+      issues: [
+        {
+          path: 'runs/T3@1.0/baseline/model-a/r1/score.json',
+          message: expect.stringMatching(/^is not JSON/),
+        },
+      ],
     });
 
     rmSync(scoreFile);
@@ -854,7 +920,10 @@ describe('each harness against its own docs control (REQ-SCO-14, task-068)', () 
         model: 'model-a',
         harness: 'wingfoil',
         control: 'baseline-docs',
-        runs: { harness: [name('wingfoil', 1), name('wingfoil', 2)], control: [name('baseline-docs', 1), name('baseline-docs', 2)] },
+        runs: {
+          harness: [name('wingfoil', 1), name('wingfoil', 2)],
+          control: [name('baseline-docs', 1), name('baseline-docs', 2)],
+        },
         metrics: [
           {
             metric: 'M-Q1',
@@ -914,7 +983,9 @@ describe('each harness against its own docs control (REQ-SCO-14, task-068)', () 
   });
 
   it('pairs nothing when the control group’s runs disagree on docs_of', () => {
-    expect(aggregate(execution([base, harness(), control(1, 2, 'wingfoil'), control(2, 2, null)])).controls).toEqual([]);
+    expect(
+      aggregate(execution([base, harness(), control(1, 2, 'wingfoil'), control(2, 2, null)])).controls,
+    ).toEqual([]);
   });
 
   it('orders the entries by scenario, version and harness', () => {
@@ -922,7 +993,16 @@ describe('each harness against its own docs control (REQ-SCO-14, task-068)', () 
     const speckitDocs: RunSpec = { ...control(), arm: 'speckit-docs', docsOf: 'speckit' };
     const other = (spec: RunSpec): RunSpec => ({ ...spec, scenario: 'A1' });
     const file = aggregate(
-      execution([base, speckit, speckitDocs, harness(), control(), other(base), other(harness()), other(control())]),
+      execution([
+        base,
+        speckit,
+        speckitDocs,
+        harness(),
+        control(),
+        other(base),
+        other(harness()),
+        other(control()),
+      ]),
     );
     expect(file.controls?.map((entry) => `${entry.scenario} ${entry.harness} ${entry.control}`)).toEqual([
       'A1 wingfoil baseline-docs',
@@ -1014,7 +1094,8 @@ describe('the weak model with a harness against the strong model without it (dl-
   const weakHarness: Cell = { arm: 'wingfoil', model: 'model-b', costEur: 0.1, wallTimeMs: 400_000 };
   const strongHarness: Cell = { arm: 'wingfoil', model: 'model-a', costEur: 0.8, wallTimeMs: 900_000 };
   const weakControl: Cell = { arm: 'baseline-docs', model: 'model-b', costEur: 0.07, wallTimeMs: 350_000 };
-  const parityOf = (cells: readonly Cell[], pins = PINS) => aggregate(execution(cells.flatMap(runsOf), pins)).parity;
+  const parityOf = (cells: readonly Cell[], pins = PINS) =>
+    aggregate(execution(cells.flatMap(runsOf), pins)).parity;
 
   it('holds H-W when the weak harness is not worse in quality and cheaper and faster than the strong baseline', () => {
     const parity = parityOf([strongBaseline, weakBaseline, weakHarness, strongHarness, weakControl]);
@@ -1028,7 +1109,13 @@ describe('the weak model with a harness against the strong model without it (dl-
       k: 3,
       preliminary: false,
       h_w: 'holds',
-      ratios: { cost: 0.2, time: expect.closeTo(0.666667, 5) as number, tokens_fresh: 1, tokens_cached: 1, tokens_output: 1 },
+      ratios: {
+        cost: 0.2,
+        time: expect.closeTo(0.666667, 5) as number,
+        tokens_fresh: 1,
+        tokens_cached: 1,
+        tokens_output: 1,
+      },
     });
     expect(entry?.quality.map((q) => [q.metric, q.verdict])).toEqual([
       ['M-Q1', 'not worse'],
@@ -1044,16 +1131,31 @@ describe('the weak model with a harness against the strong model without it (dl-
       'strong_harness',
     ]);
     expect(parity?.summary).toEqual([
-      { weak_model: 'model-b', strong_model: 'model-a', harness: 'wingfoil', holds: 1, fails: 0, preliminary: 0, unmatched: 0 },
+      {
+        weak_model: 'model-b',
+        strong_model: 'model-a',
+        harness: 'wingfoil',
+        holds: 1,
+        fails: 0,
+        preliminary: 0,
+        unmatched: 0,
+      },
     ]);
   });
 
   it('fails H-W on quality worse beyond the variance, and on a time that is not lower', () => {
     const worse = parityOf([strongBaseline, weakBaseline, { ...weakHarness, passed: 2 }]);
     expect(worse?.entries[0]?.h_w).toBe('fails');
-    expect(worse?.entries[0]?.quality[0]).toMatchObject({ metric: 'M-Q1', verdict: 'worse', certainty: 'beyond variance' });
+    expect(worse?.entries[0]?.quality[0]).toMatchObject({
+      metric: 'M-Q1',
+      verdict: 'worse',
+      certainty: 'beyond variance',
+    });
     const slower = parityOf([strongBaseline, weakBaseline, { ...weakHarness, wallTimeMs: 700_000 }]);
-    expect(slower?.entries[0]).toMatchObject({ h_w: 'fails', quality: [{ verdict: 'not worse' }, { verdict: 'not worse' }] });
+    expect(slower?.entries[0]).toMatchObject({
+      h_w: 'fails',
+      quality: [{ verdict: 'not worse' }, { verdict: 'not worse' }],
+    });
   });
 
   it('matches the sample on the shorter cell, and marks it preliminary below three runs', () => {
@@ -1114,7 +1216,11 @@ describe('the weak model with a harness against the strong model without it (dl-
     });
     // The strong baseline's agent time is 600 s: the slowest profile is enough either way.
     expect(parity?.entries[0]?.break_even).toEqual({ no_cache: 'slow', prefix_cache: 'slow' });
-    const tight = parityOf([{ ...strongBaseline, wallTimeMs: 20_000 }, weakBaseline, { ...weakHarness, wallTimeMs: 10_000 }]);
+    const tight = parityOf([
+      { ...strongBaseline, wallTimeMs: 20_000 },
+      weakBaseline,
+      { ...weakHarness, wallTimeMs: 10_000 },
+    ]);
     expect(tight?.entries[0]?.break_even).toEqual({ no_cache: 'fast', prefix_cache: 'mid' });
   });
 
@@ -1125,12 +1231,32 @@ describe('the weak model with a harness against the strong model without it (dl-
 
   it('keeps a summary line for a harness with nothing matched, and counts the preliminary verdicts (review 1)', () => {
     // speckit ran on the strong model only; wingfoil's strong baseline ran once.
-    const speckit = runsOf({ ...strongHarness, reps: 1 }).map((run) => ({ ...run, arm: 'speckit', harnessCommit: 'def' }));
+    const speckit = runsOf({ ...strongHarness, reps: 1 }).map((run) => ({
+      ...run,
+      arm: 'speckit',
+      harnessCommit: 'def',
+    }));
     const cells = [{ ...strongBaseline, reps: 1 }, weakBaseline, weakHarness].flatMap(runsOf);
     const parity = aggregate(execution([...cells, ...speckit], PINS)).parity;
     expect(parity?.summary).toEqual([
-      { weak_model: 'model-b', strong_model: 'model-a', harness: 'speckit', holds: 0, fails: 0, preliminary: 0, unmatched: 1 },
-      { weak_model: 'model-b', strong_model: 'model-a', harness: 'wingfoil', holds: 1, fails: 0, preliminary: 1, unmatched: 0 },
+      {
+        weak_model: 'model-b',
+        strong_model: 'model-a',
+        harness: 'speckit',
+        holds: 0,
+        fails: 0,
+        preliminary: 0,
+        unmatched: 1,
+      },
+      {
+        weak_model: 'model-b',
+        strong_model: 'model-a',
+        harness: 'wingfoil',
+        holds: 1,
+        fails: 0,
+        preliminary: 1,
+        unmatched: 0,
+      },
     ]);
   });
 
@@ -1142,9 +1268,17 @@ describe('the weak model with a harness against the strong model without it (dl-
     });
     const cells = [strongBaseline, weakBaseline, weakHarness].flatMap(runsOf).map((run) =>
       run.arm === 'wingfoil'
-        ? { ...run, checks: [check([true, false])], ...(run.r === 3 ? { holdout: { reason: 'not configured' } } : {}) }
+        ? {
+            ...run,
+            checks: [check([true, false])],
+            ...(run.r === 3 ? { holdout: { reason: 'not configured' } } : {}),
+          }
         : run.arm === 'baseline' && run.model === 'model-a'
-          ? { ...run, checks: [check([true, true])], ...(run.r === 1 ? { final: 'not reached' as const } : {}) }
+          ? {
+              ...run,
+              checks: [check([true, true])],
+              ...(run.r === 1 ? { final: 'not reached' as const } : {}),
+            }
           : run,
     );
     const [entry] = aggregate(execution(cells, PINS)).parity?.entries ?? [];
@@ -1170,7 +1304,8 @@ describe('the weak model with a harness against the strong model without it (dl-
 
   it('pairs nothing on a tie of the baselines’ cost, and fails H-W on a ratio it cannot take', () => {
     expect(parityOf([strongBaseline, { ...weakBaseline, costEur: 0.5 }, weakHarness])).toBeUndefined();
-    const [entry] = parityOf([{ ...strongBaseline, wallTimeMs: 0 }, weakBaseline, weakHarness])?.entries ?? [];
+    const [entry] =
+      parityOf([{ ...strongBaseline, wallTimeMs: 0 }, weakBaseline, weakHarness])?.entries ?? [];
     expect(entry?.ratios.time).toBeUndefined();
     expect(entry).toMatchObject({ h_w: 'fails', break_even: { no_cache: 'none', prefix_cache: 'none' } });
   });
@@ -1188,7 +1323,9 @@ describe('the weak model with a harness against the strong model without it (dl-
       { ...weakHarness, scenario: 'S2' },
     ]);
     expect(parity?.entries.map((entry) => entry.scenario)).toEqual(['S2', 'S10', 'T3']);
-    expect(parity?.entries[2]?.cells.weak_harness.runs).toEqual([1, 2].map((r) => name('wingfoil', r, 'model-b')));
+    expect(parity?.entries[2]?.cells.weak_harness.runs).toEqual(
+      [1, 2].map((r) => name('wingfoil', r, 'model-b')),
+    );
   });
 
   it('is the same bytes aggregated twice', () => {

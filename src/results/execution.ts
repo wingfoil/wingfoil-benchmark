@@ -72,7 +72,8 @@ export function writeExecutionRecord(executionDir: string, record: ExecutionReco
  */
 export function executionResumable(executionDir: string): Result<ExecutionRecord> {
   const label = labelOf(executionDir);
-  if (!existsSync(executionDir)) return fail([{ path: label, message: 'does not exist: there is nothing to resume' }]);
+  if (!existsSync(executionDir))
+    return fail([{ path: label, message: 'does not exist: there is nothing to resume' }]);
   const record = readExecutionRecord(executionDir);
   if (!record.ok) return record;
   if (record.value === undefined) {
@@ -127,7 +128,8 @@ export function plannedRuns(campaign: unknown): string[] | undefined {
   const { scenarios, arms, repetitions, models } = parsed.data;
   const names: string[] = [];
   const add = (scenario: { id: string; version: string }, arm: string, model: string, times: number) => {
-    for (let k = 1; k <= times; k += 1) names.push(`${scenario.id}@${scenario.version}/${arm}/${model}/r${k}`);
+    for (let k = 1; k <= times; k += 1)
+      names.push(`${scenario.id}@${scenario.version}/${arm}/${model}/r${k}`);
   };
   for (const scenario of scenarios) {
     for (const arm of arms) add(scenario, arm, models.default, repetitions[scenario.id] ?? 1);
@@ -181,7 +183,8 @@ export function executionSpendingEur(executionDir: string, usdToEur: number): nu
       throw unreadable((error as Error).message, error);
     }
     // A record that parses to anything but an object is no record either (task-081's review).
-    if (run === null || typeof run !== 'object' || Array.isArray(run)) throw unreadable('it is not a run record');
+    if (run === null || typeof run !== 'object' || Array.isArray(run))
+      throw unreadable('it is not a run record');
     for (const step of run.steps ?? []) {
       const reported = typeof step.usage?.costEur === 'number' ? step.usage.costEur : 0;
       const bound = typeof step.cost_bound_usd === 'number' ? step.cost_bound_usd * usdToEur : 0;
@@ -197,9 +200,12 @@ function loopSpendingEur(file: string, executionDir: string): number {
   try {
     loop = JSON.parse(readFileSync(file, 'utf8')) as typeof loop;
   } catch (error) {
-    throw new Error(`${relative(dirname(dirname(executionDir)), file)} cannot be read: ${(error as Error).message}`, {
-      cause: error,
-    });
+    throw new Error(
+      `${relative(dirname(dirname(executionDir)), file)} cannot be read: ${(error as Error).message}`,
+      {
+        cause: error,
+      },
+    );
   }
   return loop !== null && typeof loop === 'object' && typeof loop.cost_eur === 'number' ? loop.cost_eur : 0;
 }

@@ -14,7 +14,8 @@ describe('nextExecution', () => {
 
   it('follows the highest execution number, ignoring gaps and other entries', () => {
     const root = tempDir('bench-results-');
-    for (const name of ['1', '3', '10', 'dry-run', '0', '02']) mkdirSync(join(root, 'abc', name), { recursive: true });
+    for (const name of ['1', '3', '10', 'dry-run', '0', '02'])
+      mkdirSync(join(root, 'abc', name), { recursive: true });
     writeFileSync(join(root, 'abc', '11'), '');
     expect(nextExecution(root, 'abc')).toBe(11);
   });
