@@ -64,3 +64,11 @@ element), bug-392 (built-in adapters). First in W21; re-run when the campaign is
 
 - **Start (2026-11-27):** `npm view wingfoil versions --json` declared the published list and showed 0.3.2 as the
   latest (observed: no 0.4); the Design above records the target and the plan. No code changed in this step.
+- **Build attempt (2026-11-27), blocked:** the Design's step (1) reads v0.3.2's CHANGELOG, telemetry and capabilities
+  at `6de2e13c` in the WingFoil clone, read only. This session cannot reach that clone: `config/siblings.local.yaml`
+  (task-179's local setting) does not exist in the line's checkout, and the clone lies outside the session's allowed
+  folders. The installed `node_modules/wingfoil` (0.3.2) holds only `dist/`, no CHANGELOG or documentation, so the
+  places, the capabilities and the telemetry cannot be claimed from source as task-107 did (directive claim-sources).
+  No arm, register, profile or digest file was changed. Needs: the approver sets `wingfoil:` in
+  `config/siblings.local.yaml` to the clone and allows the session to read it; the dry runs stay under the spending
+  consent.
