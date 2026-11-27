@@ -226,3 +226,46 @@ Feature: Isolated, multi-step runs of a scenario in an arm
     Given a fixer session that exceeds "review_loop.caps.session_time_s"
     When it is killed
     Then the loop ends as "failed", and the run's steps, scores and M-K1 are unchanged
+
+  # task-168, F1.3 (requirements 1.61): REQ-RUN-13's quota wait and REQ-NFR-08's notices, against the fake agent
+  @F1.3
+  Scenario: A campaign with quota_wait waits for the reset and runs the run again
+    Given the fake agent replays a usage-limit message that states a reset in two hours
+    And the campaign sets "quota_wait" to true
+    When the run meets the limit
+    Then the campaign waits until the reset read from that message, and the log records the wait's start and end
+    And the run is run again with its first attempt kept under "attempts/1/"
+    And the wait is in no step's duration
+
+  @F1.3
+  Scenario: A quota wait reads the reset only from the limit message, else from the campaign file
+    Given a transcript whose tool output holds a decoy reset before the usage-limit message
+    When the campaign waits for the quota
+    Then it waits for the limit message's reset, never the decoy's
+    And a limit message that states no reset is waited for as long as "quota_reset_hours"
+
+  @F1.3 @error
+  Scenario: A campaign stops at the quota past its wait maximum
+    Given a reset that would take the campaign's waits past "quota_wait_max_hours"
+    When the run meets the limit
+    Then the campaign stops as it does without "quota_wait", and no wait happens
+
+  @F1.3 @error
+  Scenario: A run again after a quota wait starts no run past the ceiling or the interrupt
+    Given a run that met the quota and whose cost reached the campaign's ceiling
+    When the campaign would run it again
+    Then it does not wait and stops for the ceiling, keeping the run's results
+    And an interrupt during the wait stops the campaign as an interrupt, not as the quota
+
+  @F1.3
+  Scenario: A campaign tells the approver when it stops, when a run fails and when it ends
+    Given a campaign whose "fail_fast" stops it after two equal failures
+    When it runs
+    Then the notifier is told of each failed run, of the stop and of the end, as a log line when there is no desktop notice
+
+  # The one interruptible wait of the step's rate limit, the review loop's and the quota wait (REQ-RUN-19)
+  @F1.3
+  Scenario: An interrupt cuts any wait short
+    Given a wait that would take hours, whatever sleep was injected
+    When the maintainer interrupts
+    Then the wait ends at once

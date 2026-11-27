@@ -213,6 +213,16 @@ ended: fail_fast`). Without it a failed run never stops the campaign. Each execu
 `quota`, `ceiling`, `fail_fast`, or `error` when the execution itself could not go on) and the dates it started and
 ended. `scenario dry-run` stops the same way, without an `execution.json`.
 
+A campaign may wait out the subscription's quota instead of stopping at it (dl-037 F): `quota_wait: true` waits until
+the reset the agent's message states (an epoch after a `|`, an ISO time, or `in N hours|minutes`), else
+`quota_reset_hours` after the stop, then runs the run again, its earlier attempt kept under `attempts/<k>/`; the log
+records the wait's start and end, and a wait that would take the campaign past `quota_wait_max_hours` (24 when not
+set) stops it as without `quota_wait`. The agent's time is unchanged by a wait; the wall time shows it. The approver
+is told (`notify-send` when present, else a `notice:` log line) when a campaign waits, stops, fails a run or ends. A
+`machine: {sleep_inhibited, min_free_memory_mb, min_free_disk_gb}` field refuses to start the campaign, with the
+reason, on a machine below it; `--dry-run` prints the same checks. Sleep counts as inhibited when the process runs
+with `WINGFOIL_SLEEP_INHIBITED=1`, e.g. under `systemd-inhibit --what=sleep env WINGFOIL_SLEEP_INHIBITED=1 …`.
+
 **Resuming a campaign.** `npx bench campaign run campaigns/<name>.yaml --resume <campaign-id>/<n>` goes on with
 execution *n* rather than starting a new one. It runs only the runs that never started and those that ended `failed`,
 `interrupted` or `quota exhausted`; a run that completed, or reached its cost cap, is never run again, since that

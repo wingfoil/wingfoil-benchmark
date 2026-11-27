@@ -554,6 +554,34 @@ describe('campaign.feature', () => {
     expect(existsSync(join(root, 'docs', 'calibration'))).toBe(false);
   });
 
+  it('@F1.3 A campaign does not start on a machine below its stated minimum, and a dry run prints the checks', async () => {
+    const file = budgetedRepository(0.01, { warn_eur: 30, ceiling_eur: 100 });
+    const root = join(file, '..', '..');
+    const stated = parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    writeFileSync(
+      file,
+      stringify({
+        ...stated,
+        machine: { sleep_inhibited: true, min_free_memory_mb: 4000, min_free_disk_gb: 20 },
+      }),
+    );
+    const short = {
+      ...doubles(),
+      machineProbes: { sleepInhibited: () => false, freeMemoryMb: () => 1000, freeDiskGb: () => 500 },
+    };
+
+    const refused = await start(file, short);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('not started: machine: sleep is not inhibited');
+    expect(refused.stderr).toContain('free memory 1000 MB is below the 4000 MB');
+    expect(existsSync(join(root, 'results', campaignIdOf(file)))).toBe(false);
+
+    const dry = await start(file, short, undefined, '--dry-run');
+    expect(dry.code).toBe(1);
+    expect(dry.stdout).toContain('machine: free disk 500 GB, at least 20 GB');
+    expect(dry.stderr).toContain('free memory 1000 MB is below the 4000 MB');
+  });
+
   it('@F1.3 A finished run appends its line to the ledger', async () => {
     const file = budgetedRepository(0.01, { warn_eur: 30, ceiling_eur: 100 });
     const root = join(file, '..', '..');

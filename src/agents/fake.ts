@@ -117,6 +117,7 @@ function outcomeOf(replayed: Session | undefined, sessionId: string): StepOutcom
       : {}),
     // What the approver reads is what the recorded agent wrote.
     ...(replayed?.finalMessage === undefined ? {} : { finalMessage: replayed.finalMessage }),
+    ...(replayed?.limitMessage === undefined ? {} : { limitMessage: replayed.limitMessage }),
   };
 }
 
