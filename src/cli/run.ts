@@ -9,10 +9,13 @@ import type { CampaignFile, Result } from '../core/index.js';
 import { campaignSpendingEur } from '../results/index.js';
 import {
   checkCampaign,
+  checkMachine,
   checkResume,
+  desktopNotice,
   estimateCampaign,
   formatEstimate,
   guardFigure,
+  realProbes,
   runCampaign,
   runsLeftToResume,
   totalLine,
@@ -294,12 +297,24 @@ async function runCampaignCommand(
   // A resume that could mix results is refused first, by its reason (REQ-RUN-19, task-080).
   const resume = resumeTarget === undefined ? undefined : checkResume(checked.value, resumeTarget);
   if (resume !== undefined && !resume.ok) return report(resume.issues, io);
+  // The machine, as the campaign states what it needs (dl-037 F): a campaign never starts on one that cannot hold it,
+  // and `--dry-run` prints the same checks.
+  const machine = checkMachine(
+    checked.value.campaign.spec.machine,
+    ports?.machineProbes ?? realProbes,
+    checked.value.campaign.resultsRoot,
+  );
+  const machineIssues = machine
+    .filter((check) => !check.ok)
+    .map((check) => ({ path: 'campaign', message: `${NOT_STARTED}${check.line}` }));
   if (dryRun) {
     io.stdout(
       `dry run: the gates pass (${element.id} is ${element.status}); nothing was started or written\n`,
     );
-    return EXIT.ok;
+    for (const check of machine) io.stdout(`${check.line}\n`);
+    return machineIssues.length > 0 ? report(machineIssues, io) : EXIT.ok;
   }
+  if (machineIssues.length > 0) return report(machineIssues, io);
 
   // What the runs need from this machine, all at once and before the estimate (bug-014): a campaign never gets as far
   // as its estimate to stop on a variable nobody declared. A missing variable is always refused; a path that names
@@ -433,6 +448,8 @@ async function runCampaignCommand(
           ...(harnessSources === undefined ? {} : { harnessSources }),
           log: (line) => io.stdout(`${line}\n`),
           logError: (line) => io.stderr(`${line}\n`),
+          notify:
+            ports?.notify ?? ((text) => desktopNotice(text, undefined, (line) => io.stdout(`${line}\n`))),
           // The credential reaches the container here and nowhere else (REQ-RUN-15, REQ-NFR-01), and
           // the values to scrub are named rather than taken from the whole environment.
           ...(credential === undefined

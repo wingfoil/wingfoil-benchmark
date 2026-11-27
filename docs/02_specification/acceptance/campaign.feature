@@ -274,3 +274,13 @@ Feature: Campaign definition, cost estimate and budget guard
     When a dry run of S2 1.1 in "baseline" completes
     Then it records its loop, and the estimate reads it under "review/S2@1.1/baseline/<model>", the run's model
     And a dry run whose loop pins differ from the campaign's is not read
+
+  # task-168, F1.3 (requirements 1.61): REQ-NFR-07's machine preflight, the probes replaced by a fake
+  @F1.3 @error
+  Scenario: A campaign does not start on a machine below its stated minimum, and a dry run prints the checks
+    Given the campaign states "machine" with sleep inhibited, a free memory and a free disk minimum
+    And the machine's sleep is not inhibited and its free memory is below the minimum
+    When the maintainer starts the campaign
+    Then it is not started, and the message names each check that failed and why
+    And no results folder is written
+    And a dry run prints the same checks

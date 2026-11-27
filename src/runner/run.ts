@@ -56,6 +56,7 @@ import { agentIdentityFor } from './identity.js';
 import { prepareProjectRules, PROJECT_RULES } from './project-rules.js';
 import type { HarnessArtefact } from './harness.js';
 import { copyEnvironment } from './workspace.js';
+import { quotaWaitMs } from './machine.js';
 import { executeReviewLoop, writeNoLoop } from './review-loop.js';
 import type { LoopSummary } from './review-loop.js';
 
@@ -103,6 +104,11 @@ export interface RunnerOptions {
    * container, the run ends `interrupted`, and no further run starts. The command line owns the process's signals.
    */
   readonly signal?: AbortSignal;
+  /**
+   * Tells the approver (dl-037 F): a campaign stopped, a run failed, the campaign ended. The command line passes
+   * `notify-send` with the log as its fallback; without it a notice is a log line.
+   */
+  readonly notify?: (text: string) => void;
   /** The date `execution.json` records (REQ-FMT-06 as amended); `new Date()` unless injected (task-079). */
   readonly date?: () => Date;
   /**
@@ -185,6 +191,8 @@ export interface StepResult {
   readonly costBoundUsd?: number;
   /** The rate limit's waits the step went through (task-051), when there were any. */
   readonly rateLimitWaits?: readonly RateLimitWait[];
+  /** The message of the invocation that stopped at the usage limit, as the adapter classified it (dl-037 F). */
+  readonly limitMessage?: string;
 }
 
 /**
@@ -312,6 +320,8 @@ export interface RunPlan {
   readonly ceilingEur?: number;
   /** The campaign's `fail_fast.same_error` (REQ-RUN-19): no run starts once that many failed the same way. */
   readonly failFast?: number;
+  /** The campaign's quota wait (dl-037 F, REQ-RUN-13): absent, a run at the quota stops the campaign. */
+  readonly quotaWait?: { readonly maxHours?: number | undefined; readonly resetHours?: number | undefined };
 }
 
 /** What one execution of a campaign or a dry run produced. */
@@ -462,6 +472,14 @@ function campaignPlan(checked: CheckedCampaign): RunPlan {
     origin: { campaign: campaign.id },
     ceilingEur: campaign.spec.budget.ceiling_eur,
     ...(campaign.spec.fail_fast === undefined ? {} : { failFast: campaign.spec.fail_fast.same_error }),
+    ...(campaign.spec.quota_wait === true
+      ? {
+          quotaWait: {
+            maxHours: campaign.spec.quota_wait_max_hours,
+            resetHours: campaign.spec.quota_reset_hours,
+          },
+        }
+      : {}),
   };
 }
 
@@ -571,7 +589,13 @@ export async function runPlan(plan: RunPlan, options: RunnerOptions, resume?: nu
   else {
     options.log?.(`${plan.noun} ${plan.id}: stopped, ${stop.detail}`);
     recordExecution({ state: 'stopped', reason: stop.reason, detail: stop.detail, ended });
+    notice(plan, options, `${plan.id} stopped (${stop.reason}): ${stop.detail}`);
   }
+  notice(
+    plan,
+    options,
+    `${plan.id} ended: ${stop === undefined ? 'completed' : STOPPED[stop.reason]}, ${countRuns(ran.runs.length)}`,
+  );
   const outcome = stop === undefined ? 'completed' : STOPPED[stop.reason];
   return {
     execution,
@@ -742,56 +766,78 @@ async function executeRuns(
   let spent = spentBefore;
   /** The failed runs so far, by step and error (REQ-RUN-19's `fail_fast`). */
   const failures = new Map<string, number>();
-  for (const next of planned) {
-    const { scenario, arm, model, repetition } = next;
-    // The maintainer's interrupt (REQ-RUN-19): no run starts after it.
-    if (options.signal?.aborted === true) {
-      return {
-        runs: results,
-        stop: { reason: 'interrupt', detail: `interrupted before run ${runName(next)}` },
-      };
+  /** What the campaign has waited for the quota so far, in milliseconds: `quota_wait_max_hours` bounds the total. */
+  let quotaWaited = 0;
+  type CampaignStop = { reason: Exclude<StopReason, 'error'>; detail: string };
+  /**
+   * The one gate before every start of a run, a first attempt and a rerun after a quota wait alike: the maintainer's
+   * interrupt (REQ-RUN-19) and the campaign's ceiling (REQ-RUN-08: no run starts once the runs so far spent it).
+   */
+  const mayStart = (next: PlannedRun): CampaignStop | undefined => {
+    if (aborted(options.signal)) {
+      return { reason: 'interrupt', detail: `interrupted before run ${runName(next)}` };
     }
-    // The campaign's ceiling, while it runs (REQ-RUN-08): no run starts once the runs so far spent it.
     if (plan.ceilingEur !== undefined && spent >= plan.ceilingEur) {
       options.log?.(`${plan.noun} ${plan.id}: budget exhausted, ${spent} of ${plan.ceilingEur} EUR spent`);
       return {
-        runs: results,
-        stop: {
-          reason: 'ceiling',
-          detail: `${spent} of ${plan.ceilingEur} EUR spent before run ${runName(next)}`,
-        },
+        reason: 'ceiling',
+        detail: `${spent} of ${plan.ceilingEur} EUR spent before run ${runName(next)}`,
       };
     }
-    let run: RunResult;
-    try {
-      run = await executeRun(
-        {
-          plan,
-          scenario,
-          arm,
-          model,
-          repetition,
-          execution,
-          resultsDir,
-          leftovers,
-          spent,
-          // Whatever an earlier attempt left moves aside first (task-080): 1 for a first run.
-          attempts: nextAttempt(runOutputDir(resultsDir, next)),
-          // Taken above for every arm of the plan, which is where `arm` comes from.
-          armDigest: armDigests.get(arm.name) as string,
-          ...(arm.requires === undefined ? {} : { harness: harnesses.get(arm.requires) }),
-          ...(arm.docsOf === undefined
-            ? {}
-            : { projectRules: projectRules.get(arm.name)?.get(`${scenario.id}@${scenario.version}`) }),
-        },
-        options,
-      );
-    } finally {
-      // dl-024: whatever the agent kept for this run's resumes goes with it.
-      options.agent.endRun?.();
+    return undefined;
+  };
+  for (const next of planned) {
+    const { scenario, arm, model, repetition } = next;
+    let run: RunResult | undefined;
+    for (;;) {
+      // A rerun after a quota wait is a start like any other: the run that met the quota keeps its place in the results.
+      const blocked = mayStart(next);
+      if (blocked !== undefined) {
+        if (run !== undefined) results.push(run);
+        return { runs: results, stop: blocked };
+      }
+      try {
+        run = await executeRun(
+          {
+            plan,
+            scenario,
+            arm,
+            model,
+            repetition,
+            execution,
+            resultsDir,
+            leftovers,
+            spent,
+            // Whatever an earlier attempt left moves aside first (task-080): 1 for a first run.
+            attempts: nextAttempt(runOutputDir(resultsDir, next)),
+            // Taken above for every arm of the plan, which is where `arm` comes from.
+            armDigest: armDigests.get(arm.name) as string,
+            ...(arm.requires === undefined ? {} : { harness: harnesses.get(arm.requires) }),
+            ...(arm.docsOf === undefined
+              ? {}
+              : { projectRules: projectRules.get(arm.name)?.get(`${scenario.id}@${scenario.version}`) }),
+          },
+          options,
+        );
+      } finally {
+        // dl-024: whatever the agent kept for this run's resumes goes with it.
+        options.agent.endRun?.();
+      }
+      spent += spentEur(run.steps, plan.pins) + (run.loop?.costEur ?? 0);
+      // A campaign that waits out the quota (dl-037 F) runs the run again after the reset, as a resume does.
+      if (run.outcome !== 'quota exhausted' || plan.quotaWait === undefined) break;
+      // No wait for a rerun that could not start: the ceiling the quota-hit attempt reached, or the interrupt.
+      const blockedRerun = mayStart(next);
+      if (blockedRerun !== undefined) {
+        results.push(run);
+        return { runs: results, stop: blockedRerun };
+      }
+      const waited = await waitForQuota(plan, plan.quotaWait, run, next, quotaWaited, options);
+      if (waited === undefined) break;
+      quotaWaited += waited;
     }
     results.push(run);
-    spent += spentEur(run.steps, plan.pins) + (run.loop?.costEur ?? 0);
+    if (run.outcome === 'failed') notice(plan, options, `run ${runName(next)} failed: ${run.error ?? ''}`);
     // A loop's quota, interrupt or ceiling stops the campaign as a step's would; the run keeps `completed` (REQ-RUN-21).
     if (run.loop?.outcome === 'quota exhausted') {
       return {
@@ -846,6 +892,53 @@ async function executeRuns(
     }
   }
   return { runs: results };
+}
+
+/** Whether the maintainer's interrupt has come by now: read afresh, after a wait that may have ended by it. */
+function aborted(signal: AbortSignal | undefined): boolean {
+  return signal?.aborted === true;
+}
+
+/** Tells the approver of a campaign's event (dl-037 F); a dry run tells no one. */
+function notice(plan: RunPlan, options: Pick<RunnerOptions, 'log' | 'notify'>, text: string): void {
+  if (!('campaign' in plan.origin)) return;
+  if (options.notify !== undefined) options.notify(text);
+  else options.log?.(`notice: ${text}`);
+}
+
+/** How long a campaign that waits for the quota waits at most, when its file does not say: a day. */
+const QUOTA_WAIT_MAX_HOURS = 24;
+
+/**
+ * Wait out the quota a run met (dl-037 F, REQ-RUN-13): until the reset its last message states, else the campaign
+ * file's `quota_reset_hours`. Returns how long it waited, in milliseconds, with the wait's start and end logged; or
+ * undefined when it does not wait — no reset to wait for, or one that would take the campaign past
+ * `quota_wait_max_hours` — and the campaign stops as it does without `quota_wait`. The agent's time is the runs' own:
+ * a wait is in no step's duration, only in the wall time.
+ */
+async function waitForQuota(
+  plan: RunPlan,
+  wait: NonNullable<RunPlan['quotaWait']>,
+  run: RunResult,
+  planned: PlannedRun,
+  waitedSoFar: number,
+  options: RunnerOptions,
+): Promise<number | undefined> {
+  const date = options.date ?? (() => new Date());
+  // The reset is read from the message the adapter classified as the usage limit, never from the transcript, where a
+  // tool's output may hold any number or time.
+  const message = run.steps.at(-1)?.limitMessage ?? '';
+  const ms = quotaWaitMs(message, date().getTime(), wait.resetHours);
+  const maxMs = (wait.maxHours ?? QUOTA_WAIT_MAX_HOURS) * 3_600_000;
+  if (ms === undefined || waitedSoFar + ms > maxMs) return undefined;
+  const hours = (ms / 3_600_000).toFixed(2);
+  options.log?.(
+    `${plan.noun} ${plan.id}: quota wait starts at ${date().toISOString()}, ${hours} h for ${runName(planned)}`,
+  );
+  notice(plan, options, `${plan.id} waits ${hours} h for the quota`);
+  await interruptibleWait(ms, options);
+  options.log?.(`${plan.noun} ${plan.id}: quota wait ends at ${date().toISOString()}`);
+  return ms;
 }
 
 interface RunContext {
@@ -1573,7 +1666,6 @@ export async function executeStep(
   // what is left of the step's time. A killed session reports nothing (C3), so the kill is read here,
   // from the exit code, whatever the agent then says.
   const now = options.now ?? (() => performance.now());
-  const sleep = options.sleep ?? ((ms: number) => pause(ms, options.signal));
   // A rate limit's waits move the deadline by as long: the cap bounds the agent's working time (task-051).
   let deadline = now() + pins.caps.step_time_s * 1000;
   let killed = false;
@@ -1641,6 +1733,7 @@ export async function executeStep(
   let error: string | undefined;
   let outcome: StepOutcomeKind = 'completed';
   let costBoundUsd: number | undefined;
+  let limitMessage: string | undefined;
   /** What an invocation that ended reports: its stop, its kill, or its failure. */
   const settle = (result: StepOutcome | string, name: string, bound: number): boolean => {
     // Settled first: once interrupted, whatever the killed invocation said is neither a failure nor a stop.
@@ -1678,6 +1771,8 @@ export async function executeStep(
     if (error === undefined && result.stop !== undefined) {
       // `waitOut` resumes a rate-limited invocation before it reaches here; one that does was not waited out.
       outcome = result.stop === 'rate limited' ? 'quota exhausted' : result.stop;
+      // The usage limit's own message, from the invocation the adapter classified: a quota wait reads only this.
+      if (result.stop === 'quota exhausted') limitMessage = result.limitMessage;
       options.log?.(`step ${number}: ${outcome}`);
       return false;
     }
@@ -1727,7 +1822,7 @@ export async function executeStep(
       options.log?.(`step ${number}: rate limited, waiting ${waitS} s before resuming`);
       rateLimitWaits.push({ afterInvocation: invocations.length, waitedS: waitS });
       // The interrupt cuts the wait short, and nothing is resumed after it (REQ-RUN-19).
-      await untilAborted(sleep(waitS * 1000), options.signal);
+      await interruptibleWait(waitS * 1000, options);
       if (aborted()) {
         outcome = 'interrupted';
         options.log?.(`step ${number}: interrupted during the rate limit's wait`);
@@ -1929,6 +2024,7 @@ export async function executeStep(
     commit,
     ...(costBoundUsd === undefined ? {} : { costBoundUsd }),
     ...(rateLimitWaits.length === 0 ? {} : { rateLimitWaits }),
+    ...(limitMessage === undefined ? {} : { limitMessage }),
   };
   return error === undefined ? { ...result, outcome } : { ...result, outcome: 'failed', error };
 }
@@ -1948,6 +2044,19 @@ export function pause(ms: number, signal: AbortSignal | undefined): Promise<void
     if (signal?.aborted === true) done();
     else signal?.addEventListener('abort', done, { once: true });
   });
+}
+
+/**
+ * Wait `ms` milliseconds through the runner's `sleep` (injected in tests) and cut it short at the interrupt, whatever
+ * sleep was injected (REQ-RUN-19): the one interruptible wait of the step's rate limit, the review loop's and the
+ * campaign's quota wait.
+ */
+export function interruptibleWait(
+  ms: number,
+  options: { readonly sleep?: (ms: number) => Promise<void>; readonly signal?: AbortSignal | undefined },
+): Promise<void> {
+  const sleep = options.sleep ?? ((delay: number) => pause(delay, options.signal));
+  return untilAborted(sleep(ms), options.signal);
 }
 
 /** `promise`, or less: it settles as soon as `signal` aborts (task-079), and as it does when there is no signal. */

@@ -8,19 +8,19 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
-### N-029 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
+### N-030 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-11-27T08:47:40Z
+- **Opened:** 2026-11-27T09:09:25Z
 - **Line:** trunk
 - **Element:** trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
-- **Reason:** work-item.approve@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start waits for the approver
+- **Reason:** work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start waits for the approver
 - **Ready:** yes
-- **Head:** 74756c8a
-- **Evidence:** run task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start/review/3 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-029 --reason 'Approved work-item.approve@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start at 74756c8a: run task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start/review/3 completed'`
+- **Head:** edad7e68
+- **Evidence:** run task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-030 --reason 'Approved work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start at edad7e68: run task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start/done/1 completed, checks integrated:pass'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line -->
 ### N-023 · 2026-11-26 · trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
@@ -165,6 +165,67 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
+### N-033 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** closed 2026-11-27T14:43:55Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T12:36:58Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes waits for the approver
+- **Ready:** yes
+- **Head:** c1dbd379
+- **Evidence:** run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-033 --reason 'Approved work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes at c1dbd379: run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/review/2 completed'`
+
+<!-- key:decision-trunk-task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/start/1 -->
+### N-034 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+
+- **Status:** closed 2026-11-27T14:42:29Z — approved by the approver: Approved: F-040 to F-047 are filed. WingFoil's origin/main (ffad37db869e) reads all eight in docs/09_retrospectives/rl-v1/rel-v0.4-planning-feedback-triage.md (since 2026-11-05); bug-477, 478, 488, 489, 492 and dl-214, 215, 218 cite them. The checkout is ~/Workspaces/WingFoil2 (config/siblings.local.yaml of the main checkout), outside this run's reach, so the approver's session ran the sync read-only on 2026-11-27: node scripts/wingfoil-sync.mjs ~/Workspaces/WingFoil2 v0.3.2 (6de2e13c004b), grep-ref origin/main. Output: counts resolved 25, captured 6, needs-info 4, open 15; every note's status unchanged (F-040 to F-050: not read by retro-v0.3: unchanged); warnings F-046 cited by dl-215, F-009 and F-030 by dl-219, F-023 by dl-225, F-035 by dl-226, none named by a row. Quote this as AC 1's output, record in the ledger a sync on 2026-11-27 with no change and that F-040 to F-050 wait for WingFoil's retro-v0.4, do AC 3, and finish the task.
+- **Kind:** decision
+- **Opened:** 2026-11-27T12:38:12Z
+- **Line:** trunk
+- **Element:** trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+- **Reason:** decision (run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/start/1): Has the approver already filed F-040 to F-047 in WingFoil, and where is a readable WingFoil checkout (with tags) for scripts/wingfoil-sync.mjs? Approve = filed, path to be supplied; reject = not yet filed, keep task-170 in backlog.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-034 --reason "<ruling>" [--reject]`
+
+<!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2 -->
+### N-032 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** closed 2026-11-27T12:07:12Z — approved by the approver: Approved: the stored-aggregate check is AC 4's evidence. The site is generated from aggregate.json alone (REQ-RES-02), and the approver's session read the published execution 81ebb2691f9c/1 on 2026-11-27: its figures match the stored aggregate (e.g. S1 baseline-docs M-K1 0.4609 EUR published, 0.46087 stored), and the site shows no per-arm USD totals, which evaluate.md takes from the release notes and the aggregate. Record this ruling in the task's notes; no site fetch is needed.
+- **Kind:** decision
+- **Opened:** 2026-11-27T11:21:52Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** decision (run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2): Do you accept the stored-aggregate check (results/81ebb2691f9c/1/aggregate.json, all table figures matched) as AC 4's evidence for docs/evaluate.md, given the published site cannot be fetched from a headless run?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-032 --reason "<ruling>" [--reject]`
+
+<!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/build/1 -->
+### N-031 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** closed 2026-11-27T09:17:56Z — approved by the approver: Approved: close AC 3 with its reason. REQ-CLI-10 says campaign run never reads the hold-out, so no execution runs hold-out content and REQ-RES-02's excluded branch has no trigger (task-150 deviation 1); score.holdout is the hidden tests' counts, not an execution marker. Do not build a marker in this task: a later private scenario's loop is the decision of its own that REQ-RES-02 names. Record the reason in the task's notes, add the proposed test only if it pins today's behaviour (every execution's loop findings are published), and go on with AC 1, 4, 5 and 6.
+- **Kind:** decision
+- **Opened:** 2026-11-27T09:16:30Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** decision (run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/build/1): Approve closing AC 3 (the hold-out branch test) with the reason that no execution carries a hold-out marker (task-150 deviation 1, REQ-CLI-10), or ask for the marker to be built so it can be tested?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-031 --reason "<ruling>" [--reject]`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
+### N-029 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
+
+- **Status:** closed 2026-11-27T09:00:38Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T08:47:40Z
+- **Line:** trunk
+- **Element:** trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
+- **Reason:** work-item.approve@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start waits for the approver
+- **Ready:** yes
+- **Head:** 74756c8a
+- **Evidence:** run task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-029 --reason 'Approved work-item.approve@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start at 74756c8a: run task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start/review/3 completed'`
 
 <!-- key:halt-trunk-rejected-task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
 ### N-028 · 2026-11-26 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
