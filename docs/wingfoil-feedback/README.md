@@ -25,7 +25,16 @@ feedback source (`svc-020-github-repository-wingfoil-benchmark-the-benchmark-con
 service's full id and the full sha of the commit it read (WingFoil `COLLABORATION.md`, `## Credit`), for example
 `svc-020-github-repository-wingfoil-benchmark-the-benchmark-consumer-project-and-its-feedback-inbox/F-001@<full sha>`.
 
-**Last sync:** 2026-11-16, task-152, at the pin bump to `wingfoil@0.3.2` (`scripts/wingfoil-sync.mjs`, by
+**Last sync:** 2026-11-27, task-170, run read-only by the approver's session (`node scripts/wingfoil-sync.mjs
+~/Workspaces/WingFoil2 v0.3.2`, read at `v0.3.2` `6de2e13c004b`, grep-ref `origin/main`; N-034). The approver filed
+F-040 to F-047 in WingFoil: `origin/main` (`ffad37db869e`) reads all eight in
+`docs/09_retrospectives/rl-v1/rel-v0.4-planning-feedback-triage.md` (since 2026-11-05), and bug-477, 478, 488, 489,
+492 and dl-214, 215, 218 cite them. Output: 25 resolved, 6 captured, 4 needs-info, 15 open; every note's status
+unchanged (F-040 to F-050: not read by retro-v0.3: unchanged). Warnings: F-046 cited by dl-215, F-009 and F-030 by
+dl-219, F-023 by dl-225, F-035 by dl-226, none named by a row. **No change**: F-040 to F-050 wait for WingFoil's
+retro-v0.4, which is where a retrospective row sets their status (rule 6). The earlier sync follows.
+
+Previous sync: 2026-11-16, task-152, at the pin bump to `wingfoil@0.3.2` (`scripts/wingfoil-sync.mjs`, by
 `COLLABORATION.md`'s mapping only). Read at WingFoil `v0.3.2` (`6de2e13c004bbf419acfa7dc4d98d5a7468cd693`):
 `retro-v0.3`'s `## Consumer feedback` and `rel-v0.3-feedback-triage.md`, which read this inbox at
 `2ff5116fd249b5591d6e110e49feb0ba21c703d2` (F-001 to F-039); `patch-v0.3.1`'s and `patch-v0.3.2`'s scope changes,
@@ -36,7 +45,7 @@ retrospective). The sync warned that twelve notes are cited at `origin/main` by 
 (F-009, F-023, F-030, F-031, F-033, F-035, F-037, F-042, F-043, F-044, F-045, F-046): by rule 6 their status waits
 for a retrospective's row.
 
-Previous sync: 2026-10-27, task-109, at the pin bump to `wingfoil@0.3.1`, read at `v0.3.1` (`870bd440`).
+Before it: 2026-10-27, task-109, at the pin bump to `wingfoil@0.3.1`, read at `v0.3.1` (`870bd440`).
 
 **The four `needs-info` answers** (2026-11-05, task-112): F-007, F-009, F-023 and F-034 each carry, at the end of
 their `## Observed`, an answer reproduced on `wingfoil@0.3.1` in a scratch project with WingFoil alone; their status
