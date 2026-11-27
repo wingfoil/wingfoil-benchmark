@@ -76,4 +76,44 @@ Order of work, one small commit per item, tests red first for behaviour:
   (REQ-CLI-10: `campaign run` never reads the hold-out), so the branch REQ-RES-02 excludes has no trigger in the code
   and no test can reach it. Proposed: close AC 3 with that reason, plus a test that a loop's findings are never
   published as such for an execution without a marker, unless the approver wants the marker built.
-- **AC 4, 5, 6: not started.**
+### Session 2 (build, after ruling N-031)
+
+- **AC 3, closed with its reason (ruling N-031, approved):** REQ-CLI-10 says `campaign run` never reads the hold-out, so
+  no execution runs hold-out content and REQ-RES-02's excluded branch has no trigger (task-150 deviation 1);
+  `score.holdout` is the hidden tests' counts, not an execution marker. No marker is built here: a later private
+  scenario's loop is the decision of its own that REQ-RES-02 names. The test that pins today's behaviour was added
+  (`test/unit/results/review.test.ts`, "publishes the findings of every run with a loop, in every arm"; it passes, and
+  was not red first since it pins existing behaviour).
+- **AC 1, the list.** Command (Grep, case-insensitive, over the v0.2 and v0.3 tasks, task-100 to task-159):
+  `grep -rniE 'follow-up|deferred|not done|left for|left to|\bgap' docs/memory/task/task-1[0-5][0-9]-*.md`
+  (41 matches in 26 files), each read by hand. Dispositions:
+
+  | Source task | Follow-up | Disposition |
+  | --- | --- | --- |
+  | task-109 (needs-info answers) | four `needs-info` notes unanswered | fixed: task-112 answered them |
+  | task-109 (retrospective phase) | what closes the phase | placed: WingFoil's feedback (W-19), not this repository's code |
+  | task-100 | F-042 (`directive create` writes no body) | placed: a WingFoil feedback note, not ours to fix |
+  | task-106 | classifier v2's gaps | placed: W25, as the triage says |
+  | task-107 | Resource's size under Codex | closed: dropped as a stated limit, as the triage says |
+  | task-116 | S10's fifth step (a request to another role) | placed: v0.4's planning (dl-029/dl-036) |
+  | task-124 | the manual's second "then `workflow next`" after a `finalize` | closed: the manual is part of the measured arm and its digest; a change is a method change for the arm's own task (task-173), not a cleanup |
+  | task-135 finding 6 | classifier policy on the method page | fixed: task-136 |
+  | task-140 | record dates not ordered; profile `harnesses` keys unchecked | fixed: task-141 (`configurations.test.ts` "records whose dates are not in non-decreasing order"; `dry-runs.ts` reads the profile's harnesses) |
+  | task-142 | method-page block for the configuring agent | fixed: task-146 (`configuring.test.ts`) |
+  | task-152 | pin refresh | placed: task-171 |
+  | task-153 | the loop's two writers extracted | fixed: task-164 (bug-052, a tested writer) |
+  | task-154 | 1.1 dry runs unscored, ledger lines 208–215 | fixed: `docs/calibration/v0.3-ledger.md` holds lines 208–215 now |
+  | task-132, 138, 103, 126, 129, 133, 139 | "left to" the maintainer, the approver or a later task | each read: the later task or the approver's wording exists; nothing left in code |
+
+  Nothing remains for AC 5: no item needs a code fix of its own, so no test is added beyond AC 2 and AC 3.
+- **AC 4, `docs/evaluate.md` against the published figures.** The published site could not be fetched from this session
+  (WebFetch was denied), so the check is against the stored aggregate the site is built from
+  (`results/81ebb2691f9c/1/aggregate.json`, Sonnet 5.5, S1 the mean of three runs): the arm costs recomputed by a
+  throwaway test (deleted) are baseline 1.1648, baseline-docs 1.5340, WingFoil 1.8988, Spec Kit 2.0652, speckit-docs
+  1.1458, OpenSpec 3.2057, openspec-docs 1.1457 USD, ratios 1.317, 1.630, 1.773, 0.984, 2.752, 0.984: every figure of
+  the page's table matches. The checks-kept and hidden-test counts were recomputed from the stored scores by task-155's
+  second review (2026-11-18) and are not recomputed here. The page's v0.3 figures come from the calibration, which no
+  site publishes (v0.3's reference campaign has not run). No difference found: `docs/evaluate.md` is unchanged. Deviation,
+  for the gate: the site itself was not read.
+- **AC 6, partial:** `scripts/pre-review.sh main` first reported two files Prettier still flagged
+  (`src/results/aggregate.ts`, `test/unit/results/aggregate.test.ts`); formatted and committed.
