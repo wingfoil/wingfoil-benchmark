@@ -20,7 +20,14 @@ describe('what the repository commits of a run (REQ-RES-06, bug-009)', () => {
     ['a campaign', `results/0123456789ab/1/runs/${run}`],
     ['a dry run', `results/dry-runs/1/runs/${run}`],
   ])("keeps %s's run records", (_kind, dir) => {
-    for (const file of ['run.json', 'score.json', 'setup/diff.patch', 'steps/01/usage.json', 'steps/01/diff.patch', 'steps/01/commits.json'])
+    for (const file of [
+      'run.json',
+      'score.json',
+      'setup/diff.patch',
+      'steps/01/usage.json',
+      'steps/01/diff.patch',
+      'steps/01/commits.json',
+    ])
       expect(ignored(`${dir}/${file}`), `${dir}/${file}`).toBe(false);
     expect(ignored(`${dir}/steps/01/transcript.jsonl`)).toBe(true);
   });

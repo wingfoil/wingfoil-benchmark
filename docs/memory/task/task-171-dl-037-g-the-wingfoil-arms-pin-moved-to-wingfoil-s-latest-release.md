@@ -2,7 +2,7 @@
 id: task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
 type: task
 title: "dl-037 G: the wingfoil arms' pin moved to WingFoil's latest release"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -36,9 +36,31 @@ element), bug-392 (built-in adapters). First in W21; re-run when the campaign is
 
 ## Design
 
-<!-- To be written when the task starts. -->
+- **The target, read on 2026-11-27:** `npm view wingfoil versions` lists 0.2.1, 0.2.2, 0.3.0, 0.3.1, 0.3.2; no 0.4
+  is published, so the arms' pin moves to **0.3.2** (the context's fallback). The task is re-run when the campaign is
+  prepared if a newer release is out; dl-171, bug-413 and bug-392 are then read on 0.4 (criterion 2), and until then
+  recorded as "not applicable: 0.4 not released" in the notes.
+- **Today's pin:** `arms/wingfoil/arm.yaml` (telemetry, capabilities and configuration places read at v0.3.1,
+  `870bd440`), `arms/wingfoil/setup.sh` and `manual.md` (name 0.3.1), `eligibility/register.yaml` (entries v0.2.2,
+  v0.3.0, v0.3.1), the campaign profile `campaigns/v0-3-reference.dry-run.yaml` (`wingfoil: v0.3.1`, arm digests) and
+  the four `scenarios/S{1,2,3,8}/1.1/configured/wingfoil-configured.json` records. v0.3's measured pins stay frozen
+  (task-152): campaign-009 and every v0.3 file keep 0.3.1; the new pin goes into new files only.
+- **Order of work (the build step):** (1) read v0.3.2's CHANGELOG, telemetry and capabilities at its commit
+  (`6de2e13c`, per task-152) in the WingFoil clone, read only; (2) re-check the setup and the configuration places
+  (`.wingfoil/**`, `docs/memory/**`, `docs/runs/**`) against v0.3.2's documentation; (3) write the v0.3.2 entry in
+  `eligibility/register.yaml` with dry-run evidence (the dry run is spending: proposed to the approver with its upper
+  bound first, run only on the spending consent; without it the entry says "assessed from source and the fake agent,
+  dry runs pending" as v0.3.0's did); (4) the arm's pin, its manual's version and the new digest (REQ-FMT-13), tests
+  red first; (5) the configured variant: unchanged with the reason unless the approver consents, each session then a
+  ledger line; (6) the bridge to campaign-009's 0.3.1 written in a calibration note; (7) pre-review, docs and
+  traceability tests, an independent review.
+- **Nothing is spent by this task without the consent;** the dry runs and the configuring agent's re-run are the only
+  spending in it.
 
 ## Execution notes
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+- **Start (2026-11-27):** `npm view wingfoil versions --json` declared the published list and showed 0.3.2 as the
+  latest (observed: no 0.4); the Design above records the target and the plan. No code changed in this step.

@@ -47,7 +47,10 @@ const runSchema = z.object({
   agent: z
     .union([z.string(), z.object({ name: z.string(), version: z.string().optional() }).passthrough()])
     .optional(),
-  expected_failure: z.object({ missing: z.array(z.string()) }).passthrough().optional(),
+  expected_failure: z
+    .object({ missing: z.array(z.string()) })
+    .passthrough()
+    .optional(),
   approver_policy: z.string().optional(),
   manual: z.object({ tokens: z.number() }).passthrough().optional(),
   harness: z.object({ tool: z.string(), commit: z.string() }).passthrough().optional(),
@@ -65,7 +68,9 @@ const runSchema = z.object({
         usage,
         models: z.record(z.string(), modelUsage).optional(),
         cost_bound_usd: z.number().optional(),
-        rate_limit_waits: z.array(z.object({ after_invocation: z.number().int(), waited_s: z.number() })).optional(),
+        rate_limit_waits: z
+          .array(z.object({ after_invocation: z.number().int(), waited_s: z.number() }))
+          .optional(),
       })
       .passthrough(),
   ),
@@ -112,7 +117,13 @@ const scoreSchema = z
     cost: z
       .object({
         steps: z
-          .array(z.object({ n: z.number().int(), not_reached: z.literal(true).optional(), cost_eur: z.number().optional() }))
+          .array(
+            z.object({
+              n: z.number().int(),
+              not_reached: z.literal(true).optional(),
+              cost_eur: z.number().optional(),
+            }),
+          )
           .optional(),
         run: z.object({ cost_eur: z.number() }).passthrough().optional(),
       })
@@ -193,7 +204,10 @@ function resultsOf(root: string): string {
  * `run.json`, or a run's name under `results/`, as `aggregate.json` writes it; or why it is none.
  */
 export function resolveRun(root: string, argument: string): Result<string> {
-  const candidates = [isAbsolute(argument) ? argument : resolve(root, argument), join(resultsOf(root), argument)];
+  const candidates = [
+    isAbsolute(argument) ? argument : resolve(root, argument),
+    join(resultsOf(root), argument),
+  ];
   const found = candidates.find((dir) => existsSync(join(dir, RUN_FILE)) && statSync(dir).isDirectory());
   return found === undefined ? fail([{ path: argument, message: 'is not a stored run' }]) : ok(found);
 }
@@ -249,7 +263,8 @@ export function readRunDetail(runDir: string): Result<RunDetail> {
   const data = readJson(join(runDir, RUN_FILE), RUN_FILE);
   if (!data.ok) return data;
   const parsed = parseWith(runSchema, data.value, RUN_FILE);
-  if (!parsed.ok) return fail(parsed.issues.map((issue) => ({ ...issue, path: `${RUN_FILE}.${issue.path}` })));
+  if (!parsed.ok)
+    return fail(parsed.issues.map((issue) => ({ ...issue, path: `${RUN_FILE}.${issue.path}` })));
   const run = parsed.value;
   let score: ScoreView | undefined;
   let scoreIssue: string | undefined;
@@ -259,7 +274,10 @@ export function readRunDetail(runDir: string): Result<RunDetail> {
     const scored = read.ok ? parseWith(scoreSchema, read.value, SCORE_FILE) : read;
     if (!scored.ok) {
       scoreIssue = scored.issues
-        .map((issue) => `${issue.path === SCORE_FILE ? SCORE_FILE : `${SCORE_FILE} ${issue.path}`}: ${issue.message}`)
+        .map(
+          (issue) =>
+            `${issue.path === SCORE_FILE ? SCORE_FILE : `${SCORE_FILE} ${issue.path}`}: ${issue.message}`,
+        )
         .join('; ');
     } else if (scored.value.scenario_hash !== undefined && scored.value.scenario_hash !== run.scenario_hash) {
       scoreIssue = `${SCORE_FILE} scores another version of the scenario than the run ran`;

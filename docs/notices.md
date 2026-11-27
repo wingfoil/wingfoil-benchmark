@@ -8,19 +8,19 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
-### N-033 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
+### N-035 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-11-27T12:36:58Z
+- **Opened:** 2026-11-27T15:22:38Z
 - **Line:** trunk
 - **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
-- **Reason:** work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes waits for the approver
+- **Reason:** work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes waits for the approver
 - **Ready:** yes
-- **Head:** c1dbd379
-- **Evidence:** run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/review/2 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-033 --reason 'Approved work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes at c1dbd379: run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/review/2 completed'`
+- **Head:** c7c5cece
+- **Evidence:** run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-035 --reason 'Approved work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes at c7c5cece: run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/done/1 completed, checks integrated:pass'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
 ### N-030 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
@@ -179,6 +179,45 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
+### N-036 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+
+- **Status:** closed 2026-11-27T16:06:02Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T15:41:01Z
+- **Line:** trunk
+- **Element:** trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+- **Reason:** work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 waits for the approver
+- **Ready:** yes
+- **Head:** 9ecbadc5
+- **Evidence:** run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-036 --reason 'Approved work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 at 9ecbadc5: run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
+### N-033 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** closed 2026-11-27T14:43:55Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T12:36:58Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes waits for the approver
+- **Ready:** yes
+- **Head:** c1dbd379
+- **Evidence:** run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-033 --reason 'Approved work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes at c1dbd379: run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/review/2 completed'`
+
+<!-- key:decision-trunk-task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/start/1 -->
+### N-034 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+
+- **Status:** closed 2026-11-27T14:42:29Z — approved by the approver: Approved: F-040 to F-047 are filed. WingFoil's origin/main (ffad37db869e) reads all eight in docs/09_retrospectives/rl-v1/rel-v0.4-planning-feedback-triage.md (since 2026-11-05); bug-477, 478, 488, 489, 492 and dl-214, 215, 218 cite them. The checkout is ~/Workspaces/WingFoil2 (config/siblings.local.yaml of the main checkout), outside this run's reach, so the approver's session ran the sync read-only on 2026-11-27: node scripts/wingfoil-sync.mjs ~/Workspaces/WingFoil2 v0.3.2 (6de2e13c004b), grep-ref origin/main. Output: counts resolved 25, captured 6, needs-info 4, open 15; every note's status unchanged (F-040 to F-050: not read by retro-v0.3: unchanged); warnings F-046 cited by dl-215, F-009 and F-030 by dl-219, F-023 by dl-225, F-035 by dl-226, none named by a row. Quote this as AC 1's output, record in the ledger a sync on 2026-11-27 with no change and that F-040 to F-050 wait for WingFoil's retro-v0.4, do AC 3, and finish the task.
+- **Kind:** decision
+- **Opened:** 2026-11-27T12:38:12Z
+- **Line:** trunk
+- **Element:** trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+- **Reason:** decision (run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/start/1): Has the approver already filed F-040 to F-047 in WingFoil, and where is a readable WingFoil checkout (with tags) for scripts/wingfoil-sync.mjs? Approve = filed, path to be supplied; reject = not yet filed, keep task-170 in backlog.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-034 --reason "<ruling>" [--reject]`
 
 <!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2 -->
 ### N-032 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
