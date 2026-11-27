@@ -6,7 +6,10 @@ import { parse } from 'yaml';
 
 import { armDigest } from '../../../src/arms/digest.js';
 import { armFromHistory } from '../../../src/arms/history.js';
+import { loadArm } from '../../../src/arms/load.js';
+import { configuredIssues } from '../../../src/runner/configured-pins.js';
 import { loadDryRunProfile } from '../../../src/scenario/dry-run.js';
+import { loadScenario } from '../../../src/scenario/load.js';
 import { repoPath } from '../../support/paths.js';
 
 const read = (path: string) => readFileSync(repoPath(path), 'utf8');
@@ -84,11 +87,60 @@ describe("the bridge to campaign-009's 0.3.1 (task-171, criteria 3 and 4; REQ-FM
     expect(read('campaigns/presets/reference.yaml')).toContain('v0.3.1');
   });
 
+  it('says in the bridge note, the configuring profile and the configured arm that the variant is not runnable on 0.3.2', () => {
+    const note = read('docs/calibration/wingfoil-0.3.2-bridge.md').replace(/\s+/g, ' ');
+    expect(note).toContain('NOT runnable on 0.3.2');
+    expect(read('configuring/profile.yaml')).toContain('v0.3.1');
+    expect(read('configuring/profile.yaml')).toContain('0.3.2');
+    expect(read('arms/wingfoil-configured/arm.yaml')).toContain('NOT runnable on 0.3.2');
+  });
+
   it('writes the bridge in a calibration note', () => {
     expect(existsSync(repoPath('docs/calibration/wingfoil-0.3.2-bridge.md'))).toBe(true);
     const note = read('docs/calibration/wingfoil-0.3.2-bridge.md');
     expect(note).toMatch(/campaign-009/);
     expect(note).toMatch(/0\.3\.1/);
     expect(note).toMatch(/unchanged/);
+  });
+});
+
+describe('the configured variant on 0.3.2 is what the validator says (task-171, criterion 3; REQ-FMT-01 as amended in 1.50)', () => {
+  const ids = ['S1', 'S2', 'S3', 'S8'];
+  const issuesFor = (version: string) => {
+    const scenarios = ids.map((id) => {
+      const loaded = loadScenario(repoPath('scenarios'), id, '1.1');
+      if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
+      return loaded.value;
+    });
+    const arms = ['wingfoil', 'wingfoil-configured'].map((name) => {
+      const loaded = loadArm(repoPath('arms'), name);
+      if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
+      return loaded.value;
+    });
+    return configuredIssues(
+      { harnesses: { wingfoil: { tool: 'wingfoil', version } } },
+      scenarios,
+      arms,
+      repoPath(''),
+    );
+  };
+
+  it('refuses wingfoil-configured on a v0.3.2 campaign until re-configured: the pin and the base-arm digest differ', () => {
+    const issues = issuesFor('v0.3.2');
+    for (const id of ids) {
+      expect(issues.some((i) => i.path === 'harnesses.wingfoil' && i.message.includes(`${id}@1.1`))).toBe(
+        true,
+      );
+      expect(
+        issues.some((i) => i.path === 'arm_digests.wingfoil-configured' && i.message.includes(`${id}@1.1`)),
+      ).toBe(true);
+    }
+    expect(issues.find((i) => i.path === 'harnesses.wingfoil')?.message).toContain('pins wingfoil v0.3.1');
+  });
+
+  it("refuses the working tree's 0.3.2 arm even under the records' own v0.3.1 pin: the records name the 0.3.1 digest", () => {
+    const issues = issuesFor('v0.3.1');
+    expect(issues.some((i) => i.path === 'harnesses.wingfoil')).toBe(false);
+    expect(issues.filter((i) => i.path === 'arm_digests.wingfoil-configured')).toHaveLength(ids.length);
   });
 });

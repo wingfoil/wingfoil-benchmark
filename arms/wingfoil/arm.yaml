@@ -28,7 +28,8 @@ provides:
   workflow-engine: true
   mcp-tools: false
 # The configuration and state places (REQ-FMT-05 as amended in 1.50, task-140), read from WingFoil v0.3.1's
-# documentation, the version the configuring profile pins (re-read on v0.3.2 at 6de2e13c, task-171: the same three
+# documentation, the version the configuring profile still pins (it moves to v0.3.2 only when the configuring agent is
+# re-run, spending held in task-171; until then wingfoil-configured is NOT runnable on 0.3.2) (re-read on v0.3.2 at 6de2e13c, task-171: the same three
 # globs, nothing added): everything WingFoil keeps as its configuration lies under
 # .wingfoil/ (its five pillars' table; spec-011: no subpath of .wingfoil/ is excluded, git being the only store), the
 # scenario's directives (.wingfoil/directives/custom/), dna.yaml and roles.yaml included. Its Memory, where a workflow
