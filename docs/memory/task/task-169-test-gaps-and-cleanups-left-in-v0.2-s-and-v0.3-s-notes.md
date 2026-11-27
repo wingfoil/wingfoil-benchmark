@@ -2,7 +2,7 @@
 id: task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
 type: task
 title: "Test gaps and cleanups left in v0.2's and v0.3's notes"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W20
 features: []          # e.g. [F1.1, F3.1]
@@ -35,7 +35,20 @@ Resource's size under Codex dropped as a stated limit; `memory amend`/`park` as 
 
 ## Design
 
-<!-- To be written when the task starts. -->
+Order of work, one small commit per item, tests red first for behaviour:
+
+1. **The list (AC 1).** A script greps the Execution notes of the v0.2 and v0.3 tasks (`docs/memory/task/`) for
+   follow-ups, deferred items and "not done" lines; its command is quoted in the notes, and the output is checked by
+   hand. Each item is recorded with its source task and a disposition: fixed (with its test) or closed (with its
+   reason). Items the triage places elsewhere (classifier v2 gaps and the `ambiguous` hook answer with W25, the
+   Resource's size under Codex, `memory amend`/`park`) are listed as placed, not worked here.
+2. **`.prettierignore` (AC 2).** Anchor `results/` as `/results/`, run Prettier on the files it used to hide under
+   `src/results/`, and add a test that the anchored pattern ignores the top-level folder only.
+3. **Hold-out branch (AC 3).** A test for the case REQ-RES-02 excludes in the review loop (task-150).
+4. **`docs/evaluate.md` (AC 4).** Check each figure against the published v0.3 site; fix the ones that differ.
+5. **Other items (AC 5).** Fix each with a test, or close with its reason.
+6. **Checks (AC 6).** `scripts/pre-review.sh main`, the docs and traceability tests; the full suites on the
+   approver's go; then an independent review (dl-020).
 
 ## Execution notes
 
