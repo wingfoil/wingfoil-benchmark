@@ -115,5 +115,18 @@ Order of work, one small commit per item, tests red first for behaviour:
   second review (2026-11-18) and are not recomputed here. The page's v0.3 figures come from the calibration, which no
   site publishes (v0.3's reference campaign has not run). No difference found: `docs/evaluate.md` is unchanged. Deviation,
   for the gate: the site itself was not read.
+- **AC 4, second attempt (after the review's park of 2026-11-27).** The site was tried again through the web-fetch
+  agent and failed the same way (WebFetch permission not granted, before any page was read); a `curl` of the page needs an
+  approval a headless run cannot get. The site stays unread. Ruling asked of the approver: accept the stored-aggregate
+  check above as AC 4's evidence, or read the site and compare its table.
+- **AC 2, the whole class (review of 2026-11-27).** `.prettierignore`'s unanchored `docs/` also hid `test/unit/docs/`
+  (six test files, five of them unformatted). Now `/docs/`, `/dist/`, `/coverage/`, `/runs/`, `/results/` and `/spikes/`
+  are anchored, and `npm run format` formatted `test/unit/docs/{evaluate-page,required-lists,runner-config,
+  wingfoil-feedback,workflows-config}.test.ts`. `test/unit/scripts/prettierignore.test.ts` checks, for each of the six
+  patterns, that the top-level folder is ignored and `src/<dir>/` and `test/unit/<dir>/` are not, and that no
+  `name/` pattern is left unanchored. `.wingfoil/` stays unanchored on purpose: anchoring it would reformat
+  `test/fixtures/scenarios/T2/1.0/arms/wingfoil/.wingfoil/dna.yaml`, a fixture whose bytes are hashed. Checks:
+  `npm run format -- --check` clean; `npm run test -- test/unit/scripts/prettierignore.test.ts test/unit/docs`: 7 files,
+  53 tests passed.
 - **AC 6, partial:** `scripts/pre-review.sh main` first reported two files Prettier still flagged
   (`src/results/aggregate.ts`, `test/unit/results/aggregate.test.ts`); formatted and committed.
