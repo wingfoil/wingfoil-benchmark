@@ -2,7 +2,7 @@
 id: task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
 type: task
 title: "dl-037 G: the wingfoil arms' pin moved to WingFoil's latest release"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -113,7 +113,14 @@ element), bug-392 (built-in adapters). First in W21; re-run when the campaign is
     (`wingfoil`, `wingfoil-configured`) from history by the digest it pins, and `v0-2-campaigns.test.ts` follows the
     manual's 0.3.2 and the unassessed-version check moved to v0.3.3.
   - Criterion 3: the configured variant is **unchanged**, reason: re-running the configuring agent is spending and
-    the approver has not consented; the places are the same on 0.3.2.
+    the approver has not consented; the places are the same on 0.3.2. **Correction (review park):** the 0.3.1
+    records do not still apply: `configuredIssues` (REQ-FMT-01 as amended in 1.50) refuses them on a 0.3.2 campaign
+    (record pin v0.3.1, `base_arm_digest` of the 0.3.1 arm). `wingfoil-configured` is **NOT runnable on 0.3.2** until
+    the configuring agent is re-run (blocked on the spending consent); until then it runs only from history at 0.3.1.
+    `configuring/profile.yaml` keeps `wingfoil: v0.3.1` (the records' pin) and moves to v0.3.2 with the
+    re-configuration; the bridge note §3/§4, the arms' comments and the profile now say so, and
+    `wingfoil-pin.test.ts` runs `configuredIssues` over S1/S2/S3/S8 1.1 and asserts the refusal (the validator's
+    output, not prose). Also fixed: `arm-history.test.ts`'s "unassessed version" case moved to v0.3.3.
   - Criterion 4: `docs/calibration/wingfoil-0.3.2-bridge.md` (what changes, what stays, what is held).
   - Criterion 5: `npm run pre-review -- main` green; `test/unit/docs` and `test/unit/traceability` (40 tests) pass;
     the unit tests of arms, campaign, eligibility and site (529) pass. The full suites await the approver's go; the
