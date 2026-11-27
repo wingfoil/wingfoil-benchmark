@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:decision-trunk-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/build/1 -->
-### N-038 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-11-27T16:13:21Z
-- **Line:** trunk
-- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
-- **Reason:** decision (run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/build/1): Do you approve setting `wingfoil:` in `config/siblings.local.yaml` to the WingFoil clone and letting the session read it at v0.3.2 (`6de2e13c`), so task-171's admission can proceed, with the dry runs held until you give spending consent?
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-038 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
 ### N-037 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
 
@@ -204,6 +193,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/build/1 -->
+### N-038 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-27T17:39:43Z — approved by the approver: Approved with a different path: config/siblings.local.yaml is not changed, since it would not let this session read a folder outside its allowed ones. The approver extracted WingFoil's tree at v0.3.2 (git archive 6de2e13c) into the line checkout's git-ignored .cache/wingfoil-v0.3.2/: read the CHANGELOG, the telemetry, the capabilities and the configuration places there, read only, citing 6de2e13c as the source; never commit that folder. 0.4 is not released, so criterion 2 is recorded as not applicable. The dry runs and any configuring-agent session stay held until the approver's spending consent: propose them with their upper bound.
+- **Kind:** decision
+- **Opened:** 2026-11-27T16:13:21Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** decision (run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/build/1): Do you approve setting `wingfoil:` in `config/siblings.local.yaml` to the WingFoil clone and letting the session read it at v0.3.2 (`6de2e13c`), so task-171's admission can proceed, with the dry runs held until you give spending consent?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-038 --reason "<ruling>" [--reject]`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
 ### N-036 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
