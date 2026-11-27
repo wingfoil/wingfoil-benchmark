@@ -72,3 +72,34 @@ element), bug-392 (built-in adapters). First in W21; re-run when the campaign is
   No arm, register, profile or digest file was changed. Needs: the approver sets `wingfoil:` in
   `config/siblings.local.yaml` to the clone and allows the session to read it; the dry runs stay under the spending
   consent.
+- **Approver's ruling (N-038, 2026-11-27):** approved with a different path. `config/siblings.local.yaml` stays
+  unchanged; the approver extracted WingFoil's tree at v0.3.2 (`git archive 6de2e13c`) into the line checkout's
+  git-ignored `.cache/wingfoil-v0.3.2/` (observed: `git check-ignore` names it; `git status` clean). It is read only,
+  never committed; the source cited is `6de2e13c`. Criterion 2 is recorded as **not applicable: 0.4 is not released**.
+  The dry runs and any configuring-agent session stay held until the approver's spending consent.
+- **Step (1)-(2) read at `6de2e13c` (this session, read only):**
+  - *CHANGELOG [0.3.2], 2026-11-02:* a patch of the 0.3 line, mostly fixes, one feature (short element references,
+    task-332). "A project initialised by 0.3.1 keeps working"; *Upgrading from 0.3.1*: "Nothing needs migrating".
+    Changes that touch the arm's drive: `init` commit subject loses ` (P5.1.1)`; `agent execute` prints the workflow
+    deduction's diagnostics as `warning:` lines; `directive remove` acts only on committed directives; `memory.yaml`
+    with an absolute or `.`/`..` type path is refused; `help help` exits 0; `agent list` skips a symlinked run log.
+  - *Telemetry:* a search of `CHANGELOG.md`, `docs/**`, `src/**` and `package.json` for telemetry/analytics finds only
+    `dl-091`'s note that the npm scope `@wingfoil/telemetry` belongs to another project; a search of `src/` (non-test)
+    for `fetch(`, `https.request`, `net.connect`, `XMLHttpRequest` and `node:http(s)` finds none (the two `fetch`
+    hits are `loaders.ts`'s local file loader). Observed: no telemetry, so `telemetry_off: []` holds on 0.3.2.
+  - *Capabilities:* `src/mcp/server.ts:72` answers `tools/list` with `{ tools: [] }` (mcp-tools: false); the engine
+    (`workflow start|next|status|finalize|end`, plus `adopt`/`rekey`, user-guide §7), directive delivery and the
+    memory life cycle are present (user-guide §0, §6, §7, §8). Unchanged from 0.3.1.
+  - *Places:* user-guide §0 (five pillars: everything under `.wingfoil/`), spec-011 `.gitignore` policy ("No subpath
+    within `.wingfoil/` is excluded"), §0 / §7 (Memory in `docs/memory/<type>/<id>.md`, `workflow start` records a
+    `plan` document), §4.3 and §9.4 (`paths.runs`, `init` declares `docs/runs/`). Same three globs as v0.3.1;
+    nothing added. Note: `paths` now accepts a user-declared extra category (`extras`), not a new place of the arm.
+  - Not yet read: the CLI reference and `src/` behind each CHANGELOG line, beyond the greps above; no `wingfoil`
+    command was run on 0.3.2 in this step (so no declared-vs-observed beyond the reads).
+- **Held, proposed to the approver (spending):** (a) the dry runs of the arm on 0.3.2 for `eligibility/register.yaml`
+  (one per scenario S1, S2, S3, S8 as v0.3.1's admission did; upper bound to be stated from task-107's ledger lines
+  when the build resumes) and (b) the configuring agent's re-run (criterion 3: recorded as unchanged with the reason
+  unless the consent is given). Nothing is spent.
+- **Next in the build (not done in this step):** the register entry "assessed from source and the fake agent, dry runs
+  pending", the arm's pin to 0.3.2 in `arm.yaml`, `setup.sh`, `manual.md`, the new digest (tests red first), the
+  bridge note to campaign-009's 0.3.1, pre-review. Only the source reading and the ruling are recorded here.
