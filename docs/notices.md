@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/build/1 -->
-### N-031 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-11-27T09:16:30Z
-- **Line:** trunk
-- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
-- **Reason:** decision (run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/build/1): Approve closing AC 3 (the hold-out branch test) with the reason that no execution carries a hold-out marker (task-150 deviation 1, REQ-CLI-10), or ask for the marker to be built so it can be tested?
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-031 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
 ### N-030 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
 
@@ -176,6 +165,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/build/1 -->
+### N-031 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** closed 2026-11-27T09:17:56Z — approved by the approver: Approved: close AC 3 with its reason. REQ-CLI-10 says campaign run never reads the hold-out, so no execution runs hold-out content and REQ-RES-02's excluded branch has no trigger (task-150 deviation 1); score.holdout is the hidden tests' counts, not an execution marker. Do not build a marker in this task: a later private scenario's loop is the decision of its own that REQ-RES-02 names. Record the reason in the task's notes, add the proposed test only if it pins today's behaviour (every execution's loop findings are published), and go on with AC 1, 4, 5 and 6.
+- **Kind:** decision
+- **Opened:** 2026-11-27T09:16:30Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** decision (run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/build/1): Approve closing AC 3 (the hold-out branch test) with the reason that no execution carries a hold-out marker (task-150 deviation 1, REQ-CLI-10), or ask for the marker to be built so it can be tested?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-031 --reason "<ruling>" [--reject]`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
 ### N-029 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
