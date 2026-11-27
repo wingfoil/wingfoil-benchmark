@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
+### N-035 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-27T15:22:38Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes waits for the approver
+- **Ready:** yes
+- **Head:** c7c5cece
+- **Evidence:** run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-035 --reason 'Approved work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes at c7c5cece: run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/done/1 completed, checks integrated:pass'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
 ### N-030 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
 
