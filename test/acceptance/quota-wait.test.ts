@@ -168,7 +168,11 @@ describe('runner.feature, a campaign that waits out the quota and tells the appr
 
   it('@F1.3 A quota wait reads the reset only from the limit message, else from the campaign file', async () => {
     const waits: number[] = [];
-    const decoy = `{"type":"tool_result","content":"| id | ts |\\n| 1 | 1234567890 |\\n 2020-01-01T00:00:00Z"}`;
+    // Decoys in the future and sooner than the real reset: a read of the transcript (not the limit message) would wait
+    // 1 h, not 2 h (or not the campaign file's 4 h), so a past-reset filter cannot hide the defect.
+    const soon = new Date(NOW + HOUR).toISOString();
+    const decoy = `{"type":"tool_result","content":"| id | ts |\\n| 1 | ${(NOW + HOUR) / 1000} |\\n ${soon}"}`;
+    const isoDecoy = `{"type":"tool_result","content":"retry at ${soon}"}`;
     await runCampaign(campaign({ quota_wait: true }), {
       ...doubles(quotaOnce(undefined, [decoy])),
       date: () => new Date(NOW),
@@ -182,7 +186,7 @@ describe('runner.feature, a campaign that waits out the quota and tells the appr
     // No limit message at all: the transcript's decoys are not read, the campaign file's fallback is.
     waits.length = 0;
     await runCampaign(campaign({ quota_wait: true, quota_reset_hours: 4 }), {
-      ...doubles({ ...quotaOnce('', [decoy]), limitMessageOf: () => undefined }),
+      ...doubles({ ...quotaOnce('', [decoy, isoDecoy]), limitMessageOf: () => undefined }),
       date: () => new Date(NOW),
       sleep: (ms) => {
         waits.push(ms);
