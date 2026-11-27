@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/build/1 -->
+### N-038 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-11-27T16:13:21Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** decision (run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/build/1): Do you approve setting `wingfoil:` in `config/siblings.local.yaml` to the WingFoil clone and letting the session read it at v0.3.2 (`6de2e13c`), so task-171's admission can proceed, with the dry runs held until you give spending consent?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-038 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
 ### N-037 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
 
