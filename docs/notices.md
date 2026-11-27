@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
+### N-033 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-27T12:36:58Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes waits for the approver
+- **Ready:** yes
+- **Head:** c1dbd379
+- **Evidence:** run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-033 --reason 'Approved work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes at c1dbd379: run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/review/2 completed'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
 ### N-030 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
 
