@@ -1266,23 +1266,21 @@ describe('the weak model with a harness against the strong model without it (dl-
       kind: 'content',
       steps: [...passed.map((p, i) => ({ n: i + 1, passed: p })), { n: 9, not_reached: true }],
     });
-    const cells = [strongBaseline, weakBaseline, weakHarness]
-      .flatMap(runsOf)
-      .map((run) =>
-        run.arm === 'wingfoil'
+    const cells = [strongBaseline, weakBaseline, weakHarness].flatMap(runsOf).map((run) =>
+      run.arm === 'wingfoil'
+        ? {
+            ...run,
+            checks: [check([true, false])],
+            ...(run.r === 3 ? { holdout: { reason: 'not configured' } } : {}),
+          }
+        : run.arm === 'baseline' && run.model === 'model-a'
           ? {
               ...run,
-              checks: [check([true, false])],
-              ...(run.r === 3 ? { holdout: { reason: 'not configured' } } : {}),
+              checks: [check([true, true])],
+              ...(run.r === 1 ? { final: 'not reached' as const } : {}),
             }
-          : run.arm === 'baseline' && run.model === 'model-a'
-            ? {
-                ...run,
-                checks: [check([true, true])],
-                ...(run.r === 1 ? { final: 'not reached' as const } : {}),
-              }
-            : run,
-      );
+          : run,
+    );
     const [entry] = aggregate(execution(cells, PINS)).parity?.entries ?? [];
     expect(entry?.cells.weak_harness.checks).toBe(0.5);
     expect(entry?.cells.strong_baseline.checks).toBe(1);

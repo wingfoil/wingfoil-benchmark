@@ -705,9 +705,7 @@ function medianOf(values: readonly number[]): number | undefined {
  * The scored runs of the execution in `executionDir`, as aggregation reads them, with the group each belongs to:
  * what the across-agent M-R of a comparison reads (REQ-SCO-13 as amended in 1.32).
  */
-export function scoredRunsOf(
-  executionDir: string,
-): Result<
+export function scoredRunsOf(executionDir: string): Result<
   (MRRun & {
     readonly scenario: string;
     readonly version: string;
