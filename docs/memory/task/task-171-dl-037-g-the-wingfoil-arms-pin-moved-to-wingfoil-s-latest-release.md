@@ -2,7 +2,7 @@
 id: task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
 type: task
 title: "dl-037 G: the wingfoil arms' pin moved to WingFoil's latest release"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -97,9 +97,26 @@ element), bug-392 (built-in adapters). First in W21; re-run when the campaign is
   - Not yet read: the CLI reference and `src/` behind each CHANGELOG line, beyond the greps above; no `wingfoil`
     command was run on 0.3.2 in this step (so no declared-vs-observed beyond the reads).
 - **Held, proposed to the approver (spending):** (a) the dry runs of the arm on 0.3.2 for `eligibility/register.yaml`
-  (one per scenario S1, S2, S3, S8 as v0.3.1's admission did; upper bound to be stated from task-107's ledger lines
-  when the build resumes) and (b) the configuring agent's re-run (criterion 3: recorded as unchanged with the reason
-  unless the consent is given). Nothing is spent.
-- **Next in the build (not done in this step):** the register entry "assessed from source and the fake agent, dry runs
-  pending", the arm's pin to 0.3.2 in `arm.yaml`, `setup.sh`, `manual.md`, the new digest (tests red first), the
-  bridge note to campaign-009's 0.3.1, pre-review. Only the source reading and the ruling are recorded here.
+  (one per scenario S1, S2, S3, S8 as v0.3.1's admission did) and (b) the configuring agent's re-run (criterion 3:
+  recorded as unchanged with the reason unless the consent is given). **Upper bound of (a):** the v0.3 profile's cap
+  is 3 € a run (`run_cost_eur`), so four runs are at most **12 €**; measured, task-107's ledger lines
+  (`docs/calibration/v0.3-ledger.md`, 2026-10-27) record 0.7023 USD (Claude Code, Sonnet 5.5, `dry-runs/86`) and
+  1.1517 USD (Codex, Terra, `dry-runs/87`) API-equivalent for an S1@1.0 spike of five steps, 0 € spent on the
+  subscriptions: about 3 to 5 USD expected for four. (b) is not proposed. Nothing is spent.
+- **Build resumed (2026-11-27, review park of the runner), steps (3) to (7) done** on branch commit `d304ffa5`:
+  - Tests first (red: 9 failed), `test/unit/arms/wingfoil-pin.test.ts` (new) and the pin assertions of
+    `manuals.test.ts`; then `arms/wingfoil/arm.yaml` (v0.3.2, `6de2e13c`), `setup.sh` and `manual.md` (0.3.2), the
+    register's v0.3.2 entry ("assessed from source and the fake agent, dry runs pending"), and the arm's new digest
+    (the working tree's, REQ-FMT-13; the 0.3.1 arm stays readable from history). Capabilities, places, telemetry and
+    the manual's rules are unchanged, so only the release they name moved.
+  - v0.3 stays frozen: its profile still pins 0.3.1; `v0-3-reference.test.ts` now reads the two moved arms
+    (`wingfoil`, `wingfoil-configured`) from history by the digest it pins, and `v0-2-campaigns.test.ts` follows the
+    manual's 0.3.2 and the unassessed-version check moved to v0.3.3.
+  - Criterion 3: the configured variant is **unchanged**, reason: re-running the configuring agent is spending and
+    the approver has not consented; the places are the same on 0.3.2.
+  - Criterion 4: `docs/calibration/wingfoil-0.3.2-bridge.md` (what changes, what stays, what is held).
+  - Criterion 5: `npm run pre-review -- main` green; `test/unit/docs` and `test/unit/traceability` (40 tests) pass;
+    the unit tests of arms, campaign, eligibility and site (529) pass. The full suites await the approver's go; the
+    independent review is the next phase.
+  - Not done, by design: the dry runs (the register entry says so) and the campaign profile for 0.3.2 (the next
+    campaign's preparation re-runs this task if 0.4 is out).
