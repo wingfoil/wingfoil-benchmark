@@ -54,3 +54,26 @@ Order of work, one small commit per item, tests red first for behaviour:
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+### Session 1 (build, partial)
+
+- **AC 2, done** (branch commit "fix(prettier): anchor results/ …"): `.prettierignore` now has `/results/`. `npm run
+  format` then reformatted the files the old pattern hid: `src/results/*.ts` (aggregate, campaign-compare, detail,
+  dry-runs, execution, executions, finding, judgements, parity, recorded, review, runs, transcripts) and
+  `test/unit/results/*.test.ts` (aggregate, campaign-compare, detail, executions, finding-values, finding,
+  ignored-files, judgements, m-r-across, recorded, review, runs, transcripts). New test
+  `test/unit/scripts/prettierignore.test.ts` (Prettier's `getFileInfo` with the repository's ignore file): the top-level
+  `results/` is ignored, `src/results/` and `test/unit/results/` are not. It passes (2 tests); it was not run red
+  first, the old pattern being replaced in the same commit.
+- **AC 1, started, not finished:** a first sweep (Grep, case-insensitive, `follow-up|deferred|not done|left for|gap`
+  over `docs/memory/task/task-1[0-5]*.md`) found candidates to check by hand: task-109 (needs-info answers left for the
+  approver), task-136, task-141 (profile consistency, record order: both deferred from task-140's review, check if
+  fixed), task-154 ("Not done yet": 1.1 dry runs not scored, ledger lines 208–215), task-124 (one-line manual
+  follow-up), task-135 (finding 6, method page's classifier policy), task-150 (deviation 1, below), task-106
+  (classifier v2 gaps: placed with W25), task-107 (Resource size under Codex: dropped as a stated limit), task-152
+  (pin refresh: v0.4's task-171). The script and the per-item dispositions are still to be written.
+- **AC 3, needs a ruling:** task-150's deviation 1 says nothing marks an execution as running hold-out content
+  (REQ-CLI-10: `campaign run` never reads the hold-out), so the branch REQ-RES-02 excludes has no trigger in the code
+  and no test can reach it. Proposed: close AC 3 with that reason, plus a test that a loop's findings are never
+  published as such for an execution without a marker, unless the approver wants the marker built.
+- **AC 4, 5, 6: not started.**
