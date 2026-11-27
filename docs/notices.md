@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2 -->
-### N-032 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-11-27T11:21:52Z
-- **Line:** trunk
-- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
-- **Reason:** decision (run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2): Do you accept the stored-aggregate check (results/81ebb2691f9c/1/aggregate.json, all table figures matched) as AC 4's evidence for docs/evaluate.md, given the published site cannot be fetched from a headless run?
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-032 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
 ### N-030 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
 
@@ -176,6 +165,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2 -->
+### N-032 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** closed 2026-11-27T12:07:12Z — approved by the approver: Approved: the stored-aggregate check is AC 4's evidence. The site is generated from aggregate.json alone (REQ-RES-02), and the approver's session read the published execution 81ebb2691f9c/1 on 2026-11-27: its figures match the stored aggregate (e.g. S1 baseline-docs M-K1 0.4609 EUR published, 0.46087 stored), and the site shows no per-arm USD totals, which evaluate.md takes from the release notes and the aggregate. Record this ruling in the task's notes; no site fetch is needed.
+- **Kind:** decision
+- **Opened:** 2026-11-27T11:21:52Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** decision (run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2): Do you accept the stored-aggregate check (results/81ebb2691f9c/1/aggregate.json, all table figures matched) as AC 4's evidence for docs/evaluate.md, given the published site cannot be fetched from a headless run?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-032 --reason "<ruling>" [--reject]`
 
 <!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/build/1 -->
 ### N-031 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
