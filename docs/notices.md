@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2 -->
+### N-032 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-11-27T11:21:52Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** decision (run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2): Do you accept the stored-aggregate check (results/81ebb2691f9c/1/aggregate.json, all table figures matched) as AC 4's evidence for docs/evaluate.md, given the published site cannot be fetched from a headless run?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-032 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
 ### N-030 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
 
