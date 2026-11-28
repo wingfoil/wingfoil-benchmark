@@ -2,7 +2,7 @@
 id: task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
 type: task
 title: "The wingfoil-runner arm: the wingfoil arm's step B on the external runner, its hypothesis written first"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -37,7 +37,18 @@ Benchmark's maintainer). WingFoil dl-203's `coordinator` role is weighed in its 
 
 ## Design
 
-<!-- To be written when the task starts. -->
+Plan (order of work, each code path red first):
+
+1. Hypothesis first, committed before any run: the sentence of acceptance criterion 1, stated in the arm's manual and
+   in the method page, with its failure rule (a failure is published as a finding).
+2. `arms/wingfoil-runner/`: `arm.yaml` (runner tag and manifest digest from the spike, task-172; WingFoil pin from
+   task-171), manual, wrapper. Isolation, approver policy, hidden tests and hold-out rules are those of every arm,
+   reused and not copied.
+3. Records: transcripts, usage including subagents, observed model and exit status, through the existing record
+   writers (tests first).
+4. dl-021 amended with the step-B-on-the-runner row; method and results pages report the arm apart, never as the
+   wingfoil arm's headline. WingFoil dl-203's `coordinator` role is weighed in the wrapper design.
+5. Checks: `scripts/pre-review.sh main`, docs and traceability tests, independent review (dl-020).
 
 ## Execution notes
 
