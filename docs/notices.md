@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
+### N-042 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-28T07:54:27Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release waits for the approver
+- **Ready:** yes
+- **Head:** 985502e3
+- **Evidence:** run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/2 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-042 --reason 'Approved work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release at 985502e3: run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/2 completed, checks integrated:pass'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
 ### N-037 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
 
