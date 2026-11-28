@@ -8,20 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
-### N-045 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-11-28T10:13:30Z
-- **Line:** trunk
-- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
-- **Reason:** work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container waits for the approver
-- **Ready:** yes
-- **Head:** 18ba511e
-- **Evidence:** run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/review/1 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-045 --reason 'Approved work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container at 18ba511e: run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/review/1 completed'`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
 ### N-042 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
 
@@ -221,6 +207,20 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
+### N-045 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+
+- **Status:** closed 2026-11-28T10:36:30Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-28T10:13:30Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container waits for the approver
+- **Ready:** yes
+- **Head:** 18ba511e
+- **Evidence:** run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-045 --reason 'Approved work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container at 18ba511e: run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/review/1 completed'`
 
 <!-- key:blocked-trunk-task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/2 -->
 ### N-044 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
