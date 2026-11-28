@@ -1,0 +1,22 @@
+{
+  "kanban-delivery.plan": {
+    "commands": [
+      "id=$(wingfoil --format json memory add --type task --title 'S1 request 1: JSON Pointer resolvePointer' --workflow \"$FAKE_INSTANCE\" --step kanban-delivery.plan | node -e 'process.stdout.write(JSON.parse(require(\"fs\").readFileSync(0, \"utf8\")).id)') && wingfoil memory submit \"$id\" > /dev/null"
+    ],
+    "events": "subagent-session.json"
+  },
+  "kanban-delivery.build": {
+    "commands": [
+      "mkdir -p src && printf 'export const resolvePointer = () => undefined;\\n' > src/index.ts && git add src/index.ts && git commit -q -m 'feat: resolvePointer stub (scripted fake)'"
+    ],
+    "events": "subagent-session.json"
+  },
+  "kanban-delivery.review": {
+    "commands": ["git log --oneline -3 >&2"],
+    "events": "subagent-session.json"
+  },
+  "kanban-delivery.deliver": {
+    "commands": ["git log --oneline -3 >&2"],
+    "events": "subagent-session.json"
+  }
+}
