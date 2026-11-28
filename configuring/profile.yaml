@@ -8,6 +8,8 @@ agent:
   effort: { claude-sonnet-5-5: medium }
 models: { default: claude-sonnet-5-5 }
 harnesses:
+  # Stays v0.3.1, the pin of the records it wrote; a re-configuration (task-171, held for the spending consent) moves it
+  # to v0.3.2 and rewrites the records with it.
   wingfoil: { tool: wingfoil, version: v0.3.1 }
   speckit: { tool: speckit, version: v1.1.0 }
   openspec: { tool: openspec, version: 1.14.0 }

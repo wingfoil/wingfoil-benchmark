@@ -2,5 +2,8 @@
 # its setup, manual and MCP configuration as that arm declares them, with the scenario version's configuration for it
 # copied over the workspace after the setup (REQ-RUN-03 as amended in 1.50). Its digest covers this directory and the
 # wingfoil arm's.
+# NOT runnable on 0.3.2 (task-171): its records pin wingfoil v0.3.1 and the 0.3.1 base arm's digest, which `validate`
+# refuses (REQ-FMT-01 as amended in 1.50) against a 0.3.2 campaign, until the configuring agent is re-run (spending,
+# held for the approver's consent). It runs only from history at 0.3.1 (campaign-009's pins).
 name: wingfoil-configured
 configured_of: wingfoil

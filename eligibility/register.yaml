@@ -101,6 +101,43 @@ entries:
           `agent execute` (built-in claude-code and codex-cli adapters in the init scaffold) is not used by the arm.
     verdict: admitted
     reason: Passes the five criteria; assessed by the same rule as every tool (T1). Admitted for dl-021's step A (task-107, dl-027).
+  - tool: wingfoil
+    version: v0.3.2
+    date: 2026-11-27
+    criteria:
+      agent-and-model:
+        result: pass
+        evidence: >-
+          As v0.3.1: the agent drives WingFoil through its CLI on the session's model; the 0.3.2 patch changes none of
+          that (CHANGELOG [0.3.2]: "Nothing needs migrating", read at 6de2e13c in task-171). Assessed from the source
+          and the fake agent, dry runs pending: they are spending, proposed to the approver and not yet consented.
+      pinnable:
+        result: pass
+        evidence: >-
+          v0.3.2 is commit 6de2e13c (as task-152 recorded it), and published as npm wingfoil@0.3.2, the latest release
+          when assessed (`npm view wingfoil versions`; 0.4 is not released); the runner builds it from that commit into
+          a cached tarball, as v0.3.1 (REQ-RUN-14).
+      headless-container:
+        result: pass
+        evidence: >-
+          The arm's setup is unchanged (init, the approver member, one workflow instance started and finalized to its
+          delivery). Assessed from the CHANGELOG: the 0.3.2 changes that touch it (init's commit subject, agent
+          execute's warning lines) do not alter those verbs' contract, and "a project initialised by 0.3.1 keeps
+          working"; the run in the container (with the fake agent, then the dry runs) is pending. Its gates are
+          answered by the neutral approver (REQ-RUN-17).
+      workflow-harness:
+        result: pass
+        evidence: >-
+          The workflow engine the session agent drives (workflow start, next, status, finalize, end) is as in v0.3.1
+          (user guide §7 at 6de2e13c).
+      no-own-llm:
+        result: pass
+        evidence: >-
+          No model call of its own, as v0.3.1: a search of the non-test source at 6de2e13c finds no network call but
+          the local file loader; its `agent execute` is not used by the arm, so every model call is the agent's,
+          metered by the runner.
+    verdict: admitted
+    reason: Passes the five criteria, assessed from source and the fake agent, dry runs pending (task-171, dl-037 option G).
   - tool: speckit
     version: v1.1.0
     date: 2026-10-06
