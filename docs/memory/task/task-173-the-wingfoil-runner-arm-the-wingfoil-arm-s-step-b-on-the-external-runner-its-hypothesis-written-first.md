@@ -54,3 +54,24 @@ Plan (order of work, each code path red first):
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**Build step, 2026-11-28 (headless developer session): stopped before any arm file, on a ruling only the approver can
+give.**
+
+- **Plan item 1 (hypothesis first) already holds.** The hypothesis and its failure rule are written in
+  `docs/01_vision/09_experiment-design.md` §2, "The wingfoil arm, step B" (1.14), committed long before any run of this
+  arm; no run exists. Its copy in the arm's manual comes with the manual.
+- **Why `arms/wingfoil-runner/` is not built.** The arm's wrapper design is what task-172 left open: the runner
+  drives a workflow, not a scenario (its plan prompt names the step, never S1's request; a run ends at
+  `sw-life-cycle.sunset`, outside `launch.allow`, with nothing waiting), and S1 is five prompts in sequence. Whoever
+  feeds each request and opens the next instance is a driver; a Benchmark-side feeder is dl-021's rejected option A
+  (T1, T12). Task-172 put this to the approver (ask the runner's maintainers for that input, with R1–R6, or weigh
+  dl-037's fallback E or the following campaign); no ruling is on file. Writing `arm.yaml`, manual and wrapper now would
+  fix that design by default. The arm's pin also waits: WingFoil 0.4 is not released (the read against D is for 0.4),
+  and the runner's tag and digest are those of task-172's spike (runner-1.2.6, `sha256:0c22a39e…c0157`), re-checked when
+  the campaign is prepared.
+- **Nothing spent, no code written, no `wingfoil` command with surprising behaviour** (only `workflow next`, as declared).
+- **Asked of the approver:** which way S1's requests reach the runner: (a) the runner's maintainers add an input naming
+  each request and a new instance per request (the arm waits for that release), or (b) a thin Benchmark wrapper that
+  only commits each request in the workspace before the run, published with the arm (T12), the deviation from dl-021
+  stated on the method page, or (c) dl-037's fallback (E, or the following campaign) and this task deferred.
