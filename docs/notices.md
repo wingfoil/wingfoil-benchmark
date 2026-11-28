@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/1 -->
-### N-041 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-11-28T06:19:22Z
-- **Line:** trunk
-- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
-- **Reason:** blocked (run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/1): the tests fail after the rebase onto main (nice -n 19 npm test -- --maxWorkers=2, exit 1)
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-041 --how "<what solved it>"`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
 ### N-037 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
 
@@ -204,6 +193,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/1 -->
+### N-041 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-28T07:40:07Z — Not reproduced: on the branch (d5644084) the same command, nice -n 19 npm test -- --maxWorkers=2, passed twice in the approver's session (2669 passed, 10 skipped; coverage thresholds met), also with the v0.3.2 extract copied into .cache; main added only docs since the branch's base. The runner kept no test output, and its run took 32 min against 9; treated as a transient failure under load. The integration is retried.
+- **Kind:** blocked
+- **Opened:** 2026-11-28T06:19:22Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** blocked (run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/1): the tests fail after the rebase onto main (nice -n 19 npm test -- --maxWorkers=2, exit 1)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-041 --how "<what solved it>"`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
 ### N-040 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
