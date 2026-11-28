@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/2 -->
-### N-044 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-11-28T09:01:38Z
-- **Line:** trunk
-- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
-- **Reason:** blocked (run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/2): stages 1 and 2 (the pack, manifest.mjs --digest, offline R1 to R4 checks in the run's image) are hand-built by the approver's interactive session, outside a headless allowlist; the amendment to runner-1.2.6 is committed
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-044 --how "<what solved it>"`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
 ### N-042 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
 
@@ -218,6 +207,31 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
+### N-045 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+
+- **Status:** closed 2026-11-28T10:36:30Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-28T10:13:30Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container waits for the approver
+- **Ready:** yes
+- **Head:** 18ba511e
+- **Evidence:** run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-045 --reason 'Approved work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container at 18ba511e: run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/review/1 completed'`
+
+<!-- key:blocked-trunk-task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/2 -->
+### N-044 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+
+- **Status:** closed 2026-11-28T09:39:04Z — Stages 1 and 2 hand-built in the approver's interactive session on the task branch (04df0289): manifest.mjs --digest ok for runner-1.2.6 from the packed harness; R1 to R4 shown offline in the run's image with the scripted fake; bug-057 filed for the archives' directory modes; build finalized by hand
+- **Kind:** blocked
+- **Opened:** 2026-11-28T09:01:38Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** blocked (run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/2): stages 1 and 2 (the pack, manifest.mjs --digest, offline R1 to R4 checks in the run's image) are hand-built by the approver's interactive session, outside a headless allowlist; the amendment to runner-1.2.6 is committed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-044 --how "<what solved it>"`
 
 <!-- key:decision-trunk-task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/1 -->
 ### N-043 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
