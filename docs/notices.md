@@ -8,19 +8,19 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
-### N-036 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
+### N-037 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-11-27T15:41:01Z
+- **Opened:** 2026-11-27T16:12:33Z
 - **Line:** trunk
 - **Element:** trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
-- **Reason:** work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 waits for the approver
+- **Reason:** work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 waits for the approver
 - **Ready:** yes
-- **Head:** 9ecbadc5
-- **Evidence:** run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-036 --reason 'Approved work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 at 9ecbadc5: run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed'`
+- **Head:** b13d4760
+- **Evidence:** run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-037 --reason 'Approved work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 at b13d4760: run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/done/1 completed, checks integrated:pass'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
 ### N-035 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
@@ -193,6 +193,67 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/1 -->
+### N-041 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-28T07:40:07Z — Not reproduced: on the branch (d5644084) the same command, nice -n 19 npm test -- --maxWorkers=2, passed twice in the approver's session (2669 passed, 10 skipped; coverage thresholds met), also with the v0.3.2 extract copied into .cache; main added only docs since the branch's base. The runner kept no test output, and its run took 32 min against 9; treated as a transient failure under load. The integration is retried.
+- **Kind:** blocked
+- **Opened:** 2026-11-28T06:19:22Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** blocked (run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/1): the tests fail after the rebase onto main (nice -n 19 npm test -- --maxWorkers=2, exit 1)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-041 --how "<what solved it>"`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
+### N-040 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-28T05:46:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T22:00:31Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release waits for the approver
+- **Ready:** yes
+- **Head:** 3534ca48
+- **Evidence:** run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-040 --reason 'Approved work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release at 3534ca48: run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/review/3 completed'`
+
+<!-- key:halt-trunk-rejected-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
+### N-039 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-27T21:07:28Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-11-27T18:07:12Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release rejected 2 times in review: rule it first (npx wingfoil memory history task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:decision-trunk-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/build/1 -->
+### N-038 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-27T17:39:43Z — approved by the approver: Approved with a different path: config/siblings.local.yaml is not changed, since it would not let this session read a folder outside its allowed ones. The approver extracted WingFoil's tree at v0.3.2 (git archive 6de2e13c) into the line checkout's git-ignored .cache/wingfoil-v0.3.2/: read the CHANGELOG, the telemetry, the capabilities and the configuration places there, read only, citing 6de2e13c as the source; never commit that folder. 0.4 is not released, so criterion 2 is recorded as not applicable. The dry runs and any configuring-agent session stay held until the approver's spending consent: propose them with their upper bound.
+- **Kind:** decision
+- **Opened:** 2026-11-27T16:13:21Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** decision (run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/build/1): Do you approve setting `wingfoil:` in `config/siblings.local.yaml` to the WingFoil clone and letting the session read it at v0.3.2 (`6de2e13c`), so task-171's admission can proceed, with the dry runs held until you give spending consent?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-038 --reason "<ruling>" [--reject]`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
+### N-036 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+
+- **Status:** closed 2026-11-27T16:06:02Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T15:41:01Z
+- **Line:** trunk
+- **Element:** trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+- **Reason:** work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 waits for the approver
+- **Ready:** yes
+- **Head:** 9ecbadc5
+- **Evidence:** run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-036 --reason 'Approved work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 at 9ecbadc5: run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
 ### N-033 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
