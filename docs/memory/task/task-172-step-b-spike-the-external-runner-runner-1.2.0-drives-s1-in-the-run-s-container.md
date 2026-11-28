@@ -1,7 +1,7 @@
 ---
 id: task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
 type: task
-title: "Step-B spike: the external runner (runner-1.2.0) drives S1 in the run's container"
+title: "Step-B spike: the external runner (runner-1.2.6) drives S1 in the run's container"
 status: in-progress
 release: v0.4
 wave: W21
@@ -17,8 +17,10 @@ tags: ["spike","runner","step-b","dl-037","v0.4"]
 [dl-037](../decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md)'s option B and the approver's rulings of 2026-11-23: the campaign uses the external
 workflow runner as WingFoil's projects do. The Benchmark prepares the run's environment; the runner drives the
 scenario through WingFoil's commands; a wrapper answers its gates as the fixed approver, with an approver identity of
-its own listed only in the campaign clone. `runner-1.2.0` (manifest sha256 `7deb889e…c47749`) states R1 to R6;
-only a fixture covers subagent usage, and it was never run on WingFoil 0.4. A spike: at most one real-agent dry run,
+its own listed only in the campaign clone. `runner-1.2.6` (the version that governs this repository, task-180; manifest digest
+`sha256:0c22a39ed7d204fc53508fb07de5e28d63a90b92f5cb6e1ee8877485642c0157`, `scripts/runner/MANIFEST.sha256` in the
+checkout) states R1 to R6; only a fixture covers subagent usage, and it was never run on WingFoil 0.4. (Amended per
+the approver's ruling N-043, option A: the task first named runner-1.2.0, digest `7deb889e…c47749`.) A spike: at most one real-agent dry run,
 with the approver's spending consent.
 
 **Done** means: R1 to R6 are shown to hold in the run's container on the campaign's WingFoil, or the gap is named
@@ -26,7 +28,7 @@ and dl-037's fallback (E, or the following campaign) is put to the approver.
 
 ## Acceptance criteria
 
-1. The runner's files at the tag packed as the campaign's `harnesses.tar.gz` would hold them (`common/`,
+1. The runner-1.2.6 files (digest `sha256:0c22a39ed7d204fc53508fb07de5e28d63a90b92f5cb6e1ee8877485642c0157`) packed as the campaign's `harnesses.tar.gz` would hold them (`common/`,
    `MANIFEST.sha256`, the adapters used, the Benchmark's runner config; never local overrides, the ledger or its key),
    and the digest checked with `manifest.mjs --digest`.
 2. R1: container mode (`--container`, `--record-dir`, `DFD_RUNNER_CONTAINER=1`) in the run's image, exit 12 and
@@ -50,6 +52,14 @@ Order of work, each stage gated on the one before (the spike stops at the first 
 4. The one real-agent dry run on S1 only after the approver's spending consent and ceiling are on file; none is
    spent before. If consent is absent the task records that and puts the question to the approver.
 5. Wrapper size judged against dl-021 (T1, T12); checks and independent review (dl-020) per criterion 6.
+
+Runner version (ruling N-043, option A): the spike drives runner-1.2.6. Runner 1.2.7 and 1.2.8 do not change
+container mode, so the spike's result is re-checked on the adopted version when the campaign is prepared.
+
+Who does what: stages 1 and 2 (the pack, `manifest.mjs --digest`, the offline R1 to R4 checks in the run's image) are
+outside a headless session's allowlist; they are hand-built in the approver's interactive session, not by this step.
+Stage 3 is not applicable (WingFoil 0.4 is not released). No spending consent now: the one real-agent S1 dry run is
+asked again, with its upper bound, after stages 1 and 2 hold.
 
 Code lands on this task's branch; any gap found is filed as an element, and dl-037's fallback goes to the approver.
 
