@@ -1,0 +1,64 @@
+# task-172 stage 2: the external runner's configuration for one S1 run in the run's container: what a campaign's
+# harness would carry in place of the Benchmark's own config/runner.yaml (which configures this repository's
+# governance: its work-item workflow and its machine paths). Written by the Benchmark: part of criterion 5's count.
+format: 1
+schedule_minutes: 10
+push: false
+notices:
+  paths: relative
+limits:
+  lock_stale_minutes: 120
+  step_timeout_minutes: 5
+  errors_in_a_row: 3
+  review_rejections: 2
+  # The container is the caller's: the host's load is not the run's to wait on.
+  max_load: 1000
+worktree_types:
+  - task
+  - bug
+# One adapter for every tier and role (R3).
+adapter_extra_args:
+  claude-sonnet:
+    position: end
+    args:
+      - --add-dir
+      - '{checkout}'
+# S1's project is WingFoil 0.3.2's Kanban scaffold: its delivery loop is kanban-delivery, inside sw-life-cycle.
+launch:
+  allow:
+    - kanban-delivery
+# The phase whose completion integrates the work (the runner's default, dev-loop.done, is not a phase of S1's scaffold).
+phases:
+  integrate:
+    - kanban-delivery.deliver
+  raising: []
+# The arm installs WingFoil outside the workspace, as `wingfoil` on the PATH (arms/wingfoil/setup.sh, adr-003 decision 3):
+# S1's workspace has no node_modules, so the runner's default `npx --no-install wingfoil` has nothing to run.
+cli: [wingfoil]
+integration:
+  merge: no-ff
+  update: merge
+  task_branch: task/{id}
+  # S1's seed has no dependencies to install; its own tests are the scenario's oracle, not the runner's.
+  test_command: ['true']
+roles:
+  product-owner: high
+  architect: high
+  reviewer: high
+  tech-lead: high
+  developer: intermediate
+  qa: intermediate
+  facilitator: intermediate
+paths:
+  runner: /home/node/runner-home
+lines:
+  trunk:
+    branch: main
+    agent: Benchmark Runner
+    checkout: /home/node/s1
+    worktrees: /home/node/s1-worktrees
+    # Ignored in container mode (the caller owns the budget); the runner refuses a line without one.
+    weekly_token_budget: 1
+    tiers:
+      high: claude-sonnet
+      intermediate: claude-sonnet
