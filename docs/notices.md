@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
+### N-046 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-28T10:53:21Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container waits for the approver
+- **Ready:** yes
+- **Head:** 6d0009a5
+- **Evidence:** run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-046 --reason 'Approved work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container at 6d0009a5: run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/done/1 completed, checks integrated:pass'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
 ### N-042 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
 
