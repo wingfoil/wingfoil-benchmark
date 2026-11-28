@@ -8,20 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
-### N-040 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-11-27T22:00:31Z
-- **Line:** trunk
-- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
-- **Reason:** work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release waits for the approver
-- **Ready:** yes
-- **Head:** 3534ca48
-- **Evidence:** run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/review/3 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-040 --reason 'Approved work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release at 3534ca48: run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/review/3 completed'`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
 ### N-037 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
 
@@ -207,6 +193,20 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
+### N-040 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-28T05:46:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T22:00:31Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release waits for the approver
+- **Ready:** yes
+- **Head:** 3534ca48
+- **Evidence:** run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-040 --reason 'Approved work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release at 3534ca48: run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/review/3 completed'`
 
 <!-- key:halt-trunk-rejected-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
 ### N-039 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
