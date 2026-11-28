@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/2 -->
+### N-044 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-11-28T09:01:38Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** blocked (run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/2): stages 1 and 2 (the pack, manifest.mjs --digest, offline R1 to R4 checks in the run's image) are hand-built by the approver's interactive session, outside a headless allowlist; the amendment to runner-1.2.6 is committed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-044 --how "<what solved it>"`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
 ### N-042 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
 
