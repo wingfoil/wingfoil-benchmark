@@ -57,3 +57,24 @@ Code lands on this task's branch; any gap found is filed as an element, and dl-0
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**Build step, 2026-11-28 (headless developer session): the spike stops at stage 1 and names the gap.**
+
+- **Stage 1 (pack at the tag, `manifest.mjs --digest`) not done.** The task names `runner-1.2.0`; the runner's package
+  and its tag are outside this checkout and outside a headless agent's read scope (dl-038 option 1 says the same of
+  the adoption task). What the checkout holds is `runner-1.2.6` (`scripts/runner/VERSION`, adopted by task-180), not
+  1.2.0. A pack of these files would test 1.2.6, not the 1.2.0 this task and its manifest digest `7deb889e…c47749`
+  name. `node scripts/runner/manifest.mjs …` is outside the headless allowlist (refused: "requires approval"), so no
+  digest was checked here.
+- **Stages 2 to 4 not reached.** R1 to R4 need the run's image and the packed files; the docker run is not in the
+  allowlist either.
+- **WingFoil 0.4 does not exist yet** (task-171, read 2026-11-27: `npm view wingfoil versions` ends at 0.3.2), so
+  stage 3 is "not applicable" until 0.4 is released and admitted.
+- **No spending consent or ceiling is on file** (task-171 holds its dry runs for the same reason). Nothing was spent;
+  no ledger line was written.
+- **No code changed** on this task's branch.
+- `wingfoil memory --help` was also refused as needing approval; no `wingfoil` command ran.
+
+**Question for the approver:** which runner version should the spike drive: `runner-1.2.0` as written (the approver
+or a session with the package packs it), or `runner-1.2.6` that already governs this repository (then the task's
+title, criterion 1 and the digest are amended)? And, for the real run, the spending consent and ceiling.
