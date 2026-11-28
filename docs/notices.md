@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/1 -->
+### N-043 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-11-28T08:05:41Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** decision (run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/1): Which runner version should the spike drive: `runner-1.2.0` as written (packed by you or a session that has the package), or `runner-1.2.6`, which already governs this repository (then the title, criterion 1 and digest are amended)? And do you give the spending consent and ceiling for the one real-agent S1 dry run?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-043 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
 ### N-042 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
 
