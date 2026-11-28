@@ -75,3 +75,10 @@ give.**
   each request and a new instance per request (the arm waits for that release), or (b) a thin Benchmark wrapper that
   only commits each request in the workspace before the run, published with the arm (T12), the deviation from dl-021
   stated on the method page, or (c) dl-037's fallback (E, or the following campaign) and this task deferred.
+
+**Ruling N-047, 2026-11-28: option (a) approved.** The request for a per-request input (an ordered list of requests,
+one instance each, in container mode, R1–R6 kept, the request index recorded per launch) was sent to the runner's
+maintainers on 2026-11-28. Until a runner release carries that input, no `arm.yaml` is written, manual or wrapper.
+**task-173 waits for that runner release** (no version number is known yet; the release that carries the per-request
+input). Nothing was built in this step. If the input cannot land in time for the campaign, dl-037's fallback E is
+weighed then, not now.
