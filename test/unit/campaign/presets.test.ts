@@ -87,6 +87,31 @@ describe("the repository's presets (dl-022, dl-023)", () => {
   });
 });
 
+describe('repetition campaigns of the same key from the repetitions preset (dl-040, task-174)', () => {
+  /** The campaign a file extending `repetitions` resolves to, asking `held` runs less than three for S2. */
+  function repetitionCampaign(held: number) {
+    const root = tempDir('bench-repetitions-');
+    mkdirSync(join(root, 'campaigns'));
+    cpSync(repoPath('campaigns/presets'), join(root, 'campaigns', 'presets'), { recursive: true });
+    const file = join(root, 'campaigns', 'rep.yaml');
+    writeFileSync(
+      file,
+      stringify({ extends: 'presets/repetitions.yaml', ...MINIMAL.repetitions, repetitions: { S2: 3 - held } }),
+    );
+    const result = loadCampaign(file);
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    return result.value.spec;
+  }
+
+  it('asks 3 less the runs the reference campaign already holds, with the preset’s pins unchanged', () => {
+    const two = repetitionCampaign(1);
+    const one = repetitionCampaign(2);
+    expect(two.repetitions).toEqual({ S2: 2 });
+    expect(one.repetitions).toEqual({ S2: 1 });
+    expect({ ...two, repetitions: undefined }).toEqual({ ...one, repetitions: undefined });
+  });
+});
+
 describe('the identities of the campaigns that extend nothing (characterization)', () => {
   it.each([
     ['v0-2-reference', '81ebb2691f9c'],

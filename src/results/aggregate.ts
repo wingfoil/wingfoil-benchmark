@@ -126,7 +126,16 @@ export interface Group {
     readonly m_r: MRAggregate;
     /** M-V1–M-V3 (REQ-SCO-16, task-150), when a run of the group recorded a review loop; absent otherwise. */
     readonly m_v?: MVAggregate;
+    /** pass^k (dl-040): what every run of the group passed, beside the mean; absent when no run has a check. */
+    readonly pass_k?: PassK;
   };
+}
+
+/** A check step passed in every run that reached it, and the runs that kept every check (dl-040, plan-006 row 5). */
+export interface PassK {
+  readonly checks: readonly { readonly id: string; readonly step: number; readonly all_passed: boolean }[];
+  /** Runs whose every check step passed (one not reached counts as not kept), of the runs scored with checks. */
+  readonly runs_all_checks: Tally;
 }
 
 /** A loop's sessions' M-K1 and M-K2 across a group (REQ-SCO-16's M-V3), and the runs whose cost is a bound. */
@@ -595,6 +604,23 @@ export function aggregateExecution(executionDir: string): Result<AggregateFile> 
   });
 }
 
+/**
+ * The groups of the executions in `executionDirs` joined by their key (dl-040, REQ-RES-03 as amended): the runs of
+ * repetition campaigns of one key read as one group, `n` their count; runs whose pins differ stay apart. Every
+ * execution must aggregate on its own, else nothing is joined.
+ */
+export function aggregateJoined(executionDirs: readonly string[]): Result<readonly Group[]> {
+  const runs: ScoredRun[] = [];
+  const issues: Issue[] = [];
+  for (const executionDir of executionDirs) {
+    const read = scoredRunsIn(executionDir);
+    if (read.ok) runs.push(...read.value);
+    else issues.push(...read.issues);
+  }
+  if (issues.length > 0) return fail(issues);
+  return ok(groupRuns(runs, true).map(aggregateGroup));
+}
+
 /** Each run's loop, for the run's page (REQ-RES-02 as amended in 1.58); nothing when no run recorded one. */
 function reviewLoopsOf(runs: readonly ScoredRun[]): { review_loops?: ReviewLoopEntry[] } {
   const entries = runs.flatMap((run): ReviewLoopEntry[] =>
@@ -713,6 +739,11 @@ export function scoredRunsOf(executionDir: string): Result<
     readonly model: string;
   })[]
 > {
+  return scoredRunsIn(executionDir);
+}
+
+/** Every run of the execution in `executionDir`, scored; the issues of each one that is not. */
+function scoredRunsIn(executionDir: string): Result<ScoredRun[]> {
   const campaign = basename(dirname(executionDir));
   const execution = Number(basename(executionDir));
   const runs: ScoredRun[] = [];
@@ -779,9 +810,13 @@ function readScored(
 }
 
 /** Runs by scenario, version, arm and model, in that order by UTF-16 code unit; runs by name within. */
-function groupRuns(runs: readonly ScoredRun[]): ScoredRun[][] {
-  // NUL sorts below every character of a name, so joined keys order as their parts do.
-  const key = (run: ScoredRun) => [run.scenario, run.version, run.arm, run.model].join('\u0000');
+function groupRuns(runs: readonly ScoredRun[], withPins = false): ScoredRun[][] {
+  // NUL sorts below every character of a name, so joined keys order as their parts do. Joined across campaigns
+  // (dl-040), the harness commit is part of the key: a run whose pins differ is a group of its own.
+  const key = (run: ScoredRun) =>
+    [run.scenario, run.version, run.arm, run.model, ...(withPins ? [run.harnessCommit ?? ''] : [])].join(
+      '\u0000',
+    );
   const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   const groups = new Map<string, ScoredRun[]>();
   for (const run of runs) groups.set(key(run), [...(groups.get(key(run)) ?? []), run]);
@@ -820,6 +855,7 @@ function aggregateGroup(runs: readonly ScoredRun[]): Group {
       cost: costOf(runs),
       regressions: regressionsOf(runs),
       checks: checksOf(runs),
+      ...passKOf(runs),
       ...continuityOf(runs),
       m_r: mROf(runs),
       ...mVOf(runs),
@@ -1537,6 +1573,28 @@ function checksOf(runs: readonly ScoredRun[]): CheckAggregate[] {
       }),
     };
   });
+}
+
+/** pass^k of a group (dl-040): over the runs scored with checks; nothing when none was. */
+function passKOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'pass_k'> {
+  const scored = runs.filter((run) => (run.score.checks ?? []).length > 0);
+  if (scored.length === 0) return {};
+  const checks = checksOf(runs).flatMap((check) =>
+    check.steps.map((step) => ({
+      id: check.id,
+      step: step.step,
+      all_passed:
+        step.not_reached.length === 0 &&
+        step.passed.n > 0 &&
+        step.passed.values.every((tally) => tally.passed === tally.total),
+    })),
+  );
+  const kept = scored.filter((run) =>
+    (run.score.checks ?? []).every((check) =>
+      check.steps.every((step) => !('not_reached' in step) && step.passed),
+    ),
+  );
+  return { pass_k: { checks, runs_all_checks: { passed: kept.length, total: scored.length } } };
 }
 
 function tallyOf(t: Tally): Tally {
