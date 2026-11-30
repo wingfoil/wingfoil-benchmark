@@ -238,14 +238,20 @@ Two goals cut across all categories:
   recording, gates and approvals, recovery (failed attempts, retries). Each component is labelled per arm as an
   expected advantage or disadvantage, and as **base** (every scenario) or **specific** (only where a scenario
   exercises it), **before the runs**. What no record places is `unattributed` and reported as such, never spread.
-  The base part is estimated from the scenarios whose specific components are absent or small. A docs control's fixed
+  The labels are each arm's own (a harness arm, its docs control and the baseline each have theirs, and a component
+  can be an advantage for one arm and a disadvantage for the other). The attribution is read from the transcripts, one
+  reader per agent format: a step's recorded cost is apportioned over its messages by token weight and placed by what
+  the message's tool calls did; it is an apportionment, not a list price. The base part is estimated from the
+  scenarios whose specific components are absent or small (at most 10 % of the pair's cost): the median of their base
+  differences, none qualifying giving no estimate. A docs control's fixed
   context (every role's directives, dl-021) is reported on its own, so that it is not read as a process cost. A
   decomposition changes no published value: it is computed afterwards from the stored records.
 - **Cache figures** (1.15): per step, the prompt-cache hit rate (cache reads over all input tokens) and, where the
   records tell it apart, the share of input tokens spent reading rules and decisions; a step whose rate is below half
   its arm's is flagged. A flagged step is a lead for the results review, not a score. The imec broken-cache build
   (grade B, [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)) is the external precedent for
-  looking; it is to be re-read at its origin before any page cites it.
+  looking; it is to be re-read at its origin before any page cites it. It was not re-read in task-175 (the headless
+  run could not fetch the page), so no page of the site cites it.
 
 ### 4.3 Continuity
 

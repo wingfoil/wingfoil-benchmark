@@ -7,10 +7,17 @@ import { main } from '../../src/cli/index.js';
 import { gitCli, systemProcess } from '../../src/core/index.js';
 import type { ContentCheck } from '../../src/core/index.js';
 import { loadScenario } from '../../src/scenario/index.js';
-import { aggregateExecution, breakEvenEntry, mK3Of, mRAcross } from '../../src/results/index.js';
+import {
+  aggregateExecution,
+  breakEvenEntry,
+  executionRuns,
+  mK3Of,
+  mRAcross,
+} from '../../src/results/index.js';
 import type { BreakEvenRun, Group } from '../../src/results/index.js';
 import { filesUnder, interfaceInContainer, measuredFiles, scoreChecks } from '../../src/scoring/index.js';
 import { CAMPAIGN, execution as aggregateFixture } from '../support/aggregate-fixture.js';
+import { aggregatedExecution, bench } from '../support/finding-fixture.js';
 import { localScoringDocker } from '../support/local-scoring.js';
 import {
   cleanAt,
@@ -244,6 +251,72 @@ describe('scoring.feature', { timeout: 120_000 }, () => {
       turns: 9,
       interventions: 1,
     });
+  });
+
+  it("@F4.3 An arm's cost difference from the baseline is decomposed by component", async () => {
+    // Given the scored runs of the baseline and of the wingfoil arm, and the transcripts of their steps
+    const { root, executionDir } = await aggregatedExecution();
+    const runs = executionRuns(executionDir);
+    const tool = (id: string, name: string, input: unknown) =>
+      JSON.stringify({
+        type: 'assistant',
+        message: {
+          id,
+          content: [{ type: 'tool_use', id: `t-${id}`, name, input }],
+          usage: { input_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 100, output_tokens: 50 },
+        },
+      });
+    for (const run of runs) {
+      const file = join(run, 'run.json');
+      const record = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+      writeFileSync(file, JSON.stringify({ ...record, agent: { name: 'claude-code', version: '1' } }));
+      // The first step's transcript is on this machine; the second step's is not.
+      mkdirSync(join(run, 'steps', '1'), { recursive: true });
+      writeFileSync(
+        join(run, 'steps', '1', 'transcript.jsonl'),
+        `${tool('m1', 'Read', { file_path: 'a' })}\n${tool('m2', 'Edit', { file_path: 'a' })}\n`,
+      );
+    }
+    const recordedBefore = runs.map((run) => readFileSync(join(run, 'score.json'), 'utf8'));
+    const aggregateBefore = readFileSync(join(executionDir, 'aggregate.json'), 'utf8');
+
+    // When the cost by component is written for the execution
+    const written = await bench(root, 'cost-components', EXECUTION);
+    expect(written.code, written.stderr).toBe(0);
+
+    // Then each arm's cost is placed in the catalogue, from what its tool calls did
+    const file = JSON.parse(readFileSync(join(executionDir, 'cost-components.json'), 'utf8')) as {
+      components: string[];
+      comparisons: {
+        arm: string;
+        cost: Record<string, { components: Record<string, number>; unattributed_eur: number }>;
+        labels: Record<string, Record<string, unknown>>;
+        coverage: { attributed_steps: number; steps: number };
+      }[];
+    };
+    expect(file.components).toEqual([
+      'fixed-context',
+      'setup',
+      'exploration',
+      'the-work',
+      'process-recording',
+      'gates-and-approvals',
+      'recovery',
+    ]);
+    const [entry] = file.comparisons;
+    expect(entry?.arm).toBe('wingfoil');
+    expect(entry?.cost.wingfoil?.components.exploration).toBeGreaterThan(0);
+    expect(entry?.cost.wingfoil?.components['the-work']).toBeGreaterThan(0);
+    // And a step whose transcript is not on the machine stays unattributed, never spread
+    expect(entry?.coverage.attributed_steps).toBeLessThan(entry?.coverage.steps ?? 0);
+    expect(entry?.cost.wingfoil?.unattributed_eur).toBeGreaterThan(0);
+    // And each arm's components carry that arm's own labels
+    expect(Object.keys(entry?.labels ?? {}).sort()).toEqual(['baseline', 'wingfoil']);
+    expect(entry?.labels.wingfoil?.['gates-and-approvals']).toEqual({ kind: 'specific', direction: 'disadvantage' });
+    expect(entry?.labels.baseline?.['gates-and-approvals']).toEqual({ kind: 'specific', direction: 'none' });
+    // And no recorded run, score or aggregate changes
+    expect(runs.map((run) => readFileSync(join(run, 'score.json'), 'utf8'))).toEqual(recordedBefore);
+    expect(readFileSync(join(executionDir, 'aggregate.json'), 'utf8')).toBe(aggregateBefore);
   });
 
   it('@F4.8 Directive violations are counted per rule and per step', async () => {

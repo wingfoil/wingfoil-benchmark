@@ -1,7 +1,7 @@
 # Acceptance — Scoring (v0.1)
 # Traces to: F4.1–F4.5, F4.7, F4.8 · J2 steps 5–6 · experiment design §4 (M-Q*, M-D*, M-K*, M-F*, M-E1, M-R*)
 # · F4.9 (v0.3, task-150: M-V1–M-V3)
-# Version: 1.0 · Status: Approved (2026-09-22)
+# Version: 1.1 · Status: Approved (1.0, 2026-09-22); 1.1 (v0.4, task-175, 2026-11-30): the cost by component (@F4.3)
 
 Feature: Scoring runs with defined, reproducible metrics
   As the WingFoil maintainer
@@ -33,6 +33,24 @@ Feature: Scoring runs with defined, reproducible metrics
   Scenario: Cost metrics are recorded per step and per run
     When the run is scored
     Then M-K1 and M-K2 are recorded per step and summed per run: tokens by kind, API-equivalent cost in euro, wall time, turns and interventions
+
+  # task-175, dl-033 (requirements 1.62)
+  @F4.3
+  Scenario: An arm's cost difference from the baseline is decomposed by component
+    Given the scored runs of the baseline and of the wingfoil arm, and the transcripts of their steps
+    When the cost by component is written for the execution
+    Then each arm's cost is placed in fixed context, setup, exploration, the work, process recording, gates and approvals, and recovery, from what its tool calls did
+    And a step whose transcript is not on the machine stays unattributed, never spread over the components
+    And each arm's components carry that arm's own labels, written before the runs
+    And no recorded run, score or aggregate changes
+
+  # task-175, dl-033 (requirements 1.62)
+  @F4.3
+  Scenario: The cost by component is shown on the execution's site
+    Given an execution whose cost by component is written
+    When the site is built
+    Then the landing page links the cost-by-component page
+    And the page shows each arm's difference by component, base apart from specific, and the steps attributed from transcripts
 
   @F4.4
   Scenario: Break-even reads the variance on quality and on step cost
