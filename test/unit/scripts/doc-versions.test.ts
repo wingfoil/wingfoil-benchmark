@@ -20,12 +20,18 @@ describe('doc-versions (task-176)', () => {
   });
 
   it('accepts a bump above the base, and a document the branch did not bump', () => {
-    expect(check(doc('1.63', '2026-11-30'), doc('1.61', '2026-11-29'), doc('1.62', '2026-11-30'))).toEqual([]);
-    expect(check(doc('1.61', '2026-11-29'), doc('1.61', '2026-11-29'), doc('1.62', '2026-11-30'))).toEqual([]);
+    expect(check(doc('1.63', '2026-11-30'), doc('1.61', '2026-11-29'), doc('1.62', '2026-11-30'))).toEqual(
+      [],
+    );
+    expect(check(doc('1.61', '2026-11-29'), doc('1.61', '2026-11-29'), doc('1.62', '2026-11-30'))).toEqual(
+      [],
+    );
   });
 
   it('refuses a date after today and accepts today', () => {
-    expect(check(doc('1.1', '2026-12-01'), undefined, undefined)).toEqual(['d.md: Date 2026-12-01 is after today (2026-11-30)']);
+    expect(check(doc('1.1', '2026-12-01'), undefined, undefined)).toEqual([
+      'd.md: Date 2026-12-01 is after today (2026-11-30)',
+    ]);
     expect(check(doc('1.1', '2026-11-30'), undefined, undefined)).toEqual([]);
   });
 });

@@ -54,7 +54,8 @@ function main() {
   const at = process.argv.indexOf('--today');
   const today = (at === -1 ? undefined : process.argv[at + 1]) ?? new Date().toISOString().slice(0, 10);
   /** @param {string[]} args */
-  const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const git = (...args) =>
+    execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   /**
    * @param {string} ref
    * @param {string} path
@@ -73,17 +74,32 @@ function main() {
     process.exit(1);
   }
   const fork = git('merge-base', base, 'HEAD').trim();
-  const changed = git('-c', 'core.quotePath=false', 'diff', '--name-only', '--diff-filter=d', `${base}...HEAD`)
+  const changed = git(
+    '-c',
+    'core.quotePath=false',
+    'diff',
+    '--name-only',
+    '--diff-filter=d',
+    `${base}...HEAD`,
+  )
     .split('\n')
     .filter((p) => p.endsWith('.md'));
   const problems = changed.flatMap((path) =>
-    documentProblems({ path, head: show('HEAD', path), fork: show(fork, path), base: show(base, path), today }),
+    documentProblems({
+      path,
+      head: show('HEAD', path),
+      fork: show(fork, path),
+      base: show(base, path),
+      today,
+    }),
   );
   if (problems.length > 0) {
     for (const p of problems) console.error(`doc-versions: ${p}`);
     process.exit(1);
   }
-  console.log(`doc-versions: ${changed.length} changed document(s), versions above ${base}'s, no date after ${today}`);
+  console.log(
+    `doc-versions: ${changed.length} changed document(s), versions above ${base}'s, no date after ${today}`,
+  );
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();
