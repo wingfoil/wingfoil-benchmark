@@ -1246,13 +1246,17 @@ specific.
   arm's fixed context on its own. The attribution is built from the run's transcripts, one reader per agent format
   (`claude-code`, `codex`): each step's recorded cost is apportioned over its messages by token weight (cache write
   1.25, cache read 0.1, output 5, against a fresh input token) and each message's share is placed by what its tool
-  calls did; a failed call is recovery. A step whose transcript is not on the machine, or an agent with no reader,
+  calls did; a failed call is recovery. The fixed context is the first input of **every session**: the runner opens a
+  fresh session for each step, and a transcript says so itself (Claude Code's `system/init`, Codex's `thread.started`),
+  so the opening is read from the transcript, never from a step's place in the run. A step whose transcript is not on the machine, or an agent with no reader,
   stays `unattributed`. The base part is estimated across scenarios: the median of the base differences of the
   scenarios whose specific components are at most 10 % of the pair's cost, none qualifying giving no estimate. It is
   computed by `src/scoring/` with no container and no clock (REQ-SCO-03). No published value changes.
 - **REQ-SCO-13** (amended): per step, the prompt-cache hit rate (cache reads over all input tokens) and, where the
   records tell it apart, the share of input tokens spent reading rules and decisions; a step whose rate is below half
-  its arm's is flagged.
+  its run's is flagged. `bench cost-components` writes them per run in `cost-components.json` (`cache`). The usage
+  records give tokens per message, not per file read, so the rules share is `null` and the file says why
+  (`cache_notes`); it is never estimated from file sizes.
 - **REQ-NFR-06** (amended): the actual cost a command prints is the run's M-K1; the decomposition is a result, not a
   spend figure, and is never printed as one.
 - **REQ-CLI** (amended): `bench cost-components <campaign-id>/<n>` writes
@@ -1260,15 +1264,12 @@ specific.
   transcripts on the machine, and says how many steps a transcript attributed. It is a file of its own, never part of
   `aggregate.json`: transcripts are git-ignored (REQ-RES-06), and the aggregate stays what the committed records give.
   It writes nothing else.
-- **REQ-RES-02** (amended): when an execution has `cost-components.json`, the site builds `cost-components.html`, linked
-  from the landing page with the comparisons and the steps attributed, showing each arm's difference from the baseline
-  by component, base apart from specific, each arm's labels, the fixed context of each arm, the unattributed part, and
-  the base estimated across scenarios; the method page says how the figures are made (an apportionment, not a list
-  price). An execution without the file has no such page.
 
-Acceptance: `scoring.feature` @F4.3 (two scenarios) and their tests in `test/acceptance/`; unit tests of
-`attribution.ts`, `cost-components.ts`, `execution-components.ts` and `src/site/cost-components.ts` (task-175).
-Characterization: on a scored execution, `bench cost-components` leaves every `run.json`, `score.json` and
-`aggregate.json` byte for byte as it was.
+The site's page and the method page's statement that show these figures are task-184's, which amends REQ-RES-02 in its
+own change.
+
+Acceptance: `scoring.feature` @F4.3 (one scenario) and its test in `test/acceptance/`; unit tests of `attribution.ts`,
+`cost-components.ts` and `execution-components.ts` (task-175). Characterization: on a committed v0.3 execution under
+`results/`, `bench cost-components` leaves every `run.json`, `score.json` and `aggregate.json` byte for byte as it was.
 
 Source: [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md), dl-033.

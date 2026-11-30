@@ -8,8 +8,20 @@ import { executionRuns } from '../results/index.js';
 
 import { attributeRun } from './attribution.js';
 import type { TranscriptFormat } from './attribution.js';
-import { COMPONENTS, attributeCost, compareComponents, estimateBase, meanCost } from './cost-components.js';
-import type { AttributedCost, ComponentLabels, ComponentComparison } from './cost-components.js';
+import {
+  COMPONENTS,
+  attributeCost,
+  compareComponents,
+  estimateBase,
+  meanCost,
+  stepCacheFigures,
+} from './cost-components.js';
+import type {
+  AttributedCost,
+  CacheFigures,
+  ComponentComparison,
+  ComponentLabels,
+} from './cost-components.js';
 import type { CostScore } from './cost.js';
 
 /**
@@ -91,6 +103,24 @@ export interface BaseEstimateEntry {
   readonly scenarios: readonly string[];
 }
 
+/** One run's prompt-cache figures per step (criterion 3a), a low-cache step flagged against its run's own rate. */
+export interface CacheEntry extends CacheFigures {
+  /** The run's folder, relative to the execution. */
+  readonly run: string;
+  readonly scenario: string;
+  readonly version: string;
+  readonly model: string;
+  readonly arm: string;
+}
+
+/**
+ * Why every step's `rules_share` is null: a transcript records the tokens of a message, not of each file a call read,
+ * so the share of input tokens spent reading an arm's rules and decisions cannot be told apart from the records (an
+ * estimate from file sizes would be an invented figure, REQ-SCO-13).
+ */
+export const RULES_SHARE_NOTE =
+  'rules_share is null: the usage records give tokens per message, not per file read, so the rules and decisions share cannot be told apart';
+
 /** `cost-components.json`: no timestamp, entries in a fixed order (REQ-SCO-03). */
 export interface CostComponentsFile {
   readonly cost_components_version: number;
@@ -99,6 +129,8 @@ export interface CostComponentsFile {
   readonly components: readonly string[];
   readonly comparisons: readonly ComponentsEntry[];
   readonly base_estimates: readonly BaseEstimateEntry[];
+  readonly cache: readonly CacheEntry[];
+  readonly cache_notes: readonly string[];
 }
 
 const scoreSchema = z.object({
@@ -139,6 +171,7 @@ interface RunCost {
   readonly arm: string;
   readonly model: string;
   readonly cost: AttributedCost;
+  readonly cache: CacheEntry;
   readonly attributed: number;
   readonly steps: number;
 }
@@ -161,7 +194,7 @@ function readRun(executionDir: string, runDir: string): Result<RunCost> {
   const format = formatOf(run.value.agent?.name);
   let attributed = 0;
   const transcriptOf = (n: number): readonly string[] | undefined => {
-    const file = join(runDir, 'steps', String(n), 'transcript.jsonl');
+    const file = join(runDir, 'steps', String(n).padStart(2, '0'), 'transcript.jsonl');
     if (format === undefined || !existsSync(file)) return undefined;
     attributed += 1;
     return readFileSync(file, 'utf8').split('\n');
@@ -173,6 +206,14 @@ function readRun(executionDir: string, runDir: string): Result<RunCost> {
     arm: run.value.arm,
     model: run.value.model,
     cost: attributeCost(cost, attribution),
+    cache: {
+      run: at,
+      scenario: run.value.scenario,
+      version: run.value.version,
+      model: run.value.model,
+      arm: run.value.arm,
+      ...stepCacheFigures(cost, {}),
+    },
     attributed,
     steps: cost.steps.filter((step) => 'cost_eur' in step).length,
   });
@@ -264,6 +305,8 @@ export function componentsOfExecution(
     components: [...COMPONENTS],
     comparisons,
     base_estimates: estimates,
+    cache: runs.map((run) => run.cache).sort((a, b) => byCodeUnit(a.run, b.run)),
+    cache_notes: [RULES_SHARE_NOTE],
   });
 }
 

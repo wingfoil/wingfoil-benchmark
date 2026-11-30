@@ -1,8 +1,10 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { executionRuns } from '../../../src/results/index.js';
+import { componentsOfExecution, writeCostComponents } from '../../../src/scoring/index.js';
 import { aggregatedExecution, bench } from '../../support/finding-fixture.js';
 import { EXECUTION } from '../../support/score-fixture.js';
 
@@ -57,6 +59,39 @@ describe('bench cost-components (REQ-SCO-13 as amended in 1.62, dl-033, task-175
       expect((await bench(root, 'cost-components', ...args)).code, args.join(' ')).toBe(2);
     }
     expect(existsSync(join(executionDir, 'cost-components.json'))).toBe(false);
+  });
+
+  it('re-reads a committed v0.3 execution: every step unattributed, no recorded figure changed (criterion 2)', () => {
+    const committed = join(process.cwd(), 'results', '1f70fcaf2ec2', '1');
+    const kept = new Set(['run.json', 'score.json', 'aggregate.json']);
+    const copy = mkdtempSync(join(tmpdir(), 'bench-committed-'));
+    try {
+      // The committed bytes of what the command reads: the aggregate and each run's record and score. Transcripts are
+      // git-ignored, so a clone has none.
+      cpSync(committed, copy, {
+        recursive: true,
+        filter: (source) => statSync(source).isDirectory() || kept.has(basename(source)),
+      });
+      const before = recorded(copy);
+      expect(before.size).toBeGreaterThan(10);
+      expect(before.get('aggregate.json')).toBe(recorded(committed).get('aggregate.json'));
+
+      const read = componentsOfExecution(copy, { campaign: '1f70fcaf2ec2', execution: 1 });
+      expect(read.ok, JSON.stringify(read)).toBe(true);
+      if (!read.ok) return;
+      expect(read.value.comparisons.length).toBeGreaterThan(0);
+      for (const entry of read.value.comparisons) {
+        // No transcript here: nothing placed, the cost stays unattributed rather than spread.
+        expect(entry.coverage.attributed_steps).toBe(0);
+        expect(entry.coverage.steps).toBeGreaterThan(0);
+      }
+      expect(read.value.cache.length).toBeGreaterThan(0);
+
+      writeCostComponents(copy, read.value);
+      expect(recorded(copy)).toEqual(before);
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
   });
 
   it('refuses an execution that does not exist, writing nothing', async () => {

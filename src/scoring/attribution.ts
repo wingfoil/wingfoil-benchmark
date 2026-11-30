@@ -234,12 +234,28 @@ function money(value: number): number {
   return Math.floor(value * 1e6 + 1e-9) / 1e6;
 }
 
-/** What a step's transcript places of its cost `eur`; `first` says the step opens the session (its first input is fixed context). */
+/**
+ * Whether a transcript opens a session, read from the transcript and never from a step's place in the run: the runner
+ * opens a fresh session for every step, and each agent says so in its own stream (Claude Code's `system/init`,
+ * Codex's `thread.started`). A transcript that does not say so places no fixed context (it stays unattributed).
+ */
+export function opensSession(format: TranscriptFormat, lines: readonly string[]): boolean {
+  return lines.some((line) => {
+    const event = parse(line);
+    if (event === undefined) return false;
+    return format === 'codex'
+      ? event.type === 'thread.started'
+      : event.type === 'system' && event.subtype === 'init';
+  });
+}
+
+/** What a step's transcript places of its cost `eur`; a transcript that opens a session puts its first input in the fixed context. */
 export function attributeStep(
   format: TranscriptFormat,
   lines: readonly string[],
-  step: { readonly eur: number; readonly first: boolean },
+  step: { readonly eur: number },
 ): Attribution {
+  const first = opensSession(format, lines);
   const messages = (format === 'codex' ? codexMessages(lines) : claudeMessages(lines)).filter(
     (m) => units(m.usage) > 0,
   );
@@ -250,7 +266,7 @@ export function attributeStep(
   let fixed = 0;
   messages.forEach((message, index) => {
     // The session's first input is read once, before anything is done: it is the fixed context.
-    const opening = step.first && index === 0 ? inputUnits(message.usage) : 0;
+    const opening = first && index === 0 ? inputUnits(message.usage) : 0;
     fixed += opening * perUnit;
     if (message.calls.length === 0) return;
     const share = ((units(message.usage) - opening) * perUnit) / message.calls.length;
@@ -258,7 +274,7 @@ export function attributeStep(
       calls.push({ component: call.failed ? 'recovery' : call.component, cost_eur: money(share) });
     }
   });
-  return { ...(step.first ? { fixed_context_eur: money(fixed) } : {}), calls };
+  return { ...(first ? { fixed_context_eur: money(fixed) } : {}), calls };
 }
 
 /**
@@ -272,14 +288,11 @@ export function attributeRun(
 ): Attribution {
   const calls: ComponentCall[] = [];
   let fixed = 0;
-  let first = true;
   for (const step of cost.steps) {
     if (!('cost_eur' in step)) continue;
     const lines = transcriptOf(step.n);
-    const opens = first;
-    first = false;
     if (lines === undefined) continue;
-    const placed = attributeStep(format, lines, { eur: step.cost_eur, first: opens });
+    const placed = attributeStep(format, lines, { eur: step.cost_eur });
     fixed += placed.fixed_context_eur ?? 0;
     calls.push(...(placed.calls ?? []));
   }

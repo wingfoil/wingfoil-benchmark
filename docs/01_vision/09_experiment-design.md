@@ -234,7 +234,7 @@ Two goals cut across all categories:
 - **M-K5 cost by component** (1.15, [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)):
   a comparison of two arms reports the total ratio **and** the difference by component, from the runs' own records.
   The catalogue, each component defined by what a transcript or a run's files show, never by one harness's format:
-  fixed context (the session's first input), setup (M-K3), exploration of the code, the work (edits, tests), process
+  fixed context (the first input of every session, read from the transcript: the runner opens one per step), setup (M-K3), exploration of the code, the work (edits, tests), process
   recording, gates and approvals, recovery (failed attempts, retries). Each component is labelled per arm as an
   expected advantage or disadvantage, and as **base** (every scenario) or **specific** (only where a scenario
   exercises it), **before the runs**. What no record places is `unattributed` and reported as such, never spread.
@@ -248,7 +248,8 @@ Two goals cut across all categories:
   decomposition changes no published value: it is computed afterwards from the stored records.
 - **Cache figures** (1.15): per step, the prompt-cache hit rate (cache reads over all input tokens) and, where the
   records tell it apart, the share of input tokens spent reading rules and decisions; a step whose rate is below half
-  its arm's is flagged. A flagged step is a lead for the results review, not a score. The imec broken-cache build
+  its run's is flagged. The usage records give tokens per message, not per file read, so the rules share is null and
+  the output says why; it is not estimated from file sizes. A flagged step is a lead for the results review, not a score. The imec broken-cache build
   (grade B, [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)) is the external precedent for
   looking; it is to be re-read at its origin before any page cites it. It was not re-read in task-175 (the headless
   run could not fetch the page), so no page of the site cites it.

@@ -8,12 +8,6 @@ import { readJudgements } from '../results/index.js';
 import { acrossAgents, acrossAgentsFile, acrossAgentsPage } from './across-agents.js';
 import type { AggregateView } from './across-agents.js';
 import { comparisonFile, comparisonPage, crossModel, executionName, readComparisons } from './comparisons.js';
-import {
-  COST_COMPONENTS_PAGE,
-  costComponentsPage,
-  costComponentsSummary,
-  readCostComponents,
-} from './cost-components.js';
 import { eligibilityPage } from './eligibility.js';
 import { JUDGEMENTS_PAGE, judgementCount, judgementSummary, judgementsPage } from './judgements.js';
 import { methodPages } from './method.js';
@@ -82,15 +76,6 @@ export async function buildSite(
     return fail(judgements.issues.map((issue) => ({ ...issue, path: `${at}/${issue.path}` })));
   }
   const judged = judgements.value;
-  // The cost by component, when `bench cost-components` wrote it for this execution (REQ-RES-02 as amended in 1.62).
-  const components = readCostComponents(
-    join(root, 'results', model.value.campaign, String(model.value.execution)),
-  );
-  if (!components.ok) {
-    const at = `results/${self}`;
-    return fail(components.issues.map((issue) => ({ ...issue, path: `${at}/${issue.path}` })));
-  }
-  const costComponents = components.value;
   const aggregateOf = (campaign: string, n: number): Result<AggregateView> => {
     const file = join(root, 'results', campaign, String(n), 'aggregate.json');
     try {
@@ -136,14 +121,8 @@ export async function buildSite(
         judged === undefined
           ? undefined
           : { file: JUDGEMENTS_PAGE, summary: judgementSummary(judgementCount(judged)) },
-        costComponents === undefined
-          ? undefined
-          : { file: COST_COMPONENTS_PAGE, summary: costComponentsSummary(costComponents) },
       ),
     ],
-    ...(costComponents === undefined
-      ? []
-      : [[COST_COMPONENTS_PAGE, costComponentsPage(title(model.value), costComponents)] as [string, string]]),
     ...(judged === undefined
       ? []
       : [[JUDGEMENTS_PAGE, judgementsPage(title(model.value), judged)] as [string, string]]),

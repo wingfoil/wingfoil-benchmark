@@ -44,14 +44,6 @@ Feature: Scoring runs with defined, reproducible metrics
     And each arm's components carry that arm's own labels, written before the runs
     And no recorded run, score or aggregate changes
 
-  # task-175, dl-033 (requirements 1.62)
-  @F4.3
-  Scenario: The cost by component is shown on the execution's site
-    Given an execution whose cost by component is written
-    When the site is built
-    Then the landing page links the cost-by-component page
-    And the page shows each arm's difference by component, base apart from specific, and the steps attributed from transcripts
-
   @F4.4
   Scenario: Break-even reads the variance on quality and on step cost
     Given an arm whose final M-Q1 is lower within the variance and whose step cost is lower beyond it, three runs a side

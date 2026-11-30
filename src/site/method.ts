@@ -591,18 +591,7 @@ function executionSection(
     row('Budget ceiling', `${campaign.budget.ceiling_eur} EUR`) +
     row('Rate', `${campaign.currency.usd_to_eur} EUR per USD`) +
     '</tbody>\n</table>\n<h3>Spending</h3>\n' +
-    `<p id="spending">${spending}</p>\n` +
-    // M-K5 (experiment design 1.15, dl-033, task-175): how a cost difference between arms is read.
-    '<h3 id="cost-by-component">Cost by component</h3>\n' +
-    '<p>A cost difference between two arms is not one ratio of totals. Where the execution wrote its cost by ' +
-    'component (<code>bench cost-components</code>), a page shows each arm’s difference from the baseline by component: ' +
-    'fixed context, setup, exploration, the work, process recording, gates and approvals, and recovery, base apart from ' +
-    'specific, each arm’s components labelled by its own expectation before the runs. Each step’s recorded cost is ' +
-    'apportioned over its messages by token weight and placed by what each tool call did; it is an apportionment, not a ' +
-    'list price. What no transcript places stays <em>unattributed</em>, and a step whose transcript is not on the ' +
-    'machine is counted so. The base part is estimated from the scenarios whose specific components are small. No ' +
-    'published cost changes. The Determinism Index’s <em>P</em>, process conformity, is a candidate metric, not yet ' +
-    'measured.</p>\n'
+    `<p id="spending">${spending}</p>\n`
   );
 }
 

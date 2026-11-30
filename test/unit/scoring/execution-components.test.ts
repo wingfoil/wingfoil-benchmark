@@ -42,7 +42,8 @@ function transcript(): string {
         },
       },
     });
-  return `${message('m1', 'Read', { file_path: 'a' })}\n${message('m2', 'Edit', { file_path: 'a' })}\n`;
+  const init = j({ type: 'system', subtype: 'init', session_id: 's' });
+  return `${init}\n${message('m1', 'Read', { file_path: 'a' })}\n${message('m2', 'Edit', { file_path: 'a' })}\n`;
 }
 
 /** One stored run: its record, its score and (when `withTranscript`) its step's transcript. */
@@ -90,7 +91,8 @@ function run(
       },
     }),
   );
-  if (options.transcript === true) write(`${at}/steps/1/transcript.jsonl`, transcript());
+  // The runner names a step's folder with two digits (`steps/01`).
+  if (options.transcript === true) write(`${at}/steps/01/transcript.jsonl`, transcript());
 }
 
 describe('armLabels (dl-033 point 2, written before the runs)', () => {
@@ -168,7 +170,7 @@ describe('componentsOfExecution', () => {
       for (const scenario of ['S1', 'S2']) {
         run(scenario, arm, 1, arm === 'baseline' ? 2 : 4, { transcript: true });
         write(
-          `runs/${scenario}@1.0/${arm}/m/r1/steps/1/transcript.jsonl`,
+          `runs/${scenario}@1.0/${arm}/m/r1/steps/01/transcript.jsonl`,
           `${j({ type: 'assistant', message: { id: 'm', content: [{ type: 'tool_use', id: 't', name: 'Edit', input: { file_path: 'a' } }], usage: { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 100 } } })}\n`,
         );
       }
@@ -202,6 +204,50 @@ describe('componentsOfExecution', () => {
       `${JSON.stringify(first.value, undefined, 2)}\n`,
     );
     expect(readFileSync(join(dir, 'runs/S1@1.0/wingfoil/m/r1/score.json'), 'utf8')).toBe(score);
+  });
+
+  it('reads each step of a multi-step run as its own session: every step opens with fixed context', () => {
+    run('S1', 'baseline', 1, 2, { transcript: true });
+    run('S1', 'wingfoil', 1, 4, { transcript: true });
+    // A second step on the wingfoil run, with the same transcript: a fresh session.
+    const at = 'runs/S1@1.0/wingfoil/m/r1';
+    const score = JSON.parse(readFileSync(join(dir, at, 'score.json'), 'utf8'));
+    score.cost.steps.push({ ...score.cost.steps[0], n: 2 });
+    write(`${at}/score.json`, j(score));
+    write(`${at}/steps/02/transcript.jsonl`, transcript());
+    const read = componentsOfExecution(dir, { campaign: 'c', execution: 1 });
+    if (!read.ok) throw new Error('read');
+    // Each step costs 4 €, its opening input being 1/10 of its weighted tokens (100 of 1000 each message).
+    expect(read.value.comparisons[0]?.fixed_context.wingfoil).toBeCloseTo(0.4, 5);
+  });
+
+  it('writes per-step cache figures and flags a low-cache step, saying why the rules share is null', () => {
+    run('S1', 'baseline', 1, 2);
+    run('S1', 'wingfoil', 1, 4);
+    const at = 'runs/S1@1.0/wingfoil/m/r1';
+    const score = JSON.parse(readFileSync(join(dir, at, 'score.json'), 'utf8'));
+    const warm = { input: 10, output: 10, cache_creation: 0, cache_read: 990 };
+    const cold = { input: 1000, output: 10, cache_creation: 0, cache_read: 0 };
+    score.cost.steps = [1, 2, 3].map((n) => ({
+      ...score.cost.steps[0],
+      n,
+      tokens: n === 3 ? cold : warm,
+    }));
+    write(`${at}/score.json`, j(score));
+    const read = componentsOfExecution(dir, { campaign: 'c', execution: 1 });
+    if (!read.ok) throw new Error('read');
+    const entry = read.value.cache.find((c) => c.arm === 'wingfoil');
+    expect(entry?.run).toBe('runs/S1@1.0/wingfoil/m/r1');
+    expect(entry?.steps.map((s) => [s.n, s.flagged])).toEqual([
+      [1, false],
+      [2, false],
+      [3, true],
+    ]);
+    expect(entry?.steps[0]?.hit_rate).toBeCloseTo(0.99, 5);
+    expect(entry?.steps.every((s) => s.rules_share === null)).toBe(true);
+    expect(read.value.cache_notes[0]).toContain('rules_share is null');
+    // The baseline run's single step is listed too, unflagged.
+    expect(read.value.cache.map((c) => c.arm)).toEqual(['baseline', 'wingfoil']);
   });
 
   it('refuses a run whose score has no cost', () => {

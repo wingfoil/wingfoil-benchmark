@@ -685,48 +685,6 @@ describe("the maintainer's judgements (REQ-SCO-06 as amended in 1.49, task-128)"
   });
 });
 
-describe('the cost by component (REQ-RES-02 as amended in 1.62, dl-033, task-175)', () => {
-  it("@F4.3 The cost by component is shown on the execution's site", async () => {
-    // Given an execution whose cost by component is written
-    const { root } = await siteExecution();
-    const written = await benchSite(root, 'cost-components', EXECUTION);
-    expect(written.code, written.stderr).toBe(0);
-
-    // When the site is built
-    const built = await benchSite(root, 'site', 'build', EXECUTION);
-    expect(built.code, built.stderr).toBe(0);
-
-    // Then the landing page links the cost-by-component page
-    const landing = readFileSync(join(root, 'site', 'abcdef012345', '1', 'index.html'), 'utf8');
-    expect(landing).toMatch(
-      /<a href="cost-components\.html">\d+ comparisons? by component; \d+ of \d+ steps attributed/,
-    );
-    // And the page shows each arm's difference by component, base apart from specific, and the steps attributed
-    const page = readFileSync(join(root, 'site', 'abcdef012345', '1', 'cost-components.html'), 'utf8');
-    for (const component of ['fixed-context', 'exploration', 'the-work', 'gates-and-approvals', 'recovery']) {
-      expect(page).toContain(component);
-    }
-    expect(page).toContain('base components, summed');
-    expect(page).toContain('specific components, summed');
-    expect(page).toMatch(/\d+ of \d+ steps were attributed from transcripts/);
-    // And the method page says how the figures are made: an apportionment, with what no record places left unattributed
-    const method = readFileSync(join(root, 'site', 'abcdef012345', '1', 'method.html'), 'utf8');
-    expect(method).toContain('id="cost-by-component"');
-    expect(method).toContain('an apportionment, not a list price');
-    expect(method).toContain('<em>unattributed</em>');
-  });
-
-  it('shows no such page for an execution whose cost by component was never written', async () => {
-    const { root } = await siteExecution();
-    const built = await benchSite(root, 'site', 'build', EXECUTION);
-    expect(built.code, built.stderr).toBe(0);
-    expect(existsSync(join(root, 'site', 'abcdef012345', '1', 'cost-components.html'))).toBe(false);
-    expect(readFileSync(join(root, 'site', 'abcdef012345', '1', 'index.html'), 'utf8')).not.toContain(
-      'cost-components.html',
-    );
-  });
-});
-
 describe('the variance rule on every page (REQ-RES-03 as amended in 1.49, task-129)', () => {
   /** A landing page of category C, where wingfoil's M-Q1 against the baseline's is `arm` against `base`. */
   function page(base: readonly number[], arm: readonly number[]): string {

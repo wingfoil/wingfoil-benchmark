@@ -54,8 +54,11 @@ describe('classifyCall (dl-033 catalogue, from a tool call alone)', () => {
   });
 });
 
+const INIT = j({ type: 'system', subtype: 'init', session_id: 's' });
+
 describe('attributeStep, Claude Code stream-json', () => {
   const lines = [
+    INIT,
     assistant('m1', { input: 10, creation: 1000, read: 0, output: 100 }, [
       { id: 't1', name: 'Read', input: { file_path: 'src/a.ts' } },
     ]),
@@ -72,8 +75,8 @@ describe('attributeStep, Claude Code stream-json', () => {
     result('t3', true),
   ];
 
-  it('prices each call from its message and puts the first input in the fixed context on the first step', () => {
-    const a = attributeStep('claude-code', lines, { eur: 10, first: true });
+  it('prices each call from its message and puts the opening input in the fixed context', () => {
+    const a = attributeStep('claude-code', lines, { eur: 10 });
     expect(a.fixed_context_eur).toBeGreaterThan(0);
     const by = (component: string) =>
       (a.calls ?? []).filter((c) => c.component === component).reduce((s, c) => s + c.cost_eur, 0);
@@ -88,18 +91,16 @@ describe('attributeStep, Claude Code stream-json', () => {
     expect(a.fixed_context_eur).toBeCloseTo((10 * 1260) / 2990, 5);
   });
 
-  it('puts nothing in the fixed context on a later step', () => {
-    const a = attributeStep('claude-code', lines, { eur: 10, first: false });
-    expect(a.fixed_context_eur ?? 0).toBe(0);
+  it('puts nothing in the fixed context for a transcript that does not open a session', () => {
+    const a = attributeStep('claude-code', lines.slice(1), { eur: 10 });
+    expect(a.fixed_context_eur).toBeUndefined();
   });
 
   it('is deterministic and places nothing for a transcript with no usage', () => {
-    expect(attributeStep('claude-code', lines, { eur: 10, first: true })).toEqual(
-      attributeStep('claude-code', lines, { eur: 10, first: true }),
+    expect(attributeStep('claude-code', lines, { eur: 10 })).toEqual(
+      attributeStep('claude-code', lines, { eur: 10 }),
     );
-    expect(
-      attributeStep('claude-code', ['not json', j({ type: 'result' })], { eur: 5, first: true }),
-    ).toEqual({
+    expect(attributeStep('claude-code', ['not json', j({ type: 'result' })], { eur: 5 })).toEqual({
       calls: [],
     });
   });
@@ -136,13 +137,16 @@ describe('attributeStep, Codex exec JSON', () => {
   ];
 
   it('splits a turn over its items and takes a turn from the running total', () => {
-    const a = attributeStep('codex', lines, { eur: 8, first: false });
+    const a = attributeStep('codex', lines, { eur: 8 });
     const components = (a.calls ?? []).map((c) => c.component);
     expect(components).toEqual(['exploration', 'the-work', 'the-work']);
-    const turn1 = 500 + 500 * 1.25 + 1000 * 0.1 + 100 * 5; // fresh 500, written 500, cached 1000
+    const opening = 500 + 500 * 1.25 + 1000 * 0.1; // fresh 500, written 500, cached 1000
+    const turn1 = opening + 100 * 5;
     const turn2 = 0 + 0 + 1000 * 0.1 + 100 * 5; // delta: nothing fresh, nothing written
     const unit = 8 / (turn1 + turn2);
-    expect(a.calls?.[0]?.cost_eur).toBeCloseTo((turn1 / 2) * unit, 5);
+    // `thread.started` opens the session: the first turn's input is the fixed context.
+    expect(a.fixed_context_eur).toBeCloseTo(opening * unit, 5);
+    expect(a.calls?.[0]?.cost_eur).toBeCloseTo(((turn1 - opening) / 2) * unit, 5);
     expect(a.calls?.[2]?.cost_eur).toBeCloseTo(turn2 * unit, 5);
   });
 });
@@ -184,6 +188,7 @@ function step(n: number, eur: number): StepCost {
 
 describe('attributeRun', () => {
   const claude = [
+    INIT,
     assistant('m1', { input: 10, creation: 100, read: 0, output: 10 }, [
       { id: 't1', name: 'Read', input: { file_path: 'a' } },
     ]),
@@ -209,9 +214,25 @@ describe('attributeRun', () => {
     expect(asked).toBe(1);
   });
 
-  it('first step is the first reached one', () => {
+  it("every step that opens a session has its first input as fixed context, not only the run's first step", () => {
+    const run = cost([step(1, 4), step(2, 4)]);
+    const one = attributeRun(run, 'claude-code', (n) => (n === 1 ? claude : undefined));
+    const both = attributeRun(run, 'claude-code', () => claude);
+    // The runner opens a fresh session for each step: step 2's opening read is fixed context too.
+    expect(both.fixed_context_eur).toBeCloseTo((one.fixed_context_eur ?? 0) * 2, 5);
+    expect(both.calls?.filter((c) => c.component === 'exploration')).toHaveLength(2);
+  });
+
+  it('a step reached after an unreached one still opens its own session', () => {
     const run = cost([{ n: 1, not_reached: true }, step(2, 4)]);
-    const attribution = attributeRun(run, 'claude-code', () => claude);
-    expect(attribution.fixed_context_eur).toBeGreaterThan(0);
+    expect(attributeRun(run, 'claude-code', () => claude).fixed_context_eur).toBeGreaterThan(0);
+  });
+
+  it('a later step whose transcript carries no session start gets no fixed context', () => {
+    const run = cost([step(1, 4), step(2, 4)]);
+    const resumed = claude.slice(1);
+    const a = attributeRun(run, 'claude-code', (n) => (n === 1 ? claude : resumed));
+    const only = attributeRun(run, 'claude-code', (n) => (n === 1 ? claude : undefined));
+    expect(a.fixed_context_eur).toBeCloseTo(only.fixed_context_eur ?? 0, 5);
   });
 });

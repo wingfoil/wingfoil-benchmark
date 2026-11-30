@@ -276,9 +276,9 @@ describe('scoring.feature', { timeout: 120_000 }, () => {
       const record = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
       writeFileSync(file, JSON.stringify({ ...record, agent: { name: 'claude-code', version: '1' } }));
       // The first step's transcript is on this machine; the second step's is not.
-      mkdirSync(join(run, 'steps', '1'), { recursive: true });
+      mkdirSync(join(run, 'steps', '01'), { recursive: true });
       writeFileSync(
-        join(run, 'steps', '1', 'transcript.jsonl'),
+        join(run, 'steps', '01', 'transcript.jsonl'),
         `${tool('m1', 'Read', { file_path: 'a' })}\n${tool('m2', 'Edit', { file_path: 'a' })}\n`,
       );
     }
