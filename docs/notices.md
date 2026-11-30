@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:decision-trunk-task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/start/1 -->
-### N-054 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-11-30T16:21:44Z
-- **Line:** trunk
-- **Element:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
-- **Reason:** decision (run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/start/1): Do you approve these answers to dl-034's open points: (1) a partial campaign runs S1 and S2; (2) an agent's minor release yields dry runs and upper bounds only, no campaign; (3) the watch runs as a scheduled local job on the runner's host?
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-054 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
 ### N-053 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
 
@@ -260,6 +249,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/start/1 -->
+### N-054 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+
+- **Status:** closed 2026-11-30T16:41:07Z — approved by the approver: dl-034's open points answered as proposed: (1) a partial campaign runs S1 and S2; (2) an agent's minor release yields dry runs and their upper bounds only, no campaign (majors get the full campaign); a WingFoil minor stays a partial campaign on the arms it touches, as dl-034 point 4 says; (3) the watch runs as a scheduled local job on the runner's host, installed disabled until the approver enables it, writing nothing to main and spending nothing. Record these answers in the task before the design.
+- **Kind:** decision
+- **Opened:** 2026-11-30T16:21:44Z
+- **Line:** trunk
+- **Element:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+- **Reason:** decision (run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/start/1): Do you approve these answers to dl-034's open points: (1) a partial campaign runs S1 and S2; (2) an agent's minor release yields dry runs and upper bounds only, no campaign; (3) the watch runs as a scheduled local job on the runner's host?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-054 --reason "<ruling>" [--reject]`
 
 <!-- key:halt-trunk-rejected-task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
 ### N-052 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
