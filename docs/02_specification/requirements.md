@@ -1255,10 +1255,11 @@ specific.
   its arm's is flagged.
 - **REQ-NFR-06** (amended): the actual cost a command prints is the run's M-K1; the decomposition is a result, not a
   spend figure, and is never printed as one.
-- **REQ-CLI** (amended): `bench cost-components <campaign-id>/<n>` writes `results/<campaign-id>/<n>/cost-components.json`
-  beside the aggregate, from the stored runs' `score.json` and the transcripts on the machine, and says how many steps
-  a transcript attributed. It is a file of its own, never part of `aggregate.json`: transcripts are git-ignored
-  (REQ-RES-06), and the aggregate stays what the committed records give. It writes nothing else.
+- **REQ-CLI** (amended): `bench cost-components <campaign-id>/<n>` writes
+  `results/<campaign-id>/<n>/cost-components.json` beside the aggregate, from the stored runs' `score.json` and the
+  transcripts on the machine, and says how many steps a transcript attributed. It is a file of its own, never part of
+  `aggregate.json`: transcripts are git-ignored (REQ-RES-06), and the aggregate stays what the committed records give.
+  It writes nothing else.
 - **REQ-RES-02** (amended): when an execution has `cost-components.json`, the site builds `cost-components.html`, linked
   from the landing page with the comparisons and the steps attributed, showing each arm's difference from the baseline
   by component, base apart from specific, each arm's labels, the fixed context of each arm, the unattributed part, and
