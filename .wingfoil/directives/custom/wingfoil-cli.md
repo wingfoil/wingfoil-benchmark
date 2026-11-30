@@ -9,7 +9,7 @@ tags: [custom, wingfoil, cli, governance]
 
 # Directive — Using the pinned WingFoil CLI
 
-**Version:** 1.4 · **Date:** 2026-12-01 (1.4: rule 8 names the release watch — task-176, dl-034;
+**Version:** 1.4 · **Date:** 2026-11-30 (1.4: rule 8 names the release watch — task-176, dl-034;
 1.3: pin bumped to 0.3.2, every entry re-checked and none fixed by its changelog, W-03, W-07, W-08, W-13, W-14
 and W-15 also re-run with `--dry-run` — task-152; 1.2: W-19's retrospective evidence dropped, `release-cycle` 7
 ending that phase at the approver's approval — dl-030, task-113; 1.1: rule 8 for a published pin;
