@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:halt-trunk-rejected-task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
+### N-052 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** open
+- **Kind:** halt
+- **Opened:** 2026-11-30T12:05:20Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component rejected 2 times in review: rule it first (npx wingfoil memory history task-175-dl-033-cost-differences-between-arms-decomposed-by-component)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
 ### N-051 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
 
