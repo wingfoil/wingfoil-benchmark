@@ -55,5 +55,18 @@ Plan (red first at each step; code in the task's worktree):
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
+Build step, 2026-11-30 (branch `task/task-175-…`):
+
+- **Done (criteria 1, 3, 3a):** `src/scoring/cost-components.ts` with `test/unit/scoring/cost-components.test.ts`
+  (8 tests, red first): the catalogue, `attributeCost` (unplaced cost is `unattributed`; over-attribution flagged),
+  `compareComponents` (total ratio, per-component differences, base apart from specific, each arm's fixed context),
+  `stepCacheFigures` (hit rate per step, rules share where given, a step below half its arm's rate flagged; fixture
+  with a low-cache step). Docs: experiment design 1.15 (§4.2 M-K5 and cache figures; §4.5 *P* decided as a candidate,
+  with its reason) and requirements 1.62. The docs tests pass.
+- **Not done (criteria 2 and 4):** the module takes a run's `CostScore` plus an `Attribution` (priced fixed context and
+  tool calls); no code yet builds that attribution from a run's transcripts (git-ignored, one format per agent), so
+  on stored runs everything but the setup reads `unattributed`. Not built: the `src/results` and `src/site` display,
+  the method page, the v0.3 characterization test, and the imec source's re-read at its origin. Not run: the full
+  suites and `scripts/pre-review.sh`. These remain for the task before it goes to review; the build step could not
+  file them as elements (it adds none).
+- The imec claim is only referenced in the design, not asserted: grade B, from the vision's source note.
