@@ -2,7 +2,7 @@
 id: task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
 type: task
 title: "dl-034: a release watch that prepares the pins and the campaign of each WingFoil and agent release"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -125,6 +125,24 @@ tests; the full suites on the approver's go; independent review (dl-020).
   and overrides its lists; whether the campaign loader accepts it as written is checked by `bench campaign estimate` on
   the approver's side, not here (no real-registry run was made). (4) The script itself (`release-watch.mjs`, git and npm
   wiring) has no automated test: its logic is the tested `runWatch`.
+- **Review round 1 (park of 2026-11-30), four classes fixed:** (1) *wrong base:* `TOOLS` gives each tool its base
+  campaign (WingFoil and Claude Code: `presets/reference.yaml`; Codex: `presets/baseline-across-agents.yaml` with
+  `codex-baseline.yaml`'s agent and models); pins, models, effort, digests and the review loop are read from it, and a
+  test asserts the Codex drafts name no Claude model (the red amendment: the test that expected a Codex draft to extend
+  the Claude reference now expects the cross-agent preset). (2) *drafts never loaded:* the tests lay every draft in a
+  clone of the repository and run `loadCampaign` and `checkCampaign`. They found two more defects, now fixed: drafts in
+  `campaigns/drafts/` (the loader wants the file directly in `campaigns/`; now `campaigns/release-watch-*`) and a
+  partial draft that could not narrow the scenarios (it extends `presets/repetitions.yaml`, which sets none). A
+  WingFoil draft is still refused for the register's assessment of the new pin and the configured arms' records: both
+  are what the record lists as drafted at the next release's start, and the test allows exactly those two. The
+  acceptance test over `campaigns/*.yaml` skips `release-watch-*` drafts. (3) *one selection:* `selectionFor` gives one
+  `{arms, scenarios}` per shape; the profile, the upper bounds, the campaign and the commands read it, and a test
+  asserts they agree (an agent minor is one dry run, `baseline` on S1; the bound includes the review loop and the model
+  slices where the base has them). (4) *inputs from the working tree:* the pins, presets and `package.json` come
+  through `readMain` (`git show main:<path>`), and `isClean` makes the watch refuse a checkout with uncommitted
+  changes, which `git switch -c` would carry; tested with a main whose pin differs from the fixture's default.
+  REQ-RUN-23's text (requirements 1.62's amendment, still unlanded) says so. **Merge note:** main now holds its own
+  1.62 (task-175); this branch's requirements amendment and traceability 1.10 need renumbering at the merge.
 - **Still open for this task:** the full suites on the approver's go, and the independent review (dl-020).
 - **Start, answered (N-054):** the approver answered the three points as recommended; recorded at the head of the
   Design. The note below is the earlier blocked start, kept for the record.
