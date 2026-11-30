@@ -27,6 +27,8 @@ export interface WatchDeps {
   readMain: (path: string) => string;
   /** Whether the checkout has no uncommitted change, which `git switch -c` would carry onto the new branch. */
   isClean: () => boolean;
+  /** Whether a local branch of that name exists (an earlier run cut it). */
+  branchExists: (name: string) => boolean;
   readState: () => WatchState | undefined;
   writeState: (state: WatchState) => void;
   currentBranch: () => string;
@@ -70,6 +72,10 @@ export async function runWatch(deps: WatchDeps): Promise<WatchOutcome> {
   const seen: WatchState['seen'] = { ...previous?.seen };
   const branches: string[] = [];
   const plans: Plan[] = [];
+  // After each prepared branch, so a later tool's failure leaves the earlier ones seen. The check's time stays the
+  // previous one until the loop ends: a failed run is retried at the next run, not a day later.
+  const saveProgress = (): void =>
+    deps.writeState({ lastRun: previous?.lastRun ?? new Date(0).toISOString(), seen: { ...seen } });
   for (const { tool, pkg, base } of TOOLS) {
     const latest = latestStable(await deps.registry(pkg));
     if (latest === undefined || seen[tool] === latest) continue;
@@ -88,6 +94,13 @@ export async function runWatch(deps: WatchDeps): Promise<WatchOutcome> {
       ...(overrides === undefined ? {} : { overrides: deps.readMain(`campaigns/${overrides}`) }),
       packageJson: deps.readMain('package.json'),
     });
+    if (deps.branchExists(plan.branch)) {
+      // Cut by an earlier run whose state was lost or never written: already prepared, never cut again.
+      seen[tool] = latest;
+      saveProgress();
+      deps.print(`release-watch: ${tool} ${latest} already prepared on ${plan.branch}`);
+      continue;
+    }
     if (!deps.isClean())
       throw new Error(
         'the release watch refuses a checkout with uncommitted changes: the branch is cut from main and would carry them',
@@ -101,6 +114,7 @@ export async function runWatch(deps: WatchDeps): Promise<WatchOutcome> {
     for (const [path, content] of plan.files) deps.writeFile(path, content);
     deps.commit(`chore(release-watch): ${tool} ${latest} (${kind}), pins and drafts prepared`);
     seen[tool] = latest;
+    saveProgress();
     branches.push(plan.branch);
     plans.push(plan);
     deps.print(`release-watch: ${tool} ${latest} (${kind}) prepared on ${plan.branch}`);

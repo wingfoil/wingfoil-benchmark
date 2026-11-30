@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The checks before a review round (dl-020 option C, task-098, bug-053): changed Markdown checked for width and a final
-# newline; Prettier on every file the branch changed; eslint on changed sources; tsc; the touched test files with the
+# newline; Prettier on every file the branch changed; eslint on changed sources; tsc; doc-versions (the branch sits on
+# <base>, a bumped Version is above <base>'s, no Date after today: scripts/doc-versions.mjs, task-176); the touched test
+# files with the
 # traceability and evaluation-page tests; the tests that import a changed source, directly or through another module
 # (vitest related, which uses the default config: tests under test/bin/, test/docker/ and test/fixtures/ are not
 # selected, so test:bin covers the first; the changed ones among them are dropped from the test run with a line).
@@ -94,6 +96,7 @@ has_sources() { [ "${#sources[@]}" -gt 0 ]; }
 eslint_stage() { batched eslint npx eslint < <(printf '%s\n' "${sources[@]}"); }
 stage_if eslint "no changed source (.ts, .mts, .js, .mjs)" has_sources eslint_stage
 check tsc npx tsc --noEmit -p .
+check doc-versions node scripts/doc-versions.mjs "$base"
 # The changed test files go in batches too; the two fixed tests run once, outside them. vitest.config.ts excludes
 # test/docker/, test/bin/ and test/fixtures/: a filter that selects only those exits 1 ('No test files found'), so they
 # are dropped here with a line saying so (test:bin covers test/bin/), and the batched call passes --passWithNoTests too,

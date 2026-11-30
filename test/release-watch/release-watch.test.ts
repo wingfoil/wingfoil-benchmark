@@ -39,6 +39,8 @@ const PACKAGE_JSON = JSON.stringify(
 interface Rig {
   deps: WatchDeps;
   branches: string[];
+  /** Branches an earlier run already cut. */
+  existing: string[];
   written: Map<string, string>;
   commits: string[];
   states: WatchState[];
@@ -48,6 +50,7 @@ interface Rig {
 function rig(registry: Record<string, readonly string[]>, over: Partial<WatchDeps> = {}): Rig {
   const r: Rig = {
     branches: [],
+    existing: [],
     written: new Map(),
     commits: [],
     states: [],
@@ -65,6 +68,7 @@ function rig(registry: Record<string, readonly string[]>, over: Partial<WatchDep
       return text;
     },
     isClean: () => true,
+    branchExists: (name) => r.existing.includes(name),
     readState: () => undefined,
     writeState: (s) => r.states.push(s),
     currentBranch: () => r.branches.at(-1) ?? 'main',
@@ -343,6 +347,52 @@ describe("the inputs are main's, never the working tree's (REQ-RUN-23)", () => {
     await expect(runWatch(r.deps)).rejects.toThrow(/uncommitted/);
     expect(r.branches).toEqual([]);
     expect(r.written.size).toBe(0);
+  });
+});
+
+describe('idempotence: state saved per prepared branch, an existing branch is seen', () => {
+  it('keeps the first tool seen when the second tool fails, and does not cut it again next run', async () => {
+    const registry: Record<string, readonly string[]> = {
+      wingfoil: ['0.3.2', '0.3.3'],
+      '@anthropic-ai/claude-code': ['2.1.299'],
+      '@openai/codex': ['0.162.1'],
+    };
+    const first = rig(registry, {
+      registry: (pkg) => {
+        if (pkg === '@anthropic-ai/claude-code') throw new Error('registry down');
+        return [...(registry[pkg] ?? [])];
+      },
+    });
+    await expect(runWatch(first.deps)).rejects.toThrow(/registry down/);
+    expect(first.branches).toEqual(['release-watch/wingfoil-0.3.3']);
+    expect(first.states.at(-1)?.seen.wingfoil).toBe('0.3.3');
+    // the check's time is not advanced by a failed run: it is retried at the next run
+    expect(first.states.at(-1)?.lastRun).toBe(new Date(0).toISOString());
+
+    const second = rig(registry, { readState: () => first.states.at(-1) });
+    const out = await runWatch(second.deps);
+    expect(second.branches).toEqual([]);
+    expect(out.ran).toBe(true);
+    expect(second.states.at(-1)?.lastRun).toBe('2026-12-01T06:00:00.000Z');
+  });
+
+  it('treats a branch that already exists as prepared, with no state at all', async () => {
+    const r = rig({ wingfoil: ['0.3.2', '0.3.3'] });
+    r.existing.push('release-watch/wingfoil-0.3.3');
+    const out = await runWatch(r.deps);
+    expect(r.branches).toEqual([]);
+    expect(r.written.size).toBe(0);
+    expect(r.commits).toEqual([]);
+    expect(out.branches).toEqual([]);
+    expect(r.states.at(-1)?.seen.wingfoil).toBe('0.3.3');
+    expect(r.printed.join('\n')).toContain('already prepared');
+  });
+
+  it('still prepares the next tool after one whose branch exists', async () => {
+    const r = rig({ wingfoil: ['0.3.2', '0.3.3'], '@anthropic-ai/claude-code': ['2.1.299', '3.0.0'] });
+    r.existing.push('release-watch/wingfoil-0.3.3');
+    await runWatch(r.deps);
+    expect(r.branches).toEqual(['release-watch/claude-code-3.0.0']);
   });
 });
 

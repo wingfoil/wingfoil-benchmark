@@ -67,6 +67,14 @@ const deps = {
   // Every input is main's, whatever the checkout holds: the branch is cut from main.
   readMain: (path) => execFileSync('git', ['show', `main:${path}`], { cwd: root, encoding: 'utf8' }),
   isClean: () => git(['status', '--porcelain']) === '',
+  branchExists(name) {
+    try {
+      git(['rev-parse', '--verify', '--quiet', `refs/heads/${name}`]);
+      return true;
+    } catch {
+      return false;
+    }
+  },
   readState: () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : undefined),
   writeState(state) {
     mkdirSync(dirname(STATE), { recursive: true });
