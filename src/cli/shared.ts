@@ -79,6 +79,7 @@ export const USAGE =
   '       bench site build <campaign-id>/<n>\n' +
   '       bench site publish [--remote <name>]\n' +
   '       bench transcripts pack <campaign-id>/<n>\n' +
+  '       bench cost-components <campaign-id>/<n>\n' +
   '       bench images prune [--dry-run]\n';
 
 /** REQ-CLI exit codes. */
