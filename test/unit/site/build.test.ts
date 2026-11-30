@@ -52,6 +52,7 @@ describe('bench site build (REQ-CLI-09 as amended in 1.20, task-045)', () => {
       'abcdef012345/1/category-f.html',
       'abcdef012345/1/category-g.html',
       'abcdef012345/1/eligibility.html',
+      'abcdef012345/1/external-evidence.html',
       'abcdef012345/1/index.html',
       'abcdef012345/1/material/manual-baseline.html',
       'abcdef012345/1/material/manual-wingfoil.html',
@@ -67,7 +68,7 @@ describe('bench site build (REQ-CLI-09 as amended in 1.20, task-045)', () => {
       'style.css',
     ]);
     // It prints what it wrote and the headline
-    expect(built.stdout).toContain('site: site/abcdef012345/1/ (19 pages)\n');
+    expect(built.stdout).toContain('site: site/abcdef012345/1/ (20 pages)\n');
     expect(built.stdout).toContain(
       'Against the baseline, wingfoil is better in 0, worse in 0, the same in 3, within the variance in 0 and preliminary in 2 of 5',
     );
@@ -240,8 +241,10 @@ describe('bench site build (REQ-CLI-09 as amended in 1.20, task-045)', () => {
     delete second['index.html'];
     delete first['index.html'];
     expect(second).toEqual(first);
-    // No date anywhere
-    for (const text of Object.values(first)) expect(text).not.toMatch(/\b20\d\d-\d\d-\d\d\b/);
+    // No date anywhere, but the external-evidence page's: its dates are the register's (sources', verifications'),
+    // not the execution's (task-181)
+    for (const [name, text] of Object.entries(first))
+      if (!name.endsWith('external-evidence.html')) expect(text).not.toMatch(/\b20\d\d-\d\d-\d\d\b/);
   }, 120_000);
 
   it('refuses what it cannot build from, naming it', async () => {
@@ -570,7 +573,10 @@ describe('a profile page counts its own runs only, and holds no date (REQ-RES-08
     expect(reviewer).toContain('Campaign abcdef012345, execution 1: 2 runs of fake-model');
     expect(reviewer).toContain('Not run: <code>TD@1.0/baseline/fake-model/r2</code>.');
     expect(reviewer).not.toContain('TC@1.0/baseline/fake-model/r2');
-    for (const file of readdirSync(dir).filter((name) => name.endsWith('.html')))
+    // The external-evidence page holds the register's dates, not the execution's (task-181)
+    for (const file of readdirSync(dir).filter(
+      (name) => name.endsWith('.html') && name !== 'external-evidence.html',
+    ))
       expect(readFileSync(join(dir, file), 'utf8'), file).not.toMatch(/20\d\d-\d\d-\d\d/);
   }, 120_000);
 });

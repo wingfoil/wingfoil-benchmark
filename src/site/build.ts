@@ -9,6 +9,7 @@ import { acrossAgents, acrossAgentsFile, acrossAgentsPage } from './across-agent
 import type { AggregateView } from './across-agents.js';
 import { comparisonFile, comparisonPage, crossModel, executionName, readComparisons } from './comparisons.js';
 import { eligibilityPage } from './eligibility.js';
+import { EXTERNAL_EVIDENCE_PAGE, externalEvidencePage } from './external-evidence.js';
 import { JUDGEMENTS_PAGE, judgementCount, judgementSummary, judgementsPage } from './judgements.js';
 import { methodPages } from './method.js';
 import { siteModel } from './model.js';
@@ -56,6 +57,9 @@ export async function buildSite(
   if (!method.ok) return method;
   const eligibility = eligibilityPage(root, model.value);
   if (!eligibility.ok) return eligibility;
+  // The external evidence (REQ-RES-09, task-181): context from other sources, apart from every result.
+  const evidence = externalEvidencePage(root, model.value);
+  if (!evidence.ok) return evidence;
   // The comparisons whose newer side is this execution (REQ-RES-07, task-084): a page each, linked from the landing page.
   const comparisons = readComparisons(root, model.value.campaign, model.value.execution);
   if (!comparisons.ok) return comparisons;
@@ -139,6 +143,7 @@ export async function buildSite(
       : [[PARITY_FILE, parityPage(title(model.value), model.value.parity)] as [string, string]]),
     ['method.html', method.value.method],
     ['eligibility.html', eligibility.value],
+    [EXTERNAL_EVIDENCE_PAGE, evidence.value],
     ...comparisonPages,
     ...[...method.value.material].map(([name, text]): [string, string] => [`material/${name}`, text]),
     // A page for each run with a review loop (REQ-RES-02 as amended in 1.58, task-150).
