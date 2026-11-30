@@ -28,7 +28,8 @@ function fixedPages(): string[] {
 function pagePrefixes(): string[] {
   const prefixes = new Set<string>();
   for (const [, text] of sources) {
-    for (const match of text.matchAll(/`([a-z]+(?:-[a-z]+)*-)\$\{[^`]*\.html`/g)) prefixes.add(match[1] as string);
+    for (const match of text.matchAll(/`([a-z]+(?:-[a-z]+)*-)\$\{[^`]*\.html`/g))
+      prefixes.add(match[1] as string);
   }
   return [...prefixes].sort();
 }
@@ -70,7 +71,9 @@ describe('the site and its specification (REQ-RES-02)', () => {
   it('every file of site-content/ is one the source reads', () => {
     const read = new Set(siteContentLiterals());
     for (const name of readdirSync(repoPath('site-content'))) {
-      expect(read, `site-content/${name} is read by no module of src/site/`).toContain(`site-content/${name}`);
+      expect(read, `site-content/${name} is read by no module of src/site/`).toContain(
+        `site-content/${name}`,
+      );
     }
   });
 });
