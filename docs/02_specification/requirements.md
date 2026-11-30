@@ -1,7 +1,7 @@
 # Requirements (v0.1, v0.2, v0.3, v0.4)
 
-**Version:** 1.61
-**Date:** 2026-11-24
+**Version:** 1.62
+**Date:** 2026-11-30
 **Status:** Approved
 **Traces to:** [acceptance/](acceptance/) (the v0.1 and v0.2 features), [scenarios/](scenarios/) (K1–K5), [09_experiment-design.md](../01_vision/09_experiment-design.md), [07_sequencer.md](../01_vision/07_sequencer.md) v0.1; v0.2: [rel-v0-2](../memory/release/rel-v0-2.md)
 
@@ -1231,3 +1231,45 @@ traceability matrix gains F2.8 and F6.14 (traceability 1.9).
 
 Source: [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md);
 dl-023, dl-036, dl-037; rel-v0-3's Retrospective.
+
+### Amendment 1.62 (v0.4, W21 task-175, 2026-11-30)
+
+[dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)
+(approved): a cost difference between two arms is reported as the total ratio **and** its components, base apart from
+specific.
+
+- **REQ-SCO-13** (amended): a comparison of two arms' cost holds, beside the delta of M-K1, the decomposition of
+  experiment design 1.15 §4.2 (M-K5): the cost by component (fixed context, setup, exploration, the work, process
+  recording, gates and approvals, recovery), each arm's components labelled base or specific, and as an expected
+  advantage or disadvantage, **by that arm's own labels** (keyed by arm; two arms of one name are refused), written
+  in `armLabels` before the runs; the cost no record places is `unattributed`, never spread over the components; each
+  arm's fixed context on its own. The attribution is built from the run's transcripts, one reader per agent format
+  (`claude-code`, `codex`): each step's recorded cost is apportioned over its messages by token weight (cache write
+  1.25, cache read 0.1, output 5, against a fresh input token) and each message's share is placed by what its tool
+  calls did; a failed call is recovery. The fixed context is the first input of **every session**: the runner opens a
+  fresh session for each step, and a transcript says so itself (Claude Code's `system/init`, Codex's `thread.started`),
+  so the opening is read from the transcript, never from a step's place in the run. A step whose transcript is not on the machine, or an agent with no reader,
+  stays `unattributed`. The base part is estimated across scenarios: the median of the base differences of the
+  scenarios whose specific components are at most 10 % of the pair's cost, none qualifying giving no estimate. It is
+  computed by `src/scoring/` with no container and no clock (REQ-SCO-03). No published value changes.
+- **REQ-SCO-13** (amended): per step, the prompt-cache hit rate (cache reads over all input tokens) and, where the
+  records tell it apart, the share of input tokens spent reading rules and decisions; a step whose rate is below half
+  its run's is flagged. `bench cost-components` writes them per run in `cost-components.json` (`cache`). The usage
+  records give tokens per message, not per file read, so the rules share is `null` and the file says why
+  (`cache_notes`); it is never estimated from file sizes.
+- **REQ-NFR-06** (amended): the actual cost a command prints is the run's M-K1; the decomposition is a result, not a
+  spend figure, and is never printed as one.
+- **REQ-CLI** (amended): `bench cost-components <campaign-id>/<n>` writes
+  `results/<campaign-id>/<n>/cost-components.json` beside the aggregate, from the stored runs' `score.json` and the
+  transcripts on the machine, and says how many steps a transcript attributed. It is a file of its own, never part of
+  `aggregate.json`: transcripts are git-ignored (REQ-RES-06), and the aggregate stays what the committed records give.
+  It writes nothing else.
+
+The site's page and the method page's statement that show these figures are task-184's, which amends REQ-RES-02 in its
+own change.
+
+Acceptance: `scoring.feature` @F4.3 (one scenario) and its test in `test/acceptance/`; unit tests of `attribution.ts`,
+`cost-components.ts` and `execution-components.ts` (task-175). Characterization: on a committed v0.3 execution under
+`results/`, `bench cost-components` leaves every `run.json`, `score.json` and `aggregate.json` byte for byte as it was.
+
+Source: [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md), dl-033.

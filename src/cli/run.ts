@@ -33,6 +33,7 @@ import { findingCommand } from './finding.js';
 import { imagesCommand } from './images.js';
 import { runCommand } from './show.js';
 import { siteCommand } from './site.js';
+import { costComponentsCommand } from './cost-components.js';
 import { transcriptsCommand } from './transcripts.js';
 import {
   checkSpending,
@@ -77,6 +78,7 @@ export async function main(
   if (argv[0] === 'finding') return findingCommand(argv.slice(1), io, root);
   if (argv[0] === 'site') return siteCommand(argv.slice(1), io, root, ports?.publish);
   if (argv[0] === 'transcripts') return transcriptsCommand(argv.slice(1), io, root);
+  if (argv[0] === 'cost-components') return costComponentsCommand(argv.slice(1), io, root);
   if (argv[0] === 'images') return imagesCommand(argv.slice(1), io, ports?.images);
   const [noun, verb, file, ...extra] = argv;
   // The flags belong to `run`: accepting them on `validate` would say they mean something there.
