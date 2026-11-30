@@ -2,7 +2,7 @@
 id: task-175-dl-033-cost-differences-between-arms-decomposed-by-component
 type: task
 title: "dl-033: cost differences between arms decomposed by component"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -63,10 +63,40 @@ Build step, 2026-11-30 (branch `task/task-175-…`):
   `stepCacheFigures` (hit rate per step, rules share where given, a step below half its arm's rate flagged; fixture
   with a low-cache step). Docs: experiment design 1.15 (§4.2 M-K5 and cache figures; §4.5 *P* decided as a candidate,
   with its reason) and requirements 1.62. The docs tests pass.
-- **Not done (criteria 2 and 4):** the module takes a run's `CostScore` plus an `Attribution` (priced fixed context and
-  tool calls); no code yet builds that attribution from a run's transcripts (git-ignored, one format per agent), so
-  on stored runs everything but the setup reads `unattributed`. Not built: the `src/results` and `src/site` display,
-  the method page, the v0.3 characterization test, and the imec source's re-read at its origin. Not run: the full
-  suites and `scripts/pre-review.sh`. These remain for the task before it goes to review; the build step could not
-  file them as elements (it adds none).
 - The imec claim is only referenced in the design, not asserted: grade B, from the vision's source note.
+
+Resume after the park (review of 2026-11-30), same day, branch `task/task-175-…`:
+
+- **Finding 2 (points 3 and 4 as inputs):** `src/scoring/attribution.ts` builds the `Attribution` from a step's
+  transcript, one reader per agent format (`claude-code` stream-json, `codex` exec JSON, whose turn usage is a running
+  total): a step's recorded cost is apportioned over its messages by token weight, placed by `classifyCall` (what each
+  tool call did; a failed call is recovery); a step with no transcript, or an agent with no reader, stays
+  `unattributed`. `estimateBase` (in `cost-components.ts`) is the cross-scenario base: the median of the base
+  differences of the scenarios whose specific components are at most 10 % of the pair's cost, none qualifying giving
+  no estimate. Both tested red first against inline fixtures (`attribution.test.ts`, `cost-components.test.ts`).
+- **Finding 3 (per-arm data as shared):** `compareComponents` takes labels keyed by arm and returns a `Result`: each
+  arm is summed by its own labels, the comparison carries both arms' labels, and two arms of one name, or an arm
+  with no labels, are refused. `armLabels` (`execution-components.ts`) holds the per-arm labels, written before the
+  runs.
+- **Criterion 2, the display:** `componentsOfExecution` / `bench cost-components <campaign>/<n>` write
+  `cost-components.json` beside the aggregate (a file of its own: transcripts are git-ignored, so it cannot be part
+  of the aggregate, which is read from committed records only); `src/site/cost-components.ts` reads it and builds
+  `cost-components.html`, linked from the landing page; the method page has a "Cost by component" statement.
+  Scenarios `@F4.3` (two) in `scoring.feature` 1.1, with tests in `test/acceptance/`.
+- **Characterization:** `test/unit/cli/cost-components.test.ts` and the `@F4.3` acceptance test run the command on
+  a scored execution (real `score.json` and `aggregate.json` from the scorer) and check that every `run.json`,
+  `score.json` and `aggregate.json` is byte for byte unchanged. It is a scored fixture execution, **not a committed
+  v0.3 execution**: the committed executions' transcripts are git-ignored, so on them every step would read
+  `unattributed` and the characterization would prove less.
+- **Finding 4 (spec amended ahead of the code):** requirements 1.62 no longer carries a "Not yet" list; it states what
+  is delivered (REQ-SCO-13, REQ-CLI, REQ-RES-02, REQ-NFR-06) in the change that delivers it.
+- **Checks:** `npm run pre-review -- main`: markdown, prettier, eslint, tsc and the related unit tests green; its last
+  stage, `test:bin`, is red on one test, `test/bin/bench.test.ts` "W5's Ends with: a campaign refuses to start above
+  the ceiling", which fails on "no campaign element … names campaigns/c.yaml": the fixture gap
+  bug-056 / task-182 file, not this change (nothing here touches the campaign gate). The full suites
+  (`scripts/full-suites.sh`) are not run: they wait for the approver's go. The independent review (dl-020) is the
+  next step, not done here.
+- **Not done, and why:** the imec source (`aistack.imec-int.com/blog/harness-cost`) was **not re-read at its origin**:
+  the headless run's fetch was refused. No page of the site cites it and the design says so, so the criterion's
+  condition ("before the method page cites it") holds, but the re-read is still owed before any page does; this step
+  adds no element, so it stays here. *P* stays a candidate (experiment design 1.15 §4.5).
