@@ -18,12 +18,15 @@ tags: ["costs","results","dl-033","v0.4"]
 the difference between arms split into a base component and a scenario-specific one. The Determinism Index's *P*
 read from the workflow (the WingFoil maintainer's point of 2026-10-24) is weighed here as a metric candidate.
 
-**Done** means: the results show each arm's cost difference by component, from the runs' own records.
+**Done** means: each arm's cost difference by component, from the runs' own records, is written per execution in
+`cost-components.json`; task-184 shows it on the site.
 
 ## Acceptance criteria
 
 1. The decomposition as dl-033 states it, computed from the run records by a tested module (red first).
-2. The results and the method page show it; a v0.3 execution re-read with it (characterization: no figure changes).
+2. `bench cost-components` writes it beside the aggregate (`cost-components.json`), and a committed v0.3 execution
+   under `results/` is re-read with it (characterization: `run.json`, `score.json` and `aggregate.json` unchanged).
+   The results and the method page that show it are task-184's (the approver's ruling on N-052, 2026-11-30).
 3. *P*: kept as a candidate with its reason, or added as a metric through the experiment design.
 3a. From the runs' usage records, per step: the prompt-cache hit rate, and the share of input tokens spent reading the
    arm's rules and decisions where the records tell it apart; a step's cache rate far below its arm's is flagged
@@ -100,3 +103,22 @@ Resume after the park (review of 2026-11-30), same day, branch `task/task-175-โ€
   the headless run's fetch was refused. No page of the site cites it and the design says so, so the criterion's
   condition ("before the method page cites it") holds, but the re-read is still owed before any page does; this step
   adds no element, so it stays here. *P* stays a candidate (experiment design 1.15 ยง4.5).
+
+**The approver's ruling on N-052 (2026-11-30), after review round 2's park:**
+
+- **Findings 1-3 are fixed in this task**, with the reviewer's structural solutions:
+  1. "opens a session" read from the transcript (Claude Code's `system/init`, Codex's `thread.started`), not from a
+     step's position, so every step's first input is fixed context; red first on a two-step fixture, and the test
+     "first step is the first reached one" corrected;
+  2. `stepCacheFigures` called from `componentsOfExecution`, its per-step figures and low-cache flag written to
+     `cost-components.json` and tested at execution level with a low-cache step; `rules_share` gets a transcript
+     reader (reads of the arm's rules and decisions paths), or is always null with the reason stated;
+  3. criterion 2's characterization on a committed v0.3 execution under `results/` (for example
+     `results/1f70fcaf2ec2/1/`): every step reading `unattributed` there is expected, and the test proves that
+     `run.json`, `score.json` and `aggregate.json` stay unchanged.
+- **Finding 4 (size): split, not waived.** The presentation moves to task-184, which needs this task. Remove from this
+  branch what commit `7f142b10` added for the site: `src/site/cost-components.ts`, the `cost-components.html` page and
+  landing link in `src/site/build.ts` and `src/site/render.ts`, the method page's statement in `src/site/method.ts`,
+  `test/unit/site/cost-components.test.ts`, and the site's part of `test/acceptance/results.test.ts`. The
+  specification and experiment-design text that describes the site page moves with it (amended in task-184's
+  change); what this task delivers keeps its text. The imec re-read belongs to task-184's method page.
