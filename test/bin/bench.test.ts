@@ -5,7 +5,7 @@ import { stringify } from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { writeArmsNamed } from '../support/arm-fixture.js';
-import { completeCampaignYaml } from '../support/campaign-fixture.js';
+import { approveCampaignFile, completeCampaignYaml } from '../support/campaign-fixture.js';
 import { priceCampaign } from '../support/dry-run-fixture.js';
 import { REPO_ROOT, repoPath } from '../support/paths.js';
 import { tempDir } from '../support/scenario-fixture.js';
@@ -104,6 +104,7 @@ describe('the built bench command', () => {
       }),
     );
     // Two dry runs of the same cost: a range with no margin (task-081).
+    approveCampaignFile(file);
     priceCampaign(file, 130, 2);
 
     for (const flags of [[], ['--allow-spending']]) {

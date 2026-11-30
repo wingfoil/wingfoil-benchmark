@@ -6,6 +6,7 @@ import { parse, stringify } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { main } from '../../src/cli/index.js';
+import { approveCampaignFile } from '../support/campaign-fixture.js';
 import { priceCampaign } from '../support/dry-run-fixture.js';
 import { repoPath } from '../support/paths.js';
 import { tempDir } from '../support/scenario-fixture.js';
@@ -40,6 +41,7 @@ describe('the openspec arm in a real container (task-071)', () => {
     vi.stubEnv('BENCH_FAKE_SCRIPT', repoPath('test/fixtures/fake-script-arms.json'));
 
     let output = '';
+    approveCampaignFile(file);
     priceCampaign(file);
     const code = await main(['campaign', 'run', file], {
       stdout: (text) => (output += text),
