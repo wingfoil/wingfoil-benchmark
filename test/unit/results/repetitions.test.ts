@@ -145,7 +145,9 @@ describe('aggregateJoined: runs of the same key from several campaigns (dl-040, 
   describe('refuses, naming the run and the pin, a run that lacks a pin the key needs', () => {
     const refusal = (dirs: string[]) => {
       const result = aggregateJoined(dirs);
-      return result.ok ? 'joined' : result.issues.map((issue) => `${issue.path}: ${issue.message}`).join('\n');
+      return result.ok
+        ? 'joined'
+        : result.issues.map((issue) => `${issue.path}: ${issue.message}`).join('\n');
     };
 
     it('no arm digest in its campaign file', () => {
@@ -161,11 +163,10 @@ describe('aggregateJoined: runs of the same key from several campaigns (dl-040, 
     });
 
     it('no harness commit in its run, when its campaign pins a harness for the arm', () => {
-      const dirs = three([wf({ harnessCommit: 'aaa' }), wf(), wf({ harnessCommit: 'aaa' })], [
-        wingfoil,
-        wingfoil,
-        wingfoil,
-      ]);
+      const dirs = three(
+        [wf({ harnessCommit: 'aaa' }), wf(), wf({ harnessCommit: 'aaa' })],
+        [wingfoil, wingfoil, wingfoil],
+      );
       expect(refusal(dirs)).toMatch(/harness/);
       expect(refusal(dirs)).toContain(OTHER);
     });

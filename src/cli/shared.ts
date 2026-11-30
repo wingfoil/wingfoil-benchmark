@@ -72,7 +72,7 @@ export const USAGE =
   '       bench scenario validate <id>@<version> [--holdout <path>]\n' +
   '       bench scenario dry-run <id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--allow-spending]\n' +
   '       bench scenario configure <id>@<version> --arm <harness> [--allow-spending] [--replace]\n' +
-  '       bench score <campaign-id>/<n>|dry-runs/<n> [--final] [--holdout <path>]\n' +
+  '       bench score <campaign-id>/<n>|dry-runs/<n> [--final] [--holdout <path>] [--join <campaign-id>/<n>]…\n' +
   '       bench run show <run> [--full]\n' +
   '       bench run compare <run> <run>\n' +
   '       bench finding <campaign-id>/<n> --scenario <id>@<version> --metric <metric> --arms <arm>,… --as bug|decision-log\n' +

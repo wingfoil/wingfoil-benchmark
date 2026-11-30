@@ -568,19 +568,30 @@ export interface JoinPins {
 function pinsOf(run: ScoredRun, spec: z.output<typeof joinSchema>): Result<JoinPins> {
   const issues: Issue[] = [];
   const need = (pin: string, value: string | undefined): string => {
-    if (value === undefined) issues.push({ path: run.name, message: `records no ${pin}, a pin its group is keyed by` });
+    if (value === undefined)
+      issues.push({ path: run.name, message: `records no ${pin}, a pin its group is keyed by` });
     return value ?? '';
   };
   const armDigest = need(`arm_digests.${run.arm}`, spec.arm_digests?.[run.arm]);
   const effort = need(`agent.effort.${run.model}`, spec.agent?.effort?.[run.model]);
   const harness = spec.harnesses?.[run.arm] === undefined ? '' : need('harness commit', run.harnessCommit);
   if (issues.length > 0) return fail(issues);
-  return ok({ scenario: run.scenario, version: run.version, arm: run.arm, model: run.model, armDigest, harness, effort });
+  return ok({
+    scenario: run.scenario,
+    version: run.version,
+    arm: run.arm,
+    model: run.model,
+    armDigest,
+    harness,
+    effort,
+  });
 }
 
 /** A pin record's key: its fields in order, joined by NUL, which sorts below every character of a name. */
 const pinKey = (pins: JoinPins): string =>
-  [pins.scenario, pins.version, pins.arm, pins.model, pins.armDigest, pins.harness, pins.effort].join('\u0000');
+  [pins.scenario, pins.version, pins.arm, pins.model, pins.armDigest, pins.harness, pins.effort].join(
+    '\u0000',
+  );
 
 /** Every run of `executionDirs`, scored and carrying its pin record; every issue of every run that lacks either. */
 function pinnedRunsOf(executionDirs: readonly string[]): Result<ScoredRun[]> {
@@ -595,7 +606,9 @@ function pinnedRunsOf(executionDirs: readonly string[]): Result<ScoredRun[]> {
     const file = readYamlFile(join(executionDir, 'campaign.yaml'));
     const spec = file.ok ? parseWith(joinSchema, file.value, 'campaign.yaml') : file;
     if (!spec.ok) {
-      issues.push(...spec.issues.map((issue) => ({ ...issue, path: `${executionName(executionDir)}/${issue.path}` })));
+      issues.push(
+        ...spec.issues.map((issue) => ({ ...issue, path: `${executionName(executionDir)}/${issue.path}` })),
+      );
       continue;
     }
     for (const run of read.value) {

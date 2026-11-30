@@ -96,7 +96,11 @@ describe('repetition campaigns of the same key from the repetitions preset (dl-0
     const file = join(root, 'campaigns', 'rep.yaml');
     writeFileSync(
       file,
-      stringify({ extends: 'presets/repetitions.yaml', ...MINIMAL.repetitions, repetitions: { S2: 3 - held } }),
+      stringify({
+        extends: 'presets/repetitions.yaml',
+        ...MINIMAL.repetitions,
+        repetitions: { S2: 3 - held },
+      }),
     );
     const result = loadCampaign(file);
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
