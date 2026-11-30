@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
+### N-051 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-30T11:21:20Z
+- **Line:** trunk
+- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+- **Reason:** work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
+- **Ready:** yes
+- **Head:** 5370c4da
+- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-051 --reason 'Approved work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at 5370c4da: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/done/1 completed, checks integrated:pass'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
 ### N-046 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
 
