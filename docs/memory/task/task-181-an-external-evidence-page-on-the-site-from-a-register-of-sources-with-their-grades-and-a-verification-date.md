@@ -2,7 +2,7 @@
 id: task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
 type: task
 title: "An external-evidence page on the site, from a register of sources with their grades and a verification date"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W20
 features: []          # e.g. [F1.1, F3.1]
@@ -75,6 +75,15 @@ budget-guard message (the campaign gate of task-166; the fixture does not file t
 after its page count moved to 20. That failing test needs its own element: not filed here, this step adds none.
 The full suites are not run: they wait for the approver's go (criterion 5). The independent review (dl-020) is the
 review step's.
+
+Review round (2026-11-30, the park's two points and their class): requirements 1.64 (after main's 1.63, merged into the
+branch) amends REQ-RES-02 (the page and its register in the page and read lists; the register's dates an explicit
+exception to "no date") and REQ-RES-09 (the page's contents: grades A–D, verified or unverified, apart from every
+result); traceability 1.11 matches; the code comments, the register header and the method-statements source cite the
+amended requirements. Structural solution: `test/unit/site/site-spec.test.ts` ties each page name and page family
+`src/site/` writes, and each `site-content/` file, to a requirement that names it. It found one more member of the
+class, `judgements.html` (named by no requirement since 1.49), now named in 1.64's REQ-RES-02 amendment. Checks: the
+site-spec test 29 green; `npm run pre-review -- main` red only on test:bin's bug-056 test (task-182).
 
 Not done, by design: re-reading the figures at their primary sources (criterion 4); every figure stays `unverified`.
 `wingfoil` commands: `workflow next` and `memory submit` behaved as declared.
