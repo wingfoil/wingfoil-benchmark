@@ -1,3 +1,6 @@
+import { fail, ok } from '../core/index.js';
+import type { Result } from '../core/index.js';
+
 import type { CostScore } from './cost.js';
 
 /**
@@ -87,35 +90,103 @@ export interface ComponentComparison {
   readonly total_ratio: number | null;
   /** A less B, by component, in euros. */
   readonly differences: Readonly<Record<Component, number>>;
-  /** The components labelled base, summed. */
+  /** A's base components less B's, each arm's by its own labels. */
   readonly base_difference_eur: number;
-  /** The components labelled specific, summed. */
+  /** A's specific components less B's, each arm's by its own labels. */
   readonly specific_difference_eur: number;
   readonly unattributed_difference_eur: number;
   /** Each arm's fixed context on its own: a docs control's is a treatment, not a process cost (point 5). */
   readonly fixed_context: Readonly<Record<string, number>>;
+  /** The labels each arm's components were read by (dl-033 point 2): an advantage for one is not the other's. */
+  readonly labels: Readonly<Record<string, ComponentLabels>>;
+  /** The specific components of both arms, summed: how much of the pair is scenario-specific. */
+  readonly specific_cost_eur: number;
+  /** Both arms' totals, summed. */
+  readonly compared_total_eur: number;
 }
 
-/** Compare arm `a` with arm `b` by component, grouping them as `labels` say. */
-export function compareComponents(a: ArmCost, b: ArmCost, labels: ComponentLabels): ComponentComparison {
+/** The cost an arm holds in the components of one kind, by that arm's own labels. */
+function costOfKind(arm: ArmCost, labels: ComponentLabels, kind: ComponentLabel['kind']): number {
+  return money(
+    COMPONENTS.filter((name) => labels[name].kind === kind).reduce((s, name) => s + arm.cost.components[name], 0),
+  );
+}
+
+/**
+ * Compare arm `a` with arm `b` by component. `labels` is keyed by arm name: each arm's components are labelled for
+ * that arm (dl-033 point 2), so an advantage for one and a disadvantage for the other can both be stated. Refused
+ * (never guessed) when the two arms share a name, or an arm has no labels.
+ */
+export function compareComponents(
+  a: ArmCost,
+  b: ArmCost,
+  labels: Readonly<Record<string, ComponentLabels>>,
+): Result<ComponentComparison> {
+  if (a.arm === b.arm) {
+    return fail([{ path: 'arm', message: `two arms of one name (${a.arm}): their figures would collapse` }]);
+  }
+  const missing = [a.arm, b.arm].filter((arm) => labels[arm] === undefined);
+  if (missing.length > 0) {
+    return fail(missing.map((arm) => ({ path: `labels.${arm}`, message: 'an arm has no component labels' })));
+  }
+  const labelsA = labels[a.arm] as ComponentLabels;
+  const labelsB = labels[b.arm] as ComponentLabels;
   const differences = Object.fromEntries(
     COMPONENTS.map((name) => [name, money(a.cost.components[name] - b.cost.components[name])]),
   ) as Record<Component, number>;
-  const sum = (kind: ComponentLabel['kind']): number =>
-    money(
-      COMPONENTS.filter((name) => labels[name].kind === kind).reduce((s, name) => s + differences[name], 0),
-    );
-  return {
+  return ok({
     total_ratio: b.cost.total_eur === 0 ? null : a.cost.total_eur / b.cost.total_eur,
     differences,
-    base_difference_eur: sum('base'),
-    specific_difference_eur: sum('specific'),
+    base_difference_eur: money(costOfKind(a, labelsA, 'base') - costOfKind(b, labelsB, 'base')),
+    specific_difference_eur: money(costOfKind(a, labelsA, 'specific') - costOfKind(b, labelsB, 'specific')),
     unattributed_difference_eur: money(a.cost.unattributed_eur - b.cost.unattributed_eur),
     fixed_context: {
       [a.arm]: a.cost.components['fixed-context'],
       [b.arm]: b.cost.components['fixed-context'],
     },
-  };
+    labels: { [a.arm]: labelsA, [b.arm]: labelsB },
+    specific_cost_eur: money(costOfKind(a, labelsA, 'specific') + costOfKind(b, labelsB, 'specific')),
+    compared_total_eur: money(a.cost.total_eur + b.cost.total_eur),
+  });
+}
+
+/** A scenario's comparison of the same two arms. */
+export interface ScenarioComparison {
+  readonly scenario: string;
+  readonly comparison: ComponentComparison;
+}
+
+/** A scenario whose specific components are at most this share of the pair's cost counts as "small" (dl-033 point 4). */
+export const SMALL_SPECIFIC_SHARE = 0.1;
+
+/** The base difference estimated across scenarios, and which scenarios it rests on. */
+export interface BaseEstimate {
+  /** The median of the chosen scenarios' base differences, A less B; null when no scenario qualifies. */
+  readonly base_difference_eur: number | null;
+  /** The scenarios used, in the order given. */
+  readonly scenarios: readonly string[];
+}
+
+/**
+ * The base part of the arms' difference (dl-033 point 4), estimated from the scenarios whose specific components are
+ * absent or small (at most `SMALL_SPECIFIC_SHARE` of the pair's cost): the median of their base differences. A
+ * scenario with large specific components says little of the base and is left out; none qualifying gives no estimate.
+ */
+export function estimateBase(scenarios: readonly ScenarioComparison[]): BaseEstimate {
+  const chosen = scenarios.filter(
+    ({ comparison }) =>
+      comparison.compared_total_eur > 0 &&
+      comparison.specific_cost_eur / comparison.compared_total_eur <= SMALL_SPECIFIC_SHARE,
+  );
+  const sorted = chosen.map(({ comparison }) => comparison.base_difference_eur).sort((x, y) => x - y);
+  const middle = Math.floor(sorted.length / 2);
+  const base =
+    sorted.length === 0
+      ? null
+      : sorted.length % 2 === 1
+        ? (sorted[middle] as number)
+        : money(((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2);
+  return { base_difference_eur: base, scenarios: chosen.map((s) => s.scenario) };
 }
 
 /** A step whose cache hit rate is below this share of its arm's is flagged (criterion 3a). */

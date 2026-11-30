@@ -5,6 +5,7 @@ import {
   COMPONENTS,
   attributeCost,
   compareComponents,
+  estimateBase,
   stepCacheFigures,
 } from '../../../src/scoring/index.js';
 
@@ -44,6 +45,11 @@ function score(steps: readonly StepCost[], setupEur = 0.5): CostScore {
   };
 }
 
+function unwrap<T>(r: { ok: true; value: T } | { ok: false; issues: readonly { message: string }[] }): T {
+  if (!r.ok) throw new Error(r.issues.map((i) => i.message).join('; '));
+  return r.value;
+}
+
 describe('attributeCost (dl-033, REQ-SCO-13)', () => {
   it('places what the records show and reports the rest as unattributed, never spread', () => {
     const run = score([step(1, figures(4, 100))]);
@@ -80,7 +86,7 @@ describe('attributeCost (dl-033, REQ-SCO-13)', () => {
   });
 });
 
-const LABELS: ComponentLabels = {
+const WING_LABELS: ComponentLabels = {
   'fixed-context': { kind: 'base', direction: 'disadvantage' },
   setup: { kind: 'base', direction: 'disadvantage' },
   exploration: { kind: 'specific', direction: 'advantage' },
@@ -89,6 +95,16 @@ const LABELS: ComponentLabels = {
   'gates-and-approvals': { kind: 'specific', direction: 'disadvantage' },
   recovery: { kind: 'specific', direction: 'none' },
 };
+
+/** The baseline arm has no process to record or gate, and explores more: not the wingfoil arm's labels. */
+const BASE_LABELS: ComponentLabels = {
+  ...WING_LABELS,
+  exploration: { kind: 'specific', direction: 'disadvantage' },
+  'process-recording': { kind: 'specific', direction: 'none' },
+  'gates-and-approvals': { kind: 'specific', direction: 'none' },
+};
+
+const ARM_LABELS = { wingfoil: WING_LABELS, baseline: BASE_LABELS };
 
 describe('compareComponents (dl-033 points 2 and 4)', () => {
   const wing = attributeCost(score([step(1, figures(6, 0))], 0.5), {
@@ -106,10 +122,11 @@ describe('compareComponents (dl-033 points 2 and 4)', () => {
       { component: 'exploration', cost_eur: 1 },
     ],
   });
+  const compare = () =>
+    unwrap(compareComponents({ arm: 'wingfoil', cost: wing }, { arm: 'baseline', cost: base }, ARM_LABELS));
 
   it('reports the total ratio and each component difference, base apart from specific', () => {
-    const c = compareComponents({ arm: 'wingfoil', cost: wing }, { arm: 'baseline', cost: base }, LABELS);
-
+    const c = compare();
     expect(c.total_ratio).toBe(2);
     expect(c.differences['fixed-context']).toBe(1.5);
     expect(c.differences.exploration).toBe(-1);
@@ -119,15 +136,90 @@ describe('compareComponents (dl-033 points 2 and 4)', () => {
     expect(c.unattributed_difference_eur).toBe(1);
   });
 
+  it("states each component's label for each arm, so one arm's advantage is not the other's", () => {
+    const c = compare();
+    expect(c.labels.wingfoil.exploration.direction).toBe('advantage');
+    expect(c.labels.baseline.exploration.direction).toBe('disadvantage');
+  });
+
+  it('sums each arm by its own labels: a component base for one arm and specific for the other', () => {
+    const odd = {
+      wingfoil: WING_LABELS,
+      baseline: { ...BASE_LABELS, exploration: { kind: 'base', direction: 'none' } },
+    } as const;
+    const c = unwrap(compareComponents({ arm: 'wingfoil', cost: wing }, { arm: 'baseline', cost: base }, odd));
+    // wingfoil base 2 + 0.5 + 1 = 3.5; baseline base 0.5 + 1 + 1 = 2.5; wingfoil specific 1.5, baseline 0.
+    expect(c.base_difference_eur).toBe(1);
+    expect(c.specific_difference_eur).toBe(1.5);
+  });
+
   it('reports the fixed context of each arm on its own (dl-033 point 5)', () => {
-    const c = compareComponents({ arm: 'wingfoil', cost: wing }, { arm: 'baseline', cost: base }, LABELS);
-    expect(c.fixed_context).toEqual({ wingfoil: 2, baseline: 0.5 });
+    expect(compare().fixed_context).toEqual({ wingfoil: 2, baseline: 0.5 });
+  });
+
+  it('refuses two arms of one name: their fixed contexts would collapse', () => {
+    const r = compareComponents({ arm: 'a', cost: wing }, { arm: 'a', cost: base }, { a: WING_LABELS });
+    expect(r.ok).toBe(false);
+  });
+
+  it('refuses an arm that has no labels', () => {
+    const r = compareComponents(
+      { arm: 'wingfoil', cost: wing },
+      { arm: 'baseline', cost: base },
+      { wingfoil: WING_LABELS },
+    );
+    expect(r.ok).toBe(false);
   });
 
   it('has no ratio when the second arm cost nothing', () => {
     const zero = attributeCost(score([step(1, figures(0, 0))], 0), {});
-    const c = compareComponents({ arm: 'a', cost: wing }, { arm: 'b', cost: zero }, LABELS);
+    const c = unwrap(
+      compareComponents({ arm: 'wingfoil', cost: wing }, { arm: 'baseline', cost: zero }, ARM_LABELS),
+    );
     expect(c.total_ratio).toBeNull();
+  });
+});
+
+describe('estimateBase (dl-033 point 4: the base from the scenarios whose specific components are small)', () => {
+  const pair = (scenario: string, wingExploration: number, wingWork: number, baseWork: number) => {
+    const wing = attributeCost(score([step(1, figures(20, 0))], 0), {
+      fixed_context_eur: 2,
+      calls: [
+        { component: 'the-work', cost_eur: wingWork },
+        { component: 'exploration', cost_eur: wingExploration },
+      ],
+    });
+    const base = attributeCost(score([step(1, figures(20, 0))], 0), {
+      fixed_context_eur: 1,
+      calls: [{ component: 'the-work', cost_eur: baseWork }],
+    });
+    return {
+      scenario,
+      comparison: unwrap(
+        compareComponents({ arm: 'wingfoil', cost: wing }, { arm: 'baseline', cost: base }, ARM_LABELS),
+      ),
+    };
+  };
+
+  it('uses only scenarios whose specific cost is a small share of the pair, and takes their median', () => {
+    const estimate = estimateBase([
+      pair('s1', 0, 5, 4), // base difference (2 + 5) - (1 + 4) = 2
+      pair('s2', 1, 6, 4), // 3, specific 1 of 40: small
+      pair('s3', 0, 9, 4), // 6
+      pair('s10', 15, 5, 4), // specific 15 of 40: large, left out
+    ]);
+    expect(estimate.scenarios).toEqual(['s1', 's2', 's3']);
+    expect(estimate.base_difference_eur).toBe(3);
+  });
+
+  it('has no estimate when every scenario has large specific components', () => {
+    const estimate = estimateBase([pair('s10', 15, 5, 4)]);
+    expect(estimate.base_difference_eur).toBeNull();
+    expect(estimate.scenarios).toEqual([]);
+  });
+
+  it('takes the mean of the two middle values', () => {
+    expect(estimateBase([pair('s1', 0, 5, 4), pair('s2', 0, 9, 4)]).base_difference_eur).toBe(4);
   });
 });
 

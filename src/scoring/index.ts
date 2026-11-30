@@ -39,14 +39,20 @@ export type { InterfaceRunner } from './interface.js';
 export {
   COMPONENTS,
   LOW_CACHE_SHARE,
+  SMALL_SPECIFIC_SHARE,
   attributeCost,
   compareComponents,
+  estimateBase,
   stepCacheFigures,
 } from './cost-components.js';
+export { TOKEN_WEIGHTS, attributeRun, attributeStep, classifyCall } from './attribution.js';
+export type { TranscriptFormat } from './attribution.js';
 export type {
   ArmCost,
   Attribution,
   AttributedCost,
+  BaseEstimate,
+  ScenarioComparison,
   CacheFigures,
   CacheRequest,
   Component,
