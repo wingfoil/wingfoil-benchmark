@@ -328,6 +328,59 @@ describe('bench score and an execution that did not complete (REQ-CLI-06 as amen
     );
   });
 
+  describe('--join <campaign-id>/<n>: the repetition campaigns of the same key (dl-040, task-174)', () => {
+    const REPETITION = 'abcdef012346/1';
+    const pinned = (digest: string | undefined) =>
+      'models:\n  default: fake-model\ncurrency:\n  usd_to_eur: 0.5\nagent:\n  effort:\n    fake-model: medium\n' +
+      (digest === undefined ? '' : `arm_digests:\n  baseline: ${digest}\n`);
+
+    /** The reference execution and one repetition campaign under one root, pinned as given. */
+    async function twoCampaigns(repetitionDigest: string | undefined) {
+      const reference = await storedRun({ steps: [{}, CANCEL] });
+      const repetition = await storedRun({
+        steps: [{}, CANCEL],
+        into: { root: reference.root, execution: REPETITION },
+      });
+      writeFileSync(join(reference.executionDir, 'campaign.yaml'), pinned('aaaaaaaaaaaa'));
+      writeFileSync(join(repetition.executionDir, 'campaign.yaml'), pinned(repetitionDigest));
+      // A campaign to join is scored first, on its own.
+      expect((await score(reference.root, REPETITION)).code).toBe(0);
+      return reference;
+    }
+    const aggregateOf = (executionDir: string) =>
+      JSON.parse(readFileSync(join(executionDir, 'aggregate.json'), 'utf8')) as {
+        groups: { n: number; runs: string[] }[];
+        joined?: string[];
+      };
+
+    it('aggregates the execution with the repetition campaigns joined: one group, its n their count', async () => {
+      const fixture = await twoCampaigns('aaaaaaaaaaaa');
+      const { code, stderr } = await score(fixture.root, EXECUTION, '--join', REPETITION);
+
+      expect({ code, stderr }).toEqual({ code: 0, stderr: '' });
+      const aggregate = aggregateOf(fixture.executionDir);
+      expect(aggregate.groups.map((group) => group.n)).toEqual([2]);
+      expect(aggregate.joined).toEqual([REPETITION]);
+    });
+
+    it('refuses, and writes no aggregate, when a joined run lacks a pin its key needs', async () => {
+      const fixture = await twoCampaigns(undefined);
+      const { code, stderr } = await score(fixture.root, EXECUTION, '--join', REPETITION);
+
+      expect(code).toBe(1);
+      expect(stderr).toContain('arm_digests.baseline');
+      expect(existsSync(join(fixture.executionDir, 'aggregate.json'))).toBe(false);
+    });
+
+    it('refuses an execution it cannot find, and a target that is not a campaign execution', async () => {
+      const fixture = await twoCampaigns('aaaaaaaaaaaa');
+      expect((await score(fixture.root, EXECUTION, '--join', 'abcdef012347/1')).code).toBe(1);
+      expect((await score(fixture.root, EXECUTION, '--join', 'dry-runs/1')).code).toBe(2);
+      expect((await score(fixture.root, EXECUTION, '--join')).code).toBe(2);
+      expect((await score(fixture.root, EXECUTION, '--join', EXECUTION)).code).toBe(2);
+    });
+  });
+
   it('takes --final before or after --holdout, and refuses it on a dry run', async () => {
     const fixture = await storedRun({ steps: [{}, CANCEL] });
     state(fixture.executionDir, { state: 'stopped', reason: 'interrupt', started: '2026-10-12' });

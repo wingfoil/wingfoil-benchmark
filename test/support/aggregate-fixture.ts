@@ -87,8 +87,13 @@ const figures = (eur: number, reported: boolean) => ({
 });
 
 /** An execution under a fresh `results/`, whose runs are stored and scored as `runs` says. */
-export function execution(runs: readonly RunSpec[], pins = 'models:\n  default: model-a\n'): string {
-  const dir = join(tempDir('bench-aggregate-'), 'results', CAMPAIGN, '1');
+export function execution(
+  runs: readonly RunSpec[],
+  pins = 'models:\n  default: model-a\n',
+  campaign = CAMPAIGN,
+  results = join(tempDir('bench-aggregate-'), 'results'),
+): string {
+  const dir = join(results, campaign, '1');
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'campaign.yaml'), pins);
   for (const run of runs) {

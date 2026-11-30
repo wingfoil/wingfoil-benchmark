@@ -1077,3 +1077,129 @@ describe('results.feature, the review loop (task-150, F4.9)', { timeout: 120_000
     expect(page).toContain('<p id="outcome">Outcome: <strong>clean</strong> at round 1.</p>');
   });
 });
+
+describe(
+  'results.feature, repetition campaigns joined (dl-040, task-174, F5.5)',
+  { timeout: 120_000 },
+  () => {
+    const REPETITIONS = ['abcdef012346/1', 'abcdef012347/1'] as const;
+    const effort = 'agent:\n  name: fake\n  version: 1.0.0\n  effort:\n    fake-model: medium\n';
+
+    /** The pins a repetition campaign's file records for the key: the model, the effort, the baseline's digest. */
+    const pins = (digest: string) =>
+      `models:\n  default: fake-model\ncurrency:\n  usd_to_eur: 0.5\n${effort}arm_digests:\n  baseline: ${digest}\n`;
+
+    /**
+     * The reference execution of TC's baseline and wingfoil arms (the site fixture's campaign, its pins added) and two
+     * repetition campaigns of the same key, each scored on its own; the second one's baseline digest is `secondDigest`
+     * (the reference's own when it is `undefined`).
+     */
+    async function campaigns(secondDigest?: string) {
+      const base = await storedRun({ variant: STAND_INS[0], steps: [{}, CANCEL] });
+      const { root, executionDir } = base;
+      completeExecution(root, executionDir, ['TC']);
+      const digest = armDigest(root, 'baseline').slice(0, 12);
+      const campaign = readFileSync(join(executionDir, 'campaign.yaml'), 'utf8')
+        .replace('agent:\n  name: fake\n  version: 1.0.0\n', effort)
+        .concat(`arm_digests: { baseline: ${digest}, wingfoil: ${digest} }\n`);
+      writeFileSync(join(executionDir, 'campaign.yaml'), campaign);
+      const holdout = standInHoldout();
+      const digests = [digest, secondDigest ?? digest];
+      for (const [index, execution] of REPETITIONS.entries()) {
+        const repetition = await storedRun({
+          variant: STAND_INS[0],
+          steps: [{}, CANCEL],
+          into: { root, execution },
+        });
+        writeFileSync(join(repetition.executionDir, 'campaign.yaml'), pins(digests[index] as string));
+        // The manual and arm the run recorded are the repository's, as completeExecution records them.
+        const runFile = join(repetition.runDir, 'run.json');
+        const record = JSON.parse(readFileSync(runFile, 'utf8')) as Record<string, unknown>;
+        record.manual = {
+          ...(record.manual as Record<string, unknown>),
+          sha256: sha256Of(join(root, 'arms', 'baseline', 'manual.md')),
+        };
+        record.arm_digest = armDigest(root, 'baseline');
+        writeFileSync(runFile, JSON.stringify(record));
+        const scored = await benchSite(root, 'score', execution, '--holdout', holdout);
+        expect(scored.code, scored.stderr).toBe(0);
+      }
+      return { root, holdout };
+    }
+
+    const joined = REPETITIONS.flatMap((execution) => ['--join', execution]);
+
+    it('@F5.5 A joined group shows its n and loses the label at 3', async () => {
+      // Given the reference campaign's run of one key and two repetition campaigns of the same key
+      const { root, holdout } = await campaigns();
+      // When the reference execution is aggregated with them and the site is built
+      const scored = await benchSite(root, 'score', EXECUTION, '--holdout', holdout, ...joined);
+      expect(scored.code, scored.stderr).toBe(0);
+      const built = await benchSite(root, 'site', 'build', EXECUTION);
+      expect(built.code, built.stderr).toBe(0);
+      // Then the page shows n = 3 for the group, without the preliminary badge, and lists the three runs
+      const page = readFileSync(join(root, 'site', 'abcdef012345', '1', 'category-c.html'), 'utf8');
+      const baseline = page.slice(page.indexOf('TC@1.0'), page.indexOf('wingfoil', page.indexOf('TC@1.0')));
+      expect(baseline).toContain('n = 3');
+      expect(baseline).not.toContain('preliminary');
+      for (const execution of ['abcdef012345/1', ...REPETITIONS]) {
+        expect(page).toContain(`${execution}/runs/TC@1.0/baseline/fake-model/r1`);
+      }
+    });
+
+    it("@F5.5 Each group's page reports the runs that kept every check beside the mean", async () => {
+      // Given a group of three runs where one check fails once (its aggregate, as `bench score --join` writes it)
+      const { root, executionDir } = await siteExecution();
+      const file = join(executionDir, 'aggregate.json');
+      const aggregate = JSON.parse(readFileSync(file, 'utf8')) as {
+        groups: { scenario: string; arm: string; metrics: Record<string, unknown> }[];
+      };
+      for (const group of aggregate.groups) {
+        group.metrics.pass_k = {
+          checks: [
+            { id: 'keep', step: 1, all_passed: true },
+            { id: 'flaky', step: 1, all_passed: false },
+          ],
+          runs_all_checks: { passed: 2, total: 3 },
+        };
+      }
+      writeFileSync(file, JSON.stringify(aggregate));
+      // When the site is built
+      const built = await benchSite(root, 'site', 'build', EXECUTION);
+      expect(built.code, built.stderr).toBe(0);
+      // Then the scenario's section reports two of three runs passing every check, and the check not passed in every run
+      const page = readFileSync(join(root, 'site', 'abcdef012345', '1', 'category-c.html'), 'utf8');
+      expect(page).toContain('Runs that passed every check (pass^k)');
+      expect(page).toContain('2/3 runs passed every check; not passed in every run: flaky (step 1)');
+    });
+
+    it('@F5.5 A run that lacks a pin its key needs is refused, never joined', async () => {
+      // Given a repetition campaign whose campaign file records no arm digest for the arm
+      const { root, holdout } = await campaigns();
+      const second = join(root, 'results', 'abcdef012347', '1', 'campaign.yaml');
+      writeFileSync(second, `models:\n  default: fake-model\ncurrency:\n  usd_to_eur: 0.5\n${effort}`);
+      // When the reference execution is aggregated with it
+      const scored = await benchSite(root, 'score', EXECUTION, '--holdout', holdout, ...joined);
+      // Then nothing is aggregated and the run and the missing pin are named
+      expect(scored.code).toBe(1);
+      expect(scored.stderr).toContain('abcdef012347/1/runs/TC@1.0/baseline/fake-model/r1');
+      expect(scored.stderr).toContain('arm_digests.baseline');
+      expect(existsSync(join(root, 'results', 'abcdef012345', '1', 'aggregate.json'))).toBe(false);
+    });
+
+    it('@F5.5 A run of another key is not joined', async () => {
+      // Given a repetition campaign whose arm digest differs from the reference campaign's
+      const { root, holdout } = await campaigns('0123456789ab');
+      // When the reference execution is aggregated with the repetition campaigns
+      const scored = await benchSite(root, 'score', EXECUTION, '--holdout', holdout, ...joined);
+      expect(scored.code, scored.stderr).toBe(0);
+      const aggregate = JSON.parse(
+        readFileSync(join(root, 'results', 'abcdef012345', '1', 'aggregate.json'), 'utf8'),
+      ) as { groups: { arm: string; n: number }[] };
+      // Then that run is a group of its own (its digest sorts first), and the others read n = 2
+      expect(aggregate.groups.filter((group) => group.arm === 'baseline').map((group) => group.n)).toEqual([
+        1, 2,
+      ]);
+    });
+  },
+);

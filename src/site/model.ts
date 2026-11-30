@@ -184,6 +184,13 @@ const groupShape = z.object({
       .optional(),
     m_d3: z.object({ value: number }).optional(),
     m_f1: z.object({ share: tally }).optional(),
+    // Absent in an aggregate written before dl-040, or when no run was scored with checks: no pass^k then.
+    pass_k: z
+      .object({
+        checks: z.array(z.object({ id: z.string(), step: z.number(), all_passed: z.boolean() })),
+        runs_all_checks: z.object({ passed: z.number(), total: z.number() }),
+      })
+      .optional(),
     // Absent without a review loop (task-150): then the scenario's section has no review block.
     m_v: z
       .object({
@@ -413,7 +420,7 @@ export function siteModel(root: string, execution: string): Result<SiteModel> {
     const recorded = new Set<string>();
     for (const group of all.filter((candidate) => `${candidate.scenario}@${candidate.version}` === key)) {
       for (const run of group.runs) {
-        const record = readRecord(executionDir, run);
+        const record = readRecord(root, run);
         if (!record.ok) return record;
         recorded.add(record.value.scenario_hash);
         records.set(run, {
@@ -586,8 +593,9 @@ function isOf(group: Group, info: ScenarioInfo): boolean {
 }
 
 /** What a run recorded in its `run.json`; the run is named by its aggregate name. */
-function readRecord(executionDir: string, run: string): Result<z.output<typeof runRecord>> {
-  const file = join(executionDir, ...run.split('/').slice(2), 'run.json');
+function readRecord(root: string, run: string): Result<z.output<typeof runRecord>> {
+  // Named `<campaign>/<execution>/…`, whichever campaign ran it: a run joined from a repetition campaign (dl-040) too.
+  const file = join(root, 'results', ...run.split('/'), 'run.json');
   try {
     const parsed = runRecord.safeParse(JSON.parse(readFileSync(file, 'utf8')));
     if (parsed.success) return ok(parsed.data);

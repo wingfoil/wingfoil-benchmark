@@ -608,6 +608,28 @@ export function categoryPage(model: SiteModel, row: CategoryRow): string {
   return page(`${categoryHeading(row.category)} — ${title(model)}`, body, 2);
 }
 
+/**
+ * Beside the mean, the checks passed in every run of a group (pass^k) and the share of runs that kept every check
+ * (dl-040, plan-006 triage row 5); S8's checks are its rules. Nothing when no group holds a check.
+ */
+function passKHtml(model: SiteModel, scenario: ScenarioRow): string {
+  const groups = scenario.groups.filter((group) => group.metrics.pass_k !== undefined);
+  if (groups.length === 0) return '';
+  const rules = scenario.scenario.id === 'S8';
+  let html = `<h3>${rules ? 'Runs that kept every rule' : 'Runs that passed every check'} (pass^k)</h3>\n<ul>\n`;
+  for (const group of groups) {
+    const passK = group.metrics.pass_k as NonNullable<typeof group.metrics.pass_k>;
+    const failed = passK.checks
+      .filter((check) => !check.all_passed)
+      .map((check) => `${check.id} (step ${check.step})`);
+    const share = `${passK.runs_all_checks.passed}/${passK.runs_all_checks.total} runs`;
+    html +=
+      `<li>${armHtml(model, group.arm)}: ${e(share)} ${rules ? 'kept every rule' : 'passed every check'}; ` +
+      `${failed.length === 0 ? 'every check passed in every run' : `not passed in every run: ${e(failed.join(', '))}`}</li>\n`;
+  }
+  return html + '</ul>\n';
+}
+
 function scenarioSection(model: SiteModel, scenario: ScenarioRow): string {
   const name = `${scenario.scenario.id}@${scenario.scenario.version}`;
   let html = `<h2>${e(name)}</h2>\n`;
@@ -625,7 +647,8 @@ function scenarioSection(model: SiteModel, scenario: ScenarioRow): string {
       .join('; ');
     html += `<li>${armHtml(model, group.arm)}: ${e(suites)}</li>\n`;
   }
-  html += '</ul>\n<h3>Hold-out</h3>\n<ul>\n';
+  html += '</ul>\n' + passKHtml(model, scenario);
+  html += '<h3>Hold-out</h3>\n<ul>\n';
   for (const group of scenario.groups)
     html += `<li>${armHtml(model, group.arm)}: ${holdoutHtml(group)}</li>\n`;
   html += '</ul>\n<h3>Runs</h3>\n<ul>\n';
@@ -638,7 +661,7 @@ function scenarioSection(model: SiteModel, scenario: ScenarioRow): string {
       html +=
         `<li><code>${e(run)}</code> — open with <code>bench run show ${e(run)}</code>` +
         `${attempts > 1 ? ` — ${attempts} attempts` : ''}` +
-        `${looped ? ` — <a href="${e(runPagePath(run))}">review loop</a>` : ''}` +
+        `${looped ? ` — <a href="${e(runPagePath(run, model))}">review loop</a>` : ''}` +
         `${loss === undefined ? '' : ` — loss: ${e(loss.reason)}`}</li>\n`;
     }
   }
@@ -698,7 +721,9 @@ function sliceReviewHtml(model: SiteModel, group: Group): string {
   ];
   const loops = (model.reviewLoops ?? []).filter((loop) => group.runs.includes(loop.run));
   const reviewers = [...new Set(loops.map((loop) => loop.reviewer.model))].sort();
-  const links = loops.map((loop) => `<a href="${e(runPagePath(loop.run))}">${e(shortRun(loop.run))}</a>`);
+  const links = loops.map(
+    (loop) => `<a href="${e(runPagePath(loop.run, model))}">${e(shortRun(loop.run))}</a>`,
+  );
   return (
     `; review loop: ${e(figures.join(', '))}` +
     reviewers.map((reviewer) => `; ${kinText(reviewer, group.model)}`).join('') +
@@ -748,9 +773,19 @@ function reviewDetail(metric: MetricId, group: Group | undefined): string {
 }
 
 /** A run's page under its execution's directory (task-150): `runs/<scenario>@<ver>/<arm>/<model>/r<k>/index.html`. */
-export function runPagePath(run: string): string {
-  return `${run.split('/').slice(2).join('/')}/index.html`;
+export function runPagePath(run: string, home: Home): string {
+  const own = isOwnRun(run, home);
+  return `${(own ? run.split('/').slice(2) : run.split('/')).join('/')}/index.html`;
 }
+
+/** The execution a site is built for. */
+type Home = Pick<SiteModel, 'campaign' | 'execution'>;
+
+/**
+ * Whether `run` ran in the execution the site is built for. A run joined from a repetition campaign (dl-040) has its
+ * campaign and execution in its page's path, so that repetition 1 of two campaigns never share a page.
+ */
+const isOwnRun = (run: string, home: Home): boolean => run.startsWith(`${home.campaign}/${home.execution}/`);
 
 /** How far a run's page sits below the execution's directory: `runs/`, the scenario, arm, model and repetition. */
 const RUN_DEPTH = 5;
@@ -760,7 +795,8 @@ const RUN_DEPTH = 5;
  * its reason, and each round's findings by severity with file, line and title, as the records hold them.
  */
 export function runPage(model: SiteModel, loop: ReviewLoopEntry): string {
-  const up = '../'.repeat(RUN_DEPTH);
+  const depth = RUN_DEPTH + (isOwnRun(loop.run, model) ? 0 : 2);
+  const up = '../'.repeat(depth);
   const category = model.categories.find((row) =>
     row.scenarios.some((scenario) => scenario.groups.some((group) => group.runs.includes(loop.run))),
   )?.category;
@@ -796,7 +832,7 @@ export function runPage(model: SiteModel, loop: ReviewLoopEntry): string {
     if (round.fixed)
       body += '<p>The arm’s agent fixed its blockers and should-fixes; the next round reviews the fix.</p>\n';
   }
-  return page(`Review loop of ${loop.run} — ${title(model)}`, body, 2 + RUN_DEPTH);
+  return page(`Review loop of ${loop.run} — ${title(model)}`, body, 2 + depth);
 }
 
 /** The method page around its rendered text (task-046): a link back to the landing page, then the text. */
