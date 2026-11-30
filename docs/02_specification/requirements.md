@@ -1,7 +1,7 @@
 # Requirements (v0.1, v0.2, v0.3, v0.4)
 
-**Version:** 1.61
-**Date:** 2026-11-24
+**Version:** 1.62
+**Date:** 2026-11-30
 **Status:** Approved
 **Traces to:** [acceptance/](acceptance/) (the v0.1 and v0.2 features), [scenarios/](scenarios/) (K1–K5), [09_experiment-design.md](../01_vision/09_experiment-design.md), [07_sequencer.md](../01_vision/07_sequencer.md) v0.1; v0.2: [rel-v0-2](../memory/release/rel-v0-2.md)
 
@@ -1231,3 +1231,28 @@ traceability matrix gains F2.8 and F6.14 (traceability 1.9).
 
 Source: [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md);
 dl-023, dl-036, dl-037; rel-v0-3's Retrospective.
+
+### Amendment 1.62 (v0.4, W21 task-175, 2026-11-30)
+
+[dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)
+(approved): a cost difference between two arms is reported as the total ratio **and** its components, base apart from
+specific.
+
+- **REQ-SCO-13** (amended): a comparison of two arms' cost holds, beside the delta of M-K1, the decomposition of
+  experiment design 1.15 §4.2 (M-K5): the cost by component (fixed context, setup, exploration, the work, process
+  recording, gates and approvals, recovery), each labelled base or specific per arm before the runs; the cost no
+  record places is `unattributed`, never spread over the components; each arm's fixed context on its own. It is
+  computed from the run's records by `src/scoring/cost-components.ts`, with no container and no clock (REQ-SCO-03).
+  No published value changes.
+- **REQ-SCO-13** (amended): per step, the prompt-cache hit rate (cache reads over all input tokens) and, where the
+  records tell it apart, the share of input tokens spent reading rules and decisions; a step whose rate is below half
+  its arm's is flagged.
+- **REQ-NFR-06** (amended): the actual cost a command prints is the run's M-K1; the decomposition is a result, not a
+  spend figure, and is never printed as one.
+- **Not yet in 1.62:** the presentation (REQ-RES-02: the results and the method page show the decomposition) and the
+  attribution of a run's cost to tool calls from its transcripts; task-175 states their state in its Execution notes.
+
+Acceptance: unit tests of `cost-components.ts` (task-175), written red first; the `results.feature` scenarios of the
+presentation are written by the task that builds it.
+
+Source: [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md), dl-033.
