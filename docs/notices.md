@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/1 -->
+### N-055 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-11-30T16:43:35Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** blocked (run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/1): git merge of task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component: Auto-merging docs/02_specification/requirements.md
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-055 --how "<what solved it>"`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
 ### N-051 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
 
