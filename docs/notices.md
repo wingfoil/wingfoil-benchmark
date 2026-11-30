@@ -8,20 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
-### N-050 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-11-30T10:12:38Z
-- **Line:** trunk
-- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
-- **Reason:** work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
-- **Ready:** yes
-- **Head:** c8862905
-- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-050 --reason 'Approved work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at c8862905: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed'`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
 ### N-046 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
 
@@ -235,6 +221,20 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
+### N-050 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+
+- **Status:** closed 2026-11-30T11:02:39Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T10:12:38Z
+- **Line:** trunk
+- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+- **Reason:** work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
+- **Ready:** yes
+- **Head:** c8862905
+- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-050 --reason 'Approved work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at c8862905: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed'`
 
 <!-- key:decision-trunk-task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/build/1 -->
 ### N-049 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
