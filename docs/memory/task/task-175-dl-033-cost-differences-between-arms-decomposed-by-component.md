@@ -2,7 +2,7 @@
 id: task-175-dl-033-cost-differences-between-arms-decomposed-by-component
 type: task
 title: "dl-033: cost differences between arms decomposed by component"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -122,3 +122,25 @@ Resume after the park (review of 2026-11-30), same day, branch `task/task-175-â€
   `test/unit/site/cost-components.test.ts`, and the site's part of `test/acceptance/results.test.ts`. The
   specification and experiment-design text that describes the site page moves with it (amended in task-184's
   change); what this task delivers keeps its text. The imec re-read belongs to task-184's method page.
+
+Resume after review round 2 (2026-11-30), branch `task/task-175-â€¦`:
+
+- **Finding 1 (session boundary):** `opensSession` reads it from the transcript (`system/init`, `thread.started`);
+  `attributeRun` no longer carries a "first step" flag, so every step's first input is fixed context. Red first on a
+  two-step run; "first step is the first reached one" replaced. A transcript with no session start places no fixed
+  context. Found on the way and fixed: transcripts were read from `steps/1/`, the runner writes `steps/01/`, so no real
+  execution's transcripts would have been found (the earlier fixtures shared the mistake); now `padStart(2, '0')`.
+- **Finding 2 (cache figures):** `componentsOfExecution` calls `stepCacheFigures` per run and writes `cache` (per step:
+  hit rate, flag) to `cost-components.json`, tested at execution level with a low-cache step. `rules_share` is always
+  `null` and `cache_notes` says why: the usage records give tokens per message, not per file read, and an estimate
+  from file sizes would be invented. Flagged against the run's own rate (spec and design say "its run's").
+- **Finding 3 (criterion 2):** the characterization now runs on the committed v0.3 execution `results/1f70fcaf2ec2/1`
+  (its aggregate and each run's `run.json`, `score.json` copied to a temp folder): every step reads `unattributed`,
+  and the three files are byte for byte unchanged after `cost-components.json` is written.
+- **Finding 4 (size), per the approver's ruling:** the site page, landing link, method statement, their tests, the
+  `@F4.3` site scenario and the REQ-RES-02 text are removed (the site files are as at the merge-base). The diff is
+  still about 1,990 lines (most of it tests), 17 files, against the 1,200 guide: the presentation split is what the
+  ruling asked for; no further split was made.
+- **Checks:** lint (eslint, prettier) and typecheck green; 312 unit tests (scoring, docs, cli main) and the 75 of the
+  five touched files, incl. `test/acceptance/scoring.test.ts`, pass. `test:bin`'s bug-056/task-182 red and the full
+  suites are not run here. The imec re-read stays owed to task-184.
