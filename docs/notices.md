@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
+### N-053 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-30T16:21:06Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component waits for the approver
+- **Ready:** yes
+- **Head:** f73bbbf2
+- **Evidence:** run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-053 --reason 'Approved work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component at f73bbbf2: run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/review/3 completed'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
 ### N-051 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
 
