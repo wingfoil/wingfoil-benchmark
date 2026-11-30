@@ -1,9 +1,16 @@
 // task-176 (dl-034): the release watch. Every input is injected: a registry fixture, the clone's tags, the pins, a
 // state file and a recording git double. No network, no agent, no spending.
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { afterAll, describe, expect, it } from 'vitest';
+
+import { loadCampaign } from '../../src/campaign/index.js';
+import { checkCampaign } from '../../src/runner/campaign.js';
+import { loadDryRunProfile } from '../../src/scenario/dry-run.js';
 
 import {
   classify,
@@ -14,7 +21,15 @@ import {
 } from '../../src/release-watch/index.js';
 import { repoPath } from '../support/paths.js';
 
-const REFERENCE = readFileSync(repoPath('campaigns/presets/reference.yaml'), 'utf8');
+/** The repository's real campaign files stand for main's: the watch reads nothing else (REQ-RUN-23). */
+const MAIN_FILES = new Map<string, string>(
+  [
+    'campaigns/presets/reference.yaml',
+    'campaigns/presets/baseline-across-agents.yaml',
+    'campaigns/presets/repetitions.yaml',
+    'campaigns/codex-baseline.yaml',
+  ].map((path) => [path, readFileSync(repoPath(path), 'utf8')]),
+);
 const PACKAGE_JSON = JSON.stringify(
   { name: 'x', devDependencies: { wingfoil: 'npm:wingfoil@0.3.2', tsx: '4.23.15' } },
   null,
@@ -30,7 +45,7 @@ interface Rig {
   printed: string[];
 }
 
-function rig(registry: Record<string, string[]>, over: Partial<WatchDeps> = {}): Rig {
+function rig(registry: Record<string, readonly string[]>, over: Partial<WatchDeps> = {}): Rig {
   const r: Rig = {
     branches: [],
     written: new Map(),
@@ -42,10 +57,14 @@ function rig(registry: Record<string, string[]>, over: Partial<WatchDeps> = {}):
   r.deps = {
     now: () => new Date('2026-12-01T06:00:00Z'),
     env: {},
-    registry: (pkg) => registry[pkg] ?? [],
+    registry: (pkg) => [...(registry[pkg] ?? [])],
     changelog: (tool, from, to) => `log ${tool} ${from}..${to}`,
-    pins: () => ({ wingfoil: '0.3.2', 'claude-code': '2.1.300', codex: '0.162.1' }),
-    readFile: (path) => (path === 'package.json' ? PACKAGE_JSON : REFERENCE),
+    readMain: (path) => {
+      const text = path === 'package.json' ? PACKAGE_JSON : MAIN_FILES.get(path);
+      if (text === undefined) throw new Error(`not a file of main: ${path}`);
+      return text;
+    },
+    isClean: () => true,
     readState: () => undefined,
     writeState: (s) => r.states.push(s),
     currentBranch: () => r.branches.at(-1) ?? 'main',
@@ -88,8 +107,8 @@ describe('a newer WingFoil patch (2)', () => {
     expect(r.branches).toEqual(['release-watch/wingfoil-0.3.3']);
     expect(r.written.get('package.json')).toContain('npm:wingfoil@0.3.3');
     expect(r.written.get('package.json')).not.toContain('npm:wingfoil@0.3.2');
-    const campaign = r.written.get('campaigns/drafts/wingfoil-0.3.3.yaml') ?? '';
-    expect(campaign).toContain('extends: presets/harness-vs-docs.yaml');
+    const campaign = r.written.get('campaigns/release-watch-wingfoil-0.3.3.yaml') ?? '';
+    expect(campaign).toContain('extends: presets/repetitions.yaml');
     expect(campaign).toContain('version: v0.3.3');
     for (const arm of [
       'wingfoil',
@@ -102,7 +121,7 @@ describe('a newer WingFoil patch (2)', () => {
     expect(campaign).toMatch(/id: S1/);
     expect(campaign).toMatch(/id: S2/);
     expect(campaign).not.toMatch(/id: S3|id: S8/);
-    const dry = r.written.get('campaigns/drafts/wingfoil-0.3.3.dry-run.yaml') ?? '';
+    const dry = r.written.get('campaigns/release-watch-wingfoil-0.3.3.dry-run.yaml') ?? '';
     expect(dry).toContain('version: v0.3.3');
     const record = r.written.get('docs/release-watch/wingfoil-0.3.3.md') ?? '';
     expect(record).toMatch(/upper bound[^\n]*EUR/i);
@@ -124,10 +143,10 @@ describe('a WingFoil major (3)', () => {
     const r = rig({ wingfoil: ['0.3.2', '0.4.0'] });
     await runWatch(r.deps);
     expect(r.branches).toEqual(['release-watch/wingfoil-0.4.0']);
-    const campaign = r.written.get('campaigns/drafts/wingfoil-0.4.0.yaml') ?? '';
+    const campaign = r.written.get('campaigns/release-watch-wingfoil-0.4.0.yaml') ?? '';
     expect(campaign).toContain('extends: presets/reference.yaml');
     expect(campaign).toContain('version: v0.4.0');
-    const profile = r.written.get('campaigns/drafts/wingfoil-0.4.0.dry-run.yaml') ?? '';
+    const profile = r.written.get('campaigns/release-watch-wingfoil-0.4.0.dry-run.yaml') ?? '';
     expect(profile).toContain('version: v0.4.0');
     const record = r.written.get('docs/release-watch/wingfoil-0.4.0.md') ?? '';
     expect(record).toMatch(/admission/i);
@@ -140,9 +159,9 @@ describe('agent releases (4)', () => {
     const r = rig({ '@anthropic-ai/claude-code': ['2.1.300', '2.1.301'] });
     await runWatch(r.deps);
     expect(r.branches).toEqual(['release-watch/claude-code-2.1.301']);
-    const dry = r.written.get('campaigns/drafts/claude-code-2.1.301.dry-run.yaml') ?? '';
+    const dry = r.written.get('campaigns/release-watch-claude-code-2.1.301.dry-run.yaml') ?? '';
     expect(dry).toContain('version: 2.1.301');
-    expect(r.written.has('campaigns/drafts/claude-code-2.1.301.yaml')).toBe(false);
+    expect(r.written.has('campaigns/release-watch-claude-code-2.1.301.yaml')).toBe(false);
     expect(r.written.get('docs/release-watch/claude-code-2.1.301.md')).toMatch(/upper bound/i);
     expect(r.written.has('package.json')).toBe(false);
   });
@@ -151,7 +170,179 @@ describe('agent releases (4)', () => {
     const r = rig({ '@openai/codex': ['0.162.1', '1.0.0'] });
     await runWatch(r.deps);
     expect(r.branches).toEqual(['release-watch/codex-1.0.0']);
-    expect(r.written.get('campaigns/drafts/codex-1.0.0.yaml')).toContain('extends: presets/reference.yaml');
+    expect(r.written.get('campaigns/release-watch-codex-1.0.0.yaml')).toContain(
+      'extends: presets/baseline-across-agents.yaml',
+    );
+  });
+});
+
+/** Every release the watch can draft for, as a registry fixture (the pins on main: 0.3.2, 2.1.300, 0.162.1). */
+const CASES = [
+  ['a WingFoil patch', { wingfoil: ['0.3.2', '0.3.3'] }, 'wingfoil-0.3.3'],
+  ['a WingFoil major', { wingfoil: ['0.3.2', '0.4.0'] }, 'wingfoil-0.4.0'],
+  ['a Claude Code minor', { '@anthropic-ai/claude-code': ['2.1.300', '2.1.301'] }, 'claude-code-2.1.301'],
+  ['a Claude Code major', { '@anthropic-ai/claude-code': ['2.1.300', '3.0.0'] }, 'claude-code-3.0.0'],
+  ['a Codex minor', { '@openai/codex': ['0.162.1', '0.163.0'] }, 'codex-0.163.0'],
+  ['a Codex major', { '@openai/codex': ['0.162.1', '1.0.0'] }, 'codex-1.0.0'],
+] as const;
+
+/**
+ * A clone of this repository (its committed scenarios, arms, prompts, presets and the git history the arms' pins are
+ * read from), where the drafts are laid so that the campaign loader reads them exactly as `bench campaign validate`
+ * would. Cloned once for the file.
+ */
+let clone: string | undefined;
+function cloneRoot(): string {
+  if (clone === undefined) {
+    clone = mkdtempSync(join(tmpdir(), 'bench-release-watch-'));
+    execFileSync('git', ['clone', '--quiet', '--no-checkout', repoPath(), clone]);
+    execFileSync('git', ['checkout', '--quiet', 'HEAD'], { cwd: clone });
+  }
+  return clone;
+}
+afterAll(() => {
+  if (clone !== undefined) rmSync(clone, { recursive: true, force: true });
+});
+
+/** The watch's drafts for one case, written into the clone. */
+async function draftRepo(registry: Record<string, readonly string[]>) {
+  const r = rig(registry);
+  const out = await runWatch(r.deps);
+  const root = cloneRoot();
+  for (const [path, content] of r.written) {
+    if (path.startsWith('campaigns/')) writeFileSync(join(root, path), content);
+  }
+  return { r, root, out };
+}
+
+/**
+ * What a WingFoil release's drafts cannot satisfy until the next release's start (dl-034 point 5, and the record the
+ * watch writes): the register's assessment of the new pin (REQ-FMT-11) and the configured arms' records, which pin
+ * the old release and its digest (REQ-RUN-20). Nothing else may be refused.
+ */
+const DRAFTED_LATER = [/is not assessed in eligibility\/register\.yaml/, /configuration's record/];
+
+describe('the drafts are checked by the campaign loader (criterion 2)', () => {
+  it.each(CASES)(
+    '%s: every draft loads and validates against the real presets',
+    async (name, registry, id) => {
+      const { r, root } = await draftRepo(registry);
+      const profile = loadDryRunProfile(join(root, `campaigns/release-watch-${id}.dry-run.yaml`));
+      expect(profile.ok ? [] : profile.issues).toEqual([]);
+      const file = join(root, `campaigns/release-watch-${id}.yaml`);
+      if (!r.written.has(`campaigns/release-watch-${id}.yaml`)) return;
+      // The loader: the file's `extends:`, the merge, the schema and its consistency.
+      const loaded = loadCampaign(file);
+      expect(loaded.ok ? [] : loaded.issues, name).toEqual([]);
+      // The checks `campaign validate` adds: the scenarios, the arms and their digests, the harnesses' admission.
+      const checked = checkCampaign(file);
+      const issues = checked.ok ? [] : checked.issues;
+      const unexpected = issues.filter(
+        (issue) =>
+          !(id.startsWith('wingfoil') && DRAFTED_LATER.some((pattern) => pattern.test(issue.message))),
+      );
+      expect(unexpected, name).toEqual([]);
+    },
+  );
+});
+
+describe("an agent's drafts rest on that agent's base campaign (dl-022)", () => {
+  it('a Codex draft names no Claude model, agent or review loop, in the campaign or the profile', async () => {
+    for (const registry of [
+      { '@openai/codex': ['0.162.1', '1.0.0'] },
+      { '@openai/codex': ['0.162.1', '0.163.0'] },
+    ]) {
+      const { r, root } = await draftRepo(registry);
+      for (const [path, content] of r.written)
+        if (path.startsWith('campaigns/')) expect(content, path).not.toMatch(/claude|sonnet|haiku|opus/i);
+      const written = [...r.written.keys()].find((p) => /release-watch-codex-[\d.]+\.yaml$/.test(p));
+      if (written === undefined) continue;
+      const loaded = loadCampaign(join(root, written));
+      if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
+      expect(loaded.value.spec.agent.name).toBe('codex');
+      expect(loaded.value.spec.models.default).toMatch(/^gpt-/);
+      expect(loaded.value.spec.review_loop).toBeUndefined();
+      expect(loaded.value.spec.arms).toEqual(['baseline']);
+      expect(JSON.stringify(loaded.value.spec.models)).not.toMatch(/claude/);
+    }
+  });
+
+  it('a Claude draft keeps Claude models and the reference arms and review loop', async () => {
+    const { root } = await draftRepo({ '@anthropic-ai/claude-code': ['2.1.300', '3.0.0'] });
+    const loaded = loadCampaign(join(root, 'campaigns/release-watch-claude-code-3.0.0.yaml'));
+    if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
+    expect(loaded.value.spec.models.default).toBe('claude-sonnet-5-5');
+    expect(loaded.value.spec.review_loop?.agent.version).toBe('3.0.0');
+    expect(loaded.value.spec.arms).toHaveLength(13);
+  });
+});
+
+describe('one selection of arms and scenarios per draft (criterion 2)', () => {
+  it.each(CASES)('%s: profile, campaign, bounds and commands agree', async (_name, registry, id) => {
+    const r = rig(registry);
+    const out = await runWatch(r.deps);
+    const stem = `campaigns/release-watch-${id}`;
+    const profile = parse(r.written.get(`${stem}.dry-run.yaml`) ?? '') as {
+      arm_digests: Record<string, string>;
+      caps: { run_cost_eur: number };
+    };
+    const plan = out.plans[0];
+    if (plan === undefined) throw new Error('no plan');
+    const { selection, bounds } = plan;
+    // The profile carries the selection's arms, no more.
+    expect(Object.keys(profile.arm_digests).sort()).toEqual([...selection.arms].sort());
+    const campaignText = r.written.get(`${stem}.yaml`);
+    const runs = selection.arms.length * selection.scenarios.length;
+    if (campaignText === undefined) {
+      // No campaign: the commands are the dry runs, one per arm and scenario of the selection.
+      expect(plan.commands).toHaveLength(runs);
+      expect(bounds.dry).toBe(runs * profile.caps.run_cost_eur);
+    } else {
+      // The campaign names the selection's arms and scenarios, once resolved by the loader.
+      const { root } = await draftRepo(registry);
+      const loaded = loadCampaign(join(root, `${stem}.yaml`));
+      if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
+      expect([...loaded.value.spec.arms].sort()).toEqual([...selection.arms].sort());
+      expect(loaded.value.spec.scenarios).toEqual(selection.scenarios);
+      const loop = loaded.value.spec.review_loop?.caps.session_cost_eur ?? 0;
+      const perRun = loaded.value.spec.caps.run_cost_eur + loop;
+      expect(bounds.dry).toBe(runs * perRun);
+      expect(bounds.campaign).toBeGreaterThanOrEqual(bounds.dry);
+    }
+    // The record states the same bound the plan computed.
+    expect(r.written.get(`docs/release-watch/${id}.md`)).toContain(`${bounds.dry.toFixed(2)} EUR`);
+  });
+});
+
+describe("the inputs are main's, never the working tree's (REQ-RUN-23)", () => {
+  it('reads the pins and the base from main and nothing else', async () => {
+    const reads: string[] = [];
+    const moved = MAIN_FILES.get('campaigns/presets/reference.yaml')?.replace(/2\.1\.300/g, '2.1.299') ?? '';
+    const r = rig(
+      { '@anthropic-ai/claude-code': ['2.1.299', '3.0.0'] },
+      {
+        readMain: (path) => {
+          reads.push(path);
+          if (path === 'campaigns/presets/reference.yaml') return moved;
+          if (path === 'package.json') return PACKAGE_JSON;
+          const text = MAIN_FILES.get(path);
+          if (text === undefined) throw new Error(path);
+          return text;
+        },
+      },
+    );
+    await runWatch(r.deps);
+    // main's pin (2.1.299) is the one the release is measured against: 2.1.299 -> 3.0.0 is a major (full campaign)
+    expect(r.branches).toEqual(['release-watch/claude-code-3.0.0']);
+    expect(r.written.get('docs/release-watch/claude-code-3.0.0.md')).toContain('**Pinned:** 2.1.299');
+    expect(reads.every((p) => p === 'package.json' || p.startsWith('campaigns/'))).toBe(true);
+  });
+
+  it('refuses a checkout with uncommitted changes, which a branch cut from main would carry', async () => {
+    const r = rig({ wingfoil: ['0.3.2', '0.3.3'] }, { isClean: () => false });
+    await expect(runWatch(r.deps)).rejects.toThrow(/uncommitted/);
+    expect(r.branches).toEqual([]);
+    expect(r.written.size).toBe(0);
   });
 });
 

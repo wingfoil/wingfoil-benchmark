@@ -5,11 +5,29 @@
 export type Tool = 'wingfoil' | 'claude-code' | 'codex';
 export type Kind = 'none' | 'patch' | 'minor' | 'major';
 
-/** The watched tools and the npm package each is published as. */
-export const TOOLS: readonly { tool: Tool; pkg: string }[] = [
-  { tool: 'wingfoil', pkg: 'wingfoil' },
-  { tool: 'claude-code', pkg: '@anthropic-ai/claude-code' },
-  { tool: 'codex', pkg: '@openai/codex' },
+/**
+ * The campaign a tool's drafts are built from, as files of `campaigns/` read from main: the preset a draft extends
+ * (dl-022) and, when the tool's own campaign file overrides the preset (the Codex baseline names its agent and
+ * models), that file. A draft of one agent never rests on another agent's base: the Claude reference carries Claude
+ * models and a Claude review loop, which dl-022 keeps apart from Codex's headline.
+ */
+export interface Base {
+  preset: string;
+  overrides?: string;
+}
+
+const CLAUDE_BASE: Base = { preset: 'presets/reference.yaml' };
+
+/** The watched tools, the npm package each is published as and the base campaign of its drafts. */
+export const TOOLS: readonly { tool: Tool; pkg: string; base: Base }[] = [
+  // WingFoil is measured under the Claude reference (its pin lives in the reference's harnesses).
+  { tool: 'wingfoil', pkg: 'wingfoil', base: CLAUDE_BASE },
+  { tool: 'claude-code', pkg: '@anthropic-ai/claude-code', base: CLAUDE_BASE },
+  {
+    tool: 'codex',
+    pkg: '@openai/codex',
+    base: { preset: 'presets/baseline-across-agents.yaml', overrides: 'codex-baseline.yaml' },
+  },
 ];
 
 /** `X.Y.Z` or `vX.Y.Z` as a triple; a pre-release or any other text is undefined. */

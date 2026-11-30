@@ -64,17 +64,9 @@ const deps = {
       return `the clone has no tag range ${from}..${to}: fetch its tags and re-run.`;
     }
   },
-  pins() {
-    const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-    const wingfoil = /npm:wingfoil@(\S+)/.exec(pkg.devDependencies?.wingfoil ?? '')?.[1] ?? '0.0.0';
-    const agent = (file) => String(parse(readFileSync(file, 'utf8'))?.agent?.version ?? '0.0.0');
-    return {
-      wingfoil,
-      'claude-code': agent('campaigns/presets/reference.yaml'),
-      codex: agent('campaigns/codex-baseline.yaml'),
-    };
-  },
-  readFile: (path) => readFileSync(path, 'utf8'),
+  // Every input is main's, whatever the checkout holds: the branch is cut from main.
+  readMain: (path) => execFileSync('git', ['show', `main:${path}`], { cwd: root, encoding: 'utf8' }),
+  isClean: () => git(['status', '--porcelain']) === '',
   readState: () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, 'utf8')) : undefined),
   writeState(state) {
     mkdirSync(dirname(STATE), { recursive: true });

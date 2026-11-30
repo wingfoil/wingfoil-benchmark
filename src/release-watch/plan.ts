@@ -1,10 +1,13 @@
 import { parse, stringify } from 'yaml';
 
-import type { Kind, Tool } from './version.js';
+import { TOOLS, type Base, type Kind, type Tool } from './version.js';
 
 /**
  * What the watch prepares for one newer release (task-176, dl-034): the files of its branch, as text. Pure: the
- * preset and `package.json` come in as text, nothing is read or written here.
+ * base campaign and `package.json` come in as text read from main, nothing is read or written here.
+ *
+ * Every draft is built from the base campaign of its tool (`TOOLS[].base`) and from one {@link Selection} of arms and
+ * scenarios, which the dry-run profile, the upper bounds, the campaign file and the printed commands all read.
  */
 
 export interface PlanInput {
@@ -15,8 +18,10 @@ export interface PlanInput {
   /** The tag range's log, read by the caller. */
   changelog: string;
   date: string;
-  /** campaigns/presets/reference.yaml */
-  reference: string;
+  /** The tool's base (`TOOLS[].base`) and its files' text, read from main. */
+  base: Base;
+  preset: string;
+  overrides?: string;
   /** package.json */
   packageJson: string;
 }
@@ -26,9 +31,17 @@ export interface Plan {
   files: Map<string, string>;
   /** What the approver's consent runs: nothing here starts it. */
   commands: string[];
+  selection: Selection;
+  bounds: { dry: number; campaign: number };
 }
 
 export type CampaignShape = 'full' | 'partial' | 'none';
+
+/** The arms and scenarios a shape runs: one selection per release, whatever file or number reads it. */
+export interface Selection {
+  arms: string[];
+  scenarios: { id: string; version: string }[];
+}
 
 /** The campaign a release calls for (the approver's answers, N-054). */
 export function campaignShape(tool: Tool, kind: Exclude<Kind, 'none'>): CampaignShape {
@@ -45,65 +58,129 @@ export const PARTIAL_ARMS = [
   'baseline',
 ] as const;
 export const PARTIAL_SCENARIOS = ['S1', 'S2'] as const;
-export const FULL_SCENARIOS = ['S1', 'S2', 'S3', 'S8'] as const;
 
-interface Reference {
-  harnesses: Record<string, { tool: string; version: string }>;
+interface Pin {
+  tool: string;
+  version: string;
+}
+
+/** A base campaign as resolved (dl-022): the preset with the tool's overriding file laid over it. */
+export interface Resolved {
+  harnesses: Record<string, Pin>;
   scenarios: { id: string; version: string }[];
   arms: string[];
   agent: { name: string; version: string; effort: Record<string, string> };
-  models: unknown;
+  models: { default: string; slices?: { scenarios: string[]; arms: string[]; repetitions: number }[] };
   repetitions: Record<string, number>;
   approver_policy: string;
   caps: { step_time_s: number; step_tokens: number; run_cost_eur: number };
   currency: unknown;
   arm_digests: Record<string, string>;
+  budget?: unknown;
+  fail_fast?: unknown;
   review_loop?: { agent: { name: string; version: string }; caps: { session_cost_eur: number } };
 }
 
-const WINGFOIL_LINE = /npm:wingfoil@\d+\.\d+\.\d+/;
+function isMap(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** dl-022's merge: maps by key at every level, the file winning; a list replaced whole. */
+function merge(preset: unknown, file: unknown): unknown {
+  if (!isMap(preset) || !isMap(file)) return file;
+  const merged: Record<string, unknown> = { ...preset };
+  for (const [key, value] of Object.entries(file))
+    merged[key] = key in preset ? merge(preset[key], value) : value;
+  return merged;
+}
+
+function parseMap(text: string): Record<string, unknown> {
+  const value: unknown = parse(text);
+  if (!isMap(value)) throw new Error('release-watch: a base campaign file is not a map');
+  return value;
+}
+
+/** The fields of the tool's own campaign file, less `extends`: what it writes over its preset. */
+function ownFields(overrides: string | undefined): Record<string, unknown> {
+  if (overrides === undefined) return {};
+  const own = parseMap(overrides);
+  delete own.extends;
+  return own;
+}
+
+/** The base campaign: the preset (less its description) with the overriding campaign file over it. */
+export function resolveBase(preset: string, overrides?: string): Resolved {
+  const pins = parseMap(preset);
+  delete pins.description;
+  return merge(pins, ownFields(overrides)) as unknown as Resolved;
+}
+
+const WINGFOIL_LINE = /npm:wingfoil@(\d+\.\d+\.\d+)/;
+
+/** The pins now on main, read through `readMain` (a file of the repository, as main holds it). */
+export function readPins(readMain: (path: string) => string): Record<Tool, string> {
+  const pins = {} as Record<Tool, string>;
+  for (const { tool, base } of TOOLS) {
+    pins[tool] =
+      tool === 'wingfoil'
+        ? (WINGFOIL_LINE.exec(readMain('package.json'))?.[1] ?? '0.0.0')
+        : resolveBase(
+            readMain(`campaigns/${base.preset}`),
+            base.overrides === undefined ? undefined : readMain(`campaigns/${base.overrides}`),
+          ).agent.version;
+  }
+  return pins;
+}
+
+/** The one selection a shape runs, from the base campaign. */
+export function selectionFor(shape: CampaignShape, base: Resolved): Selection {
+  const version = (id: string) => base.scenarios.find((s) => s.id === id)?.version;
+  const scenarioOf = (id: string) => ({ id, version: version(id) ?? base.scenarios[0]?.version ?? '1.0' });
+  if (shape === 'full') return { arms: [...base.arms], scenarios: base.scenarios.map((s) => ({ ...s })) };
+  if (shape === 'partial') {
+    return {
+      arms: PARTIAL_ARMS.filter((arm) => base.arms.includes(arm)),
+      scenarios: PARTIAL_SCENARIOS.filter((id) => version(id) !== undefined).map(scenarioOf),
+    };
+  }
+  // An agent's minor: one dry run, the plain agent on the first scenario.
+  return {
+    arms: base.arms.includes('baseline') ? ['baseline'] : base.arms.slice(0, 1),
+    scenarios: [scenarioOf('S1')],
+  };
+}
 
 /** The dry runs' and the campaign's upper bounds in EUR, from the caps alone (the estimate path prices them later). */
 export function upperBounds(
-  ref: Reference,
-  shape: Exclude<CampaignShape, 'none'>,
+  base: Resolved,
+  shape: CampaignShape,
+  selection: Selection,
 ): { dry: number; campaign: number } {
-  const arms = shape === 'full' ? ref.arms.length : PARTIAL_ARMS.length;
-  const scenarios = shape === 'full' ? FULL_SCENARIOS : PARTIAL_SCENARIOS;
-  const perRun =
-    ref.caps.run_cost_eur + (shape === 'full' ? (ref.review_loop?.caps.session_cost_eur ?? 0) : 0);
-  const reps = scenarios.reduce((sum, id) => sum + (ref.repetitions[id] ?? 1), 0);
-  return { dry: arms * scenarios.length * perRun, campaign: arms * reps * perRun };
+  const loop = shape === 'full' ? (base.review_loop?.caps.session_cost_eur ?? 0) : 0;
+  const perRun = base.caps.run_cost_eur + loop;
+  const ids = selection.scenarios.map((s) => s.id);
+  const reps = ids.reduce((sum, id) => sum + (base.repetitions[id] ?? 1), 0);
+  const slices =
+    shape === 'full'
+      ? (base.models.slices ?? []).reduce(
+          (sum, s) =>
+            sum +
+            s.scenarios.filter((id) => ids.includes(id)).length *
+              s.arms.filter((arm) => selection.arms.includes(arm)).length *
+              s.repetitions,
+          0,
+        )
+      : 0;
+  return {
+    dry: selection.arms.length * ids.length * perRun,
+    campaign: (selection.arms.length * reps + slices) * perRun,
+  };
 }
 
-function dryRunProfile(ref: Reference, input: PlanInput, arms: readonly string[]): string {
-  const harnesses = structuredClone(ref.harnesses);
-  const agent = structuredClone(ref.agent);
-  applyPin(harnesses, agent, input);
-  const digests = Object.fromEntries(Object.entries(ref.arm_digests).filter(([arm]) => arms.includes(arm)));
-  const header =
-    `# DRAFT, never landed (task-176, dl-034): the dry-run profile for ${input.tool} ${input.latest}, from\n` +
-    "# campaigns/presets/reference.yaml. The arm digests are the reference's: a changed arm changes its digest, and the\n" +
-    "# approver's dry run measures it. Nothing runs from this file until the approver consents to spending.\n";
-  return (
-    header +
-    stringify({
-      harnesses,
-      agent,
-      models: ref.models,
-      approver_policy: ref.approver_policy,
-      caps: ref.caps,
-      currency: ref.currency,
-      arm_digests: digests,
-    })
-  );
-}
-
-function applyPin(
-  harnesses: Record<string, { tool: string; version: string }>,
-  agent: { name: string; version: string },
-  input: PlanInput,
-): void {
+/** The pinned copies of the base's harnesses and agent with the new release in place. */
+function pinned(base: Resolved, input: PlanInput): Pick<Resolved, 'harnesses' | 'agent'> {
+  const harnesses = structuredClone(base.harnesses);
+  const agent = structuredClone(base.agent);
   if (input.tool === 'wingfoil') {
     const wingfoil = harnesses.wingfoil;
     if (wingfoil !== undefined) wingfoil.version = `v${input.latest}`;
@@ -111,42 +188,82 @@ function applyPin(
     agent.name = input.tool;
     agent.version = input.latest;
   }
+  return { harnesses, agent };
 }
 
-function campaignFile(ref: Reference, input: PlanInput, shape: 'full' | 'partial'): string {
-  const description = `${shape} campaign for ${input.tool} ${input.latest} (drafted by the release watch)`;
-  const harnesses = structuredClone(ref.harnesses);
-  const agent = structuredClone(ref.agent);
-  applyPin(harnesses, agent, input);
+/** The harnesses the selection runs, by their name or as a configured arm's base. */
+function harnessesOf(harnesses: Record<string, Pin>, arms: string[]): Record<string, Pin> {
+  return Object.fromEntries(
+    Object.entries(harnesses).filter(([key]) => arms.includes(key) || arms.includes(`${key}-configured`)),
+  );
+}
+
+function digestsOf(base: Resolved, arms: string[]): Record<string, string> {
+  return Object.fromEntries(Object.entries(base.arm_digests).filter(([arm]) => arms.includes(arm)));
+}
+
+function dryRunProfile(base: Resolved, input: PlanInput, selection: Selection, from: string): string {
+  const { harnesses, agent } = pinned(base, input);
   const header =
-    `# DRAFT, never landed (task-176, dl-034): the ${shape} campaign for ${input.tool} ${input.latest}. It spends\n` +
-    "# nothing until the approver's consent and the campaign element (REQ-CLI-03); `bench campaign estimate` prices it.\n";
+    `# DRAFT, never landed (task-176, dl-034): the dry-run profile for ${input.tool} ${input.latest}, from ${from}.\n` +
+    "# The arm digests are the base's: a changed arm changes its digest, and the approver's dry run measures it.\n" +
+    '# Nothing runs from this file until the approver consents to spending.\n';
+  return (
+    header +
+    stringify({
+      harnesses: harnessesOf(harnesses, selection.arms),
+      agent,
+      models: { default: base.models.default },
+      approver_policy: base.approver_policy,
+      caps: base.caps,
+      currency: base.currency,
+      arm_digests: digestsOf(base, selection.arms),
+    })
+  );
+}
+
+function campaignFile(
+  base: Resolved,
+  input: PlanInput,
+  shape: 'full' | 'partial',
+  selection: Selection,
+  from: string,
+): string {
+  const { harnesses, agent } = pinned(base, input);
+  const header =
+    `# DRAFT, never landed (task-176, dl-034): the ${shape} campaign for ${input.tool} ${input.latest}, from ${from}.\n` +
+    "# It spends nothing until the approver's consent and the campaign element (REQ-CLI-03); `bench campaign\n" +
+    '# estimate` prices it.\n';
   if (shape === 'full') {
-    const body: Record<string, unknown> = { extends: 'presets/reference.yaml', description };
+    // The tool's own campaign file (the Codex baseline) over its preset, with the new pin; the Claude reference is
+    // its own preset, so its draft names only what moves.
+    const own = ownFields(input.overrides);
+    const body: Record<string, unknown> = { extends: input.base.preset, ...own };
     if (input.tool === 'wingfoil') body.harnesses = { wingfoil: harnesses.wingfoil };
     else {
-      body.agent = { name: agent.name, version: agent.version };
-      if (ref.review_loop !== undefined && input.tool === 'claude-code')
+      body.agent = { ...(isMap(own.agent) ? own.agent : {}), name: agent.name, version: agent.version };
+      if (base.review_loop !== undefined)
         body.review_loop = { agent: { name: agent.name, version: agent.version } };
     }
     return header + stringify(body);
   }
-  const digests = Object.fromEntries(
-    Object.entries(ref.arm_digests).filter(([arm]) => PARTIAL_ARMS.includes(arm as never)),
-  );
+  // Maps merge by key and a list is replaced whole, so a campaign that narrows the scenarios extends the preset that
+  // sets none (dl-022, REQ-FMT-01); the base's pins are written out.
+  const ids = selection.scenarios.map((s) => s.id);
   const body = {
-    extends: 'presets/harness-vs-docs.yaml',
-    description,
-    harnesses: { wingfoil: harnesses.wingfoil },
-    scenarios: PARTIAL_SCENARIOS.map((id) => ({
-      id,
-      version: ref.scenarios.find((s) => s.id === id)?.version ?? '1.1',
-    })),
-    arms: [...PARTIAL_ARMS],
-    approver_policy: ref.approver_policy,
-    caps: ref.caps,
-    repetitions: Object.fromEntries(PARTIAL_SCENARIOS.map((id) => [id, ref.repetitions[id] ?? 1])),
-    arm_digests: digests,
+    extends: 'presets/repetitions.yaml',
+    harnesses: harnessesOf(harnesses, selection.arms),
+    scenarios: selection.scenarios,
+    arms: selection.arms,
+    agent,
+    models: { default: base.models.default },
+    repetitions: Object.fromEntries(ids.map((id) => [id, base.repetitions[id] ?? 1])),
+    approver_policy: base.approver_policy,
+    caps: base.caps,
+    ...(base.budget === undefined ? {} : { budget: base.budget }),
+    ...(base.fail_fast === undefined ? {} : { fail_fast: base.fail_fast }),
+    currency: base.currency,
+    arm_digests: digestsOf(base, selection.arms),
   };
   return header + stringify(body);
 }
@@ -154,16 +271,19 @@ function campaignFile(ref: Reference, input: PlanInput, shape: 'full' | 'partial
 function record(
   input: PlanInput,
   shape: CampaignShape,
+  selection: Selection,
+  stem: string,
   moved: string[],
-  bounds: { dry: number; campaign: number } | undefined,
+  bounds: { dry: number; campaign: number },
 ): string {
   const tag = `v${input.latest}`;
+  const ids = selection.scenarios.map((s) => s.id).join(', ');
   const lines = [
     `# Release watch: ${input.tool} ${input.latest}`,
     '',
     `**Date:** ${input.date} · **Pinned:** ${input.pinned} · **Latest:** ${input.latest} · **Kind:** ${input.kind}`,
     '',
-    'Prepared by `scripts/release-watch.mjs` (task-176, dl-034) on a branch, never on main. Nothing was spent and no agent session started.',
+    'Prepared by `scripts/release-watch.mjs` (task-176, dl-034) on a branch cut from main, never on main. Nothing was spent and no agent session started.',
     '',
     '## Changelog read',
     '',
@@ -190,66 +310,66 @@ function record(
     lines.push('- `package.json` and the lockfile: this tool is not a dependency of the repository.');
   }
   lines.push(
-    "- The arm digests: a digest is measured from the built arm; the drafts carry the reference preset's.",
+    "- The arm digests: a digest is measured from the built arm; the drafts carry the base campaign's.",
     "- The admission entry, the arm's manual diff, the configurations to re-run (REQ-RUN-20) and the agent image: drafted at the next release's start, from the changelog above.",
     '- The profiles the configured arms read (`configuring/profile.yaml`): moved only when the configuring agent is re-run.',
     '',
     '## Campaign',
     '',
   );
-  if (shape === 'full') {
+  if (shape === 'none') {
     lines.push(
-      `Full: every arm of the reference preset on S1, S2, S3, S8 (\`campaigns/drafts/${input.tool}-${input.latest}.yaml\`), with the admission entry's draft for a new major.`,
-    );
-  } else if (shape === 'partial') {
-    lines.push(
-      `Partial: ${PARTIAL_ARMS.join(', ')} on ${PARTIAL_SCENARIOS.join(' and ')} (\`campaigns/drafts/${input.tool}-${input.latest}.yaml\`).`,
+      `None: an agent's minor release yields dry runs and their upper bounds only (the approver, N-054): ${selection.arms.join(', ')} on ${ids}.`,
     );
   } else {
     lines.push(
-      "None: an agent's minor release yields dry runs and their upper bounds only (the approver, N-054).",
+      `${shape === 'full' ? 'Full' : 'Partial'}: ${selection.arms.join(', ')} on ${ids} (\`${stem}.yaml\`), built from the base campaign of ${input.tool}.`,
     );
   }
-  if (bounds !== undefined) {
-    lines.push(
-      '',
-      '## Upper bounds',
-      '',
-      `- Dry runs (one per arm and scenario): **upper bound ${bounds.dry.toFixed(2)} EUR** (arms x scenarios x the run cap, review loop included for a full campaign; before model slices).`,
-      ...(shape === 'none'
-        ? []
-        : [`- Campaign: **upper bound ${bounds.campaign.toFixed(2)} EUR**, as above with the repetitions.`]),
-      '- `bench campaign estimate <file>` prices the draft; `node scripts/dry-run-reading.mjs` reads the dry runs after the approver runs them.',
-    );
-  }
+  lines.push(
+    '',
+    '## Upper bounds',
+    '',
+    `- Dry runs (one per arm and scenario of the selection above): **upper bound ${bounds.dry.toFixed(2)} EUR** (arms x scenarios x the run cap, review loop included for a full campaign that has one; on the default model).`,
+    ...(shape === 'none'
+      ? []
+      : [
+          `- Campaign: **upper bound ${bounds.campaign.toFixed(2)} EUR**, as above with the repetitions and the model slices.`,
+        ]),
+    '- `bench campaign estimate <file>` prices the draft; `node scripts/dry-run-reading.mjs` reads the dry runs after the approver runs them.',
+  );
   return `${lines.join('\n')}\n`;
 }
 
 /** The branch, files and commands for one newer release. */
 export function planRelease(input: PlanInput): Plan {
-  const ref = parse(input.reference) as Reference;
+  const base = resolveBase(input.preset, input.overrides);
   const shape = campaignShape(input.tool, input.kind);
-  const stem = `campaigns/drafts/${input.tool}-${input.latest}`;
+  const selection = selectionFor(shape, base);
+  const bounds = upperBounds(base, shape, selection);
+  // The loader wants a campaign file directly in `campaigns/`, beside `presets/`.
+  const stem = `campaigns/release-watch-${input.tool}-${input.latest}`;
+  const from = [input.base.preset, input.base.overrides].filter((f) => f !== undefined).join(' and ');
   const files = new Map<string, string>();
   const moved: string[] = [];
   if (input.tool === 'wingfoil') {
     files.set('package.json', input.packageJson.replace(WINGFOIL_LINE, `npm:wingfoil@${input.latest}`));
     moved.push('package.json');
   }
-  const arms = shape === 'partial' ? PARTIAL_ARMS : ref.arms;
-  files.set(`${stem}.dry-run.yaml`, dryRunProfile(ref, input, arms));
+  files.set(`${stem}.dry-run.yaml`, dryRunProfile(base, input, selection, from));
   moved.push(`${stem}.dry-run.yaml`);
   const commands: string[] = [];
-  if (shape !== 'none') {
-    files.set(`${stem}.yaml`, campaignFile(ref, input, shape));
+  if (shape === 'none') {
+    for (const arm of selection.arms)
+      for (const { id, version } of selection.scenarios)
+        commands.push(`bench scenario dry-run ${id}@${version} --arm ${arm} --profile ${stem}.dry-run.yaml`);
+  } else {
+    files.set(`${stem}.yaml`, campaignFile(base, input, shape, selection, from));
     moved.push(`${stem}.yaml`);
     commands.push(`bench campaign estimate ${stem}.yaml`, `bench campaign run ${stem}.yaml --dry-run`);
-  } else {
-    commands.push(`bench scenario dry-run S1@1.1 --arm baseline --profile ${stem}.dry-run.yaml`);
   }
-  const bounds = upperBounds(ref, shape === 'none' ? 'partial' : shape);
   const recordPath = `docs/release-watch/${input.tool}-${input.latest}.md`;
   moved.push(recordPath);
-  files.set(recordPath, record(input, shape, moved, bounds));
-  return { branch: `release-watch/${input.tool}-${input.latest}`, files, commands };
+  files.set(recordPath, record(input, shape, selection, stem, moved, bounds));
+  return { branch: `release-watch/${input.tool}-${input.latest}`, files, commands, selection, bounds };
 }

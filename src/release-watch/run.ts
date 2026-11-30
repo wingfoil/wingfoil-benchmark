@@ -1,4 +1,4 @@
-import { planRelease } from './plan.js';
+import { planRelease, readPins, type Plan } from './plan.js';
 import { classify, latestStable, TOOLS, type Tool } from './version.js';
 
 /**
@@ -20,8 +20,13 @@ export interface WatchDeps {
   registry: (pkg: string) => string[] | Promise<string[]>;
   /** The tag range's log, `v<from>..v<to>`. */
   changelog: (tool: Tool, from: string, to: string) => string | Promise<string>;
-  pins: () => Record<Tool, string>;
-  readFile: (path: string) => string;
+  /**
+   * A file of the repository as main holds it (`git show main:<path>`), never the working tree: the branch is cut
+   * from main, so its drafts and the pins they move from are main's.
+   */
+  readMain: (path: string) => string;
+  /** Whether the checkout has no uncommitted change, which `git switch -c` would carry onto the new branch. */
+  isClean: () => boolean;
   readState: () => WatchState | undefined;
   writeState: (state: WatchState) => void;
   currentBranch: () => string;
@@ -34,6 +39,8 @@ export interface WatchDeps {
 export interface WatchOutcome {
   ran: boolean;
   branches: string[];
+  /** The plan behind each branch, in order. */
+  plans: Plan[];
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -56,17 +63,19 @@ export async function runWatch(deps: WatchDeps): Promise<WatchOutcome> {
   const previous = deps.readState();
   if (previous !== undefined && now.getTime() - Date.parse(previous.lastRun) < DAY_MS) {
     deps.print('release-watch: checked less than a day ago, nothing to do');
-    return { ran: false, branches: [] };
+    return { ran: false, branches: [], plans: [] };
   }
 
-  const pins = deps.pins();
+  const pins = readPins(deps.readMain);
   const seen: WatchState['seen'] = { ...previous?.seen };
   const branches: string[] = [];
-  for (const { tool, pkg } of TOOLS) {
+  const plans: Plan[] = [];
+  for (const { tool, pkg, base } of TOOLS) {
     const latest = latestStable(await deps.registry(pkg));
     if (latest === undefined || seen[tool] === latest) continue;
     const kind = classify(tool, pins[tool], latest);
     if (kind === 'none') continue;
+    const overrides = base.overrides;
     const plan = planRelease({
       tool,
       kind,
@@ -74,9 +83,15 @@ export async function runWatch(deps: WatchDeps): Promise<WatchOutcome> {
       latest,
       changelog: await deps.changelog(tool, `v${pins[tool]}`, `v${latest}`),
       date: now.toISOString().slice(0, 10),
-      reference: deps.readFile('campaigns/presets/reference.yaml'),
-      packageJson: deps.readFile('package.json'),
+      base,
+      preset: deps.readMain(`campaigns/${base.preset}`),
+      ...(overrides === undefined ? {} : { overrides: deps.readMain(`campaigns/${overrides}`) }),
+      packageJson: deps.readMain('package.json'),
     });
+    if (!deps.isClean())
+      throw new Error(
+        'the release watch refuses a checkout with uncommitted changes: the branch is cut from main and would carry them',
+      );
     deps.createBranch(plan.branch);
     const branch = deps.currentBranch();
     if (branch === 'main' || branch === 'master')
@@ -87,11 +102,12 @@ export async function runWatch(deps: WatchDeps): Promise<WatchOutcome> {
     deps.commit(`chore(release-watch): ${tool} ${latest} (${kind}), pins and drafts prepared`);
     seen[tool] = latest;
     branches.push(plan.branch);
+    plans.push(plan);
     deps.print(`release-watch: ${tool} ${latest} (${kind}) prepared on ${plan.branch}`);
     deps.print(
       `  the approver's consent runs, if wanted (nothing here spends): ${plan.commands.join('  |  ')}`,
     );
   }
   deps.writeState({ lastRun: now.toISOString(), seen });
-  return { ran: true, branches };
+  return { ran: true, branches, plans };
 }
