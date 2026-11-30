@@ -41,3 +41,12 @@ watch runs) are put to the approver first.
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+- **Start, blocked on criterion 1.** No record of the approver's answers to dl-034's three open points exists
+  (searched `docs/` for dl-034 and task-176: only the plan, the release and task-179's mention). Criterion 1 asks for
+  them before the Design, so the task is not moved to in-progress yet. Questions, with the developer's
+  recommendation:
+  1. *Scenarios of a partial campaign:* recommend S1 and S2 (the cheapest that still separate the arms).
+  2. *An agent's minor release:* recommend dry runs and their upper bounds only, no campaign; majors get the full one.
+  3. *Where the watch runs:* recommend a scheduled local job (the runner's host), since the repository's CI has no
+     agent credentials and the watch spends nothing.
