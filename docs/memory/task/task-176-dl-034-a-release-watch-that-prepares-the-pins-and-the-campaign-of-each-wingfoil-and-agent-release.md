@@ -2,7 +2,7 @@
 id: task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
 type: task
 title: "dl-034: a release watch that prepares the pins and the campaign of each WingFoil and agent release"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -35,9 +35,86 @@ watch runs) are put to the approver first.
 
 ## Design
 
-<!-- To be written when the task starts. -->
+### The approver's answers (N-054), recorded first (criterion 1)
+
+dl-034's open points, answered as proposed:
+
+1. **A partial campaign runs S1 and S2.**
+2. **An agent's minor release yields dry runs and their upper bounds only, no campaign;** an agent's major gets the
+   full campaign. A WingFoil minor stays a partial campaign on the arms it touches (dl-034 point 4).
+3. **The watch runs as a scheduled local job on the runner's host,** installed disabled until the approver enables
+   it, writing nothing to main and spending nothing.
+
+### What the watch is
+
+`scripts/release-watch.mjs`, a script with its logic in `src/release-watch/` (pure functions, tested), run by a
+scheduled local job (a systemd user timer or cron entry whose unit file is committed under `scripts/release-watch/`
+and **not enabled** by any command of this repository; the approver enables it).
+
+**Inputs, all injected** (so tests run on fixtures, with no network): a registry reader (`npm view <pkg> versions
+--json` for `wingfoil`, `@anthropic-ai/claude-code`, `@openai/codex`), the WingFoil clone's tags (located by the
+local setting task-179 added, never by a folder name), the current pins (`package.json`, the arms' and profiles'
+pins, the `v0-N-reference` campaign files), and a state file (`.release-watch/state.json`, git-ignored: the last
+version seen per tool and the last run's time, so that it runs at most daily).
+
+**Classification** (a pure function, `classify(pinned, latest)` → `none | patch | minor | major`): WingFoil's `X.Y`
+changing is a major, `X.Y.Z` a patch (dl-034 point 4's "minor"); an agent's major is a major, any other newer
+release an agent minor. Pre-releases are ignored. With no newer release the watch exits 0 and writes nothing (no
+branch, no state change other than the check's time).
+
+**Output, per newer release, one branch** `release-watch/<tool>-<version>` cut from main (never main itself; the
+watch refuses when it finds itself on main with a write pending, and its git calls name no ref on main to move):
+
+- *WingFoil, any release:* the managing CLI's move (`package.json`, lockfile), the `--version` and `--dry-run`
+  checks' output, the directive's re-check list and the sync's output (task-152's criterion 1), as a record file
+  `docs/release-watch/<tool>-<version>.md` naming the release, the changelog read (the tag range's log), and what was
+  **not** moved and why (dl-034 point 5).
+- *WingFoil major or minor, the measured pins for the next release:* profiles and campaign files with the new pin,
+  the admission entry's draft, the arm's manual diff, the configurations to re-run (REQ-RUN-20), the agent image.
+  Drafted, not landed: they sit on the branch for the next release's start.
+- *The drafted campaign:* a WingFoil major or an agent major, **full** (extending the reference preset, dl-022:
+  every arm on S1, S2, S3, S8); a WingFoil patch, **partial** (`wingfoil`, `wingfoil-configured`, their docs
+  controls, `baseline` as reference, on **S1 and S2**); an agent minor, **none**, only dry-run profiles.
+- *Dry runs' upper bounds:* the dry-run profile and campaign files for each draft, with the upper bound read by the
+  existing estimate path (`dry-run-reading.mjs`'s reading); the watch never runs a dry run that starts a real
+  agent: it **prepares** the files and prints the command the approver's consent will run.
+
+**Never spends, never touches main:** the watch has no `--allow-spending` path, imports no agent runner and refuses
+to start when a credential variable of an agent is in its environment (REQ-NFR-01); a test asserts that no module of
+`src/release-watch/` imports the runner's session code, and another that main's ref is unchanged after a run.
+
+### Tests, red first (criterion 2 and 3)
+
+`test/release-watch/`: (1) classification table; (2) a registry fixture with a newer WingFoil patch → a branch
+with the CLI move, the pins' draft, a partial campaign on S1 and S2, the upper bounds; (3) a WingFoil major → full
+campaign; (4) an agent minor → dry runs and bounds, no campaign; an agent major → full; (5) no newer release → no
+branch, no file written; (6) main's ref unchanged, no spending flag, no credential accepted; (7) at-most-daily via
+the state file; (8) the record file names the release, the changelog and what was not moved.
+
+### Requirements and directive (criterion 4)
+
+A new REQ (REQ-RUN-… the next free one, or REQ-NFR-… as the requirements file's numbering asks) states the watch,
+with a row in the traceability matrix; `wingfoil-cli` directive's rule 8 names it. Both through a requirements
+amendment (version bump per doc-versioning) in the commit that adds the watch.
+
+### Order of work
+
+Red tests and fixtures → classify and state → branch preparation (CLI move, record) → pins and campaign drafts →
+timer unit (disabled) → requirement, traceability and directive → `scripts/pre-review.sh main`, docs and traceability
+tests; the full suites on the approver's go; independent review (dl-020).
 
 ## Execution notes
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+- **Start, answered (N-054):** the approver answered the three points as recommended; recorded at the head of the
+  Design. The note below is the earlier blocked start, kept for the record.
+- **Start, blocked on criterion 1.** No record of the approver's answers to dl-034's three open points exists
+  (searched `docs/` for dl-034 and task-176: only the plan, the release and task-179's mention). Criterion 1 asks for
+  them before the Design, so the task is not moved to in-progress yet. Questions, with the developer's
+  recommendation:
+  1. *Scenarios of a partial campaign:* recommend S1 and S2 (the cheapest that still separate the arms).
+  2. *An agent's minor release:* recommend dry runs and their upper bounds only, no campaign; majors get the full one.
+  3. *Where the watch runs:* recommend a scheduled local job (the runner's host), since the repository's CI has no
+     agent credentials and the watch spends nothing.

@@ -143,7 +143,7 @@ export async function buildSite(
     ...[...method.value.material].map(([name, text]): [string, string] => [`material/${name}`, text]),
     // A page for each run with a review loop (REQ-RES-02 as amended in 1.58, task-150).
     ...(model.value.reviewLoops ?? []).map((loop): [string, string] => [
-      runPagePath(loop.run),
+      runPagePath(loop.run, model.value),
       runPage(model.value, loop),
     ]),
   ];

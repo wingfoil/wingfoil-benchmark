@@ -1,0 +1,54 @@
+---
+id: task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+type: task
+title: "dl-033's cost by component on the site: the results page, the method page and the landing link"
+status: backlog
+release: v0.4
+wave: W21
+features: []          # e.g. [F1.1, F3.1]
+acceptance: []        # e.g. [campaign.feature, scenarios.feature]
+requirements: [REQ-RES-02, REQ-NFR-06]
+fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+tags: ["costs","results","site","dl-033","v0.4"]
+needs: [task-175-dl-033-cost-differences-between-arms-decomposed-by-component]
+---
+
+## Context
+
+Split from task-175 by the approver's ruling on N-052 (2026-11-30): task-175's second review found its diff at 2250
+added lines across 23 files, against the code-review directive's limit of about 1200, and the approver chose to move
+the presentation into a task of its own rather than waive the limit. Task-175 keeps the decomposition (dl-033 points
+1-4), the per-step cache figures (its criterion 3a), `bench cost-components` writing `cost-components.json`, and the
+characterization on a committed v0.3 execution. This task shows what that file holds.
+
+A first version of this presentation was written on task-175's branch (commit `7f142b10`: `src/site/cost-components.ts`,
+`src/site/build.ts`, `src/site/render.ts`, `src/site/method.ts`, `test/unit/site/cost-components.test.ts` and the
+results acceptance test). It is a starting point, not a delivered change: it was reviewed only as part of task-175's
+rejected diff, and it reads the file shape task-175 had before its round-2 fixes.
+
+**Done** means: the results site shows each arm's cost difference by component and the per-step cache figures from
+`cost-components.json`, and the method page states how they are computed.
+
+## Acceptance criteria
+
+1. `cost-components.html` per execution, built from `cost-components.json` as task-175 leaves it: each arm's
+   difference by component against the baseline, base apart from specific, each arm's fixed context, unattributed
+   cost shown as such; linked from the landing page; an execution with no `cost-components.json` gets no page and no
+   link. (red first)
+2. The per-step cache figures (task-175's criterion 3a): the hit rate per step and, where the records tell it apart,
+   the rules-and-decisions share, with a low-cache step flagged. (red first, a fixture with a low-cache step)
+3. The method page's "Cost by component" statement, citing dl-033 and, for the cache figures, imec's broken-cache build
+   at grade B, re-read at its source before the page cites it (task-175's criterion 3a). (characterization)
+4. The results acceptance scenarios for the page; the site's existing pages unchanged on an execution without the
+   file. (characterization)
+5. Checks: `scripts/pre-review.sh main`, the docs and traceability tests, the full suites on the approver's go; an
+   independent review (dl-020).
+
+## Design
+
+<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+
+## Execution notes
+
+<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
+     here). For every `wingfoil` command: declared vs observed behaviour. -->

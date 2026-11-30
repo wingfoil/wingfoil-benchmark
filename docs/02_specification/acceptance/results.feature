@@ -153,3 +153,28 @@ Feature: Stored results, run detail, finding notes and the published site
   Scenario: A run's page shows its rounds
     When the site is built for a run whose loop closed at round 2
     Then the run's page lists both rounds, each finding's severity, file, line and title, and the outcome "clean"
+
+  # task-174, dl-040, REQ-RES-03 as amended in 1.61: repetition campaigns of one key read as one group
+  @F5.5
+  Scenario: A joined group shows its n and loses the label at 3
+    Given the reference campaign's run of one key and two repetition campaigns of the same key
+    When the reference execution is aggregated with them and the site is built
+    Then the page shows n = 3 for the group, without the preliminary badge, and lists the three runs
+
+  @F5.5
+  Scenario: A run of another key is not joined
+    Given a repetition campaign whose arm digest differs from the reference campaign's
+    When the reference execution is aggregated with the repetition campaigns
+    Then that run is a group of its own, and the others read n = 2
+
+  @F5.5
+  Scenario: A run that lacks a pin its key needs is refused, never joined
+    Given a repetition campaign whose campaign file records no arm digest for the arm
+    When the reference execution is aggregated with it
+    Then nothing is aggregated and the run and the missing pin are named
+
+  @F5.5
+  Scenario: Each group's page reports the runs that kept every check beside the mean
+    Given a group of three runs where one check fails once
+    When the site is built
+    Then the scenario's section reports two of three runs passing every check, and the check not passed in every run

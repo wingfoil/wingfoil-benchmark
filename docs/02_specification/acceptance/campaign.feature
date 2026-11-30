@@ -144,6 +144,14 @@ Feature: Campaign definition, cost estimate and budget guard
     Then the gates are checked, as for a start
     And no result and no ledger line is written
 
+  # task-174, dl-040: a repetition campaign of the same key, run again, is another execution with the same pins
+  @F1.3
+  Scenario: A repetition campaign run three times makes three executions with the same pins
+    Given a repetition campaign of one key and its dry run
+    When the maintainer runs the campaign three times
+    Then the dry run lists the run and its estimate
+    And the three executions have distinct ids and the same campaign.yaml
+
   @F1.3
   Scenario: A finished run appends its line to the ledger
     Given the campaign's element is approved

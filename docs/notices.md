@@ -8,19 +8,30 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
-### N-050 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+<!-- key:blocked-trunk-task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/1 -->
+### N-055 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-11-30T16:43:35Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** blocked (run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/1): git merge of task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component: Auto-merging docs/02_specification/requirements.md
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-055 --how "<what solved it>"`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
+### N-051 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
 
 - **Status:** open
 - **Kind:** gate
-- **Opened:** 2026-11-30T10:12:38Z
+- **Opened:** 2026-11-30T11:21:20Z
 - **Line:** trunk
 - **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
-- **Reason:** work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
+- **Reason:** work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
 - **Ready:** yes
-- **Head:** c8862905
-- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-050 --reason 'Approved work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at c8862905: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed'`
+- **Head:** 5370c4da
+- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-051 --reason 'Approved work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at 5370c4da: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/done/1 completed, checks integrated:pass'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
 ### N-046 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
@@ -235,6 +246,56 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
+### N-053 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** closed 2026-11-30T16:43:31Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T16:21:06Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component waits for the approver
+- **Ready:** yes
+- **Head:** f73bbbf2
+- **Evidence:** run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-053 --reason 'Approved work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component at f73bbbf2: run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/review/3 completed'`
+
+<!-- key:decision-trunk-task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/start/1 -->
+### N-054 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+
+- **Status:** closed 2026-11-30T16:41:07Z — approved by the approver: dl-034's open points answered as proposed: (1) a partial campaign runs S1 and S2; (2) an agent's minor release yields dry runs and their upper bounds only, no campaign (majors get the full campaign); a WingFoil minor stays a partial campaign on the arms it touches, as dl-034 point 4 says; (3) the watch runs as a scheduled local job on the runner's host, installed disabled until the approver enables it, writing nothing to main and spending nothing. Record these answers in the task before the design.
+- **Kind:** decision
+- **Opened:** 2026-11-30T16:21:44Z
+- **Line:** trunk
+- **Element:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+- **Reason:** decision (run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/start/1): Do you approve these answers to dl-034's open points: (1) a partial campaign runs S1 and S2; (2) an agent's minor release yields dry runs and upper bounds only, no campaign; (3) the watch runs as a scheduled local job on the runner's host?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-054 --reason "<ruling>" [--reject]`
+
+<!-- key:halt-trunk-rejected-task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
+### N-052 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** closed 2026-11-30T15:45:59Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-11-30T12:05:20Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component rejected 2 times in review: rule it first (npx wingfoil memory history task-175-dl-033-cost-differences-between-arms-decomposed-by-component)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
+### N-050 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+
+- **Status:** closed 2026-11-30T11:02:39Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T10:12:38Z
+- **Line:** trunk
+- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+- **Reason:** work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
+- **Ready:** yes
+- **Head:** c8862905
+- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-050 --reason 'Approved work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at c8862905: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed'`
 
 <!-- key:decision-trunk-task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/build/1 -->
 ### N-049 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them

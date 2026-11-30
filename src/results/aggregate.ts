@@ -126,7 +126,16 @@ export interface Group {
     readonly m_r: MRAggregate;
     /** M-V1–M-V3 (REQ-SCO-16, task-150), when a run of the group recorded a review loop; absent otherwise. */
     readonly m_v?: MVAggregate;
+    /** pass^k (dl-040): what every run of the group passed, beside the mean; absent when no run has a check. */
+    readonly pass_k?: PassK;
   };
+}
+
+/** A check step passed in every run that reached it, and the runs that kept every check (dl-040, plan-006 row 5). */
+export interface PassK {
+  readonly checks: readonly { readonly id: string; readonly step: number; readonly all_passed: boolean }[];
+  /** Runs whose every check step passed (one not reached counts as not kept), of the runs scored with checks. */
+  readonly runs_all_checks: Tally;
 }
 
 /** A loop's sessions' M-K1 and M-K2 across a group (REQ-SCO-16's M-V3), and the runs whose cost is a bound. */
@@ -299,6 +308,11 @@ export interface AggregateFile {
   readonly not_run?: readonly string[];
   /** Each run's review loop (REQ-SCO-16, task-150), in run order; absent when no run recorded one. */
   readonly review_loops?: readonly ReviewLoopEntry[];
+  /**
+   * The repetition campaigns whose runs this aggregate joined to the execution's own (dl-040, REQ-RES-03 as amended in
+   * 1.61), as `<campaign>/<execution>`. Absent when none was joined.
+   */
+  readonly joined?: readonly string[];
 }
 
 /** One side of a control comparison: its `n`, the mean of its runs' figures and their range. */
@@ -525,6 +539,91 @@ type SuiteScore = z.infer<typeof suite>;
 
 const pinsSchema = z.object({ models: z.object({ default: z.string() }) });
 
+/** What a join reads from a `campaign.yaml` beyond the model: the effort, the arm digests, the arms with a harness. */
+const joinSchema = pinsSchema.extend({
+  agent: z.object({ effort: z.record(z.string(), z.string()).optional() }).optional(),
+  arm_digests: z.record(z.string(), z.string()).optional(),
+  harnesses: z.record(z.string(), z.unknown()).optional(),
+});
+
+/**
+ * The pins that make runs one group across campaigns (dl-040 §1–2, REQ-RES-03 as amended in 1.61): scenario version,
+ * arm digest, harness pin, model and effort. `harness` is the commit of an arm the campaign pins a harness for, empty
+ * for an arm with none. Runs whose pins differ in any field are different groups, never joined.
+ */
+export interface JoinPins {
+  readonly scenario: string;
+  readonly version: string;
+  readonly arm: string;
+  readonly model: string;
+  readonly armDigest: string;
+  readonly harness: string;
+  readonly effort: string;
+}
+
+/**
+ * The pin record of `run`, from the run and its execution's `campaign.yaml`. A pin the key needs and that is not
+ * recorded is refused, naming the run and the pin: never defaulted, so that a missing one cannot join silently.
+ */
+function pinsOf(run: ScoredRun, spec: z.output<typeof joinSchema>): Result<JoinPins> {
+  const issues: Issue[] = [];
+  const need = (pin: string, value: string | undefined): string => {
+    if (value === undefined)
+      issues.push({ path: run.name, message: `records no ${pin}, a pin its group is keyed by` });
+    return value ?? '';
+  };
+  const armDigest = need(`arm_digests.${run.arm}`, spec.arm_digests?.[run.arm]);
+  const effort = need(`agent.effort.${run.model}`, spec.agent?.effort?.[run.model]);
+  const harness = spec.harnesses?.[run.arm] === undefined ? '' : need('harness commit', run.harnessCommit);
+  if (issues.length > 0) return fail(issues);
+  return ok({
+    scenario: run.scenario,
+    version: run.version,
+    arm: run.arm,
+    model: run.model,
+    armDigest,
+    harness,
+    effort,
+  });
+}
+
+/** A pin record's key: its fields in order, joined by NUL, which sorts below every character of a name. */
+const pinKey = (pins: JoinPins): string =>
+  [pins.scenario, pins.version, pins.arm, pins.model, pins.armDigest, pins.harness, pins.effort].join(
+    '\u0000',
+  );
+
+/** Every run of `executionDirs`, scored and carrying its pin record; every issue of every run that lacks either. */
+function pinnedRunsOf(executionDirs: readonly string[]): Result<ScoredRun[]> {
+  const runs: ScoredRun[] = [];
+  const issues: Issue[] = [];
+  for (const executionDir of executionDirs) {
+    const read = scoredRunsIn(executionDir);
+    if (!read.ok) {
+      issues.push(...read.issues);
+      continue;
+    }
+    const file = readYamlFile(join(executionDir, 'campaign.yaml'));
+    const spec = file.ok ? parseWith(joinSchema, file.value, 'campaign.yaml') : file;
+    if (!spec.ok) {
+      issues.push(
+        ...spec.issues.map((issue) => ({ ...issue, path: `${executionName(executionDir)}/${issue.path}` })),
+      );
+      continue;
+    }
+    for (const run of read.value) {
+      const pins = pinsOf(run, spec.value);
+      if (pins.ok) runs.push({ ...run, pins: pins.value });
+      else issues.push(...pins.issues);
+    }
+  }
+  return issues.length > 0 ? fail(issues) : ok(runs);
+}
+
+/** An execution's name as its runs' are prefixed: `<campaign>/<execution>`. */
+const executionName = (executionDir: string): string =>
+  `${basename(dirname(executionDir))}/${basename(executionDir)}`;
+
 interface ScoredRun {
   readonly name: string;
   readonly scenario: string;
@@ -533,6 +632,8 @@ interface ScoredRun {
   readonly model: string;
   /** The harness commit `run.json` records, for an arm that requires one. */
   readonly harnessCommit?: string;
+  /** Every pin dl-040 names, recorded once: set when the run is read to be joined with other campaigns' runs. */
+  readonly pins?: JoinPins;
   /** The harness arm a docs control's `run.json` records (task-068). */
   readonly docsOf?: string;
   /** What the configuration the run read cost (REQ-SCO-08 as amended in 1.50, task-142). */
@@ -548,7 +649,10 @@ interface ScoredRun {
  * must be scored, by this `score.json` version, for the scenario version it ran; otherwise nothing is
  * aggregated, since a value with runs missing from it is not one REQ-FMT-07 allows.
  */
-export function aggregateExecution(executionDir: string): Result<AggregateFile> {
+export function aggregateExecution(
+  executionDir: string,
+  joinWith: readonly string[] = [],
+): Result<AggregateFile> {
   const pins = readYamlFile(join(executionDir, 'campaign.yaml'));
   if (!pins.ok) return pins;
   const parsedPins = parseWith(pinsSchema, pins.value, 'campaign.yaml');
@@ -557,15 +661,13 @@ export function aggregateExecution(executionDir: string): Result<AggregateFile> 
   }
   const campaign = basename(dirname(executionDir));
   const execution = Number(basename(executionDir));
-  const runs: ScoredRun[] = [];
-  const issues: Issue[] = [];
-  for (const runDir of executionRuns(executionDir)) {
-    const read = readScored(executionDir, runDir, campaign, execution);
-    if (read.ok) runs.push(read.value);
-    else issues.push(...read.issues);
-  }
-  if (issues.length > 0) return fail(issues);
-  if (runs.length === 0) return fail([{ path: executionDir, message: 'holds no run' }]);
+  const own = scoredRunsIn(executionDir);
+  if (!own.ok) return own;
+  if (own.value.length === 0) return fail([{ path: executionDir, message: 'holds no run' }]);
+  // Joined (dl-040): this execution's runs and the repetition campaigns' read as one set, grouped by their pins.
+  const joined = joinWith.length === 0 ? undefined : pinnedRunsOf([executionDir, ...joinWith]);
+  if (joined !== undefined && !joined.ok) return joined;
+  const runs = joined === undefined ? own.value : joined.value;
 
   const model = parsedPins.value.models.default;
   const grouped = groupRuns(runs);
@@ -592,7 +694,19 @@ export function aggregateExecution(executionDir: string): Result<AggregateFile> 
     ...(parity === undefined ? {} : { parity }),
     ...(notRun.length === 0 ? {} : { not_run: notRun }),
     ...reviewLoopsOf(grouped.flat()),
+    ...(joinWith.length === 0 ? {} : { joined: joinWith.map(executionName) }),
   });
+}
+
+/**
+ * The groups of the executions in `executionDirs` joined by their pin record (dl-040, REQ-RES-03 as amended in 1.61):
+ * the runs of repetition campaigns of one key read as one group, `n` their count; a run whose pins differ in any
+ * field (scenario version, arm digest, harness pin, model, effort) is a group of its own. Every run must be scored and
+ * record every pin its key needs, else nothing is joined and the run is named.
+ */
+export function aggregateJoined(executionDirs: readonly string[]): Result<readonly Group[]> {
+  const runs = pinnedRunsOf(executionDirs);
+  return runs.ok ? ok(groupRuns(runs.value).map(aggregateGroup)) : runs;
 }
 
 /** Each run's loop, for the run's page (REQ-RES-02 as amended in 1.58); nothing when no run recorded one. */
@@ -713,6 +827,11 @@ export function scoredRunsOf(executionDir: string): Result<
     readonly model: string;
   })[]
 > {
+  return scoredRunsIn(executionDir);
+}
+
+/** Every run of the execution in `executionDir`, scored; the issues of each one that is not. */
+function scoredRunsIn(executionDir: string): Result<ScoredRun[]> {
   const campaign = basename(dirname(executionDir));
   const execution = Number(basename(executionDir));
   const runs: ScoredRun[] = [];
@@ -778,10 +897,16 @@ function readScored(
   });
 }
 
-/** Runs by scenario, version, arm and model, in that order by UTF-16 code unit; runs by name within. */
+/**
+ * Runs by scenario, version, arm and model, in that order by UTF-16 code unit; runs by name within. A run carrying its
+ * pin record (read to be joined across campaigns, dl-040) is keyed by every pin in it.
+ */
 function groupRuns(runs: readonly ScoredRun[]): ScoredRun[][] {
   // NUL sorts below every character of a name, so joined keys order as their parts do.
-  const key = (run: ScoredRun) => [run.scenario, run.version, run.arm, run.model].join('\u0000');
+  const key = (run: ScoredRun) =>
+    run.pins === undefined
+      ? [run.scenario, run.version, run.arm, run.model].join('\u0000')
+      : pinKey(run.pins);
   const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   const groups = new Map<string, ScoredRun[]>();
   for (const run of runs) groups.set(key(run), [...(groups.get(key(run)) ?? []), run]);
@@ -820,6 +945,7 @@ function aggregateGroup(runs: readonly ScoredRun[]): Group {
       cost: costOf(runs),
       regressions: regressionsOf(runs),
       checks: checksOf(runs),
+      ...passKOf(runs),
       ...continuityOf(runs),
       m_r: mROf(runs),
       ...mVOf(runs),
@@ -1537,6 +1663,28 @@ function checksOf(runs: readonly ScoredRun[]): CheckAggregate[] {
       }),
     };
   });
+}
+
+/** pass^k of a group (dl-040): over the runs scored with checks; nothing when none was. */
+function passKOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'pass_k'> {
+  const scored = runs.filter((run) => (run.score.checks ?? []).length > 0);
+  if (scored.length === 0) return {};
+  const checks = checksOf(runs).flatMap((check) =>
+    check.steps.map((step) => ({
+      id: check.id,
+      step: step.step,
+      all_passed:
+        step.not_reached.length === 0 &&
+        step.passed.n > 0 &&
+        step.passed.values.every((tally) => tally.passed === tally.total),
+    })),
+  );
+  const kept = scored.filter((run) =>
+    (run.score.checks ?? []).every((check) =>
+      check.steps.every((step) => !('not_reached' in step) && step.passed),
+    ),
+  );
+  return { pass_k: { checks, runs_all_checks: { passed: kept.length, total: scored.length } } };
 }
 
 function tallyOf(t: Tally): Tally {
