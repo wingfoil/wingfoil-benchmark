@@ -10,6 +10,7 @@ acceptance: []        # e.g. [campaign.feature, scenarios.feature]
 requirements: [REQ-FMT-05, REQ-FMT-13, REQ-RUN-17]
 fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
 tags: ["arm","runner","step-b","dl-037","v0.4"]
+needs: [task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for]
 ---
 
 ## Context
