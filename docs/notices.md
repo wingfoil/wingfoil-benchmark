@@ -222,6 +222,31 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
+### N-050 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+
+- **Status:** closed 2026-11-30T11:02:39Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T10:12:38Z
+- **Line:** trunk
+- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+- **Reason:** work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
+- **Ready:** yes
+- **Head:** c8862905
+- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-050 --reason 'Approved work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at c8862905: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed'`
+
+<!-- key:decision-trunk-task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/build/1 -->
+### N-049 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+
+- **Status:** closed 2026-11-30T08:12:23Z — approved by the approver: dl-040 approved as proposed (option C with A's grouping): repetition campaigns of the same key from the repetitions preset, the min-max non-overlap variance rule, pass^k beside the mean. Not option B: dl-023 rejected one n = 3 reference campaign, and separate consented campaigns can wait out the quota (dl-037 F). Build the joining rule (REQ-RES-03 amended) red first in this task; the estimate comes from the dry run, not from dl-040's bound.
+- **Kind:** decision
+- **Opened:** 2026-11-30T08:07:50Z
+- **Line:** trunk
+- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+- **Reason:** decision (run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/build/1): Do you approve dl-040 (n = 3 for the v0.4 reference campaign through the `repetitions` preset's repetition campaigns of the same key, with the min–max non-overlap variance rule and the pass^k reporting), or should the reference campaign file itself set `repetitions: 3` on every scenario?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-049 --reason "<ruling>" [--reject]`
+
 <!-- key:blocked-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/build/2 -->
 ### N-048 · 2026-11-28 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
 

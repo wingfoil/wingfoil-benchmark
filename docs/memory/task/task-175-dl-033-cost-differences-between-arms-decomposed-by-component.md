@@ -2,7 +2,7 @@
 id: task-175-dl-033-cost-differences-between-arms-decomposed-by-component
 type: task
 title: "dl-033: cost differences between arms decomposed by component"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -35,7 +35,23 @@ read from the workflow (the WingFoil maintainer's point of 2026-10-24) is weighe
 
 ## Design
 
-<!-- To be written when the task starts. -->
+Plan (red first at each step; code in the task's worktree):
+
+1. **Module** `src/scoring/cost-components.ts` (next to `src/scoring/cost.ts`, which holds the run's token and cost
+   figures): attributes a run's cost to dl-033's catalogue (fixed context, setup, exploration, the work, process
+   recording, gates and approvals, recovery) from the run's records; what a record cannot place is reported as
+   `unattributed`, never spread. Each component carries its per-arm base or specific label, written before the runs.
+2. **Comparison**: for two arms, the total ratio plus per-component differences, base apart from specific, the base
+   estimated from the scenarios whose specific components are absent or small; the docs controls' fixed context is
+   reported on its own (dl-033 point 5).
+3. **Per-step cache figures** (criterion 3a): cache hit rate per step, the share of input tokens reading rules and
+   decisions where records tell it apart, a step far below its arm's rate flagged; fixture with a low-cache step first.
+   The imec source is re-read at its origin before the method page cites it.
+4. **Presentation**: `src/results` and `src/site` show the decomposition; the method page and experiment design
+   §4.2/§4.6 and the REQ-SCO/REQ-RES wording are amended; a v0.3 execution is re-read as a characterization test
+   (no published figure changes).
+5. ***P*** (Determinism Index): decided in the experiment design, as candidate with its reason or as a metric.
+6. Checks as in the acceptance criteria.
 
 ## Execution notes
 

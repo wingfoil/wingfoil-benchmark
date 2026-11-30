@@ -2,7 +2,7 @@
 id: task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
 type: task
 title: "dl-023's repetitions at n = 3 for the next campaign: the decision and the preset that runs them"
-status: backlog
+status: approved
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -38,9 +38,31 @@ reads every group at n = 3 in the reference campaign. Placed before the campaign
 
 ## Design
 
-<!-- To be written when the task starts. -->
+[dl-040](../decision-log/dl-040-n-3-for-the-v0.4-reference-campaign-through-repetition-campaigns-of-the-same-key-run-from-the-repetitions-preset.md)
+(approved, N-049): repetition campaigns of the same key from the `repetitions` preset, the min–max non-overlap variance
+rule (already in `certaintyOf`), pass^k beside the mean. The joining rule is `aggregateJoined(executionDirs)`
+(`src/results/aggregate.ts`): runs of several executions grouped by scenario version, arm, model and harness commit;
+`n` counts the joined runs. `Group.metrics.pass_k` holds `checks[{id, step, all_passed}]` and `runs_all_checks`
+(runs whose every check step passed, of the runs scored with checks). The estimate comes from the dry run, not from
+dl-040's bound.
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
+- Red first: `test/unit/results/repetitions.test.ts` (6 of 7 failed), then green; `test/unit/results/` 254 pass and
+  `test/unit/campaign/presets.test.ts` 24 pass. REQ-RES-03's 1.61 amendment already states the joining rule.
+- Park review (2026-11-30), answered:
+  - Join key: one `JoinPins` record per run (`src/results/aggregate.ts`): scenario version, arm digest and effort
+    from the run's execution `campaign.yaml` (`arm_digests`, `agent.effort`), harness commit from `run.json` for an
+    arm the campaign pins a harness for, model. A run that lacks a pin its key needs is refused, naming the run and
+    the pin; nothing defaults to `''`. Runs do record these pins (in the campaign file), so dl-040 needs no amendment.
+  - Pages: `bench score <exec> --join <campaign>/<n>…` aggregates the execution with its repetition campaigns
+    (`joined` in `aggregate.json`); the site reads runs of any campaign (a joined run's page path keeps its campaign
+    and execution) and shows n over the joined runs, and pass^k per scenario (S8: "kept every rule").
+  - AC2: `campaign.feature` scenario "A repetition campaign run three times…" (three executions, one
+    `campaign.yaml`, dry run and estimate). AC3, AC3a: four `results.feature` scenarios, their tests in
+    `test/acceptance/results.test.ts`; the failing-once fixture is in `test/unit/results/repetitions.test.ts`.
+    REQ-RES-03's 1.61 amendment states `--join`, the refusal and pass^k.
+  - AC4: `npm run pre-review -- main`: prettier, eslint, tsc and the touched tests (196 + 35) passed; its
+    related-tests stage was still running when this was written. The independent review (dl-020) was not run by the
+    developer step: it is the review phase's. The full suites run on the approver's go. No follow-up element is
+    claimed.
