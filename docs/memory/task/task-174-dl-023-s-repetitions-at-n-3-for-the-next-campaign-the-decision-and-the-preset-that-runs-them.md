@@ -38,9 +38,19 @@ reads every group at n = 3 in the reference campaign. Placed before the campaign
 
 ## Design
 
-<!-- To be written when the task starts. -->
+[dl-040](../decision-log/dl-040-n-3-for-the-v0.4-reference-campaign-through-repetition-campaigns-of-the-same-key-run-from-the-repetitions-preset.md)
+(approved, N-049): repetition campaigns of the same key from the `repetitions` preset, the min–max non-overlap variance
+rule (already in `certaintyOf`), pass^k beside the mean. The joining rule is `aggregateJoined(executionDirs)`
+(`src/results/aggregate.ts`): runs of several executions grouped by scenario version, arm, model and harness commit;
+`n` counts the joined runs. `Group.metrics.pass_k` holds `checks[{id, step, all_passed}]` and `runs_all_checks`
+(runs whose every check step passed, of the runs scored with checks). The estimate comes from the dry run, not from
+dl-040's bound.
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
+- Red first: `test/unit/results/repetitions.test.ts` (6 of 7 failed), then green; `test/unit/results/` 254 pass and
+  `test/unit/campaign/presets.test.ts` 24 pass. REQ-RES-03's 1.61 amendment already states the joining rule.
+- Not done, to follow: the site and results pages do not yet read `aggregateJoined` or show pass^k (they read one
+  execution's aggregate); the `results.feature` scenarios 1.61 names; the arm digest in the join key (a run records
+  no digest, the harness commit stands for the harness pin); the full suites and `scripts/pre-review.sh main`;
+  the independent review (dl-020). Filed as a follow-up for the approver rather than left here.
