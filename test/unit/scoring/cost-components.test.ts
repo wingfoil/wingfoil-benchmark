@@ -147,7 +147,9 @@ describe('compareComponents (dl-033 points 2 and 4)', () => {
       wingfoil: WING_LABELS,
       baseline: { ...BASE_LABELS, exploration: { kind: 'base', direction: 'none' } },
     } as const;
-    const c = unwrap(compareComponents({ arm: 'wingfoil', cost: wing }, { arm: 'baseline', cost: base }, odd));
+    const c = unwrap(
+      compareComponents({ arm: 'wingfoil', cost: wing }, { arm: 'baseline', cost: base }, odd),
+    );
     // wingfoil base 2 + 0.5 + 1 = 3.5; baseline base 0.5 + 1 + 1 = 2.5; wingfoil specific 1.5, baseline 0.
     expect(c.base_difference_eur).toBe(1);
     expect(c.specific_difference_eur).toBe(1.5);

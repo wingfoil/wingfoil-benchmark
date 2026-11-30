@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  attributeCost,
-  attributeRun,
-  attributeStep,
-  classifyCall,
-} from '../../../src/scoring/index.js';
+import { attributeCost, attributeRun, attributeStep, classifyCall } from '../../../src/scoring/index.js';
 import type { CostScore, StepCost } from '../../../src/scoring/index.js';
 
 const j = (event: unknown): string => JSON.stringify(event);
@@ -102,7 +97,9 @@ describe('attributeStep, Claude Code stream-json', () => {
     expect(attributeStep('claude-code', lines, { eur: 10, first: true })).toEqual(
       attributeStep('claude-code', lines, { eur: 10, first: true }),
     );
-    expect(attributeStep('claude-code', ['not json', j({ type: 'result' })], { eur: 5, first: true })).toEqual({
+    expect(
+      attributeStep('claude-code', ['not json', j({ type: 'result' })], { eur: 5, first: true }),
+    ).toEqual({
       calls: [],
     });
   });
@@ -112,16 +109,29 @@ describe('attributeStep, Codex exec JSON', () => {
   const lines = [
     j({ type: 'thread.started', thread_id: 't' }),
     j({ type: 'item.completed', item: { type: 'command_execution', command: "bash -lc 'cat README.md'" } }),
-    j({ type: 'item.completed', item: { type: 'file_change', changes: [{ path: 'src/index.ts', kind: 'add' }] } }),
+    j({
+      type: 'item.completed',
+      item: { type: 'file_change', changes: [{ path: 'src/index.ts', kind: 'add' }] },
+    }),
     j({
       type: 'turn.completed',
-      usage: { input_tokens: 2000, cached_input_tokens: 1000, cache_write_input_tokens: 500, output_tokens: 100 },
+      usage: {
+        input_tokens: 2000,
+        cached_input_tokens: 1000,
+        cache_write_input_tokens: 500,
+        output_tokens: 100,
+      },
     }),
     j({ type: 'item.completed', item: { type: 'command_execution', command: "bash -lc 'npm test'" } }),
     // A running total: this turn's own usage is the difference from the first turn's.
     j({
       type: 'turn.completed',
-      usage: { input_tokens: 3000, cached_input_tokens: 2000, cache_write_input_tokens: 500, output_tokens: 200 },
+      usage: {
+        input_tokens: 3000,
+        cached_input_tokens: 2000,
+        cache_write_input_tokens: 500,
+        output_tokens: 200,
+      },
     }),
   ];
 
@@ -152,7 +162,9 @@ function cost(steps: readonly StepCost[], setup = false): CostScore {
       turns: 0,
       interventions: 0,
     },
-    setup: setup ? { tokens: zero, cost_usd: 1, cost_eur: 1, wall_time_ms: 1, turns: 1 } : { not_recorded: true },
+    setup: setup
+      ? { tokens: zero, cost_usd: 1, cost_eur: 1, wall_time_ms: 1, turns: 1 }
+      : { not_recorded: true },
   };
 }
 

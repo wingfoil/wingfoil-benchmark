@@ -698,7 +698,9 @@ describe('the cost by component (REQ-RES-02 as amended in 1.62, dl-033, task-175
 
     // Then the landing page links the cost-by-component page
     const landing = readFileSync(join(root, 'site', 'abcdef012345', '1', 'index.html'), 'utf8');
-    expect(landing).toMatch(/<a href="cost-components\.html">\d+ comparisons? by component; \d+ of \d+ steps attributed/);
+    expect(landing).toMatch(
+      /<a href="cost-components\.html">\d+ comparisons? by component; \d+ of \d+ steps attributed/,
+    );
     // And the page shows each arm's difference by component, base apart from specific, and the steps attributed
     const page = readFileSync(join(root, 'site', 'abcdef012345', '1', 'cost-components.html'), 'utf8');
     for (const component of ['fixed-context', 'exploration', 'the-work', 'gates-and-approvals', 'recovery']) {

@@ -34,7 +34,12 @@ function transcript(): string {
       message: {
         id,
         content: [{ type: 'tool_use', id: `t-${id}`, name, input }],
-        usage: { input_tokens: 100, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 180 },
+        usage: {
+          input_tokens: 100,
+          cache_creation_input_tokens: 0,
+          cache_read_input_tokens: 0,
+          output_tokens: 180,
+        },
       },
     });
   return `${message('m1', 'Read', { file_path: 'a' })}\n${message('m2', 'Edit', { file_path: 'a' })}\n`;
@@ -49,7 +54,10 @@ function run(
   options: { transcript?: boolean; agent?: string } = {},
 ): void {
   const at = `runs/${scenario}@1.0/${arm}/m/r${n}`;
-  write(`${at}/run.json`, j({ scenario, version: '1.0', arm, model: 'm', agent: { name: options.agent ?? 'claude-code' } }));
+  write(
+    `${at}/run.json`,
+    j({ scenario, version: '1.0', arm, model: 'm', agent: { name: options.agent ?? 'claude-code' } }),
+  );
   const zero = { input: 0, output: 0, cache_creation: 0, cache_read: 0 };
   write(
     `${at}/score.json`,
@@ -69,7 +77,15 @@ function run(
             interventions: 0,
           },
         ],
-        run: { tokens: zero, cost_usd: cost, cost_eur: cost, cost_reported: true, wall_time_ms: 1, turns: 1, interventions: 0 },
+        run: {
+          tokens: zero,
+          cost_usd: cost,
+          cost_eur: cost,
+          cost_reported: true,
+          wall_time_ms: 1,
+          turns: 1,
+          interventions: 0,
+        },
         setup: { not_recorded: true },
       },
     }),
@@ -79,7 +95,10 @@ function run(
 
 describe('armLabels (dl-033 point 2, written before the runs)', () => {
   it('labels a harness, its docs control and the baseline each by their own expectations', () => {
-    expect(armLabels('wingfoil')['gates-and-approvals']).toEqual({ kind: 'specific', direction: 'disadvantage' });
+    expect(armLabels('wingfoil')['gates-and-approvals']).toEqual({
+      kind: 'specific',
+      direction: 'disadvantage',
+    });
     expect(armLabels('wingfoil-docs')['fixed-context'].direction).toBe('disadvantage');
     expect(armLabels('wingfoil-docs')['gates-and-approvals'].direction).toBe('none');
     expect(armLabels('baseline')['fixed-context'].direction).toBe('none');
@@ -96,7 +115,13 @@ describe('componentsOfExecution', () => {
     expect(read.ok).toBe(true);
     if (!read.ok) return;
     const [entry] = read.value.comparisons;
-    expect(entry).toMatchObject({ scenario: 'S1', version: '1.0', model: 'm', arm: 'wingfoil', against: 'baseline' });
+    expect(entry).toMatchObject({
+      scenario: 'S1',
+      version: '1.0',
+      model: 'm',
+      arm: 'wingfoil',
+      against: 'baseline',
+    });
     expect(entry?.total_ratio).toBe(2);
     expect(entry?.coverage).toEqual({ attributed_steps: 2, steps: 2 });
     // The transcripts give each arm exploration and work; the total is what the records say, unchanged.
@@ -173,7 +198,9 @@ describe('componentsOfExecution', () => {
     expect(JSON.stringify(first)).toBe(JSON.stringify(second));
     if (!first.ok) throw new Error('read');
     writeCostComponents(dir, first.value);
-    expect(readFileSync(join(dir, COST_COMPONENTS_FILE), 'utf8')).toBe(`${JSON.stringify(first.value, undefined, 2)}\n`);
+    expect(readFileSync(join(dir, COST_COMPONENTS_FILE), 'utf8')).toBe(
+      `${JSON.stringify(first.value, undefined, 2)}\n`,
+    );
     expect(readFileSync(join(dir, 'runs/S1@1.0/wingfoil/m/r1/score.json'), 'utf8')).toBe(score);
   });
 

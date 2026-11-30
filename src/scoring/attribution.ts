@@ -27,7 +27,11 @@ interface Usage {
 const NO_USAGE: Usage = { input: 0, cache_creation: 0, cache_read: 0, output: 0 };
 
 function inputUnits(u: Usage): number {
-  return u.input * TOKEN_WEIGHTS.input + u.cache_creation * TOKEN_WEIGHTS.cache_creation + u.cache_read * TOKEN_WEIGHTS.cache_read;
+  return (
+    u.input * TOKEN_WEIGHTS.input +
+    u.cache_creation * TOKEN_WEIGHTS.cache_creation +
+    u.cache_read * TOKEN_WEIGHTS.cache_read
+  );
 }
 
 function units(u: Usage): number {
@@ -54,7 +58,8 @@ function parse(line: string): Record<string, unknown> | undefined {
 // ---------------------------------------------------------------------------------------------------------------
 
 /** Commands that only look: exploration of the code. */
-const LOOKING = /^(cat|ls|head|tail|grep|egrep|rg|find|tree|wc|file|stat|sed -n|git (status|log|diff|show|grep|ls-files)|pwd|which|echo)\b/;
+const LOOKING =
+  /^(cat|ls|head|tail|grep|egrep|rg|find|tree|wc|file|stat|sed -n|git (status|log|diff|show|grep|ls-files)|pwd|which|echo)\b/;
 
 /** Where an arm's own records live: writing there is process recording. */
 const RECORDS = /(^|\/)docs\/(memory|notices)\b|(^|\/)memory\//;
@@ -83,10 +88,22 @@ export function classifyCall(name: string, input: unknown): Exclude<Component, '
     const first = command.split(/\s*(?:\|\||&&|;|\|)\s*/)[0] ?? '';
     return LOOKING.test(first) ? 'exploration' : 'the-work';
   }
-  if (name === 'Read' || name === 'Grep' || name === 'Glob' || name === 'LS' || name === 'WebSearch' || name === 'WebFetch') {
+  if (
+    name === 'Read' ||
+    name === 'Grep' ||
+    name === 'Glob' ||
+    name === 'LS' ||
+    name === 'WebSearch' ||
+    name === 'WebFetch'
+  ) {
     return 'exploration';
   }
-  const path = typeof fields.file_path === 'string' ? fields.file_path : typeof fields.path === 'string' ? fields.path : '';
+  const path =
+    typeof fields.file_path === 'string'
+      ? fields.file_path
+      : typeof fields.path === 'string'
+        ? fields.path
+        : '';
   return RECORDS.test(path) ? 'process-recording' : 'the-work';
 }
 
@@ -139,7 +156,11 @@ function claudeMessages(lines: readonly string[]): Message[] {
       calls.set(id, mine);
     } else if (event.type === 'user') {
       for (const block of content) {
-        if (block.type === 'tool_result' && block.is_error === true && typeof block.tool_use_id === 'string') {
+        if (
+          block.type === 'tool_result' &&
+          block.is_error === true &&
+          typeof block.tool_use_id === 'string'
+        ) {
           failedIds.add(block.tool_use_id);
         }
       }
@@ -219,7 +240,9 @@ export function attributeStep(
   lines: readonly string[],
   step: { readonly eur: number; readonly first: boolean },
 ): Attribution {
-  const messages = (format === 'codex' ? codexMessages(lines) : claudeMessages(lines)).filter((m) => units(m.usage) > 0);
+  const messages = (format === 'codex' ? codexMessages(lines) : claudeMessages(lines)).filter(
+    (m) => units(m.usage) > 0,
+  );
   const total = messages.reduce((sum, m) => sum + units(m.usage), 0);
   if (total === 0) return { calls: [] };
   const perUnit = step.eur / total;

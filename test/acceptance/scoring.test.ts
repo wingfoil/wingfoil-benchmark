@@ -263,7 +263,12 @@ describe('scoring.feature', { timeout: 120_000 }, () => {
         message: {
           id,
           content: [{ type: 'tool_use', id: `t-${id}`, name, input }],
-          usage: { input_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 100, output_tokens: 50 },
+          usage: {
+            input_tokens: 10,
+            cache_creation_input_tokens: 0,
+            cache_read_input_tokens: 100,
+            output_tokens: 50,
+          },
         },
       });
     for (const run of runs) {
@@ -312,7 +317,10 @@ describe('scoring.feature', { timeout: 120_000 }, () => {
     expect(entry?.cost.wingfoil?.unattributed_eur).toBeGreaterThan(0);
     // And each arm's components carry that arm's own labels
     expect(Object.keys(entry?.labels ?? {}).sort()).toEqual(['baseline', 'wingfoil']);
-    expect(entry?.labels.wingfoil?.['gates-and-approvals']).toEqual({ kind: 'specific', direction: 'disadvantage' });
+    expect(entry?.labels.wingfoil?.['gates-and-approvals']).toEqual({
+      kind: 'specific',
+      direction: 'disadvantage',
+    });
     expect(entry?.labels.baseline?.['gates-and-approvals']).toEqual({ kind: 'specific', direction: 'none' });
     // And no recorded run, score or aggregate changes
     expect(runs.map((run) => readFileSync(join(run, 'score.json'), 'utf8'))).toEqual(recordedBefore);

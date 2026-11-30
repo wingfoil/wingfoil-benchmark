@@ -53,7 +53,9 @@ export function armLabels(arm: string): ComponentLabels {
   return {
     'fixed-context': { kind: 'base', direction: 'disadvantage' },
     setup: control ? NONE : { kind: 'base', direction: 'disadvantage' },
-    exploration: control ? { kind: 'specific', direction: 'none' } : { kind: 'specific', direction: 'advantage' },
+    exploration: control
+      ? { kind: 'specific', direction: 'none' }
+      : { kind: 'specific', direction: 'advantage' },
     'the-work': NONE,
     'process-recording': control
       ? { kind: 'specific', direction: 'none' }
@@ -105,7 +107,9 @@ const scoreSchema = z.object({
     steps: z.array(
       z.union([
         z.object({ n: z.number().int(), not_reached: z.literal(true) }),
-        z.object({ n: z.number().int(), outcome: z.string(), cost_eur: z.number(), tokens: z.any() }).passthrough(),
+        z
+          .object({ n: z.number().int(), outcome: z.string(), cost_eur: z.number(), tokens: z.any() })
+          .passthrough(),
       ]),
     ),
     run: z.object({ cost_eur: z.number() }).passthrough(),
@@ -201,7 +205,9 @@ export function componentsOfExecution(
   }
   const at = (scenario: string, version: string, model: string, arm: string) =>
     groups.get([scenario, version, model, arm].join('\u0000'));
-  const keys = [...new Set(runs.map((run) => [run.scenario, run.version, run.model].join('\u0000')))].sort(byCodeUnit);
+  const keys = [...new Set(runs.map((run) => [run.scenario, run.version, run.model].join('\u0000')))].sort(
+    byCodeUnit,
+  );
   const arms = [...new Set(runs.map((run) => run.arm))].filter((arm) => arm !== BASELINE).sort(byCodeUnit);
 
   const comparisons: ComponentsEntry[] = [];
@@ -231,7 +237,10 @@ export function componentsOfExecution(
           attributed_steps: both.reduce((sum, run) => sum + run.attributed, 0),
           steps: both.reduce((sum, run) => sum + run.steps, 0),
         },
-        cost: { [arm]: meanCost(own.map((run) => run.cost)), [BASELINE]: meanCost(base.map((run) => run.cost)) },
+        cost: {
+          [arm]: meanCost(own.map((run) => run.cost)),
+          [BASELINE]: meanCost(base.map((run) => run.cost)),
+        },
       });
     }
   }

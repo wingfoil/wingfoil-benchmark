@@ -82,7 +82,8 @@ export function readCostComponents(executionDir: string): Result<CostComponentsV
 }
 
 const euro = (value: number) => `${value.toFixed(4)} €`;
-const times = (value: number | null) => (value === null ? 'no ratio (the baseline cost nothing)' : `${value.toFixed(2)}×`);
+const times = (value: number | null) =>
+  value === null ? 'no ratio (the baseline cost nothing)' : `${value.toFixed(2)}×`;
 
 /** The count as the landing page links it. */
 export function costComponentsSummary(view: CostComponentsView): string {
@@ -102,11 +103,15 @@ function labelsOf(entry: CostComponentsView['comparisons'][number], component: s
     .join('; ');
 }
 
-function entrySection(entry: CostComponentsView['comparisons'][number], components: readonly string[]): string {
+function entrySection(
+  entry: CostComponentsView['comparisons'][number],
+  components: readonly string[],
+): string {
   const rows = components
     .map((component) => {
       const kinds = [entry.arm, entry.against].map((arm) => entry.labels[arm]?.[component]?.kind ?? '—');
-      const kind = kinds[0] === kinds[1] ? (kinds[0] ?? '—') : `${entry.arm} ${kinds[0]}, ${entry.against} ${kinds[1]}`;
+      const kind =
+        kinds[0] === kinds[1] ? (kinds[0] ?? '—') : `${entry.arm} ${kinds[0]}, ${entry.against} ${kinds[1]}`;
       return (
         `<tr><th scope="row">${e(component)}</th><td>${e(kind)}</td>` +
         `<td>${euro(entry.differences[component] ?? 0)}</td><td>${e(labelsOf(entry, component))}</td></tr>\n`

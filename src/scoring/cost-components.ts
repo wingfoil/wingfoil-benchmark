@@ -126,7 +126,10 @@ export interface ComponentComparison {
 /** The cost an arm holds in the components of one kind, by that arm's own labels. */
 function costOfKind(arm: ArmCost, labels: ComponentLabels, kind: ComponentLabel['kind']): number {
   return money(
-    COMPONENTS.filter((name) => labels[name].kind === kind).reduce((s, name) => s + arm.cost.components[name], 0),
+    COMPONENTS.filter((name) => labels[name].kind === kind).reduce(
+      (s, name) => s + arm.cost.components[name],
+      0,
+    ),
   );
 }
 

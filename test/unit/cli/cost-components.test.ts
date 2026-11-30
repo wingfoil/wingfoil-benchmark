@@ -31,7 +31,12 @@ describe('bench cost-components (REQ-SCO-13 as amended in 1.62, dl-033, task-175
     );
 
     const file = JSON.parse(readFileSync(join(executionDir, 'cost-components.json'), 'utf8')) as {
-      comparisons: { arm: string; against: string; total_ratio: number | null; unattributed_difference_eur: number }[];
+      comparisons: {
+        arm: string;
+        against: string;
+        total_ratio: number | null;
+        unattributed_difference_eur: number;
+      }[];
     };
     expect(file.comparisons).toHaveLength(1);
     expect(file.comparisons[0]).toMatchObject({ arm: 'wingfoil', against: 'baseline' });
