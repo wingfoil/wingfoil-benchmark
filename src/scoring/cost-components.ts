@@ -78,6 +78,24 @@ export function attributeCost(cost: CostScore, attribution: Attribution): Attrib
   };
 }
 
+/**
+ * The mean of several runs' attributed costs, component by component: the repetitions of one group (REQ-SCO-04).
+ * One run is its own mean. Over-attribution in any run is kept; the mean of nothing is nothing.
+ */
+export function meanCost(costs: readonly AttributedCost[]): AttributedCost {
+  const n = costs.length;
+  const mean = (pick: (cost: AttributedCost) => number): number =>
+    n === 0 ? 0 : money(costs.reduce((sum, cost) => sum + pick(cost), 0) / n);
+  return {
+    total_eur: mean((cost) => cost.total_eur),
+    components: Object.fromEntries(
+      COMPONENTS.map((name) => [name, mean((cost) => cost.components[name])]),
+    ) as Record<Component, number>,
+    unattributed_eur: mean((cost) => cost.unattributed_eur),
+    over_attributed: costs.some((cost) => cost.over_attributed),
+  };
+}
+
 /** One arm's attributed cost. */
 export interface ArmCost {
   readonly arm: string;
