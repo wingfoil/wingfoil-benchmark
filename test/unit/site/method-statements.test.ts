@@ -237,7 +237,7 @@ const STATEMENTS: readonly (readonly [string, string])[] = [
     'external-evidence',
     'task-181 criterion 3 (the page is linked from the method page and says its figures are not results); REQ-RES-09; docs/01_vision/X_external-benchmarks-2026-11-25.md (the sources, their grades)',
   ],
-  ['category-map','REQ-RES-03 (amended 1.20, the category map); task-045 Design "The category map"'],
+  ['category-map', 'REQ-RES-03 (amended 1.20, the category map); task-045 Design "The category map"'],
   [
     'not-covered',
     'REQ-RES-03 (a category is covered …); REQ-RES-02 (uncovered: the release that plans it); experiment design §1 goals table; experiment design §4.6',

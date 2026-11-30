@@ -62,12 +62,15 @@ function sourceOf(...figures: Raw[]): ExternalSource {
 describe('the external-evidence register loader', () => {
   it('reads a source with its grade and figures', () => {
     const loaded = load(source({}, [figure({ verified: '2026-11-30', mark: 'S' })]));
-    expect(loaded).toMatchObject({ ok: true, value: [{ grade: 'B', figures: [{ verified: '2026-11-30' }] }] });
+    expect(loaded).toMatchObject({
+      ok: true,
+      value: [{ grade: 'B', figures: [{ verified: '2026-11-30' }] }],
+    });
   });
 
   it('refuses a source without a grade, naming the field', () => {
-    const { grade: _grade, ...noGrade } = source();
-    const loaded = load(noGrade);
+    // An undefined field is not written to the YAML: the source has no grade.
+    const loaded = load(source({ grade: undefined }));
     expect(loaded.ok).toBe(false);
     expect(JSON.stringify(loaded)).toContain('sources[0].grade');
   });
@@ -77,8 +80,7 @@ describe('the external-evidence register loader', () => {
   });
 
   it('refuses a figure without its verification state, naming the field', () => {
-    const { verified: _verified, ...bare } = figure();
-    const loaded = load(source({}, [bare]));
+    const loaded = load(source({}, [figure({ verified: undefined })]));
     expect(loaded.ok).toBe(false);
     expect(JSON.stringify(loaded)).toContain('figures[0].verified');
   });
@@ -130,13 +132,15 @@ describe('the figures as the page shows them', () => {
   });
 
   it("gives a source's last verification as its latest figure date, or none", () => {
-    expect(lastVerified(sourceOf(figure(), figure({ verified: '2026-11-01' }), figure({ verified: '2026-11-30' })))).toBe(
-      '2026-11-30',
-    );
+    expect(
+      lastVerified(
+        sourceOf(figure(), figure({ verified: '2026-11-01' }), figure({ verified: '2026-11-30' })),
+      ),
+    ).toBe('2026-11-30');
     expect(lastVerified(sourceOf(figure()))).toBeUndefined();
   });
 
-  it('states that the figures are not the benchmark\'s results, and names each source with its grade', () => {
+  it("states that the figures are not the benchmark's results, and names each source with its grade", () => {
     const html = externalEvidenceHtml([sourceOf(figure())]);
     expect(html).toContain('These figures are not the results of this benchmark.');
     expect(html).toContain('<dd class="grade">B — primary, preprint or single run or small n');
@@ -145,7 +149,7 @@ describe('the figures as the page shows them', () => {
 });
 
 describe('the repository register', () => {
-  it('holds the vision note\'s 17 sources, every figure unverified', () => {
+  it("holds the vision note's 17 sources, every figure unverified", () => {
     const loaded = loadExternalEvidence(process.cwd());
     if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
     expect(loaded.value).toHaveLength(17);
@@ -169,7 +173,8 @@ describe('the external-evidence page in the build', () => {
 
   it('is written the same twice', async () => {
     const { root } = await siteExecution();
-    const read = () => readFileSync(join(root, 'site', 'abcdef012345', '1', 'external-evidence.html'), 'utf8');
+    const read = () =>
+      readFileSync(join(root, 'site', 'abcdef012345', '1', 'external-evidence.html'), 'utf8');
     expect((await benchSite(root, 'site', 'build', EXECUTION)).code).toBe(0);
     const first = read();
     expect((await benchSite(root, 'site', 'build', EXECUTION)).code).toBe(0);

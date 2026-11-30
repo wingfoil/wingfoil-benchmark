@@ -21,7 +21,12 @@ sources:
     figures:
       - { label: mini-swe-agent mean solve rate, value: 51.4%, mark: 2nd, verified: unverified }
       - { label: OpenClaw mean solve rate, value: 27.3%, mark: 2nd, verified: unverified }
-      - { label: mini-swe-agent solved on every one of 3 attempts, value: 33.0%, mark: 2nd, verified: unverified }
+      - {
+          label: mini-swe-agent solved on every one of 3 attempts,
+          value: 33.0%,
+          mark: 2nd,
+          verified: unverified,
+        }
   - id: imec-harness-cost
     name: imec aistack, "Does your harness matter more than your model?"
     url: https://aistack.imec-int.com/blog/harness-cost
@@ -34,7 +39,11 @@ sources:
     figures:
       - { label: resolve rate in every cell, value: 44-53%, verified: unverified }
       - { label: cost per sweep on GLM with Codex, value: $22.8, verified: unverified }
-      - { label: prefix-cache hit rate of an unpatched Claude Code build (v2.1.233), value: 29.84%, verified: unverified }
+      - {
+          label: prefix-cache hit rate of an unpatched Claude Code build (v2.1.233),
+          value: 29.84%,
+          verified: unverified,
+        }
   - id: aws-strands-harness
     name: AWS Strands Harness benchmarks
     url: https://www.theregister.com/a/5297915
@@ -48,9 +57,24 @@ sources:
     grade_note: vendor-run, paper not out
     measured: Accuracy and cost per task of the Strands Harness against Claude Code, Codex and others on six suites.
     figures:
-      - { label: "Sonnet 5, Claude Code accuracy / cost per task", value: 71.55% / $0.974, mark: 2nd, verified: unverified }
-      - { label: "Sonnet 5, Strands accuracy / cost per task", value: 75.61% / $0.311, mark: 2nd, verified: unverified }
-      - { label: 'the "28%" headline (cost or tokens, the two reports disagree)', value: 28%, mark: 2nd, verified: unverified }
+      - {
+          label: 'Sonnet 5, Claude Code accuracy / cost per task',
+          value: 71.55% / $0.974,
+          mark: 2nd,
+          verified: unverified,
+        }
+      - {
+          label: 'Sonnet 5, Strands accuracy / cost per task',
+          value: 75.61% / $0.311,
+          mark: 2nd,
+          verified: unverified,
+        }
+      - {
+          label: 'the "28%" headline (cost or tokens, the two reports disagree)',
+          value: 28%,
+          mark: 2nd,
+          verified: unverified,
+        }
   - id: tokenecon-receipt
     name: tokenecon, "Every Agent Run Should Come With a Receipt"
     url: https://builder.aws.com/content/3KexbQmMtjr4M9sB12oke2knKeL/every-agent-run-should-come-with-a-receipt
@@ -74,9 +98,14 @@ sources:
     grade_note: one selected trajectory per configuration
     measured: p95 latency of a key-value cache project in 4 stages, and the effect of a predecessor's code on its successors.
     figures:
-      - { label: "Opus 5 code, effect on its successors", value: +17.30%, verified: unverified }
-      - { label: "Sonnet 5 code, effect on its successors", value: -4.81%, verified: unverified }
-      - { label: "hub, Claude Code full-stack score at about $1.83", value: 0.789, mark: S, verified: unverified }
+      - { label: 'Opus 5 code, effect on its successors', value: +17.30%, verified: unverified }
+      - { label: 'Sonnet 5 code, effect on its successors', value: -4.81%, verified: unverified }
+      - {
+          label: 'hub, Claude Code full-stack score at about $1.83',
+          value: 0.789,
+          mark: S,
+          verified: unverified,
+        }
   - id: winder-ai-harness
     name: Winder.ai, harness comparison and harness engineering
     url: https://winder.ai/ai-agent-harness-comparison/
@@ -89,8 +118,13 @@ sources:
     grade_note: no measurements of its own; the author sells consulting and a product, disclosed
     measured: A qualitative model of harnesses as guides and sensors; figures cited from others.
     figures:
-      - { label: LangChain on Terminal Bench by changing only the harness (cited via MongoDB), value: 52.8% to 66.5%, mark: 2nd, verified: unverified }
-      - { label: "loading skills only when needed, turns per task", value: 16 to 6, verified: unverified }
+      - {
+          label: LangChain on Terminal Bench by changing only the harness (cited via MongoDB),
+          value: 52.8% to 66.5%,
+          mark: 2nd,
+          verified: unverified,
+        }
+      - { label: 'loading skills only when needed, turns per task', value: 16 to 6, verified: unverified }
   - id: benchgen-docs
     name: BenchGen docs
     url: https://benchgen.com/docs/guides/benchgen-ai-agent/fixing-a-benchmark.md
@@ -111,7 +145,12 @@ sources:
     measured: Success and cost of coding agents (including Claude Code with Sonnet 4.5) with no context file, an LLM-written one and a developer-written one, on SWE-bench Lite and CTXbench.
     figures:
       - { label: average cost increase with a context file, value: over 20%, verified: unverified }
-      - { label: "Sonnet 4.5 on CTXbench, success with none / LLM-written / developer-written", value: 73.2 / 65.2 / 70.3, mark: S, verified: unverified }
+      - {
+          label: 'Sonnet 4.5 on CTXbench, success with none / LLM-written / developer-written',
+          value: 73.2 / 65.2 / 70.3,
+          mark: S,
+          verified: unverified,
+        }
   - id: octobench
     name: OctoBench (Fudan, MiniMax, PKU)
     url: https://arxiv.org/abs/2601.10343
@@ -122,8 +161,17 @@ sources:
     measured: Instruction following in coding scaffolds (including Claude Code) over 217 tasks and 7,098 binary checks, judged by a panel of three LLMs.
     figures:
       - { label: per-check pass rate (CSR) across models, value: 79.75-85.64%, verified: unverified }
-      - { label: instances with every check passed (ISR) across models, value: 9.66-28.11%, verified: unverified }
-      - { label: Sonnet 4.5 ISR in Claude Code / Kilo / Droid, value: 16.71 / 4.44 / 7.78, mark: S, verified: unverified }
+      - {
+          label: instances with every check passed (ISR) across models,
+          value: 9.66-28.11%,
+          verified: unverified,
+        }
+      - {
+          label: Sonnet 4.5 ISR in Claude Code / Kilo / Droid,
+          value: 16.71 / 4.44 / 7.78,
+          mark: S,
+          verified: unverified,
+        }
   - id: dreambench-swe
     name: DreamBench-SWE (single independent author)
     url: https://arxiv.org/abs/2608.20664
@@ -134,9 +182,9 @@ sources:
     grade_note: code public
     measured: 60 three-session traps with injected facts and hidden oracles, with Codex CLI and gpt-5.5 only.
     figures:
-      - { label: "typed and raw memory, cells passed of 180", value: 95, verified: unverified }
-      - { label: "verbatim event memory, cells passed of 180", value: 89, verified: unverified }
-      - { label: "no memory, cells passed of 180", value: 21, verified: unverified }
+      - { label: 'typed and raw memory, cells passed of 180', value: 95, verified: unverified }
+      - { label: 'verbatim event memory, cells passed of 180', value: 89, verified: unverified }
+      - { label: 'no memory, cells passed of 180', value: 21, verified: unverified }
   - id: vibemembench
     name: VibeMemBench (CAS, Alibaba)
     url: https://arxiv.org/abs/2609.23570
@@ -169,8 +217,12 @@ sources:
     grade_note: B-minus; the authors evaluate their own system
     measured: A structured memory graph on single-session coding tasks with one backbone model.
     figures:
-      - { label: "Codex CLI on DeepSWE, with the graph against native", value: 56.6 vs 35.4, verified: unverified }
-      - { label: "SWE-Milestone, with the graph against native", value: 46.4 vs 28.6, verified: unverified }
+      - {
+          label: 'Codex CLI on DeepSWE, with the graph against native',
+          value: 56.6 vs 35.4,
+          verified: unverified,
+        }
+      - { label: 'SWE-Milestone, with the graph against native', value: 46.4 vs 28.6, verified: unverified }
   - id: swe-ci
     name: SWE-CI (Sun Yat-sen, Alibaba)
     url: https://arxiv.org/abs/2603.03823
@@ -205,7 +257,7 @@ sources:
     grade_note: B-minus; one generator model and an LLM judge
     measured: Discovery and validation hooks around Spec Kit, with Claude Code routed to MiniMax-M2.5, on 32 features in 5 repositories.
     figures:
-      - { label: "judged quality with the hooks, out of 5", value: 3.51 to 3.66, verified: unverified }
+      - { label: 'judged quality with the hooks, out of 5', value: 3.51 to 3.66, verified: unverified }
       - { label: blinded humans preferring no hooks / hooks / ties, value: 19 / 8 / 33, verified: unverified }
   - id: from-prompt-to-process
     name: From Prompt to Process (IFG)
@@ -217,5 +269,5 @@ sources:
     grade_note: no experiments, a single rater, and the author of one framework rated, disclosed
     measured: Six frameworks rated 0 to 2 on six dimensions; it runs no experiment.
     figures:
-      - { label: "BMAD score, out of 12", value: 10, mark: S, verified: unverified }
-      - { label: "Spec Kit score, out of 12", value: 8, mark: S, verified: unverified }
+      - { label: 'BMAD score, out of 12', value: 10, mark: S, verified: unverified }
+      - { label: 'Spec Kit score, out of 12', value: 8, mark: S, verified: unverified }

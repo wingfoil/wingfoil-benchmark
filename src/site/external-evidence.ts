@@ -33,9 +33,12 @@ const figureSchema = z.strictObject({
   label: z.string().min(1),
   value: z.union([z.string().min(1), z.number()]).transform(String),
   mark: z.enum(['S', '2nd']).optional(),
-  verified: z.union([z.literal('unverified'), z.string().regex(DATE, "must be a date, YYYY-MM-DD, or 'unverified'")], {
-    error: "is required: a figure is 'verified: <date>' or 'unverified'",
-  }),
+  verified: z.union(
+    [z.literal('unverified'), z.string().regex(DATE, "must be a date, YYYY-MM-DD, or 'unverified'")],
+    {
+      error: "is required: a figure is 'verified: <date>' or 'unverified'",
+    },
+  ),
 });
 
 const sourceSchema = z.strictObject({
@@ -54,10 +57,13 @@ const sourceSchema = z.strictObject({
 
 const registerSchema = z
   .strictObject({ sources: z.array(sourceSchema).min(1) })
-  .refine((register) => new Set(register.sources.map((source) => source.id)).size === register.sources.length, {
-    message: 'must not name a source twice',
-    path: ['sources'],
-  });
+  .refine(
+    (register) => new Set(register.sources.map((source) => source.id)).size === register.sources.length,
+    {
+      message: 'must not name a source twice',
+      path: ['sources'],
+    },
+  );
 
 export type ExternalSource = z.output<typeof sourceSchema>;
 export type ExternalFigure = ExternalSource['figures'][number];
@@ -68,7 +74,8 @@ export type ExternalFigure = ExternalSource['figures'][number];
  */
 export function loadExternalEvidence(root: string): Result<ExternalSource[]> {
   const read = readYamlFile(join(root, EXTERNAL_EVIDENCE_FILE));
-  if (!read.ok) return fail(read.issues.map((issue) => ({ path: EXTERNAL_EVIDENCE_FILE, message: issue.message })));
+  if (!read.ok)
+    return fail(read.issues.map((issue) => ({ path: EXTERNAL_EVIDENCE_FILE, message: issue.message })));
   const parsed = parseWith(registerSchema, read.value, EXTERNAL_EVIDENCE_FILE);
   if (!parsed.ok) {
     return fail(
@@ -83,7 +90,9 @@ export function loadExternalEvidence(root: string): Result<ExternalSource[]> {
 
 /** The day a source's figures were last read at the primary source: the latest date among them, else none. */
 export function lastVerified(source: ExternalSource): string | undefined {
-  const dates = source.figures.flatMap((figure) => (figure.verified === 'unverified' ? [] : [figure.verified]));
+  const dates = source.figures.flatMap((figure) =>
+    figure.verified === 'unverified' ? [] : [figure.verified],
+  );
   return dates.length === 0 ? undefined : dates.sort().at(-1);
 }
 
@@ -132,7 +141,9 @@ function sourceHtml(source: ExternalSource): string {
  * results, the grades, then each source. No result page reads the register, and nothing here is a result.
  */
 export function externalEvidenceHtml(sources: readonly ExternalSource[]): string {
-  const grades = GRADES.map((grade) => `<li><strong>${grade}</strong> — ${e(GRADE_MEANING[grade])}</li>\n`).join('');
+  const grades = GRADES.map(
+    (grade) => `<li><strong>${grade}</strong> — ${e(GRADE_MEANING[grade])}</li>\n`,
+  ).join('');
   return (
     '<h1>External evidence</h1>\n' +
     '<p class="statement"><strong>These figures are not the results of this benchmark.</strong> They come from other ' +
