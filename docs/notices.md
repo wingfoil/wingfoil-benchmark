@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/1 -->
-### N-055 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-11-30T16:43:35Z
-- **Line:** trunk
-- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
-- **Reason:** blocked (run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/1): git merge of task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component: Auto-merging docs/02_specification/requirements.md
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-055 --how "<what solved it>"`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
 ### N-051 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
 
@@ -246,6 +235,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/1 -->
+### N-055 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** closed 2026-11-30T16:46:53Z — The usage text conflict with task-174 resolved on the task branch (merge 59843fd8): both main's 'bench score ... [--join <campaign-id>/<n>]...' and the branch's 'bench cost-components <campaign-id>/<n>' kept in test/bin/bench.test.ts and test/unit/cli/main.test.ts; main.test.ts green, bench.test.ts green but bug-056's known W5 red (task-182).
+- **Kind:** blocked
+- **Opened:** 2026-11-30T16:43:35Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** blocked (run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/1): git merge of task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component: Auto-merging docs/02_specification/requirements.md
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-055 --how "<what solved it>"`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
 ### N-053 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
