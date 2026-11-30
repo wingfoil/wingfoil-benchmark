@@ -1,0 +1,10 @@
+# Once a day, at most (the watch also keeps its own state, .release-watch/state.json). Installed disabled (task-176).
+[Unit]
+Description=Daily release watch
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

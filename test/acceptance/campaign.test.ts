@@ -1078,7 +1078,10 @@ describe("campaign.feature, the review loop's entry (task-148, F4.9)", () => {
     // And every campaign file of the repository still loads, none holding one but v0.3's reference campaign, whose
     // loop the approver chose (task-154, 2026-11-17), and its validation, which pins the same loop (task-159)
     const files = readdirSync(repoPath('campaigns')).filter((file) => file.endsWith('.yaml'));
-    for (const name of files.filter((file) => !file.endsWith('.dry-run.yaml'))) {
+    // (a release watch's draft, on its own branch, is not a stored campaign: task-176 tests its loop)
+    for (const name of files.filter(
+      (file) => !file.endsWith('.dry-run.yaml') && !file.startsWith('release-watch-'),
+    )) {
       const loaded = loadCampaign(repoPath('campaigns', name));
       if (name === 'v0-3-reference.yaml' || name === 'v0-3-validation.yaml')
         expect(loaded.ok && loaded.value.spec.review_loop, name).toBeTruthy();
