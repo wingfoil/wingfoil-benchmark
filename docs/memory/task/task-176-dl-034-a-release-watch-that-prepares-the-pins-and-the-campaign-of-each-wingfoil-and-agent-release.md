@@ -2,7 +2,7 @@
 id: task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
 type: task
 title: "dl-034: a release watch that prepares the pins and the campaign of each WingFoil and agent release"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -146,7 +146,7 @@ tests; the full suites on the approver's go; independent review (dl-020).
   main:* rebased onto main; the amendment is now requirements 1.63 (main holds 1.62, task-175), REQ-RUN-23 "added in
   1.63", traceability 1.10's text follows, and the three documents (requirements, traceability 1.10, `wingfoil-cli`
   1.4) are dated 2026-11-30, the edit's day. Structural: `scripts/doc-versions.mjs`, run by `scripts/pre-review.sh`,
-  refuses a branch that is not on its base, a bumped Version not above the base's, and a Date after today (tested in
+  refused a branch that is not on its base (dropped in round 3), a bumped Version not above the base's, and a Date after today (tested in
   `test/unit/scripts/doc-versions.test.ts`; it failed on this branch's own directive date before the fix). (2) *state
   saved only after the loop:* `runWatch` writes the state after each prepared branch (the check's time stays the
   previous one until the loop ends, so a failed run is retried at the next run), and a `release-watch/<tool>-<version>`
@@ -154,6 +154,18 @@ tests; the full suites on the approver's go; independent review (dl-020).
   never cut again. Tests: a registry that throws on the second tool (first stays seen, next run does not cut it
   again) and an existing branch with no state (nothing cut, state written, the next tool still prepared).
   `scripts/pre-review.sh main` green; 117 tests over `test/release-watch`, architecture and the campaign acceptance.
+- **Review round 3 (park of 2026-11-30), two classes fixed:** (1) *gate broader than its defect:*
+  `doc-versions.mjs` no longer refuses a branch that is not on its base (the runner's own memory commits on main made
+  every `pre-review -- main` red); the collision it guarded is the bumped Version against the base's text, which
+  `documentProblems` already checks. `test/unit/scripts/doc-versions.test.ts` runs `main()` in a temporary repository:
+  a branch behind main by an unrelated commit passes, one behind by a commit that bumped the same document to the same
+  number is refused. No other ancestry gate of this kind exists. (2) *a job that switches a shared checkout:* the
+  watch no longer runs `git switch` in its working checkout. `commitOnNewBranch` (one injected step, replacing
+  `isClean`, `currentBranch`, `createBranch`, `writeFile`, `commit`) does `git worktree add <tmp> -b <branch> main`,
+  writes and commits there, removes the worktree and, on any error, deletes the half-made branch; the checkout's HEAD,
+  index and files never move, so `isClean` is gone (round 1's uncommitted-changes refusal is superseded: nothing is
+  carried). A test makes the second tool's cut fail: the first stays seen. The never-on-main guard is now the branch
+  name's `release-watch/` prefix. `scripts/pre-review.sh main` green.
 - **Still open for this task:** the full suites on the approver's go, and the independent review (dl-020).
 - **Start, answered (N-054):** the approver answered the three points as recommended; recorded at the head of the
   Design. The note below is the earlier blocked start, kept for the record.
