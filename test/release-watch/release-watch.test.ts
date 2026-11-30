@@ -48,7 +48,7 @@ function rig(registry: Record<string, string[]>, over: Partial<WatchDeps> = {}):
     readFile: (path) => (path === 'package.json' ? PACKAGE_JSON : REFERENCE),
     readState: () => undefined,
     writeState: (s) => r.states.push(s),
-    currentBranch: () => 'main',
+    currentBranch: () => r.branches.at(-1) ?? 'main',
     createBranch: (name) => r.branches.push(name),
     writeFile: (path, content) => r.written.set(path, content),
     commit: (message) => r.commits.push(message),
