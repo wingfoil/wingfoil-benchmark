@@ -166,6 +166,17 @@ tests; the full suites on the approver's go; independent review (dl-020).
   index and files never move, so `isClean` is gone (round 1's uncommitted-changes refusal is superseded: nothing is
   carried). A test makes the second tool's cut fail: the first stays seen. The never-on-main guard is now the branch
   name's `release-watch/` prefix. `scripts/pre-review.sh main` green.
+- **Review round 4 (park of 2026-11-30), one class fixed** (commit e0b28ade; recorded here by the round-5 reviewer):
+  *the watch's output not held to the repository's gates.* The record's prose is wrapped at 120 (`wrapProse`, fences
+  and tables verbatim), the YAML drafts are written in Prettier's form (single quotes, no folding), and pre-review's
+  Markdown rule moved out of the awk into `scripts/markdown-gate.mjs` (`markdownProblems`), which `pre-review.sh` and
+  the tests both call. A test runs every file of every plan (WingFoil patch and major, Claude Code minor and major,
+  Codex major) through that rule and `prettier --check` with the repository's config.
+- **Review round 5 (2026-11-30), accepted:** the round-4 fix matches the park's structural solution; the new gate
+  keeps the awk's rules (front matter, fences, tables, links and URLs apart; width only on added lines; final
+  newline) and counts code points instead of relying on gawk's locale. `npm run pre-review -- main` green (markdown,
+  prettier, eslint, tsc, doc-versions, 92 + 35 tests, 96 related tests). Residual, not blocking: a changelog subject
+  that begins with a code fence would toggle the fence in both `wrapProse` and the gate.
 - **Still open for this task:** the full suites on the approver's go, and the independent review (dl-020).
 - **Start, answered (N-054):** the approver answered the three points as recommended; recorded at the head of the
   Design. The note below is the earlier blocked start, kept for the record.
