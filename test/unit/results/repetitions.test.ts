@@ -23,14 +23,31 @@ const run = (r: number, passes: Record<string, boolean>, extra: Partial<RunSpec>
 const OTHER = 'c0ffee000002';
 const THIRD = 'c0ffee000003';
 
-/** Three campaigns of the same key under one results/, one run each. */
-function three(specs: [RunSpec, RunSpec, RunSpec]): string[] {
-  const first = execution([specs[0]]);
+/** One campaign's pins as `campaign.yaml` records them (dl-040): digest, effort, and the arms it pins a harness for. */
+interface Pins {
+  digest?: string | null;
+  effort?: string | null;
+  harnesses?: string[];
+}
+const pinned = (over: Pins = {}): string =>
+  'models:\n  default: model-a\n' +
+  (over.effort === null ? '' : `agent:\n  effort:\n    model-a: ${over.effort ?? 'medium'}\n`) +
+  (over.digest === null
+    ? ''
+    : `arm_digests:\n  baseline: ${over.digest ?? 'aaaaaaaaaaaa'}\n  wingfoil: ${over.digest ?? 'bbbbbbbbbbbb'}\n`) +
+  ((over.harnesses ?? []).length === 0
+    ? ''
+    : 'harnesses:\n' +
+      (over.harnesses ?? []).map((arm) => `  ${arm}:\n    tool: wingfoil\n    version: v0.3.0\n`).join(''));
+
+/** Three campaigns of the same key under one results/, one run each, each with its own pins. */
+function three(specs: [RunSpec, RunSpec, RunSpec], pins: [Pins, Pins, Pins] = [{}, {}, {}]): string[] {
+  const first = execution([specs[0]], pinned(pins[0]));
   const results = dirname(dirname(first));
   return [
     first,
-    execution([specs[1]], undefined, OTHER, results),
-    execution([specs[2]], undefined, THIRD, results),
+    execution([specs[1]], pinned(pins[1]), OTHER, results),
+    execution([specs[2]], pinned(pins[2]), THIRD, results),
   ];
 }
 
@@ -83,14 +100,75 @@ describe('aggregateJoined: runs of the same key from several campaigns (dl-040, 
     expect(groups[0]?.metrics.pass_k?.runs_all_checks).toEqual({ passed: 2, total: 3 });
   });
 
+  it('is what an execution aggregates to when it joins its repetition campaigns: one group at n = 3', () => {
+    const dirs = three([run(1, { keep: true }), run(1, { keep: true }), run(1, { keep: false })]);
+    const result = aggregateExecution(dirs[0] as string, dirs.slice(1));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.groups.map((g) => g.n)).toEqual([3]);
+    expect(result.value.joined).toEqual([`${OTHER}/1`, `${THIRD}/1`]);
+    expect(result.value.groups[0]?.metrics.pass_k?.runs_all_checks).toEqual({ passed: 2, total: 3 });
+  });
+
+  it('leaves the execution at its own n when it joins nothing', () => {
+    const dirs = three([run(1, {}), run(1, {}), run(1, {})]);
+    const result = aggregateExecution(dirs[0] as string);
+    expect(result.ok && result.value.groups.map((g) => g.n)).toEqual([1]);
+    expect(result.ok && result.value).not.toHaveProperty('joined');
+  });
+
+  const wingfoil = { harnesses: ['wingfoil'] };
+  const wf = (extra: Partial<RunSpec> = {}) => run(1, {}, { arm: 'wingfoil', ...extra });
+
   it('keeps a run whose harness commit differs as a group of its own, never joined', () => {
-    const dirs = three([
-      run(1, {}, { harnessCommit: 'aaa' }),
-      run(1, {}, { harnessCommit: 'aaa' }),
-      run(1, {}, { harnessCommit: 'bbb' }),
-    ]);
+    const dirs = three(
+      [wf({ harnessCommit: 'aaa' }), wf({ harnessCommit: 'aaa' }), wf({ harnessCommit: 'bbb' })],
+      [wingfoil, wingfoil, wingfoil],
+    );
     const result = aggregateJoined(dirs);
     expect(result.ok && result.value.map((g) => g.n)).toEqual([2, 1]);
+  });
+
+  it('keeps a run whose arm digest differs as a group of its own', () => {
+    const dirs = three([run(1, {}), run(1, {}), run(1, {})], [{}, {}, { digest: 'cccccccccccc' }]);
+    const result = aggregateJoined(dirs);
+    expect(result.ok && result.value.map((g) => g.n)).toEqual([2, 1]);
+  });
+
+  it('keeps a run whose effort differs as a group of its own', () => {
+    const dirs = three([run(1, {}), run(1, {}), run(1, {})], [{}, {}, { effort: 'high' }]);
+    const result = aggregateJoined(dirs);
+    // 'high' sorts before 'medium' by code unit: the lone run's group first.
+    expect(result.ok && result.value.map((g) => g.n)).toEqual([1, 2]);
+  });
+
+  describe('refuses, naming the run and the pin, a run that lacks a pin the key needs', () => {
+    const refusal = (dirs: string[]) => {
+      const result = aggregateJoined(dirs);
+      return result.ok ? 'joined' : result.issues.map((issue) => `${issue.path}: ${issue.message}`).join('\n');
+    };
+
+    it('no arm digest in its campaign file', () => {
+      const dirs = three([run(1, {}), run(1, {}), run(1, {})], [{}, { digest: null }, {}]);
+      expect(refusal(dirs)).toMatch(/arm_digests\.baseline/);
+      expect(refusal(dirs)).toContain(OTHER);
+    });
+
+    it('no effort for its model in its campaign file', () => {
+      const dirs = three([run(1, {}), run(1, {}), run(1, {})], [{}, {}, { effort: null }]);
+      expect(refusal(dirs)).toMatch(/agent\.effort\.model-a/);
+      expect(refusal(dirs)).toContain(THIRD);
+    });
+
+    it('no harness commit in its run, when its campaign pins a harness for the arm', () => {
+      const dirs = three([wf({ harnessCommit: 'aaa' }), wf(), wf({ harnessCommit: 'aaa' })], [
+        wingfoil,
+        wingfoil,
+        wingfoil,
+      ]);
+      expect(refusal(dirs)).toMatch(/harness/);
+      expect(refusal(dirs)).toContain(OTHER);
+    });
   });
 
   it('keeps a run whose scenario version differs as a group of its own', () => {
