@@ -108,6 +108,24 @@ tests; the full suites on the approver's go; independent review (dl-020).
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
 
+- **Build (branch commits):** red tests `test/release-watch/release-watch.test.ts` first (a separate commit), then
+  `src/release-watch/` (`version.ts` classify and latestStable, `plan.ts` the drafts and bounds, `run.ts` the watch with
+  every input injected), `scripts/release-watch.mjs` (wires the registry, git and state; imports `dist/`), the unit files
+  `scripts/release-watch/release-watch.{service,timer}` (committed, enabled by nothing), `.release-watch/` git-ignored,
+  REQ-RUN-23 (requirements 1.62), traceability 1.10, `wingfoil-cli` directive 1.4 (rule 8). `eslint/module-boundaries.js`
+  gains the module `release-watch` with no allowed import, which is what the "never reaches the runner" test relies on.
+  `scripts/pre-review.sh main` green (markdown, prettier, eslint, tsc, tests, related tests); 60 tests in
+  `test/release-watch` and `test/unit/architecture` pass.
+- **Deviations, stated plainly:** (1) the upper bounds are computed from the caps (arms x scenarios x repetitions x
+  `run_cost_eur`, plus the review loop's cap for a full campaign), not by `dry-run-reading.mjs`, which reads dry runs
+  that exist only after the approver's consent; the record says so and names `bench campaign estimate` as the pricing.
+  (2) The record lists `package-lock.json`, the `--version` and `--dry-run` checks, the sync, the arm digests, the
+  admission entry, the arm manual diff, the REQ-RUN-20 configurations and the agent image as **not moved**, with why:
+  each needs the installed release, the registry or a build. (3) The partial draft extends `presets/harness-vs-docs.yaml`
+  and overrides its lists; whether the campaign loader accepts it as written is checked by `bench campaign estimate` on
+  the approver's side, not here (no real-registry run was made). (4) The script itself (`release-watch.mjs`, git and npm
+  wiring) has no automated test: its logic is the tested `runWatch`.
+- **Still open for this task:** the full suites on the approver's go, and the independent review (dl-020).
 - **Start, answered (N-054):** the approver answered the three points as recommended; recorded at the head of the
   Design. The note below is the earlier blocked start, kept for the record.
 - **Start, blocked on criterion 1.** No record of the approver's answers to dl-034's three open points exists
