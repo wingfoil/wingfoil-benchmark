@@ -48,7 +48,9 @@ const CREDENTIALS = [
 export async function runWatch(deps: WatchDeps): Promise<WatchOutcome> {
   const present = CREDENTIALS.filter((name) => (deps.env[name] ?? '') !== '');
   if (present.length > 0)
-    throw new Error(`the release watch spends nothing and refuses an agent credential in its environment: ${present.join(', ')} (REQ-NFR-01)`);
+    throw new Error(
+      `the release watch spends nothing and refuses an agent credential in its environment: ${present.join(', ')} (REQ-NFR-01)`,
+    );
 
   const now = deps.now();
   const previous = deps.readState();
@@ -78,13 +80,17 @@ export async function runWatch(deps: WatchDeps): Promise<WatchOutcome> {
     deps.createBranch(plan.branch);
     const branch = deps.currentBranch();
     if (branch === 'main' || branch === 'master')
-      throw new Error(`the release watch never writes on main: it is on '${branch}' after cutting ${plan.branch}`);
+      throw new Error(
+        `the release watch never writes on main: it is on '${branch}' after cutting ${plan.branch}`,
+      );
     for (const [path, content] of plan.files) deps.writeFile(path, content);
     deps.commit(`chore(release-watch): ${tool} ${latest} (${kind}), pins and drafts prepared`);
     seen[tool] = latest;
     branches.push(plan.branch);
     deps.print(`release-watch: ${tool} ${latest} (${kind}) prepared on ${plan.branch}`);
-    deps.print(`  the approver's consent runs, if wanted (nothing here spends): ${plan.commands.join('  |  ')}`);
+    deps.print(
+      `  the approver's consent runs, if wanted (nothing here spends): ${plan.commands.join('  |  ')}`,
+    );
   }
   deps.writeState({ lastRun: now.toISOString(), seen });
   return { ran: true, branches };

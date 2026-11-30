@@ -91,7 +91,13 @@ describe('a newer WingFoil patch (2)', () => {
     const campaign = r.written.get('campaigns/drafts/wingfoil-0.3.3.yaml') ?? '';
     expect(campaign).toContain('extends: presets/harness-vs-docs.yaml');
     expect(campaign).toContain('version: v0.3.3');
-    for (const arm of ['wingfoil', 'wingfoil-configured', 'baseline-docs', 'baseline-docs-configured', 'baseline'])
+    for (const arm of [
+      'wingfoil',
+      'wingfoil-configured',
+      'baseline-docs',
+      'baseline-docs-configured',
+      'baseline',
+    ])
       expect(campaign).toMatch(new RegExp(`- ${arm}$`, 'm'));
     expect(campaign).toMatch(/id: S1/);
     expect(campaign).toMatch(/id: S2/);
@@ -151,7 +157,11 @@ describe('agent releases (4)', () => {
 
 describe('no newer release (5)', () => {
   it('writes no branch and no file, only the check time', async () => {
-    const r = rig({ wingfoil: ['0.3.2'], '@anthropic-ai/claude-code': ['2.1.300'], '@openai/codex': ['0.162.1'] });
+    const r = rig({
+      wingfoil: ['0.3.2'],
+      '@anthropic-ai/claude-code': ['2.1.300'],
+      '@openai/codex': ['0.162.1'],
+    });
     await runWatch(r.deps);
     expect(r.branches).toEqual([]);
     expect(r.written.size).toBe(0);

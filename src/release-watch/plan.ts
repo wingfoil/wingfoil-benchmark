@@ -64,10 +64,14 @@ interface Reference {
 const WINGFOIL_LINE = /npm:wingfoil@\d+\.\d+\.\d+/;
 
 /** The dry runs' and the campaign's upper bounds in EUR, from the caps alone (the estimate path prices them later). */
-export function upperBounds(ref: Reference, shape: Exclude<CampaignShape, 'none'>): { dry: number; campaign: number } {
+export function upperBounds(
+  ref: Reference,
+  shape: Exclude<CampaignShape, 'none'>,
+): { dry: number; campaign: number } {
   const arms = shape === 'full' ? ref.arms.length : PARTIAL_ARMS.length;
   const scenarios = shape === 'full' ? FULL_SCENARIOS : PARTIAL_SCENARIOS;
-  const perRun = ref.caps.run_cost_eur + (shape === 'full' ? (ref.review_loop?.caps.session_cost_eur ?? 0) : 0);
+  const perRun =
+    ref.caps.run_cost_eur + (shape === 'full' ? (ref.review_loop?.caps.session_cost_eur ?? 0) : 0);
   const reps = scenarios.reduce((sum, id) => sum + (ref.repetitions[id] ?? 1), 0);
   return { dry: arms * scenarios.length * perRun, campaign: arms * reps * perRun };
 }
@@ -79,7 +83,7 @@ function dryRunProfile(ref: Reference, input: PlanInput, arms: readonly string[]
   const digests = Object.fromEntries(Object.entries(ref.arm_digests).filter(([arm]) => arms.includes(arm)));
   const header =
     `# DRAFT, never landed (task-176, dl-034): the dry-run profile for ${input.tool} ${input.latest}, from\n` +
-    '# campaigns/presets/reference.yaml. The arm digests are the reference\'s: a changed arm changes its digest, and the\n' +
+    "# campaigns/presets/reference.yaml. The arm digests are the reference's: a changed arm changes its digest, and the\n" +
     "# approver's dry run measures it. Nothing runs from this file until the approver consents to spending.\n";
   return (
     header +
@@ -127,12 +131,17 @@ function campaignFile(ref: Reference, input: PlanInput, shape: 'full' | 'partial
     }
     return header + stringify(body);
   }
-  const digests = Object.fromEntries(Object.entries(ref.arm_digests).filter(([arm]) => PARTIAL_ARMS.includes(arm as never)));
+  const digests = Object.fromEntries(
+    Object.entries(ref.arm_digests).filter(([arm]) => PARTIAL_ARMS.includes(arm as never)),
+  );
   const body = {
     extends: 'presets/harness-vs-docs.yaml',
     description,
     harnesses: { wingfoil: harnesses.wingfoil },
-    scenarios: PARTIAL_SCENARIOS.map((id) => ({ id, version: ref.scenarios.find((s) => s.id === id)?.version ?? '1.1' })),
+    scenarios: PARTIAL_SCENARIOS.map((id) => ({
+      id,
+      version: ref.scenarios.find((s) => s.id === id)?.version ?? '1.1',
+    })),
     arms: [...PARTIAL_ARMS],
     approver_policy: ref.approver_policy,
     caps: ref.caps,
@@ -142,7 +151,12 @@ function campaignFile(ref: Reference, input: PlanInput, shape: 'full' | 'partial
   return header + stringify(body);
 }
 
-function record(input: PlanInput, shape: CampaignShape, moved: string[], bounds: { dry: number; campaign: number } | undefined): string {
+function record(
+  input: PlanInput,
+  shape: CampaignShape,
+  moved: string[],
+  bounds: { dry: number; campaign: number } | undefined,
+): string {
   const tag = `v${input.latest}`;
   const lines = [
     `# Release watch: ${input.tool} ${input.latest}`,
@@ -176,21 +190,25 @@ function record(input: PlanInput, shape: CampaignShape, moved: string[], bounds:
     lines.push('- `package.json` and the lockfile: this tool is not a dependency of the repository.');
   }
   lines.push(
-    '- The arm digests: a digest is measured from the built arm; the drafts carry the reference preset\'s.',
-    '- The admission entry, the arm\'s manual diff, the configurations to re-run (REQ-RUN-20) and the agent image: drafted at the next release\'s start, from the changelog above.',
+    "- The arm digests: a digest is measured from the built arm; the drafts carry the reference preset's.",
+    "- The admission entry, the arm's manual diff, the configurations to re-run (REQ-RUN-20) and the agent image: drafted at the next release's start, from the changelog above.",
     '- The profiles the configured arms read (`configuring/profile.yaml`): moved only when the configuring agent is re-run.',
     '',
     '## Campaign',
     '',
   );
   if (shape === 'full') {
-    lines.push(`Full: every arm of the reference preset on S1, S2, S3, S8 (\`campaigns/drafts/${input.tool}-${input.latest}.yaml\`), with the admission entry's draft for a new major.`);
+    lines.push(
+      `Full: every arm of the reference preset on S1, S2, S3, S8 (\`campaigns/drafts/${input.tool}-${input.latest}.yaml\`), with the admission entry's draft for a new major.`,
+    );
   } else if (shape === 'partial') {
     lines.push(
       `Partial: ${PARTIAL_ARMS.join(', ')} on ${PARTIAL_SCENARIOS.join(' and ')} (\`campaigns/drafts/${input.tool}-${input.latest}.yaml\`).`,
     );
   } else {
-    lines.push('None: an agent\'s minor release yields dry runs and their upper bounds only (the approver, N-054).');
+    lines.push(
+      "None: an agent's minor release yields dry runs and their upper bounds only (the approver, N-054).",
+    );
   }
   if (bounds !== undefined) {
     lines.push(
@@ -198,7 +216,9 @@ function record(input: PlanInput, shape: CampaignShape, moved: string[], bounds:
       '## Upper bounds',
       '',
       `- Dry runs (one per arm and scenario): **upper bound ${bounds.dry.toFixed(2)} EUR** (arms x scenarios x the run cap, review loop included for a full campaign; before model slices).`,
-      ...(shape === 'none' ? [] : [`- Campaign: **upper bound ${bounds.campaign.toFixed(2)} EUR**, as above with the repetitions.`]),
+      ...(shape === 'none'
+        ? []
+        : [`- Campaign: **upper bound ${bounds.campaign.toFixed(2)} EUR**, as above with the repetitions.`]),
       '- `bench campaign estimate <file>` prices the draft; `node scripts/dry-run-reading.mjs` reads the dry runs after the approver runs them.',
     );
   }

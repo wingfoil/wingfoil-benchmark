@@ -1,7 +1,7 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.9
-**Date:** 2026-11-24
+**Version:** 1.10
+**Date:** 2026-11-30
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
 
@@ -212,3 +212,9 @@ the amendments) and its acceptance files, whose scenarios W19's implementing tas
 scenario specification and requirements are W25's first task; the acceptance scenarios of both are written by the
 implementing tasks. Q-E4 (experiment design 1.14) has no scenario until S11 exists. Source:
 [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md).
+
+## Amendment 1.10 (v0.4, W21 task-176, 2026-11-30)
+
+REQ-RUN-23, the release watch (requirements 1.63), serves no feature of §2: it prepares the pins and the campaign of
+each WingFoil and agent release (dl-034) and serves REQ-NFR-02's repeatable pins; its tests are `test/release-watch/`.
+Source: [task-176](../memory/task/task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release.md).

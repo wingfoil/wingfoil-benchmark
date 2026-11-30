@@ -20,7 +20,8 @@ const root = process.cwd();
 const STATE = '.release-watch/state.json';
 
 /** @param {string[]} args @param {string} [cwd] */
-const git = (args, cwd = root) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 26 }).trim();
+const git = (args, cwd = root) =>
+  execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 26 }).trim();
 
 /** The main checkout of this repository, a worktree's included. */
 function mainCheckout() {
