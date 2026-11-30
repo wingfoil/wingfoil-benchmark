@@ -2,7 +2,7 @@
 id: task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
 type: task
 title: "dl-034: a release watch that prepares the pins and the campaign of each WingFoil and agent release"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -141,8 +141,19 @@ tests; the full suites on the approver's go; independent review (dl-020).
   slices where the base has them). (4) *inputs from the working tree:* the pins, presets and `package.json` come
   through `readMain` (`git show main:<path>`), and `isClean` makes the watch refuse a checkout with uncommitted
   changes, which `git switch -c` would carry; tested with a main whose pin differs from the fixture's default.
-  REQ-RUN-23's text (requirements 1.62's amendment, still unlanded) says so. **Merge note:** main now holds its own
-  1.62 (task-175); this branch's requirements amendment and traceability 1.10 need renumbering at the merge.
+  REQ-RUN-23's text says so.
+- **Review round 2 (park of 2026-11-30), two classes fixed:** (1) *version and date hand-typed on a branch behind
+  main:* rebased onto main; the amendment is now requirements 1.63 (main holds 1.62, task-175), REQ-RUN-23 "added in
+  1.63", traceability 1.10's text follows, and the three documents (requirements, traceability 1.10, `wingfoil-cli`
+  1.4) are dated 2026-11-30, the edit's day. Structural: `scripts/doc-versions.mjs`, run by `scripts/pre-review.sh`,
+  refuses a branch that is not on its base, a bumped Version not above the base's, and a Date after today (tested in
+  `test/unit/scripts/doc-versions.test.ts`; it failed on this branch's own directive date before the fix). (2) *state
+  saved only after the loop:* `runWatch` writes the state after each prepared branch (the check's time stays the
+  previous one until the loop ends, so a failed run is retried at the next run), and a `release-watch/<tool>-<version>`
+  branch that already exists is treated as prepared (`branchExists`, wired in the script by `rev-parse --verify`),
+  never cut again. Tests: a registry that throws on the second tool (first stays seen, next run does not cut it
+  again) and an existing branch with no state (nothing cut, state written, the next tool still prepared).
+  `scripts/pre-review.sh main` green; 117 tests over `test/release-watch`, architecture and the campaign acceptance.
 - **Still open for this task:** the full suites on the approver's go, and the independent review (dl-020).
 - **Start, answered (N-054):** the approver answered the three points as recommended; recorded at the head of the
   Design. The note below is the earlier blocked start, kept for the record.
