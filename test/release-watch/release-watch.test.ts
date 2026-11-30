@@ -5,9 +5,11 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { check as prettierCheck, resolveConfig } from 'prettier';
 import { parse } from 'yaml';
 import { afterAll, describe, expect, it } from 'vitest';
 
+import { markdownProblems } from '../../scripts/markdown-gate.mjs';
 import { loadCampaign } from '../../src/campaign/index.js';
 import { checkCampaign } from '../../src/runner/campaign.js';
 import { loadDryRunProfile } from '../../src/scenario/dry-run.js';
@@ -19,6 +21,7 @@ import {
   type WatchDeps,
   type WatchState,
 } from '../../src/release-watch/index.js';
+import { wrapProse } from '../../src/release-watch/plan.js';
 import { repoPath } from '../support/paths.js';
 
 /** The repository's real campaign files stand for main's: the watch reads nothing else (REQ-RUN-23). */
@@ -34,7 +37,7 @@ const PACKAGE_JSON = JSON.stringify(
   { name: 'x', devDependencies: { wingfoil: 'npm:wingfoil@0.3.2', tsx: '4.23.15' } },
   null,
   2,
-);
+).concat('\n');
 
 interface Rig {
   deps: WatchDeps;
@@ -484,5 +487,39 @@ describe('the record file (8)', () => {
     expect(record).toMatch(/not moved/i);
     expect(record).toContain('package-lock.json');
     expect(record).toMatch(/arm digests/i);
+  });
+});
+
+describe("the watch's output passes the gates pre-review applies to a changed file (round 4)", () => {
+  it.each(CASES)(
+    '%s: every file of the plan is within the Markdown and Prettier rules',
+    async (name, registry) => {
+      const r = rig(registry);
+      await runWatch(r.deps);
+      expect(r.written.size, name).toBeGreaterThan(0);
+      const problems: string[] = [];
+      for (const [path, content] of r.written) {
+        // The Markdown rule: scripts/pre-review.sh's markdown stage calls this same function.
+        if (path.endsWith('.md')) problems.push(...markdownProblems(path, content));
+        // `prettier --check`, with the repository's own config (its .prettierignore leaves docs/ and Markdown out).
+        if (/\.(ya?ml|json)$/.test(path)) {
+          const options = await resolveConfig(repoPath(path));
+          if (!(await prettierCheck(content, { ...options, filepath: repoPath(path) })))
+            problems.push(`${path}: prettier --check would rewrite it`);
+        }
+      }
+      expect(problems, name).toEqual([]);
+    },
+  );
+
+  it('wraps prose, leaves a fence verbatim, and the gate refuses a long line outside one', () => {
+    const long = `- ${'word '.repeat(40).trim()}`;
+    const wrapped = wrapProse([long, '```', 'x'.repeat(130), '```']);
+    expect(wrapped.slice(0, -3).every((l) => l.length <= 120)).toBe(true);
+    expect(wrapped.at(-2)).toHaveLength(130);
+    expect(wrapped[1]?.startsWith('  ')).toBe(true);
+    expect(markdownProblems('a.md', `${long}\n`)).toHaveLength(1);
+    expect(markdownProblems('a.md', `${wrapped.join('\n')}\n`)).toEqual([]);
+    expect(markdownProblems('a.md', 'short')).toEqual(['a.md: no newline at the end']);
   });
 });

@@ -210,7 +210,7 @@ function dryRunProfile(base: Resolved, input: PlanInput, selection: Selection, f
     '# Nothing runs from this file until the approver consents to spending.\n';
   return (
     header +
-    stringify({
+    yamlText({
       harnesses: harnessesOf(harnesses, selection.arms),
       agent,
       models: { default: base.models.default },
@@ -245,7 +245,7 @@ function campaignFile(
       if (base.review_loop !== undefined)
         body.review_loop = { agent: { name: agent.name, version: agent.version } };
     }
-    return header + stringify(body);
+    return header + yamlText(body);
   }
   // Maps merge by key and a list is replaced whole, so a campaign that narrows the scenarios extends the preset that
   // sets none (dl-022, REQ-FMT-01); the base's pins are written out.
@@ -265,7 +265,41 @@ function campaignFile(
     currency: base.currency,
     arm_digests: digestsOf(base, selection.arms),
   };
-  return header + stringify(body);
+  return header + yamlText(body);
+}
+
+/** YAML as the repository's Prettier writes it (single quotes, no folding), so `prettier --check` passes a draft. */
+function yamlText(value: unknown): string {
+  return stringify(value, { singleQuote: true, lineWidth: 0 });
+}
+
+/** The width pre-review holds a Markdown line to (scripts/markdown-gate.mjs). */
+const PROSE_WIDTH = 120;
+
+/**
+ * The record's lines with every prose line wrapped within PROSE_WIDTH at a space, a list item's continuation indented
+ * under its text. Fenced lines (the changelog, verbatim) and tables stay as they are.
+ */
+export function wrapProse(lines: readonly string[]): string[] {
+  const out: string[] = [];
+  let fence = false;
+  for (const line of lines) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (fence || line.startsWith('|') || [...line].length <= PROSE_WIDTH) {
+      out.push(line);
+      continue;
+    }
+    const indent = line.startsWith('- ') ? '  ' : '';
+    let current = '';
+    for (const word of line.split(' ')) {
+      if (current !== '' && [...current].length + 1 + [...word].length > PROSE_WIDTH) {
+        out.push(current);
+        current = indent + word;
+      } else current = current === '' ? word : `${current} ${word}`;
+    }
+    out.push(current);
+  }
+  return out;
 }
 
 function record(
@@ -338,7 +372,7 @@ function record(
         ]),
     '- `bench campaign estimate <file>` prices the draft; `node scripts/dry-run-reading.mjs` reads the dry runs after the approver runs them.',
   );
-  return `${lines.join('\n')}\n`;
+  return `${wrapProse(lines).join('\n')}\n`;
 }
 
 /** The branch, files and commands for one newer release. */
