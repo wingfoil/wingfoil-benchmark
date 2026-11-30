@@ -2,7 +2,7 @@
 id: task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
 type: task
 title: "dl-023's repetitions at n = 3 for the next campaign: the decision and the preset that runs them"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -50,7 +50,19 @@ dl-040's bound.
 
 - Red first: `test/unit/results/repetitions.test.ts` (6 of 7 failed), then green; `test/unit/results/` 254 pass and
   `test/unit/campaign/presets.test.ts` 24 pass. REQ-RES-03's 1.61 amendment already states the joining rule.
-- Not done, to follow: the site and results pages do not yet read `aggregateJoined` or show pass^k (they read one
-  execution's aggregate); the `results.feature` scenarios 1.61 names; the arm digest in the join key (a run records
-  no digest, the harness commit stands for the harness pin); the full suites and `scripts/pre-review.sh main`;
-  the independent review (dl-020). Filed as a follow-up for the approver rather than left here.
+- Park review (2026-11-30), answered:
+  - Join key: one `JoinPins` record per run (`src/results/aggregate.ts`): scenario version, arm digest and effort
+    from the run's execution `campaign.yaml` (`arm_digests`, `agent.effort`), harness commit from `run.json` for an
+    arm the campaign pins a harness for, model. A run that lacks a pin its key needs is refused, naming the run and
+    the pin; nothing defaults to `''`. Runs do record these pins (in the campaign file), so dl-040 needs no amendment.
+  - Pages: `bench score <exec> --join <campaign>/<n>…` aggregates the execution with its repetition campaigns
+    (`joined` in `aggregate.json`); the site reads runs of any campaign (a joined run's page path keeps its campaign
+    and execution) and shows n over the joined runs, and pass^k per scenario (S8: "kept every rule").
+  - AC2: `campaign.feature` scenario "A repetition campaign run three times…" (three executions, one
+    `campaign.yaml`, dry run and estimate). AC3, AC3a: four `results.feature` scenarios, their tests in
+    `test/acceptance/results.test.ts`; the failing-once fixture is in `test/unit/results/repetitions.test.ts`.
+    REQ-RES-03's 1.61 amendment states `--join`, the refusal and pass^k.
+  - AC4: `npm run pre-review -- main`: prettier, eslint, tsc and the touched tests (196 + 35) passed; its
+    related-tests stage was still running when this was written. The independent review (dl-020) was not run by the
+    developer step: it is the review phase's. The full suites run on the approver's go. No follow-up element is
+    claimed.
