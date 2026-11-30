@@ -1,4 +1,4 @@
-# The register of external evidence (REQ-RES-09, REQ-RES-02, task-181): one entry per external source, with who ran it,
+# The register of external evidence (REQ-RES-09 and REQ-RES-02 as amended in 1.64, task-181): one entry per external source, with who ran it,
 # its grade and the figures it gives. The grades A-D are those of docs/01_vision/X_external-benchmarks-2026-11-25.md:
 #   A primary, independent, method stated; B primary, preprint or single run or small n;
 #   C secondary write-up, or primary with commercial interest; D vendor-run claims about its own product.

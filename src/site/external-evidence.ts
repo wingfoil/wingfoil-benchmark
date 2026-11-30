@@ -7,7 +7,7 @@ import type { Result } from '../core/index.js';
 import { escapeHtml as e, page, title } from './render.js';
 import type { SiteModel } from './model.js';
 
-/** Where the register of external sources is versioned, in the repository (REQ-RES-09, task-181). */
+/** Where the register of external sources is versioned, in the repository (REQ-RES-02 and REQ-RES-09 as amended in 1.64, task-181). */
 export const EXTERNAL_EVIDENCE_FILE = 'site-content/external-evidence.yaml';
 
 /** The page's name, beside the method page that links it. */
@@ -69,7 +69,7 @@ export type ExternalSource = z.output<typeof sourceSchema>;
 export type ExternalFigure = ExternalSource['figures'][number];
 
 /**
- * The register of external sources of `root` (REQ-RES-09, task-181). A source without a grade, or a figure without
+ * The register of external sources of `root` (REQ-RES-09 as amended in 1.64, task-181). A source without a grade, or a figure without
  * its verification state, is refused naming the field; so is a file that cannot be read.
  */
 export function loadExternalEvidence(root: string): Result<ExternalSource[]> {
@@ -97,7 +97,7 @@ export function lastVerified(source: ExternalSource): string | undefined {
 }
 
 /**
- * One figure as the page shows it. Only a verified figure shows its number (REQ-RES-09): an unverified one shows
+ * One figure as the page shows it. Only a verified figure shows its number (REQ-RES-09 as amended in 1.64): an unverified one shows
  * its label and "not yet verified", so no unchecked number reaches a reader.
  */
 export function figureHtml(figure: ExternalFigure): string {
@@ -137,7 +137,7 @@ function sourceHtml(source: ExternalSource): string {
 }
 
 /**
- * The external-evidence page body (REQ-RES-09, task-181): the statement that these figures are not this benchmark's
+ * The external-evidence page body (REQ-RES-09 as amended in 1.64, task-181): the statement that these figures are not this benchmark's
  * results, the grades, then each source. No result page reads the register, and nothing here is a result.
  */
 export function externalEvidenceHtml(sources: readonly ExternalSource[]): string {
@@ -155,7 +155,7 @@ export function externalEvidenceHtml(sources: readonly ExternalSource[]): string
 }
 
 /**
- * The external-evidence page, written beside the method page (REQ-RES-09, task-181). The register is read from
+ * The external-evidence page, written beside the method page (REQ-RES-09 as amended in 1.64, task-181). The register is read from
  * `site-content/external-evidence.yaml`; a missing or invalid one refuses the build, as the eligibility page's does.
  * No date from the build: the verification dates are the register's.
  */

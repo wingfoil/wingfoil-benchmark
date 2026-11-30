@@ -235,7 +235,7 @@ const STATEMENTS: readonly (readonly [string, string])[] = [
   ['how-to-read', 'task-046 Design "The prose" section 4'],
   [
     'external-evidence',
-    'task-181 criterion 3 (the page is linked from the method page and says its figures are not results); REQ-RES-09; docs/01_vision/X_external-benchmarks-2026-11-25.md (the sources, their grades)',
+    'task-181 criterion 3 (the page is linked from the method page and says its figures are not results); REQ-RES-09 as amended in 1.64 (the page, its grades and verification states); REQ-RES-02 as amended in 1.64 (the page and its register); docs/01_vision/X_external-benchmarks-2026-11-25.md (the sources, their grades)',
   ],
   ['category-map', 'REQ-RES-03 (amended 1.20, the category map); task-045 Design "The category map"'],
   [

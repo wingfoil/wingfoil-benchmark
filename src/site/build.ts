@@ -57,7 +57,7 @@ export async function buildSite(
   if (!method.ok) return method;
   const eligibility = eligibilityPage(root, model.value);
   if (!eligibility.ok) return eligibility;
-  // The external evidence (REQ-RES-09, task-181): context from other sources, apart from every result.
+  // The external evidence (REQ-RES-09 as amended in 1.64, task-181): context from other sources, apart from every result.
   const evidence = externalEvidencePage(root, model.value);
   if (!evidence.ok) return evidence;
   // The comparisons whose newer side is this execution (REQ-RES-07, task-084): a page each, linked from the landing page.
