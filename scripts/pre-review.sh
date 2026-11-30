@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The checks before a review round (dl-020 option C, task-098, bug-053): changed Markdown checked for width and a final
-# newline; Prettier on every file the branch changed; eslint on changed sources; tsc; doc-versions (the branch sits on
-# <base>, a bumped Version is above <base>'s, no Date after today: scripts/doc-versions.mjs, task-176); the touched test
+# newline; Prettier on every file the branch changed; eslint on changed sources; tsc; doc-versions (a bumped Version is
+# above <base>'s, no Date after today: scripts/doc-versions.mjs, task-176); the touched test
 # files with the
 # traceability and evaluation-page tests; the tests that import a changed source, directly or through another module
 # (vitest related, which uses the default config: tests under test/bin/, test/docker/ and test/fixtures/ are not

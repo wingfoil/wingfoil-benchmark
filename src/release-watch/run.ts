@@ -25,16 +25,16 @@ export interface WatchDeps {
    * from main, so its drafts and the pins they move from are main's.
    */
   readMain: (path: string) => string;
-  /** Whether the checkout has no uncommitted change, which `git switch -c` would carry onto the new branch. */
-  isClean: () => boolean;
   /** Whether a local branch of that name exists (an earlier run cut it). */
   branchExists: (name: string) => boolean;
   readState: () => WatchState | undefined;
   writeState: (state: WatchState) => void;
-  currentBranch: () => string;
-  createBranch: (name: string) => void;
-  writeFile: (path: string, content: string) => void;
-  commit: (message: string) => void;
+  /**
+   * Cuts `branch` from main in a throwaway worktree, writes the files there, commits them with `message` and removes
+   * the worktree: the checkout the job runs in (shared with the runner and other sessions) never changes branch,
+   * index or files. Throws, leaving no worktree and no branch behind, when it cannot.
+   */
+  commitOnNewBranch: (branch: string, files: ReadonlyMap<string, string>, message: string) => void;
   print: (line: string) => void;
 }
 
@@ -101,18 +101,15 @@ export async function runWatch(deps: WatchDeps): Promise<WatchOutcome> {
       deps.print(`release-watch: ${tool} ${latest} already prepared on ${plan.branch}`);
       continue;
     }
-    if (!deps.isClean())
+    if (!plan.branch.startsWith('release-watch/'))
       throw new Error(
-        'the release watch refuses a checkout with uncommitted changes: the branch is cut from main and would carry them',
+        `the release watch never writes on main: '${plan.branch}' is not a release-watch branch`,
       );
-    deps.createBranch(plan.branch);
-    const branch = deps.currentBranch();
-    if (branch === 'main' || branch === 'master')
-      throw new Error(
-        `the release watch never writes on main: it is on '${branch}' after cutting ${plan.branch}`,
-      );
-    for (const [path, content] of plan.files) deps.writeFile(path, content);
-    deps.commit(`chore(release-watch): ${tool} ${latest} (${kind}), pins and drafts prepared`);
+    deps.commitOnNewBranch(
+      plan.branch,
+      plan.files,
+      `chore(release-watch): ${tool} ${latest} (${kind}), pins and drafts prepared`,
+    );
     seen[tool] = latest;
     saveProgress();
     branches.push(plan.branch);

@@ -67,14 +67,14 @@ function rig(registry: Record<string, readonly string[]>, over: Partial<WatchDep
       if (text === undefined) throw new Error(`not a file of main: ${path}`);
       return text;
     },
-    isClean: () => true,
     branchExists: (name) => r.existing.includes(name),
     readState: () => undefined,
     writeState: (s) => r.states.push(s),
-    currentBranch: () => r.branches.at(-1) ?? 'main',
-    createBranch: (name) => r.branches.push(name),
-    writeFile: (path, content) => r.written.set(path, content),
-    commit: (message) => r.commits.push(message),
+    commitOnNewBranch: (name, files, message) => {
+      r.branches.push(name);
+      for (const [path, content] of files) r.written.set(path, content);
+      r.commits.push(message);
+    },
     print: (line) => r.printed.push(line),
     ...over,
   };
@@ -342,11 +342,19 @@ describe("the inputs are main's, never the working tree's (REQ-RUN-23)", () => {
     expect(reads.every((p) => p === 'package.json' || p.startsWith('campaigns/'))).toBe(true);
   });
 
-  it('refuses a checkout with uncommitted changes, which a branch cut from main would carry', async () => {
-    const r = rig({ wingfoil: ['0.3.2', '0.3.3'] }, { isClean: () => false });
-    await expect(runWatch(r.deps)).rejects.toThrow(/uncommitted/);
-    expect(r.branches).toEqual([]);
-    expect(r.written.size).toBe(0);
+  it('keeps the earlier tool seen when a branch cannot be cut, and writes nothing for it', async () => {
+    const r = rig(
+      { wingfoil: ['0.3.2', '0.3.3'], '@anthropic-ai/claude-code': ['2.1.299', '3.0.0'] },
+      {
+        commitOnNewBranch: (name) => {
+          if (name.includes('claude-code')) throw new Error('worktree failed');
+          r.branches.push(name);
+        },
+      },
+    );
+    await expect(runWatch(r.deps)).rejects.toThrow(/worktree failed/);
+    expect(r.branches).toEqual(['release-watch/wingfoil-0.3.3']);
+    expect(r.states.at(-1)?.seen).toEqual({ wingfoil: '0.3.3' });
   });
 });
 
@@ -413,10 +421,12 @@ describe('no newer release (5)', () => {
 });
 
 describe('never main, never spending (6)', () => {
-  it('refuses to write while on main without having cut its branch', async () => {
-    const r = rig({ wingfoil: ['0.3.2', '0.3.3'] }, { createBranch: () => undefined });
-    await expect(runWatch(r.deps)).rejects.toThrow(/main/);
-    expect(r.written.size).toBe(0);
+  it('commits only through a worktree of a release-watch branch: its checkout never changes branch', async () => {
+    const r = rig({ wingfoil: ['0.3.2', '0.3.3'] });
+    await runWatch(r.deps);
+    expect(r.branches.every((b) => b.startsWith('release-watch/'))).toBe(true);
+    expect(Object.keys(r.deps).sort()).not.toContain('createBranch');
+    expect(Object.keys(r.deps).sort()).not.toContain('currentBranch');
   });
 
   it('refuses to start with an agent credential in its environment', async () => {

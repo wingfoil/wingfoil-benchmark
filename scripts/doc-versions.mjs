@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Pre-review check of the documents' Version and Date (doc-versioning, task-176): a document whose Version the branch
-// bumped must end above the version <base> holds now, a Date must not be after today, and the branch must sit on
-// <base> (a branch that fell behind collides on the same number at the merge). Reads git only; writes nothing.
+// bumped must end above the version <base> holds now (a branch behind <base> by commits that touch no such document
+// passes: only a real collision of numbers is refused), and a Date must not be after today. Reads git only.
 // Usage: node scripts/doc-versions.mjs <base> [--today YYYY-MM-DD]
 import { execFileSync } from 'node:child_process';
 
@@ -67,12 +67,8 @@ function main() {
       return undefined;
     }
   };
-  try {
-    git('merge-base', '--is-ancestor', base, 'HEAD');
-  } catch {
-    console.error(`doc-versions: the branch is not on ${base}: rebase onto it before the review`);
-    process.exit(1);
-  }
+  // A branch behind <base> is fine: <base>'s own commits (the runner's memory commits) touch no document of the
+  // branch. A real collision shows as a bumped Version that <base>'s text of the same file already holds or passes.
   const fork = git('merge-base', base, 'HEAD').trim();
   const changed = git(
     '-c',

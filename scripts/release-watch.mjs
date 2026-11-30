@@ -8,9 +8,9 @@
 //
 //   node scripts/release-watch.mjs [--wingfoil <clone>]   the clone defaults to config/siblings.local.yaml's `wingfoil`
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, resolve } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 
 import { parse } from 'yaml';
 
@@ -47,8 +47,6 @@ function registry(pkg) {
 }
 
 const clone = wingfoilClone();
-const written = [];
-const start = git(['rev-parse', '--abbrev-ref', 'HEAD']);
 
 /** @type {import('../dist/release-watch/index.js').WatchDeps} */
 const deps = {
@@ -66,7 +64,6 @@ const deps = {
   },
   // Every input is main's, whatever the checkout holds: the branch is cut from main.
   readMain: (path) => execFileSync('git', ['show', `main:${path}`], { cwd: root, encoding: 'utf8' }),
-  isClean: () => git(['status', '--porcelain']) === '',
   branchExists(name) {
     try {
       git(['rev-parse', '--verify', '--quiet', `refs/heads/${name}`]);
@@ -80,17 +77,28 @@ const deps = {
     mkdirSync(dirname(STATE), { recursive: true });
     writeFileSync(STATE, `${JSON.stringify(state, null, 2)}\n`);
   },
-  currentBranch: () => git(['rev-parse', '--abbrev-ref', 'HEAD']),
-  // Cut from main by name: no command of this script moves main's ref.
-  createBranch: (name) => git(['switch', '-c', name, 'main']),
-  writeFile(path, content) {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, content);
-    written.push(path);
-  },
-  commit(message) {
-    git(['add', '--', ...written.splice(0)]);
-    git(['commit', '-m', message]);
+  // The branch is cut from main in a temporary worktree: this checkout's HEAD, index and files never change, whatever
+  // the runner or another session commits in it meanwhile. No ref of main moves.
+  commitOnNewBranch(branch, files, message) {
+    const dir = mkdtempSync(join(tmpdir(), 'release-watch-'));
+    const tree = join(dir, 'tree');
+    let ok = false;
+    try {
+      git(['worktree', 'add', '-q', tree, '-b', branch, 'main']);
+      for (const [path, content] of files) {
+        const target = join(tree, path);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, content);
+      }
+      git(['add', '--', ...files.keys()], tree);
+      git(['commit', '-q', '-m', message], tree);
+      ok = true;
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      git(['worktree', 'prune']);
+      // a failure leaves no half-prepared branch: the next run prepares it whole
+      if (!ok && deps.branchExists(branch)) git(['branch', '-D', branch]);
+    }
   },
   print: (line) => process.stdout.write(`${line}\n`),
 };
@@ -100,6 +108,4 @@ try {
 } catch (error) {
   process.stderr.write(`release-watch: ${error instanceof Error ? error.message : String(error)}\n`);
   process.exitCode = 1;
-} finally {
-  if (git(['rev-parse', '--abbrev-ref', 'HEAD']) !== start) git(['switch', start]);
 }
