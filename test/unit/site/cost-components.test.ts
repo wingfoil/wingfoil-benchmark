@@ -22,10 +22,9 @@ const COMPONENTS = [
   'recovery',
 ] as const;
 
-const label = (kind: string, direction: string) => ({ kind, direction });
-const labels = (direction: string) =>
+const labels = (direction: string): Record<string, { kind: 'base' | 'specific'; direction: string }> =>
   Object.fromEntries(
-    COMPONENTS.map((name) => [name, label(name === 'the-work' ? 'base' : 'specific', direction)]),
+    COMPONENTS.map((name) => [name, { kind: name === 'the-work' ? 'base' : 'specific', direction }] as const),
   );
 
 function view(overrides: Partial<CostComponentsView['comparisons'][number]> = {}): CostComponentsView {

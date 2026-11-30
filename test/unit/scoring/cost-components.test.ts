@@ -138,8 +138,8 @@ describe('compareComponents (dl-033 points 2 and 4)', () => {
 
   it("states each component's label for each arm, so one arm's advantage is not the other's", () => {
     const c = compare();
-    expect(c.labels.wingfoil.exploration.direction).toBe('advantage');
-    expect(c.labels.baseline.exploration.direction).toBe('disadvantage');
+    expect(c.labels.wingfoil?.exploration.direction).toBe('advantage');
+    expect(c.labels.baseline?.exploration.direction).toBe('disadvantage');
   });
 
   it('sums each arm by its own labels: a component base for one arm and specific for the other', () => {
