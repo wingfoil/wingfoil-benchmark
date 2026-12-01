@@ -11,7 +11,10 @@ import { fileURLToPath } from 'node:url';
 export function modeProblems(entries) {
   return entries
     .filter((e) => e.path.endsWith('.sh') && e.head.startsWith('#!') && e.mode !== '100755')
-    .map((e) => `${e.path}: starts with a shebang but is mode ${e.mode}; run git update-index --chmod=+x ${e.path}`);
+    .map(
+      (e) =>
+        `${e.path}: starts with a shebang but is mode ${e.mode}; run git update-index --chmod=+x ${e.path}`,
+    );
 }
 
 function tracked() {
