@@ -2,7 +2,7 @@
 id: task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
 type: task
 title: "An external-evidence page on the site, from a register of sources with their grades and a verification date"
-status: backlog
+status: approved
 release: v0.4
 wave: W20
 features: []          # e.g. [F1.1, F3.1]
@@ -75,6 +75,26 @@ budget-guard message (the campaign gate of task-166; the fixture does not file t
 after its page count moved to 20. That failing test needs its own element: not filed here, this step adds none.
 The full suites are not run: they wait for the approver's go (criterion 5). The independent review (dl-020) is the
 review step's.
+
+Review round (2026-11-30, the park's two points and their class): requirements 1.64 (after main's 1.63, merged into the
+branch) amends REQ-RES-02 (the page and its register in the page and read lists; the register's dates an explicit
+exception to "no date") and REQ-RES-09 (the page's contents: grades A–D, verified or unverified, apart from every
+result); traceability 1.11 matches; the code comments, the register header and the method-statements source cite the
+amended requirements. Structural solution: `test/unit/site/site-spec.test.ts` ties each page name and page family
+`src/site/` writes, and each `site-content/` file, to a requirement that names it. It found one more member of the
+class, `judgements.html` (named by no requirement since 1.49), now named in 1.64's REQ-RES-02 amendment. Checks: the
+site-spec test 29 green.
+
+Review round 2 (2026-11-30): the park found `npm run lint` red at prettier on `site-spec.test.ts` (new in 621984d2); the
+earlier note "pre-review red only on test:bin" was not taken from the last diff. Fixed by `npm run format` on that file
+(commit 4ecfd886, the only file changed). Checks on that final commit, from the scripts' output: `npm run lint`
+(eslint . and prettier --check .) green, "All matched files use Prettier code style!". `npm run pre-review -- main`
+(stops at its first red stage, so the markdown, eslint, tests and tests-related stages before it passed) printed
+`pre-review: test:bin is red` and nothing after: `test/bin/bench.test.ts` "a campaign refuses to start above the
+ceiling" fails (1 failed, 21 passed in 4 files), the stderr being "no campaign element in docs/memory/campaign/ names
+campaigns/c.yaml as its campaign_file". That test is not touched by this task (bug-056, task-182); `pre-review: green`
+is therefore NOT reached, and criterion 5's pre-review is red on that one pre-existing test only. Practice from now:
+every check result in these notes is copied from the script's output on the final commit.
 
 Not done, by design: re-reading the figures at their primary sources (criterion 4); every figure stays `unverified`.
 `wingfoil` commands: `workflow next` and `memory submit` behaved as declared.
