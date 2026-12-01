@@ -399,6 +399,8 @@ or 158 public tests, mostly 48, 45 or 43 hold-out tests, up to seven public and 
 published, with this limit. S1 1.1 states the diff, for an item an array gains, loses or moves, in step 5's request, its
 tests unchanged. {#s1-step-5-limit}
 
+Other people's benchmarks are listed on [a page of their own](external-evidence.html), with who ran each, its grade and the date its figures were last verified at the primary source. Those figures are context, never results of this benchmark, and no results page reads them. {#external-evidence}
+
 ## What could be wrong {#validity-threats}
 
 These threats were listed before any run, each with what is done about it.
