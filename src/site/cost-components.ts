@@ -101,7 +101,7 @@ export function readCostComponents(executionDir: string): Result<CostComponentsV
   return ok(parsed.value);
 }
 
-const euro = (value: number) => `${value.toFixed(4)} €`;
+const euro = (value: number | undefined) => (value === undefined ? 'not measured' : `${value.toFixed(4)} €`);
 const times = (value: number | null) =>
   value === null ? 'no ratio (the baseline cost nothing)' : `${value.toFixed(2)}×`;
 
@@ -134,7 +134,7 @@ function entrySection(
         kinds[0] === kinds[1] ? (kinds[0] ?? '—') : `${entry.arm} ${kinds[0]}, ${entry.against} ${kinds[1]}`;
       return (
         `<tr><th scope="row">${e(component)}</th><td>${e(kind)}</td>` +
-        `<td>${euro(entry.differences[component] ?? 0)}</td><td>${e(labelsOf(entry, component))}</td></tr>\n`
+        `<td>${euro(entry.differences[component])}</td><td>${e(labelsOf(entry, component))}</td></tr>\n`
       );
     })
     .join('');

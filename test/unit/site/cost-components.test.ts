@@ -142,6 +142,14 @@ describe('costComponentsPage (REQ-RES-02 as amended in 1.65, dl-033, task-175, t
   });
 });
 
+describe('a comparison missing a component difference', () => {
+  it('prints "not measured", never a number', () => {
+    const differences = Object.fromEntries(COMPONENTS.slice(1).map((name) => [name, 1]));
+    const html = costComponentsPage('Heading', view({ differences }));
+    expect(html).toMatch(/fixed-context<\/th>[\s\S]*?not measured/);
+  });
+});
+
 describe('costComponentsSummary', () => {
   it('counts the comparisons and the steps attributed', () => {
     expect(costComponentsSummary(view())).toBe(

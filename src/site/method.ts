@@ -607,7 +607,7 @@ function executionSection(
  * How a cost difference between arms is read (M-K5, dl-033, task-184), only for an execution that wrote
  * `cost-components.json` (REQ-RES-02 as amended in 1.65): another execution's method page is unchanged.
  */
-function costByComponentSection(): string {
+export function costByComponentSection(): string {
   return (
     '<h3 id="cost-by-component">Cost by component</h3>\n' +
     '<p>A cost difference between two arms is not one ratio of totals (dl-033). Where the execution wrote its cost by ' +

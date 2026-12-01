@@ -13,6 +13,7 @@ import {
   loadExternalEvidence,
 } from '../../../src/site/external-evidence.js';
 import type { ExternalSource } from '../../../src/site/external-evidence.js';
+import { costByComponentSection } from '../../../src/site/method.js';
 import { EXECUTION } from '../../support/score-fixture.js';
 import { benchSite, siteExecution } from '../../support/site-fixture.js';
 
@@ -149,11 +150,17 @@ describe('the figures as the page shows them', () => {
 });
 
 describe('the repository register', () => {
-  it("holds the vision note's 17 sources, every figure unverified", () => {
+  it("holds the vision note's 17 sources, every figure unverified but imec's two hit rates (N-069)", () => {
     const loaded = loadExternalEvidence(process.cwd());
     if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
     expect(loaded.value).toHaveLength(17);
-    for (const entry of loaded.value) for (const f of entry.figures) expect(f.verified).toBe('unverified');
+    for (const entry of loaded.value)
+      for (const f of entry.figures)
+        expect(f.verified).toBe(
+          entry.id === 'imec-harness-cost' && /^(29\.84|97\.36)%$/.test(f.value)
+            ? '2026-12-01'
+            : 'unverified',
+        );
   });
 });
 
@@ -195,4 +202,25 @@ describe('the external-evidence page in the build', () => {
     expect(missing.code).toBe(1);
     expect(missing.stderr).toMatch(/^site-content\/external-evidence\.yaml/);
   }, 120_000);
+});
+
+describe('the method page cites only figures the register verifies (REQ-RES-09 as amended in 1.64, REQ-RES-02 as amended in 1.65, N-069)', () => {
+  const root = join(import.meta.dirname, '..', '..', '..');
+
+  it("lists every hit rate of the cache-evidence citation as a verified figure of imec's entry", () => {
+    const loaded = loadExternalEvidence(root);
+    expect(loaded.ok).toBe(true);
+    if (!loaded.ok) return;
+    const imec = loaded.value.find((entry) => entry.id === 'imec-harness-cost');
+    expect(imec).toBeDefined();
+    const citation = /<p id="cache-evidence">[\s\S]*?<\/p>/.exec(costByComponentSection())?.[0] ?? '';
+    // The headline figures: a hit rate with two decimals (the p10 to p90 ranges are context of them).
+    const printed = citation.match(/\d+\.\d{2}%/g) ?? [];
+    expect(printed.length).toBeGreaterThanOrEqual(2);
+    for (const value of printed) {
+      const figure = imec?.figures.find((entry) => entry.value === value);
+      expect(figure, `${value} is in the register`).toBeDefined();
+      expect(figure?.verified, `${value} is verified`).not.toBe('unverified');
+    }
+  });
 });

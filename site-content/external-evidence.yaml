@@ -5,7 +5,8 @@
 # A figure is `verified: <YYYY-MM-DD>` (the day it was re-read at its primary source) or `verified: unverified`; the
 # site shows an unverified figure as "not yet verified", never as a number. `mark` carries the vision note's marks:
 # S = from a fetched page's model-made summary, 2nd = second-hand. An external figure is context and a source of
-# hypotheses, never a result of this benchmark. Every figure below is unverified: the note's open checks are not done.
+# hypotheses, never a result of this benchmark. Every figure below is unverified except imec's two prefix-cache hit rates, re-read at their origin on 2026-12-01
+# (N-069): the note's other open checks are not done. The method page's #cache-evidence citation prints only verified figures.
 sources:
   - id: harness-leaderboard
     name: Harness Leaderboard (Joël Niklaus)
@@ -42,7 +43,12 @@ sources:
       - {
           label: prefix-cache hit rate of an unpatched Claude Code build (v2.1.233),
           value: 29.84%,
-          verified: unverified,
+          verified: 2026-12-01,
+        }
+      - {
+          label: prefix-cache hit rate of the patched Claude Code release,
+          value: 97.36%,
+          verified: 2026-12-01,
         }
   - id: aws-strands-harness
     name: AWS Strands Harness benchmarks
