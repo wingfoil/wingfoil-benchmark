@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:decision-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/6 -->
-### N-067 · 2026-12-01 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-12-01T11:39:05Z
-- **Line:** trunk
-- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
-- **Reason:** decision (run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/6): Do you give the go to run `scripts/full-suites.sh` on task-167's branch at 8ec025cf (bug-056 is fixed and merged in at e436dc1c), so the green log can be named in the task notes and `full-suites-gate.sh` passes before in-review? If yes, the review accepts. Otherwise rule that the task may go to in-review without that run.
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-067 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element -->
 ### N-065 · 2026-12-01 · trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
 
@@ -302,6 +291,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/6 -->
+### N-067 · 2026-12-01 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+
+- **Status:** closed 2026-12-01T12:54:48Z — approved by the approver: Go given and done: scripts/full-suites.sh ran on task-167 at bc7c345a (the run at 8ec025cf had LINT 1 on scripts/exec-bits.mjs, formatted in bc7c345a by the approver session), every stage 0, BENCH_WINGFOIL_REPO set; log .cache/full-suites/2026-12-01/task_task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review-bc7c345a-133508.txt; full-suites-gate.sh green. Name the log in the task notes; the review accepts
+- **Kind:** decision
+- **Opened:** 2026-12-01T11:39:05Z
+- **Line:** trunk
+- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+- **Reason:** decision (run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/6): Do you give the go to run `scripts/full-suites.sh` on task-167's branch at 8ec025cf (bug-056 is fixed and merged in at e436dc1c), so the green log can be named in the task notes and `full-suites-gate.sh` passes before in-review? If yes, the review accepts. Otherwise rule that the task may go to in-review without that run.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-067 --reason "<ruling>" [--reject]`
 
 <!-- key:blocked-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/start/6 -->
 ### N-066 · 2026-12-01 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
