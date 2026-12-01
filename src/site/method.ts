@@ -592,7 +592,21 @@ function executionSection(
     row('Budget ceiling', `${campaign.budget.ceiling_eur} EUR`) +
     row('Rate', `${campaign.currency.usd_to_eur} EUR per USD`) +
     '</tbody>\n</table>\n<h3>Spending</h3>\n' +
-    `<p id="spending">${spending}</p>\n`
+    `<p id="spending">${spending}</p>\n` +
+    // M-K5 (experiment design, dl-033, task-184): how a cost difference between arms is read.
+    '<h3 id="cost-by-component">Cost by component</h3>\n' +
+    '<p>A cost difference between two arms is not one ratio of totals (dl-033). Where the execution wrote its cost by ' +
+    'component (<code>bench cost-components</code>), a page shows each arm’s difference from the baseline by component: ' +
+    'fixed context, setup, exploration, the work, process recording, gates and approvals, and recovery, base apart from ' +
+    'specific, each arm’s components labelled by its own expectation before the runs. Each step’s recorded cost is ' +
+    'apportioned over its messages by token weight and placed by what each tool call did; it is an apportionment, not a ' +
+    'list price. What no transcript places stays <em>unattributed</em>, and a step whose transcript is not on the ' +
+    'machine is counted so. The base part is estimated from the scenarios whose specific components are small. No ' +
+    'published cost changes.</p>\n' +
+    '<p>The same page shows, per step, the prompt-cache hit rate (cache reads over all input tokens), a step far below ' +
+    'its run’s own rate flagged. The share of input tokens spent reading rules and decisions is shown only where the ' +
+    'usage records tell it apart; they give tokens per message, not per file read, so it is not estimated. The Determinism ' +
+    'Index’s <em>P</em>, process conformity, is a candidate metric, not yet measured.</p>\n'
   );
 }
 

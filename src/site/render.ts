@@ -427,7 +427,14 @@ export function landingPage(
   profiles: readonly ProfileLink[] = [],
   notes: readonly string[] = [],
   judgements?: { readonly file: string; readonly summary: string },
+  costComponents?: { readonly file: string; readonly summary: string },
 ): string {
+  // The cost by component (REQ-RES-02 as amended in 1.62, dl-033, task-184): linked, with what it rests on.
+  const components =
+    costComponents === undefined
+      ? ''
+      : `<h2>Cost by component</h2>\n<ul>\n<li><a href="${e(costComponents.file)}">${e(costComponents.summary)}</a>` +
+        '</li>\n</ul>\n';
   // The maintainer's judgements of the v2 content checks (REQ-SCO-06 as amended in 1.49, task-128): counted, linked.
   const judged =
     judgements === undefined
@@ -472,7 +479,11 @@ export function landingPage(
   if (model.arms.length === 1) {
     return page(
       title(model),
-      landingContent(model, title(model), notesList + acrossAgentsSection) + compared + judged + views,
+      landingContent(model, title(model), notesList + acrossAgentsSection) +
+        compared +
+        judged +
+        components +
+        views,
       2,
     );
   }
@@ -483,6 +494,7 @@ export function landingPage(
       acrossAgentsSection +
       paritySection +
       judged +
+      components +
       views,
     2,
   );
