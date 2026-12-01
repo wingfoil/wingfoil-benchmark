@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/start/6 -->
-### N-066 · 2026-12-01 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-01T10:52:33Z
-- **Line:** trunk
-- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
-- **Reason:** blocked (run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/start/6): chmod and git update-index --chmod were refused in this headless run, so scripts/full-suites-gate.sh and arms/wingfoil/verdict.sh are still 100644 and the new exec-bits test (dc623b22) stays red until someone with permission sets +x and commits it; the full-suites rerun and the Review-notes log are still to do
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-066 --how "<what solved it>"`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element -->
 ### N-065 · 2026-12-01 · trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
 
@@ -302,6 +291,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/start/6 -->
+### N-066 · 2026-12-01 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+
+- **Status:** closed 2026-12-01T11:11:19Z — Approver session set scripts/full-suites-gate.sh and arms/wingfoil/verdict.sh to 100755 on the task branch (2ad4e90f, chmod + git update-index --chmod=+x); scripts/exec-bits.mjs answers ok, exec-bits and arms unit tests green (161); the full-suites rerun and the Review-notes log remain for the step
+- **Kind:** blocked
+- **Opened:** 2026-12-01T10:52:33Z
+- **Line:** trunk
+- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+- **Reason:** blocked (run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/start/6): chmod and git update-index --chmod were refused in this headless run, so scripts/full-suites-gate.sh and arms/wingfoil/verdict.sh are still 100644 and the new exec-bits test (dc623b22) stays red until someone with permission sets +x and commits it; the full-suites rerun and the Review-notes log are still to do
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-066 --how "<what solved it>"`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element -->
 ### N-064 · 2026-12-01 · trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
