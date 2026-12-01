@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { stringify } from 'yaml';
 
 import { writeArmsNamed } from './arm-fixture.js';
@@ -86,6 +86,15 @@ export function writeRepo(
   writeFileSync(file, typeof yaml === 'string' ? yaml : stringify(yaml));
   writeCampaignElement(root, 'approved');
   return { root, file };
+}
+
+/**
+ * File the approved campaign element of the campaign file `file` (`<root>/campaigns/<name>.yaml`) in its repository
+ * `<root>` (bug-056, task-182): for the fixtures of `test:bin` and `test:docker` that copy or write a campaign file
+ * without {@link writeRepo}. Idempotent.
+ */
+export function approveCampaignFile(file: string): void {
+  writeCampaignElement(dirname(dirname(file)), 'approved', `campaigns/${basename(file)}`);
 }
 
 /**

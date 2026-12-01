@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { readSession } from '../../src/agents/index.js';
 import { main } from '../../src/cli/index.js';
+import { approveCampaignFile } from '../support/campaign-fixture.js';
 import { dryRunProfileYaml, priceCampaign, writeDryRunProfile } from '../support/dry-run-fixture.js';
 import { repoPath } from '../support/paths.js';
 import { referenceScript } from '../support/reference.js';
@@ -39,6 +40,7 @@ describe('runs in a real container', () => {
     process.env.BENCH_FAKE_SCRIPT = repoPath('test/fixtures/fake-script.json');
 
     let output = '';
+    approveCampaignFile(join(root, 'campaigns', 'smoke.yaml'));
     priceCampaign(join(root, 'campaigns', 'smoke.yaml'));
     const code = await main(['campaign', 'run', join(root, 'campaigns', 'smoke.yaml')], {
       stdout: (text) => (output += text),
@@ -103,6 +105,7 @@ describe('runs in a real container', () => {
     cpSync(repoPath('test/fixtures/arms'), join(root, 'arms'), { recursive: true });
     process.env.BENCH_FAKE_SCRIPT = repoPath('test/fixtures/fake-script-scoring.json');
     const campaign = join(root, 'campaigns', 'scoring.yaml');
+    approveCampaignFile(campaign);
     priceCampaign(campaign);
     let output = '';
     const io = { stdout: (text: string) => (output += text), stderr: (text: string) => (output += text) };
@@ -218,6 +221,7 @@ describe('runs in a real container', () => {
     process.env.BENCH_FAKE_SCRIPT = repoPath('test/fixtures/fake-script-multi-step.json');
 
     let output = '';
+    approveCampaignFile(join(root, 'campaigns', 'multi-step.yaml'));
     priceCampaign(join(root, 'campaigns', 'multi-step.yaml'));
     const code = await main(['campaign', 'run', join(root, 'campaigns', 'multi-step.yaml')], {
       stdout: (text) => (output += text),
@@ -374,6 +378,7 @@ describe('runs in a real container', () => {
     cpSync(repoPath('test/fixtures/scenarios'), join(root, 'scenarios'), { recursive: true });
     cpSync(repoPath('test/fixtures/arms'), join(root, 'arms'), { recursive: true });
     process.env.BENCH_FAKE_SCRIPT = repoPath('test/fixtures/fake-script-time-cap.json');
+    approveCampaignFile(join(root, 'campaigns', 'time-cap.yaml'));
     priceCampaign(join(root, 'campaigns', 'time-cap.yaml'));
 
     let output = '';
@@ -798,6 +803,7 @@ describe('runs in a real container', () => {
       process.env.BENCH_WINGFOIL_REPO = clone;
 
       let output = '';
+      approveCampaignFile(join(root, 'campaigns', 'arms.yaml'));
       priceCampaign(join(root, 'campaigns', 'arms.yaml'));
       const code = await main(['campaign', 'run', join(root, 'campaigns', 'arms.yaml')], {
         stdout: (text) => (output += text),
@@ -938,6 +944,7 @@ describe('runs in a real container', () => {
     const campaign = join(root, 'campaigns', 'smoke.yaml');
     const run = async () => {
       let output = '';
+      approveCampaignFile(campaign);
       priceCampaign(campaign);
       const code = await main(['campaign', 'run', campaign], {
         stdout: (text) => (output += text),
