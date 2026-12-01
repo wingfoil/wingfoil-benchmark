@@ -2,7 +2,7 @@
 id: task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 type: task
 title: "dl-033's cost by component on the site: the results page, the method page and the landing link"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -50,5 +50,17 @@ rejected diff, and it reads the file shape task-175 had before its round-2 fixes
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
+- **Built (branch commits `01ca1d4e`, `7d19e6cf`)**: `src/site/cost-components.ts` ported from task-175's `7f142b10`
+  and extended to the merged file shape (`cache`, `cache_notes`); `cost-components.html` per execution, linked from the
+  landing page, absent (page and link) without the file; per-step cache table with a low-cache row flagged and the rules
+  share shown only where present ("not told apart" otherwise, with the file's note); method page section
+  "Cost by component"; requirements 1.65 (REQ-RES-02 names the page, which `site-spec.test.ts` demands). Only the site
+  files and the results test were taken from `7f142b10`; its docs and scoring-test hunks were not (task-175 merged them).
+- **Red first**: the cache tests of `test/unit/site/cost-components.test.ts` failed (2) before the cache section existed.
+- **Checks**: `npm run typecheck`, `npm run lint` clean; `test/unit/site`, `test/unit/docs` and
+  `test/acceptance/results.test.ts`: 340 passed. `scripts/pre-review.sh main` and the full suites were not run: the
+  headless run refuses the script; the full suites wait for the approver's go. The independent review (dl-020) is next.
+- **Not done, and why**: criterion 3 asks the method page to cite imec's broken-cache build at grade B after a re-read at
+  its source. The re-read failed again (`aistack.imec-int.com/blog/harness-cost`: WebFetch refused in this headless
+  run), so the page does **not** cite imec; it cites dl-033 only, and requirements 1.65 says so. The re-read is owed by a
+  run that may fetch it; the citation can then be added in a small change.
