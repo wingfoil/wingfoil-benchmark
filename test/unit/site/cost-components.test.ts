@@ -22,9 +22,11 @@ const COMPONENTS = [
   'recovery',
 ] as const;
 
-const label = (kind: string, direction: string) => ({ kind, direction });
+const label = (kind: 'base' | 'specific', direction: string) => ({ kind, direction });
 const labels = (direction: string) =>
-  Object.fromEntries(COMPONENTS.map((name) => [name, label(name === 'the-work' ? 'base' : 'specific', direction)]));
+  Object.fromEntries(
+    COMPONENTS.map((name) => [name, label(name === 'the-work' ? 'base' : 'specific', direction)]),
+  );
 
 function view(overrides: Partial<CostComponentsView['comparisons'][number]> = {}): CostComponentsView {
   return {
@@ -54,7 +56,13 @@ function view(overrides: Partial<CostComponentsView['comparisons'][number]> = {}
       },
     ],
     base_estimates: [
-      { arm: 'wingfoil', against: 'baseline', model: 'm', base_difference_eur: 1.25, scenarios: ['S1@1.0', 'S2@1.0'] },
+      {
+        arm: 'wingfoil',
+        against: 'baseline',
+        model: 'm',
+        base_difference_eur: 1.25,
+        scenarios: ['S1@1.0', 'S2@1.0'],
+      },
       { arm: 'speckit', against: 'baseline', model: 'm', base_difference_eur: null, scenarios: [] },
     ],
     cache: [
@@ -136,7 +144,9 @@ describe('costComponentsPage (REQ-RES-02 as amended in 1.62, dl-033, task-175)',
 
 describe('costComponentsSummary', () => {
   it('counts the comparisons and the steps attributed', () => {
-    expect(costComponentsSummary(view())).toBe('1 comparison by component; 2 of 6 steps attributed from transcripts');
+    expect(costComponentsSummary(view())).toBe(
+      '1 comparison by component; 2 of 6 steps attributed from transcripts',
+    );
   });
 });
 

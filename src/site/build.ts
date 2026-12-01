@@ -147,12 +147,7 @@ export async function buildSite(
     ],
     ...(costComponents === undefined
       ? []
-      : [
-          [COST_COMPONENTS_PAGE, costComponentsPage(title(model.value), costComponents)] as [
-            string,
-            string,
-          ],
-        ]),
+      : [[COST_COMPONENTS_PAGE, costComponentsPage(title(model.value), costComponents)] as [string, string]]),
     ...(judged === undefined
       ? []
       : [[JUDGEMENTS_PAGE, judgementsPage(title(model.value), judged)] as [string, string]]),
