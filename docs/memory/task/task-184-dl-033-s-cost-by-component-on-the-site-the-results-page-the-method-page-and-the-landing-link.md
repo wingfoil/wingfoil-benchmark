@@ -2,7 +2,7 @@
 id: task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 type: task
 title: "dl-033's cost by component on the site: the results page, the method page and the landing link"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -65,10 +65,10 @@ rejected diff, and it reads the file shape task-175 had before its round-2 fixes
   the no-file acceptance test asserts `method.html` lacks `id="cost-by-component"`. (3) Citations now read REQ-RES-02 as
   amended in 1.65 (task-184), keeping REQ-SCO-13 as amended in 1.62 only for the file's contract. Checks:
   `test/unit/site`, `test/unit/docs`, `test/acceptance/results.test.ts` 340 passed; typecheck and lint clean.
-- **Open, criterion 3 (review point 2)**: the re-read of imec's post failed again (WebFetch and the web-fetch agent are
-  refused in this headless run), so the citation is not added. It needs either a run that may fetch, or the approver
-  amending criterion 3 to move the citation to a follow-up.
-- **Not done, and why**: criterion 3 asks the method page to cite imec's broken-cache build at grade B after a re-read at
-  its source. The re-read failed again (`aistack.imec-int.com/blog/harness-cost`: WebFetch refused in this headless
-  run), so the page does **not** cite imec; it cites dl-033 only, and requirements 1.65 says so. The re-read is owed by a
-  run that may fetch it; the citation can then be added in a small change.
+- **Criterion 3 (review point 2, N-069)**: the approver rejected moving it and gave the source re-read at its origin on
+  2026-12-01 (imec aistack, published 2026-09-01, "When prefix caching fails"). The method page's section now cites it
+  at grade B (one run per cell): Claude Code v2.1.233 mean prefix-cache hit rate 29.84% (p10-p90 23.4-37.8%) against
+  97.36% (95.9-98.6%) for the patched release, attributed to a dynamic element early in the context
+  (claude-code issue 87227), with the URL and the re-read date. Only in an execution that has the file. Requirements
+  1.65 text updated; the acceptance test asserts the figures, grade, URL and date. `test/unit/site`, `test/unit/docs`
+  and `test/acceptance/results.test.ts`: 340 passed.
