@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element -->
+### N-065 · 2026-12-01 · trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-01T10:21:39Z
+- **Line:** trunk
+- **Element:** trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
+- **Reason:** work-item.real-agent-check@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element waits for the approver
+- **Ready:** yes
+- **Head:** 93490be5
+- **Evidence:** run task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-065 --reason 'Approved work-item.real-agent-check@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element at 93490be5: run task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element/done/1 completed, checks integrated:pass'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date -->
 ### N-063 · 2026-12-01 · trunk:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
 
