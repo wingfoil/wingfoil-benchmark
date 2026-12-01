@@ -292,6 +292,53 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review -->
+### N-068 · 2026-12-01 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+
+- **Status:** closed 2026-12-01T14:47:26Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-01T13:11:31Z
+- **Line:** trunk
+- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+- **Reason:** work-item.approve@task:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review waits for the approver
+- **Ready:** yes
+- **Head:** d988a478
+- **Evidence:** run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/7 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-068 --reason 'Approved work-item.approve@task:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review at d988a478: run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/7 completed'`
+
+<!-- key:decision-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/start/2 -->
+### N-069 · 2026-12-01 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+
+- **Status:** closed 2026-12-01T14:46:39Z — rejected by the approver: Criterion 3 stays in task-184: the approver session re-read the source at its origin on 2026-12-01 (https://aistack.imec-int.com/blog/harness-cost, imec aistack, published 2026-09-01). Section "When prefix caching fails": with Claude Code v2.1.233 the mean prefix-cache hit rate on Qwen3.8-27B FP8 fell to 29.84% (p10-p90 23.4-37.8%) against 97.36% (95.9-98.6%) for the patched release, attributed to a dynamic element early in the context (github.com/anthropics/claude-code/issues/87227); one run per cell, grade B. Cite it on the method page at grade B with this URL and the re-read date 2026-12-01, no fetch needed
+- **Kind:** decision
+- **Opened:** 2026-12-01T13:17:21Z
+- **Line:** trunk
+- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+- **Reason:** decision (run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/start/2): Criterion 3 asks the method page to cite imec's broken-cache build at grade B after a re-read at its source, and no headless run can fetch it. Do you approve amending criterion 3 to move that citation to a follow-up task for a run that may fetch? Approving lets this task be submitted as it stands (the page cites dl-033 only). Rejecting keeps the criterion in this task until a fetching run adds the citation.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-069 --reason "<ruling>" [--reject]`
+
+<!-- key:decision-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/6 -->
+### N-067 · 2026-12-01 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+
+- **Status:** closed 2026-12-01T12:54:48Z — approved by the approver: Go given and done: scripts/full-suites.sh ran on task-167 at bc7c345a (the run at 8ec025cf had LINT 1 on scripts/exec-bits.mjs, formatted in bc7c345a by the approver session), every stage 0, BENCH_WINGFOIL_REPO set; log .cache/full-suites/2026-12-01/task_task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review-bc7c345a-133508.txt; full-suites-gate.sh green. Name the log in the task notes; the review accepts
+- **Kind:** decision
+- **Opened:** 2026-12-01T11:39:05Z
+- **Line:** trunk
+- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+- **Reason:** decision (run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/6): Do you give the go to run `scripts/full-suites.sh` on task-167's branch at 8ec025cf (bug-056 is fixed and merged in at e436dc1c), so the green log can be named in the task notes and `full-suites-gate.sh` passes before in-review? If yes, the review accepts. Otherwise rule that the task may go to in-review without that run.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-067 --reason "<ruling>" [--reject]`
+
+<!-- key:blocked-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/start/6 -->
+### N-066 · 2026-12-01 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+
+- **Status:** closed 2026-12-01T11:11:19Z — Approver session set scripts/full-suites-gate.sh and arms/wingfoil/verdict.sh to 100755 on the task branch (2ad4e90f, chmod + git update-index --chmod=+x); scripts/exec-bits.mjs answers ok, exec-bits and arms unit tests green (161); the full-suites rerun and the Review-notes log remain for the step
+- **Kind:** blocked
+- **Opened:** 2026-12-01T10:52:33Z
+- **Line:** trunk
+- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+- **Reason:** blocked (run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/start/6): chmod and git update-index --chmod were refused in this headless run, so scripts/full-suites-gate.sh and arms/wingfoil/verdict.sh are still 100644 and the new exec-bits test (dc623b22) stays red until someone with permission sets +x and commits it; the full-suites rerun and the Review-notes log are still to do
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-066 --how "<what solved it>"`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element -->
 ### N-064 · 2026-12-01 · trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
 
