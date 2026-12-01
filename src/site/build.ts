@@ -86,7 +86,7 @@ export async function buildSite(
     return fail(judgements.issues.map((issue) => ({ ...issue, path: `${at}/${issue.path}` })));
   }
   const judged = judgements.value;
-  // The cost by component, when `bench cost-components` wrote it for this execution (REQ-RES-02 as amended in 1.62).
+  // The cost by component, when `bench cost-components` wrote it for this execution (REQ-RES-02 as amended in 1.65, task-184).
   const components = readCostComponents(
     join(root, 'results', model.value.campaign, String(model.value.execution)),
   );

@@ -10,8 +10,9 @@ import { escapeHtml, page } from './render.js';
 const e = escapeHtml;
 
 /**
- * The page of an execution's cost by component (REQ-RES-02 as amended in 1.62, dl-033, task-175), beside its landing
- * page: each arm against the baseline, from `cost-components.json` (written by `bench cost-components`, which
+ * The page of an execution's cost by component (REQ-RES-02 as amended in 1.65, dl-033, task-184), beside its landing
+ * page: each arm against the baseline, from `cost-components.json` (REQ-SCO-13 as amended in 1.62, task-175; written by
+ * `bench cost-components`, which
  * `src/site` does not import: the file is the contract).
  */
 export const COST_COMPONENTS_PAGE = 'cost-components.html';

@@ -13,6 +13,7 @@ import type { Group } from '../results/index.js';
 import { CONFIGURED_SUFFIX } from '../scenario/index.js';
 
 import { configuringSection } from './configuring.js';
+import { readCostComponents } from './cost-components.js';
 import { renderMarkdown } from './markdown.js';
 import { recordedArm, recordedFile, recordedManual } from './recorded.js';
 import type { RecordedArm } from './recorded.js';
@@ -133,7 +134,13 @@ export async function methodPages(
 
   const review = await reviewLoopSection(root, parsed.value, model, history);
   if (!review.ok) return review;
-  const executionHtml = executionSection(executionDir, model, parsed.value, manuals) + review.value;
+  // The cost-by-component statement belongs to an execution that has the file; without it the page is unchanged.
+  const components = readCostComponents(executionDir);
+  if (!components.ok) return components;
+  const executionHtml =
+    executionSection(executionDir, model, parsed.value, manuals) +
+    (components.value === undefined ? '' : costByComponentSection()) +
+    review.value;
   const links = [...material.keys()]
     .sort()
     .map((name) => `<li><a href="material/${e(name)}">${e(materialTitle(name))}</a></li>\n`)
@@ -592,8 +599,16 @@ function executionSection(
     row('Budget ceiling', `${campaign.budget.ceiling_eur} EUR`) +
     row('Rate', `${campaign.currency.usd_to_eur} EUR per USD`) +
     '</tbody>\n</table>\n<h3>Spending</h3>\n' +
-    `<p id="spending">${spending}</p>\n` +
-    // M-K5 (experiment design, dl-033, task-184): how a cost difference between arms is read.
+    `<p id="spending">${spending}</p>\n`
+  );
+}
+
+/**
+ * How a cost difference between arms is read (M-K5, dl-033, task-184), only for an execution that wrote
+ * `cost-components.json` (REQ-RES-02 as amended in 1.65): another execution's method page is unchanged.
+ */
+function costByComponentSection(): string {
+  return (
     '<h3 id="cost-by-component">Cost by component</h3>\n' +
     '<p>A cost difference between two arms is not one ratio of totals (dl-033). Where the execution wrote its cost by ' +
     'component (<code>bench cost-components</code>), a page shows each arm’s difference from the baseline by component: ' +

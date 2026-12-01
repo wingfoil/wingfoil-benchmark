@@ -84,7 +84,7 @@ function view(overrides: Partial<CostComponentsView['comparisons'][number]> = {}
   };
 }
 
-describe('costComponentsPage (REQ-RES-02 as amended in 1.62, dl-033, task-175)', () => {
+describe('costComponentsPage (REQ-RES-02 as amended in 1.65, dl-033, task-175, task-184)', () => {
   const html = costComponentsPage('Heading', view());
 
   it('shows the total ratio and each component difference, base apart from specific', () => {

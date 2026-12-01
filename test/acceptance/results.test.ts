@@ -685,7 +685,7 @@ describe("the maintainer's judgements (REQ-SCO-06 as amended in 1.49, task-128)"
   });
 });
 
-describe('the cost by component (REQ-RES-02 as amended in 1.62, dl-033, task-184)', () => {
+describe('the cost by component (REQ-RES-02 as amended in 1.65, dl-033, task-184)', () => {
   it("@F4.3 The cost by component is shown on the execution's site", async () => {
     // Given an execution whose cost by component is written
     const { root } = await siteExecution();
@@ -727,6 +727,10 @@ describe('the cost by component (REQ-RES-02 as amended in 1.62, dl-033, task-184
     expect(existsSync(join(root, 'site', 'abcdef012345', '1', 'cost-components.html'))).toBe(false);
     expect(readFileSync(join(root, 'site', 'abcdef012345', '1', 'index.html'), 'utf8')).not.toContain(
       'cost-components.html',
+    );
+    // And its method page is unchanged: the statement belongs to an execution that has the file
+    expect(readFileSync(join(root, 'site', 'abcdef012345', '1', 'method.html'), 'utf8')).not.toContain(
+      'id="cost-by-component"',
     );
   });
 });

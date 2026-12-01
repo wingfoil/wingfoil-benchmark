@@ -429,7 +429,7 @@ export function landingPage(
   judgements?: { readonly file: string; readonly summary: string },
   costComponents?: { readonly file: string; readonly summary: string },
 ): string {
-  // The cost by component (REQ-RES-02 as amended in 1.62, dl-033, task-184): linked, with what it rests on.
+  // The cost by component (REQ-RES-02 as amended in 1.65, dl-033, task-184): linked, with what it rests on.
   const components =
     costComponents === undefined
       ? ''
