@@ -42,7 +42,7 @@ const entrySchema = z.object({
   coverage: z.object({ attributed_steps: z.number(), steps: z.number() }),
 });
 
-const fileSchema = z.object({
+const fileObject = z.object({
   cost_components_version: z.number(),
   campaign: z.string(),
   execution: z.number(),
@@ -76,6 +76,42 @@ const fileSchema = z.object({
     }),
   ),
   cache_notes: z.array(z.string()),
+});
+
+/**
+ * The page prints both arms' fixed context and each arm's label of every component: a comparison that lacks one is
+ * refused by name, never shown as a measured zero or a dash.
+ */
+const fileSchema = fileObject.superRefine((file, ctx) => {
+  file.comparisons.forEach((entry, i) => {
+    for (const arm of [entry.arm, entry.against]) {
+      if (entry.fixed_context[arm] === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['comparisons', i, 'fixed_context', arm],
+          message: `the fixed context of ${arm} is missing`,
+        });
+      }
+      const armLabels = entry.labels[arm];
+      if (armLabels === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['comparisons', i, 'labels', arm],
+          message: `the labels of ${arm} are missing`,
+        });
+        continue;
+      }
+      for (const component of file.components) {
+        if (armLabels[component] === undefined) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['comparisons', i, 'labels', arm, component],
+            message: `the label of ${component} for ${arm} is missing`,
+          });
+        }
+      }
+    }
+  });
 });
 
 /** What the page reads of `cost-components.json`. */
@@ -117,8 +153,7 @@ export function costComponentsSummary(view: CostComponentsView): string {
 function labelsOf(entry: CostComponentsView['comparisons'][number], component: string): string {
   return [entry.arm, entry.against]
     .map((arm) => {
-      const label = entry.labels[arm]?.[component];
-      return label === undefined ? `${arm}: —` : `${arm}: ${label.direction}`;
+      return `${arm}: ${entry.labels[arm]?.[component]?.direction ?? '—'}`;
     })
     .join('; ');
 }
@@ -139,7 +174,7 @@ function entrySection(
     })
     .join('');
   const fixed = [entry.arm, entry.against]
-    .map((arm) => `${arm} ${euro(entry.fixed_context[arm] ?? 0)}`)
+    .map((arm) => `${arm} ${euro(entry.fixed_context[arm])}`)
     .join(', ');
   return (
     `<h2>${e(entry.scenario)}@${e(entry.version)}: ${e(entry.arm)} against ${e(entry.against)} (${e(entry.model)})</h2>\n` +

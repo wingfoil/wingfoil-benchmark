@@ -150,6 +150,35 @@ describe('a comparison missing a component difference', () => {
   });
 });
 
+describe("a file whose comparison lacks an arm's fixed context or labels", () => {
+  const temp: string[] = [];
+  afterEach(() => {
+    for (const dir of temp.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+  const readWith = (overrides: Partial<CostComponentsView['comparisons'][number]>) => {
+    const dir = mkdtempSync(join(tmpdir(), 'bench-site-components-'));
+    temp.push(dir);
+    writeFileSync(join(dir, 'cost-components.json'), JSON.stringify(view(overrides)));
+    return readCostComponents(dir);
+  };
+
+  it('refuses a missing fixed context, naming the file and the arm, rather than printing zero', () => {
+    const read = readWith({ fixed_context: { wingfoil: 2 } });
+    expect(read.ok).toBe(false);
+    if (!read.ok) {
+      expect(read.issues.map((issue) => issue.path).join(' ')).toMatch(
+        /^cost-components\.json.*fixed_context.*baseline/,
+      );
+    }
+  });
+
+  it('refuses a missing arm of the labels, and a missing component label', () => {
+    expect(readWith({ labels: { wingfoil: labels('none') } }).ok).toBe(false);
+    const partial = Object.fromEntries(Object.entries(labels('none')).slice(1));
+    expect(readWith({ labels: { wingfoil: labels('none'), baseline: partial } }).ok).toBe(false);
+  });
+});
+
 describe('costComponentsSummary', () => {
   it('counts the comparisons and the steps attributed', () => {
     expect(costComponentsSummary(view())).toBe(
