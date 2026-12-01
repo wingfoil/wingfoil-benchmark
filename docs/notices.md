@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/5 -->
+### N-073 · 2026-12-01 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-01T18:41:18Z
+- **Line:** trunk
+- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+- **Reason:** decision (run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/5): Do you give the go to run `scripts/full-suites.sh task/task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link` (and `scripts/pre-review.sh main`) on HEAD `5bf4ed15` and name the log in the Review notes? The code passed this review; that run is the only thing left before the move to in-review (code-review rule 5).
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-073 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release -->
 ### N-060 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
 
