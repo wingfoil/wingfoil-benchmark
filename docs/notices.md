@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:decision-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/start/2 -->
-### N-069 · 2026-12-01 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-12-01T13:17:21Z
-- **Line:** trunk
-- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
-- **Reason:** decision (run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/start/2): Criterion 3 asks the method page to cite imec's broken-cache build at grade B after a re-read at its source, and no headless run can fetch it. Do you approve amending criterion 3 to move that citation to a follow-up task for a run that may fetch? Approving lets this task be submitted as it stands (the page cites dl-033 only). Rejecting keeps the criterion in this task until a fetching run adds the citation.
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-069 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review -->
 ### N-068 · 2026-12-01 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
 
@@ -316,6 +305,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/start/2 -->
+### N-069 · 2026-12-01 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+
+- **Status:** closed 2026-12-01T14:46:39Z — rejected by the approver: Criterion 3 stays in task-184: the approver session re-read the source at its origin on 2026-12-01 (https://aistack.imec-int.com/blog/harness-cost, imec aistack, published 2026-09-01). Section "When prefix caching fails": with Claude Code v2.1.233 the mean prefix-cache hit rate on Qwen3.8-27B FP8 fell to 29.84% (p10-p90 23.4-37.8%) against 97.36% (95.9-98.6%) for the patched release, attributed to a dynamic element early in the context (github.com/anthropics/claude-code/issues/87227); one run per cell, grade B. Cite it on the method page at grade B with this URL and the re-read date 2026-12-01, no fetch needed
+- **Kind:** decision
+- **Opened:** 2026-12-01T13:17:21Z
+- **Line:** trunk
+- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+- **Reason:** decision (run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/start/2): Criterion 3 asks the method page to cite imec's broken-cache build at grade B after a re-read at its source, and no headless run can fetch it. Do you approve amending criterion 3 to move that citation to a follow-up task for a run that may fetch? Approving lets this task be submitted as it stands (the page cites dl-033 only). Rejecting keeps the criterion in this task until a fetching run adds the citation.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-069 --reason "<ruling>" [--reject]`
 
 <!-- key:decision-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/6 -->
 ### N-067 · 2026-12-01 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
