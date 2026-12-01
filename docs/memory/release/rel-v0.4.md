@@ -33,7 +33,7 @@ reference composer at `549d787d`, on WingFoil 0.3.2; this repository's deviation
 
 | Wave | Features | High unc. | Ends with | Verified |
 |---|---|---|---|---|
-| W20 — Foundations | the governance adoption (task-127, bug-046); the retrospective's fixes; the quota wait (dl-037 F) | the runner as governance | the pilot's exit criteria read; the suites green on the new methodology | |
+| W20 — Foundations | the governance adoption (task-127, bug-046); the retrospective's fixes; the quota wait (dl-037 F) | the runner as governance | the pilot's exit criteria read; the suites green on the new methodology | 2026-12-01: the pilot read, methodology and runner kept ([below](#w20s-pilot-read-2026-12-01)); full suites green at `bc7c345a` |
 | W21 — Step B | F2.8 the wingfoil arm's step B (dl-037, dl-021); the arms' pin (dl-037 G); repetitions (dl-023); costs by component (dl-033); the release watch (dl-034) | the step-B spike | an S1 dry run driven by the runner in its container, measured like every arm | |
 | W22 — Knowledge and legacy | F6.4 S4 · F6.7 S7 | — | F and D covered with two more scenarios | |
 | W23 — Specification | F6.5 S5 · F4.6 blind rubric judge | F6.5 | category A covered | |
@@ -42,6 +42,35 @@ reference composer at `549d787d`, on WingFoil 0.3.2; this repository's deviation
 
 **Not in v0.4:** dl-035 (mirrors on Hugging Face, provider arms), moved to v1.0; dl-021's step C; the macro projects
 (v1.0).
+
+## W20's pilot, read (2026-12-01)
+
+task-127's exit criteria, read when W20's last task (task-167) was done at `f77c9d20`. Read by the approver's
+session; the verdict, kept for both, is the approver's.
+
+**The methodology — kept.**
+
+| Criterion | Reading | Evidence |
+|---|---|---|
+| Every W20 task flowed through `work-item` | met | 16/16 tasks; 11 runner-carried tasks have a `docs/runs/` ledger of `work-item` phases only (start, build, review, done); task-127, 177, 178, 179 and 180 were built in a session and finalized by hand through the same `work-item` instance (`workflow: finalize … work-item.build@task:…`) |
+| No state outside the machine | met | every task, bug and decision-log transition is a `wf(…)` commit |
+| WIP never exceeded | met | 225 commits touching `docs/memory/task/` after task-127's merge (`8bba48b3`): never more than 1 in-progress and 1 in-review (116 × 1/0, 29 × 0/1, 13 × 1/1, 67 × 0/0) |
+| Every gate the approver's | met | 29 approve/reject commits, all by the approver; notices closed by the approver's ruling, resume or close; the runner signs as a `team.agents` identity that cannot approve (D8) |
+| No hand workaround beyond the recorded deviations | met with notes | recorded: the runner adoptions by hand (task-177, task-178, task-180 through dl-038; D8). Not recorded, from the approver's session: task-167's exec bits (`2ad4e90f`, N-066: the headless step may not run `chmod`), the prettier fix the full suites found (`bc7c345a`), and the full suites themselves, run on the approver's go. They are the review-practice gap task-167 closes and a permission limit of headless steps, not a bypass of the machine |
+| The suites green | met | full suites on task-167's branch at `bc7c345a` (2026-12-01 13:35): LINT, TEST (2882 passed, 10 skipped), BUILD, BIN, DOCKER, RUNNER all 0, `BENCH_WINGFOIL_REPO` set; `full-suites-gate.sh` green. `main` after the merge differs by notices and task records only |
+
+**The runner — kept.**
+
+| Criterion | Reading | Evidence |
+|---|---|---|
+| At least three W20 tasks after task-177 carried from `start` to `done` | met | 11: task-162, 163, 164, 165, 166, 167, 168, 169, 170, 181, 182 |
+| No write to the main checkout outside its home | met | every commit made in the main clone since 2026-11-24 is the approver's (65); the runner's commits reach it through `origin/main` only; no runner lock in the main clone |
+| Nothing spent | met | no campaign or API spending in W20; the steps ran on the subscription (tokens in each ledger record) |
+| Gates only by the approver through `gate.mjs` | met | every gate notice closed by the approver's `gate.mjs` ruling |
+
+**Follow-ups worth weighing (not blocking):** headless steps cannot change file modes (a runner permission or a
+`pre-review` hint); build steps reported checks green without rerunning them on the last commit (task-175, task-176,
+task-181, task-182's empty notes), which task-167's practice now gates.
 
 ## Release checklist
 
