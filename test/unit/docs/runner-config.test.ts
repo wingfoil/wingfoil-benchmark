@@ -64,7 +64,9 @@ function reachesOwned(name: string, seen = new Set<string>()): boolean {
   if (seen.has(name)) return false;
   seen.add(name);
   const workflow = workflows.get(name);
-  return (workflow?.phases ?? []).some((phase) => phase.include !== undefined && reachesOwned(phase.include, seen));
+  return (workflow?.phases ?? []).some(
+    (phase) => phase.include !== undefined && reachesOwned(phase.include, seen),
+  );
 }
 
 /** Every step as the runner names it, `workflow.phase`, with whether launching it reaches an owned workflow. */
@@ -87,7 +89,8 @@ function includes(name: string, target: string, seen = new Set<string>()): boole
   if (seen.has(name)) return false;
   seen.add(name);
   return (workflows.get(name)?.phases ?? []).some(
-    (phase) => phase.include !== undefined && (phase.include === target || includes(phase.include, target, seen)),
+    (phase) =>
+      phase.include !== undefined && (phase.include === target || includes(phase.include, target, seen)),
   );
 }
 
@@ -142,14 +145,19 @@ describe('the runner launches only what spends nothing and the release does not 
 
   it('keeps only machine paths in the local file and its committed example, which the drift check does not read', () => {
     // The local file exists only on a machine that runs the runner (its home); the example is checked everywhere.
-    const files = [repoPath('config', 'runner.local.example.yaml'), localFile].filter((file) => existsSync(file));
+    const files = [repoPath('config', 'runner.local.example.yaml'), localFile].filter((file) =>
+      existsSync(file),
+    );
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
       const local = load(file) as {
         lines?: Record<string, Record<string, unknown>>;
         paths?: Record<string, unknown>;
       };
-      expect(Object.keys(local).filter((key) => key !== 'lines' && key !== 'paths'), file).toEqual([]);
+      expect(
+        Object.keys(local).filter((key) => key !== 'lines' && key !== 'paths'),
+        file,
+      ).toEqual([]);
       for (const [name, line] of Object.entries(local.lines ?? {})) {
         expect(
           Object.keys(line).filter((key) => key !== 'checkout' && key !== 'worktrees'),
@@ -158,7 +166,10 @@ describe('the runner launches only what spends nothing and the release does not 
       }
       // paths.trusted_ref only while a change to the runner's files is unmerged (task-177's notes).
       const allowed = ['runner', 'setup', 'trusted_ref'];
-      expect(Object.keys(local.paths ?? {}).filter((key) => !allowed.includes(key)), `${file}: paths`).toEqual([]);
+      expect(
+        Object.keys(local.paths ?? {}).filter((key) => !allowed.includes(key)),
+        `${file}: paths`,
+      ).toEqual([]);
     }
   });
 
@@ -180,7 +191,10 @@ describe('the runner launches only what spends nothing and the release does not 
         };
         expect(manifest.name).toBe(adapter);
         // A permissions fragment would replace the runner's allowlist (runner-1.2.5, task-180).
-        expect(manifest.launch?.headless?.permissions, `${adapter} declares no permissions fragment`).toBeUndefined();
+        expect(
+          manifest.launch?.headless?.permissions,
+          `${adapter} declares no permissions fragment`,
+        ).toBeUndefined();
         const args = manifest.launch?.headless?.args ?? [];
         expect(args[args.indexOf('--model') + 1] ?? '', `${adapter} names its model`).toMatch(/^claude-/);
       }

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { z } from 'zod';
 
@@ -510,7 +510,8 @@ function executionSection(
   const scorers = [
     ...new Set(
       model.records.flatMap((record) => {
-        const file = join(executionDir, ...record.run.split('/').slice(2), 'score.json');
+        // A run is named `<campaign>/<execution>/…`, whichever campaign ran it (a joined run, dl-040).
+        const file = join(dirname(dirname(executionDir)), ...record.run.split('/'), 'score.json');
         if (!existsSync(file)) return [];
         try {
           const scorer = (JSON.parse(readFileSync(file, 'utf8')) as { scorer?: Record<string, unknown> })

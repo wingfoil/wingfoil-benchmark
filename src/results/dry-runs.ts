@@ -155,7 +155,11 @@ export function findDryRuns(resultsRoot: string, key: DryRunKey): DryRunsLookup 
       }
       continue;
     }
-    if (key.armDigest !== undefined && typeof run.arm_digest === 'string' && !run.arm_digest.startsWith(key.armDigest)) {
+    if (
+      key.armDigest !== undefined &&
+      typeof run.arm_digest === 'string' &&
+      !run.arm_digest.startsWith(key.armDigest)
+    ) {
       if (records.length === 0) {
         const ranAt = `dry run ${execution} ran arm ${key.arm} at digest ${run.arm_digest.slice(0, 12)}`;
         skipped ??= explains
@@ -263,8 +267,7 @@ export function findLoopDryRuns(resultsRoot: string, key: DryRunKey, pins: LoopP
     if (!loop.ok) {
       const issues = loop.issues.map((issue) => `${issue.path}: ${issue.message}`).join('; ');
       why = `has a loop record that cannot be read (${issues})`;
-    }
-    else if (loop.value === undefined) why = 'recorded no review loop';
+    } else if (loop.value === undefined) why = 'recorded no review loop';
     else {
       const differs = loopPinsDiffer(loop.value, pins);
       if (differs !== undefined) why = `ran the review loop with ${differs}`;
@@ -272,7 +275,8 @@ export function findLoopDryRuns(resultsRoot: string, key: DryRunKey, pins: LoopP
         why = `has a loop that did not run its course (${loop.value.outcome})`;
       }
       // A loop that failed before its first review (an infrastructure error, no reviewer) spent nothing of its own.
-      else if (loop.value.reviewers.length === 0) why = `has a loop whose reviewer never ran (${loop.value.outcome})`;
+      else if (loop.value.reviewers.length === 0)
+        why = `has a loop whose reviewer never ran (${loop.value.outcome})`;
     }
     if (why !== undefined || !loop.ok || loop.value === undefined) {
       if (records.length === 0 && why !== undefined) skipped ??= `dry run ${record.execution} ${why}`;
@@ -357,10 +361,13 @@ const COMMIT_PIN = /^[0-9a-f]{7,40}$/;
  */
 function samePin(a: HarnessPin, b: HarnessPin): boolean {
   // Both name a commit: the commits decide, whatever the versions say (a re-tagged release; review round 4).
-  if (a.commit !== undefined && b.commit !== undefined) return a.commit.startsWith(b.commit) || b.commit.startsWith(a.commit);
+  if (a.commit !== undefined && b.commit !== undefined)
+    return a.commit.startsWith(b.commit) || b.commit.startsWith(a.commit);
   if (a.version === b.version) return true;
   const commits = (pin: HarnessPin) =>
-    [pin.commit, COMMIT_PIN.test(pin.version) ? pin.version : undefined].filter((c): c is string => c !== undefined);
+    [pin.commit, COMMIT_PIN.test(pin.version) ? pin.version : undefined].filter(
+      (c): c is string => c !== undefined,
+    );
   return commits(a).some((x) => commits(b).some((y) => x.startsWith(y) || y.startsWith(x)));
 }
 
@@ -383,7 +390,8 @@ function profileHarnessPin(dir: string, tool: string): HarnessPin | undefined {
     const harness = entry as { tool?: unknown; version?: unknown; commit?: unknown };
     if (harness.tool !== tool || typeof harness.version !== 'string') continue;
     // Only a commit-shaped value counts as a commit: an empty one would match every commit (review round 5).
-    const commit = typeof harness.commit === 'string' && COMMIT_PIN.test(harness.commit) ? harness.commit : undefined;
+    const commit =
+      typeof harness.commit === 'string' && COMMIT_PIN.test(harness.commit) ? harness.commit : undefined;
     return { version: harness.version, ...(commit === undefined ? {} : { commit }) };
   }
   return undefined;
@@ -402,7 +410,8 @@ function unpricedModels(run: StoredRun): string[] {
   for (const step of run.steps ?? []) {
     for (const [model, usage] of Object.entries(step.models ?? {})) {
       const basis = usage.costBasis;
-      if (typeof basis === 'string' && basis !== 'list' && basis !== PRICE_TABLE) found.add(`${model} (${basis})`);
+      if (typeof basis === 'string' && basis !== 'list' && basis !== PRICE_TABLE)
+        found.add(`${model} (${basis})`);
     }
   }
   return [...found].sort();

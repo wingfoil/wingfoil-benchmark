@@ -140,7 +140,9 @@ async function packExecution(
   try {
     aggregate = JSON.parse(readFileSync(aggregateFile, 'utf8')) as AggregateFile;
   } catch (error) {
-    return fail([{ path: `${where}/${AGGREGATE_FILE}`, message: `cannot be read: ${(error as Error).message}` }]);
+    return fail([
+      { path: `${where}/${AGGREGATE_FILE}`, message: `cannot be read: ${(error as Error).message}` },
+    ]);
   }
   const runs = [...aggregate.groups, ...aggregate.slices].flatMap((group) => group.runs);
   /** A run's directory, relative to the execution: its aggregate name less `<campaign-id>/<n>/`. */
@@ -171,7 +173,9 @@ async function packExecution(
     const own = dirs
       .flatMap((dir) => {
         const steps = join(executionDir, dir, 'steps');
-        return (existsSync(steps) ? readdirSync(steps).sort() : []).map((step) => `${dir}/steps/${step}/${TRANSCRIPT}`);
+        return (existsSync(steps) ? readdirSync(steps).sort() : []).map(
+          (step) => `${dir}/steps/${step}/${TRANSCRIPT}`,
+        );
       })
       .filter((path) => present(join(executionDir, path)));
     kinds.steps += own.length;
@@ -218,7 +222,9 @@ async function packExecution(
     (path) => !regularFile(path.startsWith(`${CONFIGURING}/`) ? join(root, 'results') : executionDir, path),
   );
   if (irregular.length > 0) {
-    return fail(irregular.map((path) => ({ path, message: 'is not a regular file: a transcript is never a link' })));
+    return fail(
+      irregular.map((path) => ({ path, message: 'is not a regular file: a transcript is never a link' })),
+    );
   }
 
   // The transcripts are copied aside first: what is checked for secrets is what is packed (task-047's
@@ -269,7 +275,10 @@ async function packCopies(
       .split('\n')
       .forEach((line, index) => {
         if (ANTHROPIC_SECRET.test(line)) {
-          issues.push({ path: `${path}:${index + 1}`, message: 'holds what looks like an Anthropic key or token' });
+          issues.push({
+            path: `${path}:${index + 1}`,
+            message: 'holds what looks like an Anthropic key or token',
+          });
         }
         for (const secret of options.secrets) {
           if (secret.value !== '' && line.includes(secret.value)) {
@@ -290,10 +299,14 @@ async function packCopies(
       const text = readFileSync(file, 'utf8');
       originals.set(run, text);
       const record: unknown = JSON.parse(text);
-      if (record === null || typeof record !== 'object' || Array.isArray(record)) throw new Error('not an object');
+      if (record === null || typeof record !== 'object' || Array.isArray(record))
+        throw new Error('not an object');
       records.set(run, record as Record<string, unknown>);
     } catch (error) {
-      issues.push({ path: `${relativeRun(run)}/run.json`, message: `cannot be read: ${(error as Error).message}` });
+      issues.push({
+        path: `${relativeRun(run)}/run.json`,
+        message: `cannot be read: ${(error as Error).message}`,
+      });
     }
   }
   if (issues.length > 0) return fail(issues);
@@ -315,7 +328,14 @@ async function packCopies(
   // Written under another name, and renamed into place last, once its records are written: a failed tar
   // leaves no archive behind, and the archive in place always matches its records.
   const partial = `${archive}.partial`;
-  const tar = await options.process.run('tar', [...REPRODUCIBLE, '-cf', partial, '-C', copies, ...[...paths].sort()]);
+  const tar = await options.process.run('tar', [
+    ...REPRODUCIBLE,
+    '-cf',
+    partial,
+    '-C',
+    copies,
+    ...[...paths].sort(),
+  ]);
   if (tar.code !== 0) {
     undo();
     return fail([{ path: relativeArchive, message: `tar failed: ${tar.stderr.trim()}` }]);
@@ -350,14 +370,20 @@ async function packCopies(
     if (!replaced.ok) {
       // A record that cannot be put back is named: it would point at an archive that is gone.
       const unrestored = written.filter(
-        (done) => !replaceFile(join(executionDir, relativeRun(done), 'run.json'), originals.get(done) ?? '').ok,
+        (done) =>
+          !replaceFile(join(executionDir, relativeRun(done), 'run.json'), originals.get(done) ?? '').ok,
       );
       undo();
       return fail([
         ...unrestored.map((done) => ({
           path: `${relativeRun(done)}/run.json`,
           message: 'cannot be put back: it records an archive this failed pack removed',
-        })),{ path: `${relativeRun(run)}/run.json`, message: `cannot be written: ${replaced.issues[0]?.message ?? ''}` }]);
+        })),
+        {
+          path: `${relativeRun(run)}/run.json`,
+          message: `cannot be written: ${replaced.issues[0]?.message ?? ''}`,
+        },
+      ]);
     }
     written.push(run);
   }
@@ -389,7 +415,8 @@ function reviewTranscripts(
 ): Result<{ readonly present: readonly string[]; readonly absent: readonly string[] }> {
   const review = join(executionDir, dir, 'review');
   if (!present(review)) return ok({ present: [], absent: [] });
-  if (!lstatSync(review).isDirectory()) return fail([{ path: `${dir}/review`, message: 'is not a directory' }]);
+  if (!lstatSync(review).isDirectory())
+    return fail([{ path: `${dir}/review`, message: 'is not a directory' }]);
   const expected = new Set<string>();
   const loopFile = join(review, 'loop.json');
   if (existsSync(loopFile)) {
@@ -397,12 +424,15 @@ function reviewTranscripts(
       const { rounds } = JSON.parse(readFileSync(loopFile, 'utf8')) as { rounds?: unknown };
       if (!Array.isArray(rounds)) throw new Error('its rounds are not a list');
       for (const round of rounds as { n?: unknown; fixed?: unknown }[]) {
-        if (!Number.isSafeInteger(round.n) || (round.n as number) < 1) throw new Error('a round has no number');
+        if (!Number.isSafeInteger(round.n) || (round.n as number) < 1)
+          throw new Error('a round has no number');
         expected.add(`${dir}/review/${String(round.n)}/${REVIEWER}`);
         if (round.fixed === true) expected.add(`${dir}/review/${String(round.n)}/${FIXER}`);
       }
     } catch (error) {
-      return fail([{ path: `${dir}/review/loop.json`, message: `cannot be read: ${(error as Error).message}` }]);
+      return fail([
+        { path: `${dir}/review/loop.json`, message: `cannot be read: ${(error as Error).message}` },
+      ]);
     }
   }
   const onDisk = readdirSync(review)
@@ -426,15 +456,26 @@ function configurationRead(
 ): Result<{ readonly of: string; readonly records: number } | undefined> {
   let configured: { of?: unknown; records?: unknown } | null | undefined;
   try {
-    configured = (JSON.parse(readFileSync(join(executionDir, run, 'run.json'), 'utf8')) as { configured?: typeof configured })
-      .configured;
+    configured = (
+      JSON.parse(readFileSync(join(executionDir, run, 'run.json'), 'utf8')) as {
+        configured?: typeof configured;
+      }
+    ).configured;
   } catch {
     return ok(undefined);
   }
   if (configured === undefined) return ok(undefined);
   const { of, records } = configured ?? {};
-  if (typeof of !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(of) || !Number.isInteger(records) || (records as number) < 1 || (records as number) > MAX_CONFIGURING_SESSIONS) {
-    return fail([{ path: `${run}/run.json`, message: 'its configured record names no harness and sessions' }]);
+  if (
+    typeof of !== 'string' ||
+    !/^[a-z0-9][a-z0-9-]*$/.test(of) ||
+    !Number.isInteger(records) ||
+    (records as number) < 1 ||
+    (records as number) > MAX_CONFIGURING_SESSIONS
+  ) {
+    return fail([
+      { path: `${run}/run.json`, message: 'its configured record names no harness and sessions' },
+    ]);
   }
   return ok({ of, records: records as number });
 }
@@ -480,9 +521,15 @@ async function packHarnesses(
   for (const [dir, pairs] of recordedBy) {
     const [installed = '', tarball = ''] = [...pairs][0]?.split(' ') ?? [];
     if (pairs.size > 1) {
-      disagreeing.push({ path: `${HARNESS_CACHE}/${dir}/`, message: 'is recorded by the runs with different digests' });
+      disagreeing.push({
+        path: `${HARNESS_CACHE}/${dir}/`,
+        message: 'is recorded by the runs with different digests',
+      });
     } else if (!/^[0-9a-f]{64}$/.test(installed) || !/^[0-9a-f]{64}$/.test(tarball)) {
-      disagreeing.push({ path: `${HARNESS_CACHE}/${dir}/`, message: 'is recorded by a run without its digests' });
+      disagreeing.push({
+        path: `${HARNESS_CACHE}/${dir}/`,
+        message: 'is recorded by a run without its digests',
+      });
     } else used.set(dir, { installed_sha256: installed, tarball_sha256: tarball });
   }
   if (disagreeing.length > 0) return fail(disagreeing);
@@ -496,11 +543,16 @@ async function packHarnesses(
     const full = join(cacheRoot, dir);
     let tarball: unknown;
     try {
-      tarball = (JSON.parse(readFileSync(join(full, 'harness.json'), 'utf8')) as { tarball?: unknown }).tarball;
+      tarball = (JSON.parse(readFileSync(join(full, 'harness.json'), 'utf8')) as { tarball?: unknown })
+        .tarball;
     } catch {
       tarball = undefined;
     }
-    const own = ['harness.json', 'installed.tgz', ...(typeof tarball === 'string' ? [basename(tarball)] : [])];
+    const own = [
+      'harness.json',
+      'installed.tgz',
+      ...(typeof tarball === 'string' ? [basename(tarball)] : []),
+    ];
     if (typeof tarball !== 'string' || !own.every((name) => existsSync(join(full, name)))) {
       missing.push(`${HARNESS_CACHE}/${dir}/`);
       continue;
@@ -535,7 +587,9 @@ async function packHarnesses(
 function cachedAt(cacheRoot: string, recordedDir: string, byVersion: string | undefined): string {
   if (existsSync(join(cacheRoot, recordedDir)) || byVersion === undefined) return recordedDir;
   try {
-    const record = JSON.parse(readFileSync(join(cacheRoot, byVersion, 'harness.json'), 'utf8')) as { commit?: unknown };
+    const record = JSON.parse(readFileSync(join(cacheRoot, byVersion, 'harness.json'), 'utf8')) as {
+      commit?: unknown;
+    };
     return record.commit === recordedDir.slice(recordedDir.indexOf('/') + 1) ? byVersion : recordedDir;
   } catch {
     return recordedDir;
@@ -624,4 +678,3 @@ function replaceFile(file: string, text: string): Result<true> {
     return fail([{ path: file, message: (error as Error).message }]);
   }
 }
-

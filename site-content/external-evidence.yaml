@@ -1,0 +1,273 @@
+# The register of external evidence (REQ-RES-09 and REQ-RES-02 as amended in 1.64, task-181): one entry per external source, with who ran it,
+# its grade and the figures it gives. The grades A-D are those of docs/01_vision/X_external-benchmarks-2026-11-25.md:
+#   A primary, independent, method stated; B primary, preprint or single run or small n;
+#   C secondary write-up, or primary with commercial interest; D vendor-run claims about its own product.
+# A figure is `verified: <YYYY-MM-DD>` (the day it was re-read at its primary source) or `verified: unverified`; the
+# site shows an unverified figure as "not yet verified", never as a number. `mark` carries the vision note's marks:
+# S = from a fetched page's model-made summary, 2nd = second-hand. An external figure is context and a source of
+# hypotheses, never a result of this benchmark. Every figure below is unverified: the note's open checks are not done.
+sources:
+  - id: harness-leaderboard
+    name: Harness Leaderboard (Joël Niklaus)
+    url: https://joelniklaus-harness-leaderboard.hf.space/
+    more_urls:
+      - https://www.remio.ai/post/niklaus-harness-leaderboard-tests-kimi-code-hermes-pi-claude-code-and-codex-beyo
+    kind: 9 harnesses, model fixed
+    date: 2026 (v0.1.2)
+    run_by: Joël Niklaus
+    grade: C
+    grade_note: as read; only a secondary write-up was read, the board itself was not fetched
+    measured: Solve rate of 9 harnesses on Terminal-Bench 2.1 and DeepSWE, with model, provider and reasoning effort fixed; 3 attempts per task.
+    figures:
+      - { label: mini-swe-agent mean solve rate, value: 51.4%, mark: 2nd, verified: unverified }
+      - { label: OpenClaw mean solve rate, value: 27.3%, mark: 2nd, verified: unverified }
+      - {
+          label: mini-swe-agent solved on every one of 3 attempts,
+          value: 33.0%,
+          mark: 2nd,
+          verified: unverified,
+        }
+  - id: imec-harness-cost
+    name: imec aistack, "Does your harness matter more than your model?"
+    url: https://aistack.imec-int.com/blog/harness-cost
+    kind: 3 harnesses x 2 open models
+    date: 2026-09
+    run_by: imec aistack (research institute)
+    grade: B
+    grade_note: one run per cell
+    measured: Resolve rate and cost of Claude Code, Codex and Pi on 64 SWE-Bench Pro tasks with Qwen3.8-27B and GLM-5.3-Flash.
+    figures:
+      - { label: resolve rate in every cell, value: 44-53%, verified: unverified }
+      - { label: cost per sweep on GLM with Codex, value: $22.8, verified: unverified }
+      - {
+          label: prefix-cache hit rate of an unpatched Claude Code build (v2.1.233),
+          value: 29.84%,
+          verified: unverified,
+        }
+  - id: aws-strands-harness
+    name: AWS Strands Harness benchmarks
+    url: https://www.theregister.com/a/5297915
+    more_urls:
+      - https://lilting.ch/en/articles/aws-strands-harness-open-source-agent
+      - https://strandsagents.com/blog/introducing-strands-harness/
+    kind: harness against Claude Code, Codex and others
+    date: 2026-09-21
+    run_by: AWS (the vendor of the harness measured)
+    grade: D
+    grade_note: vendor-run, paper not out
+    measured: Accuracy and cost per task of the Strands Harness against Claude Code, Codex and others on six suites.
+    figures:
+      - {
+          label: 'Sonnet 5, Claude Code accuracy / cost per task',
+          value: 71.55% / $0.974,
+          mark: 2nd,
+          verified: unverified,
+        }
+      - {
+          label: 'Sonnet 5, Strands accuracy / cost per task',
+          value: 75.61% / $0.311,
+          mark: 2nd,
+          verified: unverified,
+        }
+      - {
+          label: 'the "28%" headline (cost or tokens, the two reports disagree)',
+          value: 28%,
+          mark: 2nd,
+          verified: unverified,
+        }
+  - id: tokenecon-receipt
+    name: tokenecon, "Every Agent Run Should Come With a Receipt"
+    url: https://builder.aws.com/content/3KexbQmMtjr4M9sB12oke2knKeL/every-agent-run-should-come-with-a-receipt
+    kind: cost method
+    date: 2026-10-13
+    run_by: an individual author, who wrote the tool
+    grade: C
+    measured: A method for cost per successful task, with a per-run receipt; framework overhead measured with a mock model.
+    figures:
+      - { label: SmolAgents overhead against the bare model call, value: 3.9x, verified: unverified }
+      - { label: PydanticAI overhead against the bare model call, value: 1.05x, verified: unverified }
+  - id: aimultiple-aim-code-bench
+    name: AIMultiple AIM-Code Bench
+    url: https://aimultiple.com/agentic-llm
+    more_urls:
+      - https://aimultiple.com/ai-coding
+    kind: 13 model+agent configurations, one project, handover
+    date: 2026-10-09 (updated 2026-11-18)
+    run_by: AIMultiple (consultancy)
+    grade: C
+    grade_note: one selected trajectory per configuration
+    measured: p95 latency of a key-value cache project in 4 stages, and the effect of a predecessor's code on its successors.
+    figures:
+      - { label: 'Opus 5 code, effect on its successors', value: +17.30%, verified: unverified }
+      - { label: 'Sonnet 5 code, effect on its successors', value: -4.81%, verified: unverified }
+      - {
+          label: 'hub, Claude Code full-stack score at about $1.83',
+          value: 0.789,
+          mark: S,
+          verified: unverified,
+        }
+  - id: winder-ai-harness
+    name: Winder.ai, harness comparison and harness engineering
+    url: https://winder.ai/ai-agent-harness-comparison/
+    more_urls:
+      - https://winder.ai/harness-engineering/
+    kind: qualitative
+    date: 2026-08-20, 2026-10-11
+    run_by: Winder.ai
+    grade: C
+    grade_note: no measurements of its own; the author sells consulting and a product, disclosed
+    measured: A qualitative model of harnesses as guides and sensors; figures cited from others.
+    figures:
+      - {
+          label: LangChain on Terminal Bench by changing only the harness (cited via MongoDB),
+          value: 52.8% to 66.5%,
+          mark: 2nd,
+          verified: unverified,
+        }
+      - { label: 'loading skills only when needed, turns per task', value: 16 to 6, verified: unverified }
+  - id: benchgen-docs
+    name: BenchGen docs
+    url: https://benchgen.com/docs/guides/benchgen-ai-agent/fixing-a-benchmark.md
+    kind: method advice
+    date: n.d.
+    run_by: BenchGen (commercial platform)
+    grade: C
+    grade_note: no blog found
+    measured: Advice on checking a benchmark before blaming the model; it gives no figures.
+    figures: []
+  - id: evaluating-agents-md
+    name: Evaluating AGENTS.md (ETH Zurich, LogicStar)
+    url: https://arxiv.org/abs/2602.11988
+    kind: context files for coding agents
+    date: v3 2026-09-29
+    run_by: ETH Zurich and LogicStar
+    grade: B
+    measured: Success and cost of coding agents (including Claude Code with Sonnet 4.5) with no context file, an LLM-written one and a developer-written one, on SWE-bench Lite and CTXbench.
+    figures:
+      - { label: average cost increase with a context file, value: over 20%, verified: unverified }
+      - {
+          label: 'Sonnet 4.5 on CTXbench, success with none / LLM-written / developer-written',
+          value: 73.2 / 65.2 / 70.3,
+          mark: S,
+          verified: unverified,
+        }
+  - id: octobench
+    name: OctoBench (Fudan, MiniMax, PKU)
+    url: https://arxiv.org/abs/2601.10343
+    kind: instruction following in scaffolds
+    date: 2026-01
+    run_by: Fudan University, MiniMax and Peking University
+    grade: B
+    measured: Instruction following in coding scaffolds (including Claude Code) over 217 tasks and 7,098 binary checks, judged by a panel of three LLMs.
+    figures:
+      - { label: per-check pass rate (CSR) across models, value: 79.75-85.64%, verified: unverified }
+      - {
+          label: instances with every check passed (ISR) across models,
+          value: 9.66-28.11%,
+          verified: unverified,
+        }
+      - {
+          label: Sonnet 4.5 ISR in Claude Code / Kilo / Droid,
+          value: 16.71 / 4.44 / 7.78,
+          mark: S,
+          verified: unverified,
+        }
+  - id: dreambench-swe
+    name: DreamBench-SWE (single independent author)
+    url: https://arxiv.org/abs/2608.20664
+    kind: multi-session memory traps
+    date: 2026-08-21
+    run_by: a single independent author
+    grade: B
+    grade_note: code public
+    measured: 60 three-session traps with injected facts and hidden oracles, with Codex CLI and gpt-5.5 only.
+    figures:
+      - { label: 'typed and raw memory, cells passed of 180', value: 95, verified: unverified }
+      - { label: 'verbatim event memory, cells passed of 180', value: 89, verified: unverified }
+      - { label: 'no memory, cells passed of 180', value: 21, verified: unverified }
+  - id: vibemembench
+    name: VibeMemBench (CAS, Alibaba)
+    url: https://arxiv.org/abs/2609.23570
+    kind: memory systems on repository tasks
+    date: 2026-09-20
+    run_by: the Chinese Academy of Sciences and Alibaba
+    grade: B
+    grade_note: code public
+    measured: Four memory systems on 111 targets in 90 repositories with MiniSWEAgent, and no Claude or GPT model.
+    figures:
+      - { label: pairs where retrieval is at or below memory-off, value: 11 of 12, verified: unverified }
+  - id: memoryarena
+    name: MemoryArena (Stanford et al.)
+    url: https://arxiv.org/abs/2602.16313
+    kind: multi-session memory, not coding
+    date: v2 2026-09-17
+    run_by: Stanford University and others
+    grade: B
+    grade_note: acceptance at ICML 2026 is stated in an arXiv comment and unverified
+    measured: 701 tasks of 2 to 16 sessions, comparing long-context, retrieval and memory systems.
+    figures:
+      - { label: best average score of a memory system, value: about 0.20, mark: S, verified: unverified }
+  - id: memtrace
+    name: MemTrace (SJTU et al.)
+    url: https://arxiv.org/abs/2610.04838
+    kind: state-consistent memory
+    date: 2026-10
+    run_by: Shanghai Jiao Tong University and others
+    grade: B
+    grade_note: B-minus; the authors evaluate their own system
+    measured: A structured memory graph on single-session coding tasks with one backbone model.
+    figures:
+      - {
+          label: 'Codex CLI on DeepSWE, with the graph against native',
+          value: 56.6 vs 35.4,
+          verified: unverified,
+        }
+      - { label: 'SWE-Milestone, with the graph against native', value: 46.4 vs 28.6, verified: unverified }
+  - id: swe-ci
+    name: SWE-CI (Sun Yat-sen, Alibaba)
+    url: https://arxiv.org/abs/2603.03823
+    kind: codebase maintenance through a CI loop
+    date: v4 2026-04-01
+    run_by: Sun Yat-sen University and Alibaba
+    grade: B
+    grade_note: data public
+    measured: 100 tasks from 68 repositories, each about 233 days and 71 commits long, with an architect and programmer loop.
+    figures:
+      - { label: zero-regression rate for most models, value: below 0.25, verified: unverified }
+  - id: gated-spec-driven-workflow
+    name: A Gated Spec-Driven Workflow (IF Brasília)
+    url: https://arxiv.org/abs/2611.05094
+    kind: audit-trail study with Claude Code and Opus 5
+    date: 2026-11-03
+    run_by: IF Brasília
+    grade: C
+    grade_note: observational, no control, and the authors designed the workflow
+    measured: A gated workflow (PDR, SPEC, PLAN, TASKS, EXECUTE, ARCHIVE) with human approval and a reviewer subagent.
+    figures:
+      - { label: tasks planned / completed, value: 581 / 288, verified: unverified }
+      - { label: artefacts with blocking findings at the first review, value: 15 of 20, verified: unverified }
+      - { label: reviewer tokens used by re-reviews, value: 75.3%, mark: S, verified: unverified }
+  - id: spec-kit-agents
+    name: Spec Kit Agents
+    url: https://arxiv.org/abs/2604.05278
+    kind: hooks around Spec Kit
+    date: 2026-04-07
+    run_by: the paper's authors
+    grade: B
+    grade_note: B-minus; one generator model and an LLM judge
+    measured: Discovery and validation hooks around Spec Kit, with Claude Code routed to MiniMax-M2.5, on 32 features in 5 repositories.
+    figures:
+      - { label: 'judged quality with the hooks, out of 5', value: 3.51 to 3.66, verified: unverified }
+      - { label: blinded humans preferring no hooks / hooks / ties, value: 19 / 8 / 33, verified: unverified }
+  - id: from-prompt-to-process
+    name: From Prompt to Process (IFG)
+    url: https://arxiv.org/abs/2606.04967
+    kind: taxonomy of 6 spec-driven frameworks
+    date: 2026-06
+    run_by: IFG
+    grade: C
+    grade_note: no experiments, a single rater, and the author of one framework rated, disclosed
+    measured: Six frameworks rated 0 to 2 on six dimensions; it runs no experiment.
+    figures:
+      - { label: 'BMAD score, out of 12', value: 10, mark: S, verified: unverified }
+      - { label: 'Spec Kit score, out of 12', value: 8, mark: S, verified: unverified }

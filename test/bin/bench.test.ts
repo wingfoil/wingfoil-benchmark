@@ -5,7 +5,7 @@ import { stringify } from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { writeArmsNamed } from '../support/arm-fixture.js';
-import { completeCampaignYaml } from '../support/campaign-fixture.js';
+import { approveCampaignFile, completeCampaignYaml } from '../support/campaign-fixture.js';
 import { priceCampaign } from '../support/dry-run-fixture.js';
 import { REPO_ROOT, repoPath } from '../support/paths.js';
 import { tempDir } from '../support/scenario-fixture.js';
@@ -104,6 +104,7 @@ describe('the built bench command', () => {
       }),
     );
     // Two dry runs of the same cost: a range with no margin (task-081).
+    approveCampaignFile(file);
     priceCampaign(file, 130, 2);
 
     for (const flags of [[], ['--allow-spending']]) {
@@ -125,7 +126,7 @@ describe('the built bench command', () => {
     const { status, stderr } = bench();
     expect(status).toBe(2);
     expect(stderr).toMatch(
-      /^usage: bench campaign validate <file>\n\s+bench campaign estimate <file>\n\s+bench campaign run <file> \[--resume <campaign-id>\/<n>\] \[--allow-spending\] \[--dry-run\]\n\s+bench campaign compare <campaign-id>\/<n> <campaign-id>\/<n>\n\s+bench campaign presets\n\s+bench scenario validate <id>@<version> \[--holdout <path>\]\n\s+bench scenario dry-run <id>@<version> --arm <arm> \[--model <id>\] \[--profile <file>\] \[--allow-spending\]\n\s+bench scenario configure <id>@<version> --arm <harness> \[--allow-spending\] \[--replace\]\n\s+bench score <campaign-id>\/<n>\|dry-runs\/<n> \[--final\] \[--holdout <path>\]\n\s+bench run show <run> \[--full\]\n\s+bench run compare <run> <run>\n\s+bench finding <campaign-id>\/<n> --scenario <id>@<version> --metric <metric> --arms <arm>,… --as bug\|decision-log\n\s+bench site build <campaign-id>\/<n>\n\s+bench site publish \[--remote <name>\]\n\s+bench transcripts pack <campaign-id>\/<n>\n\s+bench images prune \[--dry-run\]\n$/,
+      /^usage: bench campaign validate <file>\n\s+bench campaign estimate <file>\n\s+bench campaign run <file> \[--resume <campaign-id>\/<n>\] \[--allow-spending\] \[--dry-run\]\n\s+bench campaign compare <campaign-id>\/<n> <campaign-id>\/<n>\n\s+bench campaign presets\n\s+bench scenario validate <id>@<version> \[--holdout <path>\]\n\s+bench scenario dry-run <id>@<version> --arm <arm> \[--model <id>\] \[--profile <file>\] \[--allow-spending\]\n\s+bench scenario configure <id>@<version> --arm <harness> \[--allow-spending\] \[--replace\]\n\s+bench score <campaign-id>\/<n>\|dry-runs\/<n> \[--final\] \[--holdout <path>\] \[--join <campaign-id>\/<n>\]…\n\s+bench run show <run> \[--full\]\n\s+bench run compare <run> <run>\n\s+bench finding <campaign-id>\/<n> --scenario <id>@<version> --metric <metric> --arms <arm>,… --as bug\|decision-log\n\s+bench site build <campaign-id>\/<n>\n\s+bench site publish \[--remote <name>\]\n\s+bench transcripts pack <campaign-id>\/<n>\n\s+bench cost-components <campaign-id>\/<n>\n\s+bench images prune \[--dry-run\]\n$/,
     );
   });
 
@@ -178,7 +179,7 @@ describe('the built bench command', () => {
         encoding: 'utf8',
       },
     );
-    expect(stdout).toMatch(/^site: site\/abcdef012345\/1\/ \(19 pages\)\n/);
+    expect(stdout).toMatch(/^site: site\/abcdef012345\/1\/ \(20 pages\)\n/);
     expect(statSync(join(root, 'site', 'abcdef012345', '1', 'index.html')).isFile()).toBe(true);
   });
 });

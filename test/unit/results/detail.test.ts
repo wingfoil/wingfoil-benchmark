@@ -21,7 +21,10 @@ describe('readRunDetail (F5.3, task-043)', () => {
       harness: { tool: 'wingfoil', commit: 'abc123' },
       interventions: [{ step: 2, kind: 'question', reply: 'Proceed.' }],
     });
-    writeFileSync(join(fixture.runDir, 'steps', '01', 'transcript.jsonl'), '{"type":"system"}\n{"type":"result"}\n');
+    writeFileSync(
+      join(fixture.runDir, 'steps', '01', 'transcript.jsonl'),
+      '{"type":"system"}\n{"type":"result"}\n',
+    );
 
     const detail = readRunDetail(fixture.runDir);
 
@@ -53,8 +56,14 @@ describe('readRunDetail (F5.3, task-043)', () => {
   });
 
   it('reads the score when there is one, and a dry run as one', async () => {
-    const fixture = await storedRun({ steps: [CANCEL, CANCEL], into: { root: tempDir('bench-detail-'), execution: 'dry-runs/2' } });
-    writeFileSync(join(fixture.runDir, 'score.json'), JSON.stringify({ score_version: 1, steps: [], final: { not_reached: true } }));
+    const fixture = await storedRun({
+      steps: [CANCEL, CANCEL],
+      into: { root: tempDir('bench-detail-'), execution: 'dry-runs/2' },
+    });
+    writeFileSync(
+      join(fixture.runDir, 'score.json'),
+      JSON.stringify({ score_version: 1, steps: [], final: { not_reached: true } }),
+    );
     const detail = readRunDetail(fixture.runDir);
     expect(detail.ok && detail.value.origin).toEqual({ dryRun: true, execution: '2' });
     expect(detail.ok && detail.value.score).toMatchObject({ final: { not_reached: true } });
@@ -62,7 +71,10 @@ describe('readRunDetail (F5.3, task-043)', () => {
 
   it('refuses a directory with no run in it, and a run.json that is not JSON', () => {
     const empty = tempDir('bench-detail-empty-');
-    expect(readRunDetail(empty)).toEqual({ ok: false, issues: [{ path: 'run.json', message: expect.stringContaining('cannot be read') }] });
+    expect(readRunDetail(empty)).toEqual({
+      ok: false,
+      issues: [{ path: 'run.json', message: expect.stringContaining('cannot be read') }],
+    });
     writeFileSync(join(empty, 'run.json'), '{');
     expect(readRunDetail(empty).ok).toBe(false);
   });
@@ -86,7 +98,7 @@ describe('resolveRun (task-043)', () => {
     expect(resolveRun(fixture.root, join(fixture.root, 'elsewhere')).ok).toBe(false);
   });
 
-  it('keeps the agent\'s version and the expected-failure mark, pins the record holds', async () => {
+  it("keeps the agent's version and the expected-failure mark, pins the record holds", async () => {
     const fixture = await storedRun({ steps: [{}, CANCEL] });
     withRecord(fixture.runDir, {
       agent: { name: 'claude-code', version: '2.1.0' },
@@ -104,9 +116,17 @@ describe('resolveRun (task-043)', () => {
     mkdirSync(dir, { recursive: true });
     writeFileSync(
       join(dir, 'run.json'),
-      JSON.stringify({ scenario: 'T3', version: '1.0', scenario_hash: 'h', arm: 'a', model: 'm', repetition: 1, outcome: 'completed', steps: [] }),
+      JSON.stringify({
+        scenario: 'T3',
+        version: '1.0',
+        scenario_hash: 'h',
+        arm: 'a',
+        model: 'm',
+        repetition: 1,
+        outcome: 'completed',
+        steps: [],
+      }),
     );
     expect(readRunDetail(dir).ok && (readRunDetail(dir) as { value: { name: string } }).value.name).toBe(dir);
   });
 });
-

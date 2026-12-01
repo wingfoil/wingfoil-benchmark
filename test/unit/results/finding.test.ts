@@ -34,9 +34,13 @@ describe('findingNote (F5.4, REQ-RES-05, task-044)', () => {
       '## For WingFoil: bug',
     ]);
     expect(note.text).toContain('- campaign: abcdef012345, execution 1, model fake-model');
-    expect(note.text).toContain(`- ${WINGFOIL_COMMIT}: abcdef012345/1/runs/T3@1.0/wingfoil/fake-model/r1, abcdef012345/1/runs/T3@1.0/wingfoil/fake-model/r2`);
+    expect(note.text).toContain(
+      `- ${WINGFOIL_COMMIT}: abcdef012345/1/runs/T3@1.0/wingfoil/fake-model/r1, abcdef012345/1/runs/T3@1.0/wingfoil/fake-model/r2`,
+    );
     expect(note.text).toMatch(/- T3@1\.0 \(sha256:[0-9a-f]+\)/);
-    expect(note.text).toContain('- baseline: n = 1 (preliminary): abcdef012345/1/runs/T3@1.0/baseline/fake-model/r1');
+    expect(note.text).toContain(
+      '- baseline: n = 1 (preliminary): abcdef012345/1/runs/T3@1.0/baseline/fake-model/r1',
+    );
     expect(note.text).toContain('- final M-Q1: 1/1 (r1)');
     expect(note.text).toContain('- final M-Q1: 1/1 (r1), 0/1 (r2); range 0/1–1/1');
     expect(note.text).toContain('- `bench run show abcdef012345/1/runs/T3@1.0/wingfoil/fake-model/r2`');
@@ -54,7 +58,13 @@ describe('findingNote (F5.4, REQ-RES-05, task-044)', () => {
     // The template of the WingFoil the runs recorded (REQ-RES-05 as amended in 1.49, task-130): this fixture's
     // campaign pins no version, so its commit alone.
     expect(tail).toContain('whose template is that of WingFoil 3df305ea:');
-    for (const section of ['## Summary', '## Steps to Reproduce', '## Expected Behavior', '## Actual Behavior', '## Notes']) {
+    for (const section of [
+      '## Summary',
+      '## Steps to Reproduce',
+      '## Expected Behavior',
+      '## Actual Behavior',
+      '## Notes',
+    ]) {
       expect(tail).toContain(`\n${section}\n`);
     }
     expect(tail).toContain('<!-- to fill:');
@@ -74,7 +84,20 @@ describe('findingNote (F5.4, REQ-RES-05, task-044)', () => {
       const values = note.value.text.split('## Metric values')[1] ?? '';
       return values.split('## Links')[0] ?? '';
     };
-    expect(METRICS).toEqual(['M-Q1', 'M-Q1-holdout', 'M-Q2', 'M-D3', 'M-F1', 'M-F2', 'M-K1', 'M-K2', 'M-K3', 'M-K4', 'M-E1', 'M-R']);
+    expect(METRICS).toEqual([
+      'M-Q1',
+      'M-Q1-holdout',
+      'M-Q2',
+      'M-D3',
+      'M-F1',
+      'M-F2',
+      'M-K1',
+      'M-K2',
+      'M-K3',
+      'M-K4',
+      'M-E1',
+      'M-R',
+    ]);
     expect(text('M-Q1-holdout')).toContain('- hold-out: not scored (not configured)');
     expect(text('M-Q2')).toContain('- lint (findings/lines): 1/10 (r1)');
     expect(text('M-D3')).toContain('- M-D3: 0 (r1)');
@@ -107,16 +130,18 @@ describe('findingNote (F5.4, REQ-RES-05, task-044)', () => {
       ok: false,
       issues: [{ path: '--scenario', message: 'T3@9.9 is not in the execution (T3@1.0)' }],
     });
-    expect(findingNote({ executionDir, ...REQUEST, metric: 'M-Q1', arms: ['baseline', 'spec-kit'] })).toEqual({
-      ok: false,
-      issues: [{ path: '--arms', message: 'spec-kit has no run of T3@1.0 (baseline, wingfoil)' }],
-    });
+    expect(findingNote({ executionDir, ...REQUEST, metric: 'M-Q1', arms: ['baseline', 'spec-kit'] })).toEqual(
+      {
+        ok: false,
+        issues: [{ path: '--arms', message: 'spec-kit has no run of T3@1.0 (baseline, wingfoil)' }],
+      },
+    );
     const missing = findingNote({ executionDir: `${executionDir}-none`, ...REQUEST, metric: 'M-Q1' });
     expect(missing.ok).toBe(false);
     expect(!missing.ok && missing.issues[0]?.message).toContain('aggregate.json');
   });
 
-  it('keeps each arm apart in the pasted block, with the template\'s sections in order and its Triage section', async () => {
+  it("keeps each arm apart in the pasted block, with the template's sections in order and its Triage section", async () => {
     const bug = (await noteOf('M-D3')).text;
     const block = bug.slice(bug.indexOf('```markdown'));
     const headings = block.split('\n').filter((line) => line.startsWith('## '));
@@ -129,7 +154,9 @@ describe('findingNote (F5.4, REQ-RES-05, task-044)', () => {
       '## Triage & Execution Notes',
     ]);
     // v0.3.0's bug template closes its Triage section with a Retrospective subsection (WingFoil dl-115).
-    expect(block).toMatch(/\n## Triage & Execution Notes\n\n<!-- to fill: [^\n]+-->\n\n### Retrospective\n\n<!-- to fill: [^\n]+-->\n```$/m);
+    expect(block).toMatch(
+      /\n## Triage & Execution Notes\n\n<!-- to fill: [^\n]+-->\n\n### Retrospective\n\n<!-- to fill: [^\n]+-->\n```$/m,
+    );
     expect(block).toContain('\n\n### baseline\n\n- M-D3:');
     expect(block).toContain('\n\n### wingfoil\n\n- M-D3:');
     // Filled in: the campaign file the execution copied, and the commands with this finding's options.
@@ -152,19 +179,23 @@ describe('findingNote (F5.4, REQ-RES-05, task-044)', () => {
     const { executionDir } = await aggregatedExecution();
     const one = findingNote({ executionDir, ...REQUEST, metric: 'M-Q1', arms: ['wingfoil', 'baseline'] });
     expect(one.ok && one.value.id).toBe('abcdef012345-1-t3-1.0-m-q1-baseline+wingfoil');
-    expect(findingNote({ executionDir, ...REQUEST, metric: 'M-Q1', arms: ['wingfoil', 'wingfoil'] })).toEqual({
-      ok: false,
-      issues: [{ path: '--arms', message: 'wingfoil is named twice' }],
-    });
+    expect(findingNote({ executionDir, ...REQUEST, metric: 'M-Q1', arms: ['wingfoil', 'wingfoil'] })).toEqual(
+      {
+        ok: false,
+        issues: [{ path: '--arms', message: 'wingfoil is named twice' }],
+      },
+    );
   });
 
-  it("refuses a run whose record cannot be read, rather than say WingFoil never ran", async () => {
+  it('refuses a run whose record cannot be read, rather than say WingFoil never ran', async () => {
     const { executionDir } = await aggregatedExecution();
     const run = join(executionDir, 'runs', 'T3@1.0', 'wingfoil', 'fake-model', 'r2', 'run.json');
     writeFileSync(run, '{');
     const note = findingNote({ executionDir, ...REQUEST, metric: 'M-Q1' });
     expect(note.ok).toBe(false);
-    expect(!note.ok && note.issues[0]?.path).toBe('abcdef012345/1/runs/T3@1.0/wingfoil/fake-model/r2/run.json');
+    expect(!note.ok && note.issues[0]?.path).toBe(
+      'abcdef012345/1/runs/T3@1.0/wingfoil/fake-model/r2/run.json',
+    );
   });
 
   it('keeps the facts of a decision-log under a heading of their own, and gives the same bytes whatever the order of the arms', async () => {
@@ -182,11 +213,16 @@ describe('findingNote (F5.4, REQ-RES-05, task-044)', () => {
       '## Rationale',
       '## Actions',
     ]);
-    const reordered = findingNote({ executionDir, ...REQUEST, metric: 'M-Q1', as: 'decision-log', arms: ['wingfoil', 'baseline'] });
+    const reordered = findingNote({
+      executionDir,
+      ...REQUEST,
+      metric: 'M-Q1',
+      as: 'decision-log',
+      arms: ['wingfoil', 'baseline'],
+    });
     expect(reordered).toEqual(dl);
   });
 });
-
 
 describe('the template of a campaign pinning one WingFoil version twice (task-130)', () => {
   it('names that version for a run that recorded none', async () => {
@@ -199,6 +235,8 @@ describe('the template of a campaign pinning one WingFoil version twice (task-13
     );
     const note = findingNote({ executionDir, ...REQUEST, metric: 'M-Q1' });
     if (!note.ok) throw new Error(JSON.stringify(note.issues));
-    expect(note.value.text).toContain(`whose template is that of WingFoil v0.3.1 (${WINGFOIL_COMMIT.slice(0, 8)}):`);
+    expect(note.value.text).toContain(
+      `whose template is that of WingFoil v0.3.1 (${WINGFOIL_COMMIT.slice(0, 8)}):`,
+    );
   });
 });

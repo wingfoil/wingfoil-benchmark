@@ -554,6 +554,53 @@ describe('campaign.feature', () => {
     expect(existsSync(join(root, 'docs', 'calibration'))).toBe(false);
   });
 
+  it('@F1.3 A repetition campaign run three times makes three executions with the same pins', async () => {
+    // Given a repetition campaign (the key's one run, as the repetitions preset asks 3 less the runs held)
+    const file = budgetedRepository(0.01, { warn_eur: 30, ceiling_eur: 100 });
+    const root = join(file, '..', '..');
+    const id = campaignIdOf(file);
+    // When it is dry-run, then run three times
+    const dry = await start(file, doubles(), undefined, '--dry-run');
+    expect(dry.code).toBe(0);
+    const priced = await estimate(file, doubles());
+    for (let time = 0; time < 3; time += 1) expect((await start(file, doubles())).code).toBe(0);
+    // Then the dry run lists the run with its estimate, and the three executions are distinct with equal pins
+    expect(priced.stdout).toContain('T3@1.0 baseline fake-model:');
+    const pins = [1, 2, 3].map((n) =>
+      readFileSync(join(root, 'results', id, String(n), 'campaign.yaml'), 'utf8'),
+    );
+    expect(new Set(pins).size).toBe(1);
+    expect(existsSync(join(root, 'results', id, '4'))).toBe(false);
+  });
+
+  it('@F1.3 A campaign does not start on a machine below its stated minimum, and a dry run prints the checks', async () => {
+    const file = budgetedRepository(0.01, { warn_eur: 30, ceiling_eur: 100 });
+    const root = join(file, '..', '..');
+    const stated = parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    writeFileSync(
+      file,
+      stringify({
+        ...stated,
+        machine: { sleep_inhibited: true, min_free_memory_mb: 4000, min_free_disk_gb: 20 },
+      }),
+    );
+    const short = {
+      ...doubles(),
+      machineProbes: { sleepInhibited: () => false, freeMemoryMb: () => 1000, freeDiskGb: () => 500 },
+    };
+
+    const refused = await start(file, short);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('not started: machine: sleep is not inhibited');
+    expect(refused.stderr).toContain('free memory 1000 MB is below the 4000 MB');
+    expect(existsSync(join(root, 'results', campaignIdOf(file)))).toBe(false);
+
+    const dry = await start(file, short, undefined, '--dry-run');
+    expect(dry.code).toBe(1);
+    expect(dry.stdout).toContain('machine: free disk 500 GB, at least 20 GB');
+    expect(dry.stderr).toContain('free memory 1000 MB is below the 4000 MB');
+  });
+
   it('@F1.3 A finished run appends its line to the ledger', async () => {
     const file = budgetedRepository(0.01, { warn_eur: 30, ceiling_eur: 100 });
     const root = join(file, '..', '..');
@@ -1031,7 +1078,10 @@ describe("campaign.feature, the review loop's entry (task-148, F4.9)", () => {
     // And every campaign file of the repository still loads, none holding one but v0.3's reference campaign, whose
     // loop the approver chose (task-154, 2026-11-17), and its validation, which pins the same loop (task-159)
     const files = readdirSync(repoPath('campaigns')).filter((file) => file.endsWith('.yaml'));
-    for (const name of files.filter((file) => !file.endsWith('.dry-run.yaml'))) {
+    // (a release watch's draft, on its own branch, is not a stored campaign: task-176 tests its loop)
+    for (const name of files.filter(
+      (file) => !file.endsWith('.dry-run.yaml') && !file.startsWith('release-watch-'),
+    )) {
       const loaded = loadCampaign(repoPath('campaigns', name));
       if (name === 'v0-3-reference.yaml' || name === 'v0-3-validation.yaml')
         expect(loaded.ok && loaded.value.spec.review_loop, name).toBeTruthy();

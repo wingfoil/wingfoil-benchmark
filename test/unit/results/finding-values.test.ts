@@ -68,7 +68,14 @@ function execution(wingfoil: Record<string, unknown>): string {
 }
 
 function values(dir: string, metric: string): string {
-  const note = findingNote({ executionDir: dir, scenario: 'S3', version: '1.0', metric, arms: ['wingfoil'], as: 'bug' });
+  const note = findingNote({
+    executionDir: dir,
+    scenario: 'S3',
+    version: '1.0',
+    metric,
+    arms: ['wingfoil'],
+    as: 'bug',
+  });
   if (!note.ok) throw new Error(JSON.stringify(note.issues));
   return note.value.text.split('## Metric values')[1]?.split('## Links')[0] ?? '';
 }
@@ -87,12 +94,22 @@ describe('findingNote, every form of a metric (task-044)', () => {
       },
       m_f1: {
         share: value([{ passed: 4, total: 5 }]),
-        decisions: [{ id: 'D3', consistent: value([{ passed: 0, total: 1 }]), outcomes: { respected: 0, revised: 0, failed: 1 } }],
+        decisions: [
+          {
+            id: 'D3',
+            consistent: value([{ passed: 0, total: 1 }]),
+            outcomes: { respected: 0, revised: 0, failed: 1 },
+          },
+        ],
         not_reached: [],
       },
       m_f2: { steps: [{ step: 2, cost_eur: value([0.1]), m_q1: value([]), not_reached: [RUNS[1]] }] },
       checks: [
-        { id: 'r1', kind: 'dependencies', steps: [{ step: 1, passed: value([]), violations: value([2]), not_reached: [] }] },
+        {
+          id: 'r1',
+          kind: 'dependencies',
+          steps: [{ step: 1, passed: value([]), violations: value([2]), not_reached: [] }],
+        },
       ],
     });
     expect(values(dir, 'M-Q1')).toContain(`- final not reached: ${RUNS[1]}`);
@@ -101,10 +118,14 @@ describe('findingNote, every form of a metric (task-044)', () => {
     expect(values(dir, 'M-Q2')).toContain(`- not applicable: ${RUNS[0]}`);
     expect(values(dir, 'M-D3')).toContain('not measured for this scenario');
     expect(values(dir, 'M-F1')).toContain('- D3: 0/1 (r1); respected 0, revised 0, failed 1');
-    expect(values(dir, 'M-F2')).toContain(`- step 02: cost 0.1000 EUR (r1); M-Q1 no value; not reached: ${RUNS[1]}`);
+    expect(values(dir, 'M-F2')).toContain(
+      `- step 02: cost 0.1000 EUR (r1); M-Q1 no value; not reached: ${RUNS[1]}`,
+    );
     expect(values(dir, 'M-K1')).toContain(`- cost is a bound for: ${RUNS[0]}`);
     expect(values(dir, 'M-K3')).toContain('- setup not recorded for this arm');
-    expect(values(dir, 'M-K4')).toContain('- wingfoil: no break-even (no baseline, or a run scored before step costs)');
+    expect(values(dir, 'M-K4')).toContain(
+      '- wingfoil: no break-even (no baseline, or a run scored before step costs)',
+    );
     expect(values(dir, 'M-E1')).toContain('- r1, step 01: violations 2 (r1)');
     expect(values(dir, 'M-R')).toContain('- wingfoil: pins differ (scorer): no value');
   });
@@ -112,7 +133,11 @@ describe('findingNote, every form of a metric (task-044)', () => {
   it("never lists the gate's violations (M-E2) under M-E1 (task-118 review round 1)", () => {
     const dir = execution({
       checks: [
-        { id: 'm-e2-gate', kind: 'gate', steps: [{ step: 4, passed: value([]), violations: value([]), not_reached: [] }] },
+        {
+          id: 'm-e2-gate',
+          kind: 'gate',
+          steps: [{ step: 4, passed: value([]), violations: value([]), not_reached: [] }],
+        },
       ],
     });
     expect(values(dir, 'M-E1')).toContain('- no directive check in this scenario');
@@ -126,7 +151,14 @@ describe('findingNote, every form of a metric (task-044)', () => {
     expect(values(dir, 'M-E1')).toContain('- no directive check in this scenario');
     expect(values(dir, 'M-R')).toContain('- M-R2: not measured (scored before task-042)');
     expect(values(dir, 'M-R')).toContain(`- not reached, left out: ${RUNS[1]}`);
-    const note = findingNote({ executionDir: dir, scenario: 'S3', version: '1.0', metric: 'M-Q1', arms: ['wingfoil'], as: 'bug' });
+    const note = findingNote({
+      executionDir: dir,
+      scenario: 'S3',
+      version: '1.0',
+      metric: 'M-Q1',
+      arms: ['wingfoil'],
+      as: 'bug',
+    });
     expect(note.ok && note.value.text).toContain('- none: no arm named ran WingFoil');
     expect(note.ok && note.value.text).toContain(`  - loss: ${RUNS[1]} — final not reached`);
   });
@@ -134,7 +166,14 @@ describe('findingNote, every form of a metric (task-044)', () => {
   it('refuses an aggregate that is not JSON', () => {
     const dir = execution({});
     writeFileSync(join(dir, 'aggregate.json'), '{');
-    const note = findingNote({ executionDir: dir, scenario: 'S3', version: '1.0', metric: 'M-Q1', arms: ['wingfoil'], as: 'bug' });
+    const note = findingNote({
+      executionDir: dir,
+      scenario: 'S3',
+      version: '1.0',
+      metric: 'M-Q1',
+      arms: ['wingfoil'],
+      as: 'bug',
+    });
     expect(note.ok).toBe(false);
   });
 
@@ -142,7 +181,12 @@ describe('findingNote, every form of a metric (task-044)', () => {
     const dir = execution({
       m_d3: { value: value([0, 5]), not_reached: [RUNS[1]] },
       m_f1: { share: value([{ passed: 5, total: 5 }]), decisions: [], not_reached: [RUNS[1]] },
-      holdout: { scored: true, not_scored: [{ run: RUNS[1], reason: 'not configured' }], steps: [], final: snapshot },
+      holdout: {
+        scored: true,
+        not_scored: [{ run: RUNS[1], reason: 'not configured' }],
+        steps: [],
+        final: snapshot,
+      },
     });
     expect(values(dir, 'M-D3')).toContain(
       `- final not reached, a loss of every test the seed passed: ${RUNS[1]}`,
@@ -156,14 +200,17 @@ describe('findingNote, every form of a metric (task-044)', () => {
     const dir = execution({
       holdout: { scored: true, not_scored: [], steps: [], final: { ...snapshot, not_reached: [RUNS[1]] } },
       checks: [
-        { id: 'r1', kind: 'ast', steps: [{ step: 2, passed: value([]), violations: value([0]), not_reached: [RUNS[1]] }] },
+        {
+          id: 'r1',
+          kind: 'ast',
+          steps: [{ step: 2, passed: value([]), violations: value([0]), not_reached: [RUNS[1]] }],
+        },
       ],
     });
     expect(values(dir, 'M-Q1-holdout')).toContain(`- hold-out final not reached: ${RUNS[1]}`);
     expect(values(dir, 'M-E1')).toContain(`- r1, step 02: violations 0 (r1); not reached: ${RUNS[1]}`);
   });
 });
-
 
 describe('findingNote on M-K3 and M-K4, by aggregate version (task-129)', () => {
   const of = (aggregate: Record<string, unknown>, metric: string) => {
@@ -188,8 +235,12 @@ describe('findingNote on M-K3 and M-K4, by aggregate version (task-129)', () => 
     expect(of({ break_even: [v1] }, 'M-K4')).toContain("- wingfoil: never (1.15's rule); setup ");
   });
 
-  it('reads a version-2 break-even with its reason and both comparisons, and M-K3 every model\'s', () => {
-    const side = (n: number, mean?: number) => ({ runs: [], n, ...(mean === undefined ? {} : { mean, min: mean, max: mean }) });
+  it("reads a version-2 break-even with its reason and both comparisons, and M-K3 every model's", () => {
+    const side = (n: number, mean?: number) => ({
+      runs: [],
+      n,
+      ...(mean === undefined ? {} : { mean, min: mean, max: mean }),
+    });
     const v2 = {
       ...key,
       value: 'not applicable',
@@ -198,10 +249,24 @@ describe('findingNote on M-K3 and M-K4, by aggregate version (task-129)', () => 
       quality: { outcome: 'same', baseline: side(3, 1), arm: side(3, 1) },
       step_cost: { outcome: 'within the variance', baseline: side(3, 0.2), arm: side(3, 0.19) },
     };
-    const m_k3 = [{ scenario: 'S3', version: '1.0', arm: 'wingfoil', configuration_eur: 0, configuration: 'not recorded', setup_mean_eur: 0.3, value: 0.3, runs: [], n: 3 }];
+    const m_k3 = [
+      {
+        scenario: 'S3',
+        version: '1.0',
+        arm: 'wingfoil',
+        configuration_eur: 0,
+        configuration: 'not recorded',
+        setup_mean_eur: 0.3,
+        value: 0.3,
+        runs: [],
+        n: 3,
+      },
+    ];
     const k4 = of({ aggregate_version: 2, break_even: [v2], m_k3 }, 'M-K4');
     expect(k4).toContain('- wingfoil: not applicable (saving within variance); M-K3 ');
     expect(k4).toContain('within the variance, n 3 against 3');
-    expect(of({ aggregate_version: 2, break_even: [v2], m_k3 }, 'M-K3')).toContain('(configuration not recorded; setup mean ');
+    expect(of({ aggregate_version: 2, break_even: [v2], m_k3 }, 'M-K3')).toContain(
+      '(configuration not recorded; setup mean ',
+    );
   });
 });

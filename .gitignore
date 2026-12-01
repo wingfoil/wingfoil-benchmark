@@ -24,3 +24,5 @@ results/**/review/*/fixer.jsonl
 /config/runner.local.yaml
 # The sibling repositories' machine paths (task-179): never committed.
 /config/siblings.local.yaml
+# The release watch's state (task-176): per machine, never committed.
+/.release-watch/

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { armDigest } from '../../../src/arms/digest.js';
+import { armFromHistory } from '../../../src/arms/history.js';
 import { loadCampaign } from '../../../src/campaign/index.js';
 import { checkDryRun } from '../../../src/runner/index.js';
 import { loadDryRunProfile } from '../../../src/scenario/dry-run.js';
@@ -94,8 +95,13 @@ describe("v0.3's 1.1 dry-run profile (task-144, characterization)", () => {
     expect(profile.approver_policy).toBe('v5');
     expect(profile.caps).toEqual({ step_time_s: 1800, step_tokens: 10000000, run_cost_eur: 3 });
     expect(Object.keys(profile.arm_digests ?? {}).sort()).toEqual([...BASE, ...CONFIGURED].sort());
-    for (const arm of [...BASE, ...CONFIGURED])
+    // The wingfoil arms moved to WingFoil 0.3.2 (task-171): v0.3's pin is the 0.3.1 arm, read from history by its digest
+    // (REQ-FMT-13 as amended in 1.33); every other arm is still the working tree's.
+    const MOVED = ['wingfoil', 'wingfoil-configured'];
+    for (const arm of [...BASE, ...CONFIGURED].filter((name) => !MOVED.includes(name)))
       expect(profile.arm_digests?.[arm], arm).toBe(armDigest(repoPath(''), arm).slice(0, 12));
+    for (const arm of MOVED)
+      expect(armFromHistory(repoPath(''), arm, profile.arm_digests?.[arm] ?? ''), arm).toBeDefined();
   });
 
   it('is accepted for every arm on S1, S2, S3 and S8 at 1.1', () => {

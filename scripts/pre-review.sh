@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The checks before a review round (dl-020 option C, task-098, bug-053): changed Markdown checked for width and a final
-# newline; Prettier on every file the branch changed; eslint on changed sources; tsc; the touched test files with the
+# newline; Prettier on every file the branch changed; eslint on changed sources; tsc; doc-versions (a bumped Version is
+# above <base>'s, no Date after today: scripts/doc-versions.mjs, task-176); the touched test
+# files with the
 # traceability and evaluation-page tests; the tests that import a changed source, directly or through another module
 # (vitest related, which uses the default config: tests under test/bin/, test/docker/ and test/fixtures/ are not
 # selected, so test:bin covers the first; the changed ones among them are dropped from the test run with a line).
@@ -69,20 +71,10 @@ markdown_stage() {
     added="$(git -c core.quotePath=false diff -U0 "$base"...HEAD -- "$file" | awk '
       /^@@/ { split($3, a, ","); n = substr(a[1], 2) + 0; inhunk = 1; next }
       inhunk && /^\+/ { printf "%d ", n; n++ }')"
-    # The committed text (git show), whose numbers the diff gives; gawk counts characters in a UTF-8 locale.
-    awk -v added=" $added" -v name="$file" '
-      FNR == 1 && /^---$/ { front = 1; next }
-      front && /^---$/ { front = 0; next }
-      front { next }
-      /^[[:space:]]*(```|~~~)/ { fence = !fence; next }
-      fence || /^[[:space:]]*\|/ || /\]\(/ || /:\/\// { next }
-      index(added, " " FNR " ") && length($0) > 120 {
-        printf "%s:%d: %d characters, over 120\n", name, FNR, length($0) > "/dev/stderr"; bad = 1 }
-      END { exit bad }' <(git show "HEAD:$file") || red=1
-    last="$(git show "HEAD:$file" | tail -c 1 | od -An -c | tr -d ' ')"
-    if [ -n "$last" ] && [ "$last" != '\n' ]; then
-      echo "$file: no newline at the end" >&2; red=1
-    fi
+    # The committed text (git show) goes through scripts/markdown-gate.mjs, the width and final-newline rules the
+    # tests run too (test/unit/scripts/markdown-gate.test.ts).
+    # shellcheck disable=SC2086
+    git show "HEAD:$file" | node "$(dirname "${BASH_SOURCE[0]}")/markdown-gate.mjs" "$file" $added || red=1
   done
   if [ "$red" -ne 0 ]; then echo "pre-review: markdown is red" >&2; exit 1; fi
 }
@@ -94,6 +86,7 @@ has_sources() { [ "${#sources[@]}" -gt 0 ]; }
 eslint_stage() { batched eslint npx eslint < <(printf '%s\n' "${sources[@]}"); }
 stage_if eslint "no changed source (.ts, .mts, .js, .mjs)" has_sources eslint_stage
 check tsc npx tsc --noEmit -p .
+check doc-versions node "$(dirname "${BASH_SOURCE[0]}")/doc-versions.mjs" "$base"
 # The changed test files go in batches too; the two fixed tests run once, outside them. vitest.config.ts excludes
 # test/docker/, test/bin/ and test/fixtures/: a filter that selects only those exits 1 ('No test files found'), so they
 # are dropped here with a line saying so (test:bin covers test/bin/), and the batched call passes --passWithNoTests too,

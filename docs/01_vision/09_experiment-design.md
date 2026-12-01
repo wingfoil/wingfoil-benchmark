@@ -1,9 +1,9 @@
 # Experiment Design (GQM) — WingFoil Benchmark
 
-**Version:** 1.14
-**Date:** 2026-11-24
+**Version:** 1.15
+**Date:** 2026-11-30
 **Status:** Approved
-**Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md))
+**Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md))
 
 ---
 
@@ -231,6 +231,29 @@ Two goals cut across all categories:
   the variance, or preliminary and higher. A step-cost difference within the variance is reported as "not
   applicable": a break-even divided by noise is not a number.
 
+- **M-K5 cost by component** (1.15, [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)):
+  a comparison of two arms reports the total ratio **and** the difference by component, from the runs' own records.
+  The catalogue, each component defined by what a transcript or a run's files show, never by one harness's format:
+  fixed context (the first input of every session, read from the transcript: the runner opens one per step), setup (M-K3), exploration of the code, the work (edits, tests), process
+  recording, gates and approvals, recovery (failed attempts, retries). Each component is labelled per arm as an
+  expected advantage or disadvantage, and as **base** (every scenario) or **specific** (only where a scenario
+  exercises it), **before the runs**. What no record places is `unattributed` and reported as such, never spread.
+  The labels are each arm's own (a harness arm, its docs control and the baseline each have theirs, and a component
+  can be an advantage for one arm and a disadvantage for the other). The attribution is read from the transcripts, one
+  reader per agent format: a step's recorded cost is apportioned over its messages by token weight and placed by what
+  the message's tool calls did; it is an apportionment, not a list price. The base part is estimated from the
+  scenarios whose specific components are absent or small (at most 10 % of the pair's cost): the median of their base
+  differences, none qualifying giving no estimate. A docs control's fixed
+  context (every role's directives, dl-021) is reported on its own, so that it is not read as a process cost. A
+  decomposition changes no published value: it is computed afterwards from the stored records.
+- **Cache figures** (1.15): per step, the prompt-cache hit rate (cache reads over all input tokens) and, where the
+  records tell it apart, the share of input tokens spent reading rules and decisions; a step whose rate is below half
+  its run's is flagged. The usage records give tokens per message, not per file read, so the rules share is null and
+  the output says why; it is not estimated from file sizes. A flagged step is a lead for the results review, not a score. The imec broken-cache build
+  (grade B, [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)) is the external precedent for
+  looking; it is to be re-read at its origin before any page cites it. It was not re-read in task-175 (the headless
+  run could not fetch the page), so no page of the site cites it.
+
 ### 4.3 Continuity
 
 - **M-F1 decision consistency:** for each earlier decision that the scenario's oracle lists, the
@@ -315,6 +338,13 @@ equal, as within a group.
   side, so that the across value is read against each side's within value, not mixed with it.
 - **Reading:** an across value below both within values says the agents differ beyond their own variation. With
   n < 3 on a side the result is preliminary (§4.6), and no "beyond variance" claim is made. No threshold.
+
+**The Determinism Index's *P*** (1.15, the WingFoil maintainer's point of 2026-10-24): process conformity read from
+`workflow status`, `next` and the commit history. **Decision: a candidate, not a metric.** *P* is measurable only for
+an arm that follows a declared workflow (wingfoil, and wingfoil-runner when step B exists); the baseline and the docs
+controls have none, so there is no value to compare it with and §4.6's rules across arms cannot apply. What the
+benchmark needs of process conformity it already measures with tool-neutral definitions (M-E1 to M-E4 on S10 and S11).
+It is revisited when step B's runs give a workflow to read, and added then through this design.
 
 The three are reported separately. "Substantially equivalent" is **not** declared in v0.1: the first
 campaign produces the reference values, and a threshold is proposed only after that.

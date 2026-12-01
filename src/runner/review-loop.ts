@@ -14,13 +14,12 @@ import {
   combine,
   executeStep,
   openContainer,
-  pause,
+  interruptibleWait,
   RATE_LIMIT_MESSAGE,
   RATE_LIMIT_WAITS_S,
   remove,
   secretsNow,
   spentEur,
-  untilAborted,
 } from './run.js';
 import type { RunnerOptions, RunPins, StepResult } from './run.js';
 
@@ -331,7 +330,6 @@ async function reviewRound(n: number, input: RoundInput, options: RunnerOptions)
       },
     );
     const now = options.now ?? (() => performance.now());
-    const sleep = options.sleep ?? ((ms: number) => pause(ms, options.signal));
     // A rate limit's waits move the deadline by as long, as a step's (task-051).
     let deadline = now() + caps.session_time_s * 1000;
     const run = async (command: readonly string[]) => {
@@ -384,7 +382,7 @@ async function reviewRound(n: number, input: RoundInput, options: RunnerOptions)
         options.log?.(`review round ${n}: rate limited, waiting ${waitS} s before resuming`);
         waits.push(waitS);
         // The interrupt cuts the wait short, whatever sleep was injected.
-        await untilAborted(sleep(waitS * 1000), options.signal);
+        await interruptibleWait(waitS * 1000, options);
         if (aborted()) break;
         deadline += waitS * 1000;
         const previous: StepOutcome = outcome;

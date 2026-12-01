@@ -36,3 +36,38 @@ export { determinismPaths, interfaceFiles } from './determinism.js';
 export type { DeterminismScore } from './determinism.js';
 export { interfaceInContainer, parseInterface } from './interface.js';
 export type { InterfaceRunner } from './interface.js';
+export {
+  COMPONENTS,
+  LOW_CACHE_SHARE,
+  SMALL_SPECIFIC_SHARE,
+  attributeCost,
+  compareComponents,
+  estimateBase,
+  meanCost,
+  stepCacheFigures,
+} from './cost-components.js';
+export {
+  COST_COMPONENTS_FILE,
+  COST_COMPONENTS_VERSION,
+  armLabels,
+  componentsOfExecution,
+  writeCostComponents,
+} from './execution-components.js';
+export type { BaseEstimateEntry, ComponentsEntry, CostComponentsFile } from './execution-components.js';
+export { TOKEN_WEIGHTS, attributeRun, attributeStep, classifyCall, opensSession } from './attribution.js';
+export type { TranscriptFormat } from './attribution.js';
+export type {
+  ArmCost,
+  Attribution,
+  AttributedCost,
+  BaseEstimate,
+  ScenarioComparison,
+  CacheFigures,
+  CacheRequest,
+  Component,
+  ComponentCall,
+  ComponentComparison,
+  ComponentLabel,
+  ComponentLabels,
+  StepCache,
+} from './cost-components.js';

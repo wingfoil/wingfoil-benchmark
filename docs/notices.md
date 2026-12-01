@@ -8,6 +8,146 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element -->
+### N-065 · 2026-12-01 · trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-01T10:21:39Z
+- **Line:** trunk
+- **Element:** trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
+- **Reason:** work-item.real-agent-check@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element waits for the approver
+- **Ready:** yes
+- **Head:** 93490be5
+- **Evidence:** run task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-065 --reason 'Approved work-item.real-agent-check@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element at 93490be5: run task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date -->
+### N-063 · 2026-12-01 · trunk:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-01T08:33:52Z
+- **Line:** trunk
+- **Element:** trunk:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
+- **Reason:** work-item.real-agent-check@task:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date waits for the approver
+- **Ready:** yes
+- **Head:** eb8ccfe7
+- **Evidence:** run task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-063 --reason 'Approved work-item.real-agent-check@task:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date at eb8ccfe7: run task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release -->
+### N-060 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-30T19:12:56Z
+- **Line:** trunk
+- **Element:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+- **Reason:** work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release waits for the approver
+- **Ready:** yes
+- **Head:** e0b3ed6b
+- **Evidence:** run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-060 --reason 'Approved work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release at e0b3ed6b: run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
+### N-056 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-30T17:02:07Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** work-item.real-agent-check@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component waits for the approver
+- **Ready:** yes
+- **Head:** 0d26f999
+- **Evidence:** run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/2 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-056 --reason 'Approved work-item.real-agent-check@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component at 0d26f999: run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/2 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
+### N-051 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-30T11:21:20Z
+- **Line:** trunk
+- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+- **Reason:** work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
+- **Ready:** yes
+- **Head:** 5370c4da
+- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-051 --reason 'Approved work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at 5370c4da: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
+### N-046 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-28T10:53:21Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container waits for the approver
+- **Ready:** yes
+- **Head:** 6d0009a5
+- **Evidence:** run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-046 --reason 'Approved work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container at 6d0009a5: run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
+### N-042 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-28T07:54:27Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release waits for the approver
+- **Ready:** yes
+- **Head:** 985502e3
+- **Evidence:** run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/2 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-042 --reason 'Approved work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release at 985502e3: run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/2 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
+### N-037 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-27T16:12:33Z
+- **Line:** trunk
+- **Element:** trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+- **Reason:** work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 waits for the approver
+- **Ready:** yes
+- **Head:** b13d4760
+- **Evidence:** run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-037 --reason 'Approved work-item.real-agent-check@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 at b13d4760: run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
+### N-035 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-27T15:22:38Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes waits for the approver
+- **Ready:** yes
+- **Head:** c7c5cece
+- **Evidence:** run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-035 --reason 'Approved work-item.real-agent-check@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes at c7c5cece: run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
+### N-030 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-11-27T09:09:25Z
+- **Line:** trunk
+- **Element:** trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
+- **Reason:** work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start waits for the approver
+- **Ready:** yes
+- **Head:** edad7e68
+- **Evidence:** run task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-030 --reason 'Approved work-item.real-agent-check@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start at edad7e68: run task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start/done/1 completed, checks integrated:pass'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line -->
 ### N-023 · 2026-11-26 · trunk:task-166-campaign-gates-campaign-run-refuses-to-start-without-its-element-and-the-spending-consent-and-every-run-writes-its-ledger-line
 
@@ -151,6 +291,366 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element -->
+### N-064 · 2026-12-01 · trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
+
+- **Status:** closed 2026-12-01T09:11:41Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-01T08:46:58Z
+- **Line:** trunk
+- **Element:** trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
+- **Reason:** work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element waits for the approver
+- **Ready:** yes
+- **Head:** 464b5177
+- **Evidence:** run task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-064 --reason 'Approved work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element at 464b5177: run task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element/review/1 completed'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date -->
+### N-062 · 2026-11-30 · trunk:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
+
+- **Status:** closed 2026-12-01T08:09:42Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T21:16:03Z
+- **Line:** trunk
+- **Element:** trunk:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
+- **Reason:** work-item.approve@task:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date waits for the approver
+- **Ready:** yes
+- **Head:** 7d99d7b7
+- **Evidence:** run task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-062 --reason 'Approved work-item.approve@task:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date at 7d99d7b7: run task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date/review/3 completed'`
+
+<!-- key:halt-trunk-rejected-task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date -->
+### N-061 · 2026-11-30 · trunk:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
+
+- **Status:** closed 2026-11-30T20:45:08Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-11-30T20:04:02Z
+- **Line:** trunk
+- **Element:** trunk:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
+- **Reason:** trunk:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date rejected 2 times in review: rule it first (npx wingfoil memory history task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release -->
+### N-059 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+
+- **Status:** closed 2026-11-30T19:04:42Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T18:34:13Z
+- **Line:** trunk
+- **Element:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+- **Reason:** work-item.approve@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release waits for the approver
+- **Ready:** yes
+- **Head:** a419f93c
+- **Evidence:** run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/review/5 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-059 --reason 'Approved work-item.approve@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release at a419f93c: run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/review/5 completed'`
+
+<!-- key:halt-trunk-rejected-task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release -->
+### N-058 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+
+- **Status:** closed 2026-11-30T18:21:28Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-11-30T18:03:50Z
+- **Line:** trunk
+- **Element:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+- **Reason:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release rejected 2 times in review: rule it first (npx wingfoil memory history task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:halt-trunk-rejected-task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release -->
+### N-057 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+
+- **Status:** closed 2026-11-30T17:51:51Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-11-30T17:27:21Z
+- **Line:** trunk
+- **Element:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+- **Reason:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release rejected 2 times in review: rule it first (npx wingfoil memory history task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:blocked-trunk-task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/1 -->
+### N-055 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** closed 2026-11-30T16:46:53Z — The usage text conflict with task-174 resolved on the task branch (merge 59843fd8): both main's 'bench score ... [--join <campaign-id>/<n>]...' and the branch's 'bench cost-components <campaign-id>/<n>' kept in test/bin/bench.test.ts and test/unit/cli/main.test.ts; main.test.ts green, bench.test.ts green but bug-056's known W5 red (task-182).
+- **Kind:** blocked
+- **Opened:** 2026-11-30T16:43:35Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** blocked (run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/1): git merge of task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component: Auto-merging docs/02_specification/requirements.md
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-055 --how "<what solved it>"`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
+### N-053 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** closed 2026-11-30T16:43:31Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T16:21:06Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component waits for the approver
+- **Ready:** yes
+- **Head:** f73bbbf2
+- **Evidence:** run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-053 --reason 'Approved work-item.approve@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component at f73bbbf2: run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/review/3 completed'`
+
+<!-- key:decision-trunk-task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/start/1 -->
+### N-054 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+
+- **Status:** closed 2026-11-30T16:41:07Z — approved by the approver: dl-034's open points answered as proposed: (1) a partial campaign runs S1 and S2; (2) an agent's minor release yields dry runs and their upper bounds only, no campaign (majors get the full campaign); a WingFoil minor stays a partial campaign on the arms it touches, as dl-034 point 4 says; (3) the watch runs as a scheduled local job on the runner's host, installed disabled until the approver enables it, writing nothing to main and spending nothing. Record these answers in the task before the design.
+- **Kind:** decision
+- **Opened:** 2026-11-30T16:21:44Z
+- **Line:** trunk
+- **Element:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+- **Reason:** decision (run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/start/1): Do you approve these answers to dl-034's open points: (1) a partial campaign runs S1 and S2; (2) an agent's minor release yields dry runs and upper bounds only, no campaign; (3) the watch runs as a scheduled local job on the runner's host?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-054 --reason "<ruling>" [--reject]`
+
+<!-- key:halt-trunk-rejected-task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
+### N-052 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** closed 2026-11-30T15:45:59Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-11-30T12:05:20Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component rejected 2 times in review: rule it first (npx wingfoil memory history task-175-dl-033-cost-differences-between-arms-decomposed-by-component)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
+### N-050 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+
+- **Status:** closed 2026-11-30T11:02:39Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T10:12:38Z
+- **Line:** trunk
+- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+- **Reason:** work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
+- **Ready:** yes
+- **Head:** c8862905
+- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-050 --reason 'Approved work-item.approve@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at c8862905: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/review/2 completed'`
+
+<!-- key:decision-trunk-task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/build/1 -->
+### N-049 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+
+- **Status:** closed 2026-11-30T08:12:23Z — approved by the approver: dl-040 approved as proposed (option C with A's grouping): repetition campaigns of the same key from the repetitions preset, the min-max non-overlap variance rule, pass^k beside the mean. Not option B: dl-023 rejected one n = 3 reference campaign, and separate consented campaigns can wait out the quota (dl-037 F). Build the joining rule (REQ-RES-03 amended) red first in this task; the estimate comes from the dry run, not from dl-040's bound.
+- **Kind:** decision
+- **Opened:** 2026-11-30T08:07:50Z
+- **Line:** trunk
+- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+- **Reason:** decision (run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/build/1): Do you approve dl-040 (n = 3 for the v0.4 reference campaign through the `repetitions` preset's repetition campaigns of the same key, with the min–max non-overlap variance rule and the pass^k reporting), or should the reference campaign file itself set `repetitions: 3` on every scenario?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-049 --reason "<ruling>" [--reject]`
+
+<!-- key:blocked-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/build/2 -->
+### N-048 · 2026-11-28 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-11-30T08:00:41Z — runner-1.2.9 (tag 75cc00d, digest sha256:af99f5fd…632f) carries the per-request input; task-183 moves the line to it, task-173 needs task-183 and went back to backlog, so the runner holds it until task-183 is done.
+- **Kind:** blocked
+- **Opened:** 2026-11-28T13:51:46Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** blocked (run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/build/2): waiting for the runner release that carries the per-request input (ordered list of requests, one instance each, container mode, R1-R6 kept, request index recorded per launch), requested from the runner's maintainers on 2026-11-28 (N-047)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-048 --how "<what solved it>"`
+
+<!-- key:decision-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/build/1 -->
+### N-047 · 2026-11-28 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-11-28T13:08:59Z — approved by the approver: Option (a). The request for a per-request input (an ordered list of requests, one instance each, in container mode, R1-R6 kept, the request index recorded per launch) was sent to the runner's maintainers on 2026-11-28. Until a runner release carries that input, write no arm.yaml, manual or wrapper: record in the execution notes that task-173 waits for that release, commit, and answer blocked naming the release it waits for. If the input cannot land in time for the campaign, dl-037's fallback E is weighed then, not now.
+- **Kind:** decision
+- **Opened:** 2026-11-28T10:55:06Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** decision (run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/build/1): Which way do S1's five requests reach the external runner: (a) the runner's maintainers add a per-request input and instance, (b) a thin Benchmark wrapper that only commits each request in the workspace, with the dl-021 deviation stated, or (c) dl-037's fallback with task-173 deferred?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-047 --reason "<ruling>" [--reject]`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
+### N-045 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+
+- **Status:** closed 2026-11-28T10:36:30Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-28T10:13:30Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container waits for the approver
+- **Ready:** yes
+- **Head:** 18ba511e
+- **Evidence:** run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-045 --reason 'Approved work-item.approve@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container at 18ba511e: run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/review/1 completed'`
+
+<!-- key:blocked-trunk-task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/2 -->
+### N-044 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+
+- **Status:** closed 2026-11-28T09:39:04Z — Stages 1 and 2 hand-built in the approver's interactive session on the task branch (04df0289): manifest.mjs --digest ok for runner-1.2.6 from the packed harness; R1 to R4 shown offline in the run's image with the scripted fake; bug-057 filed for the archives' directory modes; build finalized by hand
+- **Kind:** blocked
+- **Opened:** 2026-11-28T09:01:38Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** blocked (run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/2): stages 1 and 2 (the pack, manifest.mjs --digest, offline R1 to R4 checks in the run's image) are hand-built by the approver's interactive session, outside a headless allowlist; the amendment to runner-1.2.6 is committed
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-044 --how "<what solved it>"`
+
+<!-- key:decision-trunk-task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/1 -->
+### N-043 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+
+- **Status:** closed 2026-11-28T09:00:27Z — approved by the approver: Ruling: option A. The spike drives runner-1.2.6, the version that governs this repository (task-180), not runner-1.2.0: amend the title, criterion 1 and the Context to runner-1.2.6 with its manifest digest sha256:0c22a39ed7d204fc53508fb07de5e28d63a90b92f5cb6e1ee8877485642c0157 (scripts/runner/MANIFEST.sha256 in the checkout). Record in the Design that 1.2.7 and 1.2.8 do not change container mode, so the spike's result is re-checked on the adopted version when the campaign is prepared. Stages 1 and 2 (the pack, manifest.mjs --digest, the offline R1 to R4 checks in the run's image) are outside a headless session's allowlist: they are hand-built in the approver's interactive session, not by this step. Commit the amendment, then answer blocked naming stages 1 and 2 as hand-built by the approver's session. No spending consent now: stage 3 is not applicable (WingFoil 0.4 is not released), and the one real-agent S1 dry run is asked again, with its upper bound, after stages 1 and 2 hold.
+- **Kind:** decision
+- **Opened:** 2026-11-28T08:05:41Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** decision (run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/build/1): Which runner version should the spike drive: `runner-1.2.0` as written (packed by you or a session that has the package), or `runner-1.2.6`, which already governs this repository (then the title, criterion 1 and digest are amended)? And do you give the spending consent and ceiling for the one real-agent S1 dry run?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-043 --reason "<ruling>" [--reject]`
+
+<!-- key:blocked-trunk-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/1 -->
+### N-041 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-28T07:40:07Z — Not reproduced: on the branch (d5644084) the same command, nice -n 19 npm test -- --maxWorkers=2, passed twice in the approver's session (2669 passed, 10 skipped; coverage thresholds met), also with the v0.3.2 extract copied into .cache; main added only docs since the branch's base. The runner kept no test output, and its run took 32 min against 9; treated as a transient failure under load. The integration is retried.
+- **Kind:** blocked
+- **Opened:** 2026-11-28T06:19:22Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** blocked (run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/1): the tests fail after the rebase onto main (nice -n 19 npm test -- --maxWorkers=2, exit 1)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-041 --how "<what solved it>"`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
+### N-040 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-28T05:46:43Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T22:00:31Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release waits for the approver
+- **Ready:** yes
+- **Head:** 3534ca48
+- **Evidence:** run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-040 --reason 'Approved work-item.approve@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release at 3534ca48: run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/review/3 completed'`
+
+<!-- key:halt-trunk-rejected-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
+### N-039 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-27T21:07:28Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-11-27T18:07:12Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release rejected 2 times in review: rule it first (npx wingfoil memory history task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:decision-trunk-task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/build/1 -->
+### N-038 · 2026-11-27 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+
+- **Status:** closed 2026-11-27T17:39:43Z — approved by the approver: Approved with a different path: config/siblings.local.yaml is not changed, since it would not let this session read a folder outside its allowed ones. The approver extracted WingFoil's tree at v0.3.2 (git archive 6de2e13c) into the line checkout's git-ignored .cache/wingfoil-v0.3.2/: read the CHANGELOG, the telemetry, the capabilities and the configuration places there, read only, citing 6de2e13c as the source; never commit that folder. 0.4 is not released, so criterion 2 is recorded as not applicable. The dry runs and any configuring-agent session stay held until the approver's spending consent: propose them with their upper bound.
+- **Kind:** decision
+- **Opened:** 2026-11-27T16:13:21Z
+- **Line:** trunk
+- **Element:** trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
+- **Reason:** decision (run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/build/1): Do you approve setting `wingfoil:` in `config/siblings.local.yaml` to the WingFoil clone and letting the session read it at v0.3.2 (`6de2e13c`), so task-171's admission can proceed, with the dry runs held until you give spending consent?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-038 --reason "<ruling>" [--reject]`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 -->
+### N-036 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+
+- **Status:** closed 2026-11-27T16:06:02Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T15:41:01Z
+- **Line:** trunk
+- **Element:** trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+- **Reason:** work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 waits for the approver
+- **Ready:** yes
+- **Head:** 9ecbadc5
+- **Evidence:** run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-036 --reason 'Approved work-item.approve@task:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047 at 9ecbadc5: run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/review/1 completed'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes -->
+### N-033 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** closed 2026-11-27T14:43:55Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T12:36:58Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes waits for the approver
+- **Ready:** yes
+- **Head:** c1dbd379
+- **Evidence:** run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-033 --reason 'Approved work-item.approve@task:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes at c1dbd379: run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/review/2 completed'`
+
+<!-- key:decision-trunk-task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/start/1 -->
+### N-034 · 2026-11-27 · trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+
+- **Status:** closed 2026-11-27T14:42:29Z — approved by the approver: Approved: F-040 to F-047 are filed. WingFoil's origin/main (ffad37db869e) reads all eight in docs/09_retrospectives/rl-v1/rel-v0.4-planning-feedback-triage.md (since 2026-11-05); bug-477, 478, 488, 489, 492 and dl-214, 215, 218 cite them. The checkout is ~/Workspaces/WingFoil2 (config/siblings.local.yaml of the main checkout), outside this run's reach, so the approver's session ran the sync read-only on 2026-11-27: node scripts/wingfoil-sync.mjs ~/Workspaces/WingFoil2 v0.3.2 (6de2e13c004b), grep-ref origin/main. Output: counts resolved 25, captured 6, needs-info 4, open 15; every note's status unchanged (F-040 to F-050: not read by retro-v0.3: unchanged); warnings F-046 cited by dl-215, F-009 and F-030 by dl-219, F-023 by dl-225, F-035 by dl-226, none named by a row. Quote this as AC 1's output, record in the ledger a sync on 2026-11-27 with no change and that F-040 to F-050 wait for WingFoil's retro-v0.4, do AC 3, and finish the task.
+- **Kind:** decision
+- **Opened:** 2026-11-27T12:38:12Z
+- **Line:** trunk
+- **Element:** trunk:task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047
+- **Reason:** decision (run task-170-sync-the-wingfoil-feedback-inbox-after-the-approver-files-f-040-to-f-047/start/1): Has the approver already filed F-040 to F-047 in WingFoil, and where is a readable WingFoil checkout (with tags) for scripts/wingfoil-sync.mjs? Approve = filed, path to be supplied; reject = not yet filed, keep task-170 in backlog.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-034 --reason "<ruling>" [--reject]`
+
+<!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2 -->
+### N-032 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** closed 2026-11-27T12:07:12Z — approved by the approver: Approved: the stored-aggregate check is AC 4's evidence. The site is generated from aggregate.json alone (REQ-RES-02), and the approver's session read the published execution 81ebb2691f9c/1 on 2026-11-27: its figures match the stored aggregate (e.g. S1 baseline-docs M-K1 0.4609 EUR published, 0.46087 stored), and the site shows no per-arm USD totals, which evaluate.md takes from the release notes and the aggregate. Record this ruling in the task's notes; no site fetch is needed.
+- **Kind:** decision
+- **Opened:** 2026-11-27T11:21:52Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** decision (run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/start/2): Do you accept the stored-aggregate check (results/81ebb2691f9c/1/aggregate.json, all table figures matched) as AC 4's evidence for docs/evaluate.md, given the published site cannot be fetched from a headless run?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-032 --reason "<ruling>" [--reject]`
+
+<!-- key:decision-trunk-task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/build/1 -->
+### N-031 · 2026-11-27 · trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+
+- **Status:** closed 2026-11-27T09:17:56Z — approved by the approver: Approved: close AC 3 with its reason. REQ-CLI-10 says campaign run never reads the hold-out, so no execution runs hold-out content and REQ-RES-02's excluded branch has no trigger (task-150 deviation 1); score.holdout is the hidden tests' counts, not an execution marker. Do not build a marker in this task: a later private scenario's loop is the decision of its own that REQ-RES-02 names. Record the reason in the task's notes, add the proposed test only if it pins today's behaviour (every execution's loop findings are published), and go on with AC 1, 4, 5 and 6.
+- **Kind:** decision
+- **Opened:** 2026-11-27T09:16:30Z
+- **Line:** trunk
+- **Element:** trunk:task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes
+- **Reason:** decision (run task-169-test-gaps-and-cleanups-left-in-v0.2-s-and-v0.3-s-notes/build/1): Approve closing AC 3 (the hold-out branch test) with the reason that no execution carries a hold-out marker (task-150 deviation 1, REQ-CLI-10), or ask for the marker to be built so it can be tested?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-031 --reason "<ruling>" [--reject]`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
+### N-029 · 2026-11-27 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
+
+- **Status:** closed 2026-11-27T09:00:38Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-27T08:47:40Z
+- **Line:** trunk
+- **Element:** trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
+- **Reason:** work-item.approve@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start waits for the approver
+- **Ready:** yes
+- **Head:** 74756c8a
+- **Evidence:** run task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-029 --reason 'Approved work-item.approve@task:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start at 74756c8a: run task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start/review/3 completed'`
+
+<!-- key:halt-trunk-rejected-task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start -->
+### N-028 · 2026-11-26 · trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
+
+- **Status:** closed 2026-11-27T08:44:31Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-11-26T21:18:13Z
+- **Line:** trunk
+- **Element:** trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start
+- **Reason:** trunk:task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start rejected 2 times in review: rule it first (npx wingfoil memory history task-168-dl-037-f-campaigns-wait-out-the-quota-send-notices-and-check-the-machine-before-they-start)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:halt-trunk-rejected-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review -->
+### N-027 · 2026-11-26 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+
+- **Status:** closed 2026-11-26T20:05:28Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-11-26T20:03:53Z
+- **Line:** trunk
+- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+- **Reason:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review rejected 2 times in review: rule it first (npx wingfoil memory history task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:decision-trunk-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/4 -->
+### N-026 · 2026-11-26 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+
+- **Status:** closed 2026-11-26T16:32:21Z — rejected by the approver: Go given and used: scripts/full-suites.sh ran on ac6d130b (log task_task-167-…-ac6d130b-161510.txt): LINT, TEST, BUILD and RUNNER 0, BIN 1 and DOCKER 1. The red tests are bug-056 (task-166's campaign gate refuses the bin and docker fixtures' campaigns), not this change. Park the task until bug-056's fix is done, then the suites run again. Also: scripts/full-suites-gate.sh is committed 100644, make it executable like its siblings.
+- **Kind:** decision
+- **Opened:** 2026-11-26T13:32:50Z
+- **Line:** trunk
+- **Element:** trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
+- **Reason:** decision (run task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review/review/4): Do you give the go to run `scripts/full-suites.sh task/task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review` on the branch at `ac6d130b`? The move of trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review to in-review would wait until `full-suites-gate.sh` exits 0 and the log is named in the Review notes. The code review is otherwise clean.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-026 --reason "<ruling>" [--reject]`
 
 <!-- key:halt-trunk-rejected-task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review -->
 ### N-025 · 2026-11-26 · trunk:task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review

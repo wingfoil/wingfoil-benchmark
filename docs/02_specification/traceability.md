@@ -1,7 +1,7 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.9
-**Date:** 2026-11-24
+**Version:** 1.11
+**Date:** 2026-11-30
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
 
@@ -71,7 +71,7 @@ scheduled), G-A, G-B (v0.4 from sequencer 1.2) and G-G (v1.0) have no v0.1 scena
 | F5.4 finding note | J4.3 | results.feature | REQ-CLI-07; REQ-RES-05 | W10 |
 | F5.5 landing page | J1, J6.2 | results.feature | REQ-RES-02, 03, 11 (v0.3), 12 (v0.3); REQ-CLI-09 | W11; the catalogue and the home W15 (v0.3) |
 | F5.6 manual publish | J2.8 | results.feature | REQ-RES-04, 06; REQ-CLI-09, 11 | W11 |
-| F5.8 method page | J5.4 | results.feature | REQ-RES-02, 12 (v0.3) | W11; the parity statement W17 (v0.3) |
+| F5.8 method page | J5.4 | results.feature | REQ-RES-02, 09 (v0.4: the external-evidence page it links), 12 (v0.3) | W11; the parity statement W17 (v0.3) |
 | F6.1 S1 | — | scenarios.feature (outline) | scenarios/S1.md; REQ-FMT-04 | W7 |
 | F6.2 S2 | — | scenarios.feature (outline) | scenarios/S2.md; REQ-FMT-04 | W7 |
 | F6.3 S3 | — | scenarios.feature (outline) | scenarios/S3.md; REQ-FMT-04 | W8 |
@@ -212,3 +212,17 @@ the amendments) and its acceptance files, whose scenarios W19's implementing tas
 scenario specification and requirements are W25's first task; the acceptance scenarios of both are written by the
 implementing tasks. Q-E4 (experiment design 1.14) has no scenario until S11 exists. Source:
 [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md).
+
+## Amendment 1.10 (v0.4, W21 task-176, 2026-11-30)
+
+REQ-RUN-23, the release watch (requirements 1.63), serves no feature of §2: it prepares the pins and the campaign of
+each WingFoil and agent release (dl-034) and serves REQ-NFR-02's repeatable pins; its tests are `test/release-watch/`.
+Source: [task-176](../memory/task/task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release.md).
+
+## Amendment 1.11 (v0.4, W20 task-181, 2026-11-30)
+
+F5.8 (the method page) also traces to REQ-RES-09 as amended in 1.64: the external-evidence page the method page links,
+from `site-content/external-evidence.yaml`, apart from every result. REQ-RES-02 (1.64) names that page, its register and
+the register's dates as the exception to "no date"; its test is `test/unit/site/external-evidence.test.ts`, and
+`test/unit/site/site-spec.test.ts` ties every page and site-content file to a requirement that names it.
+Source: [task-181](../memory/task/task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date.md).

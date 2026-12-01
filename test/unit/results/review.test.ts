@@ -9,7 +9,13 @@ import type { AggregateFile, Group } from '../../../src/results/index.js';
 import { CAMPAIGN, execution } from '../../support/aggregate-fixture.js';
 import type { RunSpec } from '../../support/aggregate-fixture.js';
 import { fixerUsageRecord } from '../../../src/runner/review-records.js';
-import { cleanAt, loopFinding, notCleanAt5, patchChanging, writeReviewLoop } from '../../support/loop-records.js';
+import {
+  cleanAt,
+  loopFinding,
+  notCleanAt5,
+  patchChanging,
+  writeReviewLoop,
+} from '../../support/loop-records.js';
 
 const PINS = 'models:\n  default: model-a\ncurrency:\n  usd_to_eur: 0.5\n';
 const ONE_STEP = [[{ id: 'orders', passed: 1, total: 1 }]];
@@ -36,7 +42,9 @@ function groupOf(aggregate: AggregateFile, arm: string): Group {
 
 describe("a fix's lines (fixLines, REQ-SCO-16's M-V2)", () => {
   it('reads the lines a hunk added or changed, on the new side', () => {
-    expect(fixLines(patchChanging('src/cart.ts', 10, 14))).toEqual(new Map([['src/cart.ts', [10, 11, 12, 13, 14]]]));
+    expect(fixLines(patchChanging('src/cart.ts', 10, 14))).toEqual(
+      new Map([['src/cart.ts', [10, 11, 12, 13, 14]]]),
+    );
   });
 
   it('reads every line of an added file', () => {
@@ -107,7 +115,9 @@ describe("the loop's metrics in the aggregate (task-150, REQ-SCO-16)", () => {
     const mV = groupOf(aggregated(dir), 'baseline').metrics.m_v;
     expect(mV?.rounds_to_clean).toEqual({ n: 0, runs: [], values: [] });
     expect(mV?.not_clean).toEqual([]);
-    expect(mV?.no_value).toEqual(outcomes.map((outcome, index) => ({ outcome, runs: [nameOf('baseline', index + 1)] })));
+    expect(mV?.no_value).toEqual(
+      outcomes.map((outcome, index) => ({ outcome, runs: [nameOf('baseline', index + 1)] })),
+    );
     // `no loop` has no loop, so no cost: M-V3 reads the four loops that ran.
     expect(mV?.cost.total.cost_eur.runs).toEqual([1, 2, 3, 4].map((r) => nameOf('baseline', r)));
   });
@@ -135,13 +145,43 @@ describe("the loop's metrics in the aggregate (task-150, REQ-SCO-16)", () => {
           {
             n: 1,
             fixed: true,
-            findings: [{ severity: 'blocker', file: 'src/cart.ts', line: 12, title: 'Refund skips the ledger' }],
+            findings: [
+              { severity: 'blocker', file: 'src/cart.ts', line: 12, title: 'Refund skips the ledger' },
+            ],
           },
-          { n: 2, fixed: false, findings: [{ severity: 'nit', file: 'README.md', line: null, title: 'A typo' }] },
+          {
+            n: 2,
+            fixed: false,
+            findings: [{ severity: 'nit', file: 'README.md', line: null, title: 'A typo' }],
+          },
         ],
       },
     ]);
     expect(JSON.stringify(aggregate)).not.toContain('Because of');
+  });
+
+  // task-169 AC 3, closed by ruling N-031: no execution carries a hold-out marker (task-150 deviation 1, REQ-CLI-10:
+  // `campaign run` never reads the hold-out), so REQ-RES-02's excluded branch has no trigger. This pins today's
+  // behaviour: every run's loop findings are published, whatever the arm.
+  it('publishes the findings of every run with a loop, in every arm (no hold-out branch exists)', () => {
+    const dir = execution(
+      [
+        { arm: 'baseline', steps: ONE_STEP },
+        { arm: 'wingfoil', steps: ONE_STEP, harnessCommit: 'abc1234' },
+      ],
+      PINS,
+    );
+    for (const arm of ['baseline', 'wingfoil'])
+      writeReviewLoop(runDir(dir, arm), {
+        outcome: 'clean',
+        rounds: [{ findings: [loopFinding('blocker', 'src/cart.ts', 3, `Finding of ${arm}`)] }],
+      });
+    const loops = aggregated(dir).review_loops ?? [];
+    expect(loops.map((loop) => loop.run)).toEqual([nameOf('baseline'), nameOf('wingfoil')]);
+    expect(loops.map((loop) => loop.rounds[0]?.findings?.map((finding) => finding.title))).toEqual([
+      ['Finding of baseline'],
+      ['Finding of wingfoil'],
+    ]);
   });
 
   it("names a reviewer's session counted at its bound, and counts it at the bound", () => {
@@ -197,9 +237,15 @@ describe("the loop's metrics in the aggregate (task-150, REQ-SCO-16)", () => {
     const run = runDir(dir, 'baseline');
     writeReviewLoop(run, cleanAt(1));
     // A second round whose reviewer ran and was refused before it could be listed: its usage still counts.
-    writeReviewLoop(join(dir, 'scratch'), { outcome: 'failed', rounds: [{ findings: null, reviewerEur: 0.07 }] });
+    writeReviewLoop(join(dir, 'scratch'), {
+      outcome: 'failed',
+      rounds: [{ findings: null, reviewerEur: 0.07 }],
+    });
     mkdirSync(join(run, 'review', '2'), { recursive: true });
-    copyFileSync(join(dir, 'scratch', 'review', '1', 'reviewer-usage.json'), join(run, 'review', '2', 'reviewer-usage.json'));
+    copyFileSync(
+      join(dir, 'scratch', 'review', '1', 'reviewer-usage.json'),
+      join(run, 'review', '2', 'reviewer-usage.json'),
+    );
     expect(groupOf(aggregated(dir), 'baseline').metrics.m_v?.cost.reviewer.cost_eur.values).toEqual([0.08]);
   });
 
@@ -218,7 +264,8 @@ describe("the loop's metrics in the aggregate (task-150, REQ-SCO-16)", () => {
     writeFileSync(join(runDir(dir, 'baseline'), 'review', 'loop.json'), '{"outcome": 3}');
     const aggregate = aggregateExecution(dir);
     expect(aggregate.ok).toBe(false);
-    if (!aggregate.ok) expect(aggregate.issues[0]?.path).toBe('runs/T3@1.0/baseline/model-a/r1/review/loop.json');
+    if (!aggregate.ok)
+      expect(aggregate.issues[0]?.path).toBe('runs/T3@1.0/baseline/model-a/r1/review/loop.json');
   });
 
   it('writes the same aggregate as before for an execution without loops, and the same figures beside a loop', () => {
@@ -344,7 +391,12 @@ describe("a fixer round as the runner records it (bug-051, REQ-FMT-06's fixer's 
     writeReviewLoop(run, {
       outcome: 'no fix',
       reason: "round 1's fix changed nothing the reviewer reads",
-      rounds: [{ findings: [loopFinding('should-fix', 'src/a.ts', 3)], fix: { patch: patchChanging('src/a.ts', 1, 2) } }],
+      rounds: [
+        {
+          findings: [loopFinding('should-fix', 'src/a.ts', 3)],
+          fix: { patch: patchChanging('src/a.ts', 1, 2) },
+        },
+      ],
     });
     return run;
   }

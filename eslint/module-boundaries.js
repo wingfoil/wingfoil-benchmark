@@ -15,6 +15,8 @@ export const ALLOWED_IMPORTS = {
   ...Object.fromEntries(MIDDLE.map((module) => [module, ['core']])),
   ...Object.fromEntries(TOP.map((module) => [module, ['core', ...MIDDLE]])),
   cli: ['core', ...MIDDLE, ...TOP],
+  // The release watch (task-176) imports no module of src/: it cannot reach the runner's sessions (REQ-RUN-23).
+  'release-watch': [],
 };
 
 const MODULES = Object.keys(ALLOWED_IMPORTS);

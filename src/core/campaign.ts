@@ -231,6 +231,20 @@ export const campaignSchema = z.strictObject({
   // REQ-FMT-01 as amended (REQ-RUN-19): stop starting runs once `same_error` runs failed at the same step with the same
   // error. Optional: without it, a failed run never stops the campaign (REQ-NFR-03).
   fail_fast: z.strictObject({ same_error: z.number().int().min(1) }).optional(),
+  // dl-037 F, REQ-RUN-13: a campaign at the subscription's quota waits for its reset instead of stopping. The reset is
+  // read from the agent's message, else it is `quota_reset_hours` after the stop; a wait past `quota_wait_max_hours`
+  // (the campaign's total) stops the campaign as without `quota_wait`.
+  quota_wait: z.boolean().optional(),
+  quota_wait_max_hours: positive.optional(),
+  quota_reset_hours: positive.optional(),
+  // dl-037 F: what the machine must hold before the campaign starts; `--dry-run` prints the same checks.
+  machine: z
+    .strictObject({
+      sleep_inhibited: z.boolean().optional(),
+      min_free_memory_mb: positive.optional(),
+      min_free_disk_gb: positive.optional(),
+    })
+    .optional(),
   // REQ-FMT-01 as amended in 1.58 (F4.9): the review loop every completed run ends with; absent, none.
   review_loop: reviewLoopSchema.optional(),
 });

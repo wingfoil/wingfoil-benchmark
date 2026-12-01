@@ -113,6 +113,8 @@ export function doubles(
     stopOf?: (request: AgentRequest) => 'cap reached' | 'quota exhausted' | 'rate limited' | undefined;
     /** The session's final assistant message, which the approver classifies; by default none. */
     messageOf?: (request: AgentRequest) => string | undefined;
+    /** The usage limit's own message, as the adapter classifies it, when the invocation stops at the quota. */
+    limitMessageOf?: (request: AgentRequest) => string | undefined;
     /** The models an invocation's session reports (task-054); absent by default, as the trivial fake's. */
     modelsOf?: (request: AgentRequest) => StepOutcome['models'];
     /** What a patch holds; by default a line naming the directory and the two trees. */
@@ -333,6 +335,7 @@ export function doubles(
     const message = options.messageOf?.(request);
     const stop = options.stopOf?.(request);
     const models = options.modelsOf?.(request);
+    const limitMessage = stop === 'quota exhausted' ? options.limitMessageOf?.(request) : undefined;
     return Promise.resolve({
       sessionId: options.sessionOf?.(request) ?? request.sessionId,
       usage: options.usageOf?.(request) ?? NO_USAGE,
@@ -343,6 +346,7 @@ export function doubles(
       ...(stop === undefined ? {} : { stop }),
       ...(message === undefined ? {} : { finalMessage: message }),
       ...(models === undefined ? {} : { models }),
+      ...(limitMessage === undefined ? {} : { limitMessage }),
     });
   };
   const agent: AgentPort = {

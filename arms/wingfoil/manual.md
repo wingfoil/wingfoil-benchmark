@@ -12,7 +12,7 @@ You are working in the software repository in your current directory, one reques
 
 This project is managed with WingFoil, installed as the command `wingfoil`. Always call it that way,
 never `npx wingfoil`, which would fetch a different version. This section follows WingFoil's guide for
-AI agents, release 0.3.1, and says below where this arm departs from it.
+AI agents, release 0.3.2, and says below where this arm departs from it.
 
 This file is your operating manual, the same text under every agent: you read it as `CLAUDE.md` under
 Claude Code and as `AGENTS.md` under Codex. WingFoil's MCP server, `wingfoil`, is configured for you:

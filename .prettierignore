@@ -1,9 +1,10 @@
-docs/
-dist/
-coverage/
-runs/
-results/
-spikes/
+# Top-level folders are anchored with a leading slash: an unanchored `docs/` also hid test/unit/docs/ (task-169).
+/docs/
+/dist/
+/coverage/
+/runs/
+/results/
+/spikes/
 package-lock.json
 *.md
 .wingfoil/

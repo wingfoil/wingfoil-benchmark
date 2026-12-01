@@ -24,6 +24,9 @@ import type { Io } from './shared.js';
 /** What `bench score` scores: a campaign's execution (REQ-FMT-02) or a dry run's (REQ-RES-01). */
 const TARGET = new RegExp(`^([0-9a-f]{12}|${DRY_RUNS})/[1-9]\\d*$`);
 
+/** What `--join` joins: a campaign's execution only. */
+const CAMPAIGN_TARGET = /^[0-9a-f]{12}\/[1-9]\d*$/;
+
 /**
  * REQ-CLI-06: `bench score <campaign-id>/<n> [--holdout <path>]`, and `bench score dry-runs/<n>` (task-027).
  * Every run of the execution under `root/results/`, in path order: rebuilt, scored with its scenario's
@@ -46,7 +49,9 @@ export async function scoreCommand(
     target === undefined ||
     !TARGET.test(target) ||
     flags === undefined ||
-    (flags.final && target.startsWith(`${DRY_RUNS}/`))
+    (flags.final && target.startsWith(`${DRY_RUNS}/`)) ||
+    flags.join.some((joined) => !CAMPAIGN_TARGET.test(joined) || joined === target) ||
+    (flags.join.length > 0 && target.startsWith(`${DRY_RUNS}/`))
   ) {
     io.stderr(USAGE);
     return EXIT.usage;
@@ -68,6 +73,14 @@ export async function scoreCommand(
   const executionDir = join(root, 'results', target);
   const name = `results/${target}`;
   if (!existsSync(executionDir)) return report([{ path: name, message: 'no such execution' }], io);
+  const missing = flags.join.filter((joined) => !existsSync(join(root, 'results', joined)));
+  if (missing.length > 0) {
+    return report(
+      missing.map((joined) => ({ path: `results/${joined}`, message: 'no such execution to join' })),
+      io,
+    );
+  }
+  const joinDirs = flags.join.map((joined) => join(root, 'results', joined));
   const runs = executionRuns(executionDir);
   if (runs.length === 0) return report([{ path: name, message: 'holds no run' }], io);
 
@@ -119,7 +132,7 @@ export async function scoreCommand(
     );
     return EXIT.ok;
   }
-  const code = aggregate(executionDir, name, failed, io);
+  const code = aggregate(executionDir, name, failed, io, joinDirs);
   // Recorded once its aggregate is written: final, stopped or not, and never resumed (REQ-RUN-19).
   if (code === EXIT.ok && final && state !== undefined && state.final !== true) {
     writeExecutionRecord(executionDir, { ...state, final: true });
@@ -128,19 +141,32 @@ export async function scoreCommand(
 }
 
 /** `score`'s flags: `--final` and `--holdout <path>`, each at most once, in any order; undefined for anything else. */
-function scoreFlags(argv: readonly string[]): { final: boolean; holdout?: string } | undefined {
+function scoreFlags(
+  argv: readonly string[],
+): { final: boolean; holdout?: string; join: readonly string[] } | undefined {
   let final = false;
   let holdout: string | undefined;
+  const join: string[] = [];
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
+    const value = argv[index + 1];
     if (argument === FINAL_FLAG && !final) final = true;
-    else if (argument === HOLDOUT_OPTION && holdout === undefined && argv[index + 1] !== undefined) {
-      holdout = argv[index + 1];
+    else if (argument === HOLDOUT_OPTION && holdout === undefined && value !== undefined) {
+      holdout = value;
+      index += 1;
+    } else if (argument === JOIN_OPTION && value !== undefined && !join.includes(value)) {
+      join.push(value);
       index += 1;
     } else return undefined;
   }
-  return { final, ...(holdout === undefined ? {} : { holdout }) };
+  return { final, ...(holdout === undefined ? {} : { holdout }), join };
 }
+
+/**
+ * `--join <campaign-id>/<n>`, repeatable (dl-040, REQ-RES-03 as amended in 1.61): the aggregate also reads the runs of
+ * that repetition campaign, grouped with this execution's by their pins.
+ */
+const JOIN_OPTION = '--join';
 
 /** Declares a stopped execution final, to aggregate it as it stands (REQ-CLI-06 as amended). */
 const FINAL_FLAG = '--final';
@@ -149,14 +175,20 @@ const FINAL_FLAG = '--final';
  * Write the execution's `aggregate.json` when all its runs were scored; otherwise remove one written
  * before, which no longer stands behind every run, and say so (task-034).
  */
-function aggregate(executionDir: string, name: string, failed: number, io: Io): number {
+function aggregate(
+  executionDir: string,
+  name: string,
+  failed: number,
+  io: Io,
+  joinDirs: readonly string[],
+): number {
   const file = join(executionDir, AGGREGATE_FILE);
   if (failed > 0) {
     rmSync(file, { force: true });
     io.stderr(`not aggregated: ${failed} run${failed === 1 ? '' : 's'} not scored\n`);
     return EXIT.failure;
   }
-  const aggregated = aggregateExecution(executionDir);
+  const aggregated = aggregateExecution(executionDir, joinDirs);
   if (!aggregated.ok) {
     rmSync(file, { force: true });
     return report(

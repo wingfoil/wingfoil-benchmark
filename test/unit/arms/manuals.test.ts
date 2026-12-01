@@ -60,7 +60,7 @@ describe('the operating manuals (F2.7)', () => {
     expect(manual('wingfoil')).toContain('wingfoil memory approve');
   });
 
-  it('mention no MCP Tool, since WingFoil v0.3.1 has none either (adr-003 decision 13; tools/list is [], task-095)', () => {
+  it('mention no MCP Tool, since WingFoil v0.3.2 has none either (adr-003 decision 13; tools/list is [], task-095)', () => {
     expect(manual('wingfoil')).not.toMatch(/MCP tools?\b/i);
   });
 
@@ -76,9 +76,9 @@ function wingfoilOwn(): string {
 }
 
 describe('the step-A wingfoil manual (dl-021 step A, task-114)', () => {
-  it("starts from WingFoil's guide for agents at 0.3.1, and keeps its rules", () => {
+  it("starts from WingFoil's guide for agents at 0.3.2, and keeps its rules", () => {
     const own = wingfoilOwn();
-    expect(own).toContain("WingFoil's guide for AI agents, release 0.3.1");
+    expect(own).toContain("WingFoil's guide for AI agents, release 0.3.2");
     expect(own).toMatch(/act only on committed documents/);
     expect(own).toMatch(/only through (its|the) verbs/);
     expect(own).toMatch(/exit code 1 is a rule speaking/i);
@@ -229,8 +229,8 @@ describe("the step-A wingfoil arm's files (dl-021 step A, task-114)", () => {
     ]);
   });
 
-  it('names WingFoil v0.3.1 in its definition, its capabilities re-read there', () => {
-    expect(read('arm.yaml')).toContain('v0.3.1');
+  it('names WingFoil v0.3.2 in its definition, its capabilities re-read there', () => {
+    expect(read('arm.yaml')).toContain('v0.3.2');
     expect(read('arm.yaml')).not.toContain('WingFoil v0.3.0 sends');
   });
 });

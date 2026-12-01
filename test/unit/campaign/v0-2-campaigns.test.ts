@@ -114,11 +114,13 @@ describe('the v0.2 campaign files (task-091)', () => {
       expect(readFileSync(bridgeArm?.manualPath ?? '', 'utf8')).toContain('0.2.2');
       expect(referenceArm?.from?.commit).toMatch(/^[0-9a-f]{40}$/);
       expect(readFileSync(referenceArm?.manualPath ?? '', 'utf8')).toContain('release 0.3.0');
-      expect(readFileSync(repoPath('arms/wingfoil/manual.md'), 'utf8')).toContain('release 0.3.1');
+      expect(readFileSync(repoPath('arms/wingfoil/manual.md'), 'utf8').replace(/\s+/g, ' ')).toContain(
+        'release 0.3.2',
+      );
     },
   );
 
-  it('admits WingFoil v0.3.0 to the eligibility register, and no version it has not assessed, v0.3.2 for one (REQ-FMT-11)', () => {
+  it('admits WingFoil v0.3.0 to the eligibility register, and no version it has not assessed, v0.3.3 for one (REQ-FMT-11)', () => {
     const register = parse(readFileSync(repoPath('eligibility/register.yaml'), 'utf8')) as {
       entries: {
         tool: string;
@@ -136,7 +138,7 @@ describe('the v0.2 campaign files (task-091)', () => {
       'pass',
       'pass',
     ]);
-    expect(register.entries.some((e) => e.tool === 'wingfoil' && e.version === 'v0.3.2')).toBe(false);
+    expect(register.entries.some((e) => e.tool === 'wingfoil' && e.version === 'v0.3.3')).toBe(false);
   });
 
   it('pins an effort for every model the reference campaign runs, so run does not refuse it for that', () => {

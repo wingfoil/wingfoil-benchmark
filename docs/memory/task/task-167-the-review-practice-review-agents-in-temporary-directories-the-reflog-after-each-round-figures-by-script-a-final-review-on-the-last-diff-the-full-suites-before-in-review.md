@@ -9,6 +9,7 @@ features: []          # e.g. [F1.1, F3.1]
 acceptance: []        # e.g. [campaign.feature, scenarios.feature]
 requirements: [REQ-NFR-04]
 fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+needs: [bug-056-the-campaign-gate-refuses-every-campaign-of-test-bin-and-test-docker-whose-fixtures-name-no-campaign-element]
 tags: ["process","review","v0.4"]
 ---
 
@@ -91,10 +92,45 @@ only a move the round caused; finding 4, mode 755 (`git ls-tree HEAD scripts/rev
 ### Review
 
 - Round 1 (reviewer, 008b6abc): finding 1 should-fix, fixed; finding 2 should-fix, fixed; finding 3 should-fix (the
-  unverified notes), fixed by this section; finding 4 nit, fixed. Round 2: pending.
+  unverified notes), fixed by this section; finding 4 nit, fixed.
+- Round 2 (reviewer, 05270743; fix diff 20f9cad1..05270743): round-1 fixes hold; one blocker, the move to in-review
+  without the full suites run (a gate written but not run), fixed in two parts: `scripts/full-suites-gate.sh` (below)
+  is the structural check for the class, and the suites' log is named below once run; one nit, the unwrapped line in
+  `work-item.yaml`'s review step, fixed (rewrapped).
+- Final review (rule 4, an independent read-only agent, diff 05270743..HEAD of the gate script, its test and the two
+  text lines): no blocker; one should-fix (the gate compared HEAD only, so an uncommitted edit after a green run
+  passed), fixed in commit 85e69e44 (the gate exits 1 on a tree with uncommitted changes; tests for it, for the branch
+  argument and for a lone missing stage); nits on further test cases, the two cheap ones taken.
 
-**Full suites.** Not yet run: `scripts/full-suites.sh` on the task's branch waits for the approver's go (directive
-testing); its log is named here before the move to in-review.
+**The class "a move to in-review without the full suites".** `scripts/full-suites-gate.sh [<branch>]` exits 0 only when
+a `summary.txt` under `$WFB_OUT` (default `<main checkout>/.cache/full-suites/`) has a line for the branch's HEAD commit
+with no DIRTY, CHANGED or GIT-ERROR mark and every stage 0 (RUNNER may be `-`), and the tree is clean; otherwise exit 1
+naming what to run. `code-review.md` rule 5 and `work-item`'s review step name it. Tests:
+`test/unit/scripts/full-suites-gate.test.ts`, 9 tests (`npm run test -- test/unit/scripts/full-suites-gate.test.ts`).
+Limits: the file is committed with mode 644 (chmod and `git update-index --chmod` were refused in the headless run), so
+it runs as `bash scripts/full-suites-gate.sh`; wiring the gate into the runner's bound check before in-review is the
+runner's, not this repository's.
+
+**Branch and pre-review.** The branch took `main` (merge commit) so the traceability "bug links" test reads bug-055 as
+fixed. Before the merge, `npm run pre-review -- main` was green up to that one test. The review-guard record of this
+round was not made (`bash scripts/review-guard.sh start` was refused in the headless run): the round-2 reviewer was
+read-only and the main checkout was not touched by this session.
+
+**Round 3 (park of 85e69e44).** Finding 2 (a gate that checks the caller's checkout instead of the subject it names),
+fixed for the class: `scripts/full-suites-gate.sh` now finds the worktree that has `<branch>` checked out
+(`git worktree list --porcelain`, as `full-suites.sh` does) and reads `HEAD` and `git status` there with `git -C`; no
+worktree for the branch exits 1. The old test that passed only because the caller's HEAD matched is replaced by a test
+that runs the gate from the main checkout (on `main`, another commit) for `task/x`: green for the named branch, red for
+the caller's own, red on an uncommitted edit in the named worktree, red for an unknown branch (10 tests). Finding 3
+(this paragraph) updated. `npm run pre-review -- main`: green (markdown, prettier, eslint, tsc, tests 28 + 35).
+
+**Full suites (finding 1, not closed by this step).** Not run: `scripts/full-suites.sh` is heavy (lint, tests, build,
+bin, docker, runner, niced, one branch at a time) and directive testing runs it only on the approver's go, which this
+headless step does not have; running it before the final commit would also test a commit that the approver's
+review may still change. They run on the branch at its final commit on the approver's go, before the move to
+in-review (in-review is a later transition than this one, backlog → in-progress); the log and each stage's exit code
+go here at that point, and `bash scripts/full-suites-gate.sh task/task-167-…` (any checkout) must then exit 0. Until
+then the gate exits 1 at HEAD, as it should.
 
 **`wingfoil` commands, declared vs observed.** `npx --no-install wingfoil workflow next plan-006-release-v0.4`: declared
 the step's next actions; observed the ready list with this step, `work-item.start@task-167`, action `memory.submit`,

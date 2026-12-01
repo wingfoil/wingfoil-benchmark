@@ -1,0 +1,11 @@
+# The release watch's job (task-176, dl-034). Committed, NOT enabled by any command of this repository: the approver
+# copies both units to ~/.config/systemd/user/ and runs `systemctl --user enable --now release-watch.timer`.
+# It runs in the main checkout (set WorkingDirectory), after `npm run build`, with no agent credential in its
+# environment: the watch refuses to start with one and spends nothing.
+[Unit]
+Description=Wingfoil benchmark release watch (prepares branches, spends nothing)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/<the main checkout>
+ExecStart=/usr/bin/node scripts/release-watch.mjs

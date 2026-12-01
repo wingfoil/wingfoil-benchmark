@@ -10,6 +10,7 @@ acceptance: []        # e.g. [campaign.feature, scenarios.feature]
 requirements: [REQ-FMT-05, REQ-FMT-13, REQ-RUN-17]
 fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
 tags: ["arm","runner","step-b","dl-037","v0.4"]
+needs: [task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for]
 ---
 
 ## Context
@@ -37,9 +38,48 @@ Benchmark's maintainer). WingFoil dl-203's `coordinator` role is weighed in its 
 
 ## Design
 
-<!-- To be written when the task starts. -->
+Plan (order of work, each code path red first):
+
+1. Hypothesis first, committed before any run: the sentence of acceptance criterion 1, stated in the arm's manual and
+   in the method page, with its failure rule (a failure is published as a finding).
+2. `arms/wingfoil-runner/`: `arm.yaml` (runner tag and manifest digest from the spike, task-172; WingFoil pin from
+   task-171), manual, wrapper. Isolation, approver policy, hidden tests and hold-out rules are those of every arm,
+   reused and not copied.
+3. Records: transcripts, usage including subagents, observed model and exit status, through the existing record
+   writers (tests first).
+4. dl-021 amended with the step-B-on-the-runner row; method and results pages report the arm apart, never as the
+   wingfoil arm's headline. WingFoil dl-203's `coordinator` role is weighed in the wrapper design.
+5. Checks: `scripts/pre-review.sh main`, docs and traceability tests, independent review (dl-020).
 
 ## Execution notes
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**Build step, 2026-11-28 (headless developer session): stopped before any arm file, on a ruling only the approver can
+give.**
+
+- **Plan item 1 (hypothesis first) already holds.** The hypothesis and its failure rule are written in
+  `docs/01_vision/09_experiment-design.md` §2, "The wingfoil arm, step B" (1.14), committed long before any run of this
+  arm; no run exists. Its copy in the arm's manual comes with the manual.
+- **Why `arms/wingfoil-runner/` is not built.** The arm's wrapper design is what task-172 left open: the runner
+  drives a workflow, not a scenario (its plan prompt names the step, never S1's request; a run ends at
+  `sw-life-cycle.sunset`, outside `launch.allow`, with nothing waiting), and S1 is five prompts in sequence. Whoever
+  feeds each request and opens the next instance is a driver; a Benchmark-side feeder is dl-021's rejected option A
+  (T1, T12). Task-172 put this to the approver (ask the runner's maintainers for that input, with R1–R6, or weigh
+  dl-037's fallback E or the following campaign); no ruling is on file. Writing `arm.yaml`, manual and wrapper now would
+  fix that design by default. The arm's pin also waits: WingFoil 0.4 is not released (the read against D is for 0.4),
+  and the runner's tag and digest are those of task-172's spike (runner-1.2.6, `sha256:0c22a39e…c0157`), re-checked when
+  the campaign is prepared.
+- **Nothing spent, no code written, no `wingfoil` command with surprising behaviour** (only `workflow next`, as declared).
+- **Asked of the approver:** which way S1's requests reach the runner: (a) the runner's maintainers add an input naming
+  each request and a new instance per request (the arm waits for that release), or (b) a thin Benchmark wrapper that
+  only commits each request in the workspace before the run, published with the arm (T12), the deviation from dl-021
+  stated on the method page, or (c) dl-037's fallback (E, or the following campaign) and this task deferred.
+
+**Ruling N-047, 2026-11-28: option (a) approved.** The request for a per-request input (an ordered list of requests,
+one instance each, in container mode, R1–R6 kept, the request index recorded per launch) was sent to the runner's
+maintainers on 2026-11-28. Until a runner release carries that input, no `arm.yaml` is written, manual or wrapper.
+**task-173 waits for that runner release** (no version number is known yet; the release that carries the per-request
+input). Nothing was built in this step. If the input cannot land in time for the campaign, dl-037's fallback E is
+weighed then, not now.

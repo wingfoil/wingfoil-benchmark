@@ -111,6 +111,8 @@ export interface Session {
    * the agent writes that text for a reader. Absent when no result event carries one.
    */
   readonly finalMessage?: string;
+  /** The text of the result that was the usage limit (`quota exhausted`): where a quota wait reads the reset from. */
+  readonly limitMessage?: string;
 }
 
 /** The only `terminal_reason` that means the session finished the work it was given. */
@@ -121,6 +123,12 @@ const BUDGET_EXHAUSTED = 'budget_exhausted';
 
 /** Which of the subscription's limits stopped a session (REQ-RUN-13 as amended in 1.24). */
 export type SubscriptionLimit = 'usage limit' | 'rate limit';
+
+/** The text of a failed `result` event: its `result` and its `errors`, which is what names a limit and its reset. */
+function limitTextOf(event: Readonly<Record<string, unknown>>): string {
+  const errors = Array.isArray(event.errors) ? event.errors.map(String) : [];
+  return [typeof event.result === 'string' ? event.result : '', ...errors].join('\n');
+}
 
 /**
  * Which of the subscription's limits a failed `result` event says stopped the session, if any.
@@ -137,8 +145,7 @@ export function subscriptionLimitOf(
   assistantError?: string,
 ): SubscriptionLimit | undefined {
   if (event.is_error !== true) return undefined;
-  const errors = Array.isArray(event.errors) ? event.errors.map(String) : [];
-  const text = [typeof event.result === 'string' ? event.result : '', ...errors].join('\n');
+  const text = limitTextOf(event);
   if (/usage limit/i.test(text)) return 'usage limit';
   if (event.api_error_status === 429) return 'rate limit';
   // The text and the assistant's error count only for an API error: a tool's or a scenario's "rate limit" is not
@@ -207,6 +214,7 @@ export function readSession(lines: readonly string[], usdToEur: number): Session
   let finalMessage: string | undefined;
   const failures: string[] = [];
   let stop: 'cap reached' | 'quota exhausted' | 'rate limited' | undefined;
+  let limitMessage: string | undefined;
   /** The latest `assistant` event's `error`, which a `result` that follows it may only echo (bug-010). */
   let assistantError: string | undefined;
 
@@ -257,6 +265,7 @@ export function readSession(lines: readonly string[], usdToEur: number): Session
       stop = 'cap reached';
     } else if (limit === 'usage limit') {
       stop = 'quota exhausted';
+      limitMessage = limitTextOf(event);
     } else if (limit === 'rate limit') {
       stop = 'rate limited';
     } else if (event.is_error !== false || reason !== COMPLETED) {
@@ -278,7 +287,10 @@ export function readSession(lines: readonly string[], usdToEur: number): Session
       costUnknown: true,
     };
   }
-  const message = finalMessage === undefined ? {} : { finalMessage };
+  const message = {
+    ...(finalMessage === undefined ? {} : { finalMessage }),
+    ...(stop === 'quota exhausted' && limitMessage !== undefined ? { limitMessage } : {}),
+  };
   if (failures.length > 0) {
     return {
       sessionId,
@@ -442,6 +454,7 @@ export function claudeCodeAgent(options: AdapterOptions): AgentPort {
         ? { stop: session.outcome }
         : {}),
       ...(session.finalMessage === undefined ? {} : { finalMessage: session.finalMessage }),
+      ...(session.limitMessage === undefined ? {} : { limitMessage: session.limitMessage }),
     };
   }
   return {
