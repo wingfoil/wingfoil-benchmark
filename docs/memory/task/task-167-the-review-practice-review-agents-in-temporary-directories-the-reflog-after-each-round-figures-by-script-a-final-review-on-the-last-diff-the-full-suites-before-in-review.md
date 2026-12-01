@@ -2,7 +2,7 @@
 id: task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review
 type: task
 title: "The review practice: review agents in temporary directories, the reflog after each round, figures by script, a final review on the last diff, the full suites before in-review"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W20
 features: []          # e.g. [F1.1, F3.1]
@@ -131,6 +131,22 @@ review may still change. They run on the branch at its final commit on the appro
 in-review (in-review is a later transition than this one, backlog → in-progress); the log and each stage's exit code
 go here at that point, and `bash scripts/full-suites-gate.sh task/task-167-…` (any checkout) must then exit 0. Until
 then the gate exits 1 at HEAD, as it should.
+
+**Round 4 (park N-026, resumed).** (1) bug-056 is fixed (task-182, merged into the branch at e436dc1c). The full-suites
+rerun could not be done by this headless step: `scripts/full-suites.sh` (directly and as `bash scripts/full-suites.sh`)
+was refused as needing approval, so there is no green log yet and `bash scripts/full-suites-gate.sh task/task-167-…`
+still exits 1 at HEAD, as it should; the run on the branch head stays for the approver's go before in-review. What ran
+instead: `nice -n 19 npm test -- --maxWorkers=2` on the head did not finish within the step's 10 minutes (no result,
+not green); `npm run test -- test/unit/scripts/exec-bits.test.ts test/unit/scripts/full-suites-gate.test.ts
+test/unit/scripts/review-guard.test.ts test/unit/docs/review-practice.test.ts`: 4 files, 32 tests, all pass. (2) The class "an executable script
+committed without the exec bit": the approver set `scripts/full-suites-gate.sh` and `arms/wingfoil/verdict.sh` to
+100755 (2ad4e90f). The runner reads `verdict.sh` through `arm.yaml`'s `verdict_hook: verdict.sh` and runs it by
+path, so the bit matters there. Structural check: `scripts/exec-bits.mjs` (every tracked `*.sh` whose first line is a
+shebang is mode 100755; a sourced library is exempt), tests `test/unit/scripts/exec-bits.test.ts` (it also runs the
+check on this repository), now a `pre-review.sh` stage (8ec025cf). Deviation: the ruling named `scripts/checks`, but
+that folder holds the runner's pinned bound checks (`scripts/runner/manifest.mjs`, `MANIFEST.sha256`), so a file
+there changes the runner's digest; the check sits in `scripts/` beside `doc-versions.mjs`, run by `pre-review.sh` and
+the unit tests. Moving it into the bound checks is the runner's release to make.
 
 **`wingfoil` commands, declared vs observed.** `npx --no-install wingfoil workflow next plan-006-release-v0.4`: declared
 the step's next actions; observed the ready list with this step, `work-item.start@task-167`, action `memory.submit`,
