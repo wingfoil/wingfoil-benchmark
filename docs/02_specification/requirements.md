@@ -1307,8 +1307,8 @@ Source: [task-181](../memory/task/task-181-an-external-evidence-page-on-the-site
 
 - **REQ-RES-02** (amended): `cost-components.html`, built from `cost-components.json` when the execution has it and
   linked from the landing page; none otherwise. The per-step cache figures and the method page's "Cost by component"
-  statement (dl-033). The method page does not cite the imec cache measurement: its source was not re-read at its origin
-  (the fetch was refused), so it stays unquoted until it is.
+  statement (dl-033), which cites imec aistack's broken-cache build at grade B (one run per cell), re-read at its origin
+  on 2026-12-01 by the approver session (N-069).
 - **REQ-NFR-06** (applied): the page prints the decomposition as an apportionment of the recorded cost, never as a spend
   figure.
 - Tests: `test/unit/site/cost-components.test.ts`; `test/acceptance/results.test.ts` ("the cost by component").

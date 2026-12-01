@@ -718,6 +718,11 @@ describe('the cost by component (REQ-RES-02 as amended in 1.65, dl-033, task-184
     expect(method).toContain('id="cost-by-component"');
     expect(method).toContain('an apportionment, not a list price');
     expect(method).toContain('<em>unattributed</em>');
+    // And it cites imec's broken-cache build at grade B, with its source and the re-read date
+    expect(method).toContain('29.84%');
+    expect(method).toContain('Grade B');
+    expect(method).toContain('https://aistack.imec-int.com/blog/harness-cost');
+    expect(method).toContain('re-read at its origin on 2026-12-01');
   });
 
   it('shows no such page for an execution whose cost by component was never written', async () => {

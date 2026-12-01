@@ -621,7 +621,14 @@ function costByComponentSection(): string {
     '<p>The same page shows, per step, the prompt-cache hit rate (cache reads over all input tokens), a step far below ' +
     'its run’s own rate flagged. The share of input tokens spent reading rules and decisions is shown only where the ' +
     'usage records tell it apart; they give tokens per message, not per file read, so it is not estimated. The Determinism ' +
-    'Index’s <em>P</em>, process conformity, is a candidate metric, not yet measured.</p>\n'
+    'Index’s <em>P</em>, process conformity, is a candidate metric, not yet measured.</p>\n' +
+    '<p id="cache-evidence">Why the cache figure is shown: imec aistack measured a harness build whose prefix cache broke. ' +
+    'With Claude Code v2.1.233 the mean prefix-cache hit rate on Qwen3.8-27B FP8 fell to 29.84% (p10 to p90 23.4 to ' +
+    '37.8%), against 97.36% (95.9 to 98.6%) for the patched release, which they attribute to a dynamic element early in ' +
+    'the context (<a href="https://github.com/anthropics/claude-code/issues/87227">claude-code issue 87227</a>). Grade B: ' +
+    'a research institute, one run per cell. Source: <a href="https://aistack.imec-int.com/blog/harness-cost">imec ' +
+    'aistack, “Does your harness matter more than your model?”</a>, published 2026-09-01, re-read at its origin on ' +
+    '2026-12-01.</p>\n'
   );
 }
 
