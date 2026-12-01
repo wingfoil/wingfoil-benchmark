@@ -581,6 +581,32 @@ describe('a profile page counts its own runs only, and holds no date (REQ-RES-08
   }, 120_000);
 });
 
+describe('the pages that may print an ISO date (REQ-RES-02 as amended in 1.65, task-184 review)', () => {
+  it('prints none beside the root index, the external-evidence page and the method page source citation', async () => {
+    const { root } = await siteExecution();
+    expect((await benchSite(root, 'cost-components', EXECUTION)).code).toBe(0);
+    const built = await benchSite(root, 'site', 'build', EXECUTION);
+    expect(built.code, built.stderr).toBe(0);
+    const iso = /\d{4}-\d{2}-\d{2}/g;
+    // The method page's citation holds the source's own dates, never an execution's
+    const citation = ['2026-09-01', '2026-12-01'];
+    const pages = Object.entries(tree(join(root, 'site'))).filter(([file]) => file.endsWith('.html'));
+    expect(pages.length).toBeGreaterThan(10);
+    for (const [file, text] of pages) {
+      if (file === 'index.html' || file.endsWith('/external-evidence.html')) continue;
+      const dates = text.match(iso) ?? [];
+      if (file.endsWith('/method.html')) {
+        expect(
+          dates.filter((date) => !citation.includes(date)),
+          file,
+        ).toEqual([]);
+        continue;
+      }
+      expect(dates, file).toEqual([]);
+    }
+  }, 120_000);
+});
+
 describe('a profile page and a scenario that never ran (REQ-RES-08, task-085 second review)', () => {
   it("lists the runs not run of a scenario of its categories, even when none of that scenario's runs ran", async () => {
     const { root, executionDir } = await siteExecution();
