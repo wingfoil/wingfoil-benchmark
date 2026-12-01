@@ -72,3 +72,11 @@ rejected diff, and it reads the file shape task-175 had before its round-2 fixes
   (claude-code issue 87227), with the URL and the re-read date. Only in an execution that has the file. Requirements
   1.65 text updated; the acceptance test asserts the figures, grade, URL and date. `test/unit/site`, `test/unit/docs`
   and `test/acceptance/results.test.ts`: 340 passed.
+- **Review 2 fixes (branch commit `5bf4ed15`)**: (2) an absent value is no longer a measured zero: the file schema
+  refines every comparison so `fixed_context` and `labels` hold both arm and against (and every component's label for
+  each), refusing the file by name (`cost-components.json.comparisons.N.fixed_context.<arm>`); the page drops the `?? 0`
+  and the label fallback to a dash; tests with a fixture missing one arm's fixed_context and missing labels. Checks:
+  `test/unit/site`, `test/unit/docs`, `test/acceptance/results.test.ts` 345 passed; typecheck, lint clean.
+  (1) The full suites and `scripts/pre-review.sh main` are not run here: the headless run refuses the script and the
+  full suites need the approver's go. Before in-review: run `scripts/full-suites.sh` on the branch's final HEAD
+  (`5bf4ed15` or later), name the log in Review notes, and run `scripts/pre-review.sh main`.
