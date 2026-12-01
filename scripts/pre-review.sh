@@ -87,6 +87,8 @@ eslint_stage() { batched eslint npx eslint < <(printf '%s\n' "${sources[@]}"); }
 stage_if eslint "no changed source (.ts, .mts, .js, .mjs)" has_sources eslint_stage
 check tsc npx tsc --noEmit -p .
 check doc-versions node "$(dirname "${BASH_SOURCE[0]}")/doc-versions.mjs" "$base"
+# Every tracked *.sh with a shebang is mode 100755 (task-167, approver ruling N-026).
+check exec-bits node "$(dirname "${BASH_SOURCE[0]}")/exec-bits.mjs"
 # The changed test files go in batches too; the two fixed tests run once, outside them. vitest.config.ts excludes
 # test/docker/, test/bin/ and test/fixtures/: a filter that selects only those exits 1 ('No test files found'), so they
 # are dropped here with a line saying so (test:bin covers test/bin/), and the batched call passes --passWithNoTests too,

@@ -2,7 +2,7 @@
 id: task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 type: task
 title: "dl-033's cost by component on the site: the results page, the method page and the landing link"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -50,5 +50,33 @@ rejected diff, and it reads the file shape task-175 had before its round-2 fixes
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
+- **Built (branch commits `01ca1d4e`, `7d19e6cf`)**: `src/site/cost-components.ts` ported from task-175's `7f142b10`
+  and extended to the merged file shape (`cache`, `cache_notes`); `cost-components.html` per execution, linked from the
+  landing page, absent (page and link) without the file; per-step cache table with a low-cache row flagged and the rules
+  share shown only where present ("not told apart" otherwise, with the file's note); method page section
+  "Cost by component"; requirements 1.65 (REQ-RES-02 names the page, which `site-spec.test.ts` demands). Only the site
+  files and the results test were taken from `7f142b10`; its docs and scoring-test hunks were not (task-175 merged them).
+- **Red first**: the cache tests of `test/unit/site/cost-components.test.ts` failed (2) before the cache section existed.
+- **Checks**: `npm run typecheck`, `npm run lint` clean; `test/unit/site`, `test/unit/docs` and
+  `test/acceptance/results.test.ts`: 340 passed. `scripts/pre-review.sh main` and the full suites were not run: the
+  headless run refuses the script; the full suites wait for the approver's go. The independent review (dl-020) is next.
+- **Review 1 fixes (branch commit `678e7178`)**: (1) the method page's "Cost by component" statement is now built
+  only when the execution has `cost-components.json` (`costByComponentSection`, as `reviewLoopSection` is for a loop);
+  the no-file acceptance test asserts `method.html` lacks `id="cost-by-component"`. (3) Citations now read REQ-RES-02 as
+  amended in 1.65 (task-184), keeping REQ-SCO-13 as amended in 1.62 only for the file's contract. Checks:
+  `test/unit/site`, `test/unit/docs`, `test/acceptance/results.test.ts` 340 passed; typecheck and lint clean.
+- **Criterion 3 (review point 2, N-069)**: the approver rejected moving it and gave the source re-read at its origin on
+  2026-12-01 (imec aistack, published 2026-09-01, "When prefix caching fails"). The method page's section now cites it
+  at grade B (one run per cell): Claude Code v2.1.233 mean prefix-cache hit rate 29.84% (p10-p90 23.4-37.8%) against
+  97.36% (95.9-98.6%) for the patched release, attributed to a dynamic element early in the context
+  (claude-code issue 87227), with the URL and the re-read date. Only in an execution that has the file. Requirements
+  1.65 text updated; the acceptance test asserts the figures, grade, URL and date. `test/unit/site`, `test/unit/docs`
+  and `test/acceptance/results.test.ts`: 340 passed.
+- **Review 2 fixes (branch commit `5bf4ed15`)**: (2) an absent value is no longer a measured zero: the file schema
+  refines every comparison so `fixed_context` and `labels` hold both arm and against (and every component's label for
+  each), refusing the file by name (`cost-components.json.comparisons.N.fixed_context.<arm>`); the page drops the `?? 0`
+  and the label fallback to a dash; tests with a fixture missing one arm's fixed_context and missing labels. Checks:
+  `test/unit/site`, `test/unit/docs`, `test/acceptance/results.test.ts` 345 passed; typecheck, lint clean.
+  (1) The full suites and `scripts/pre-review.sh main` are not run here: the headless run refuses the script and the
+  full suites need the approver's go. Before in-review: run `scripts/full-suites.sh` on the branch's final HEAD
+  (`5bf4ed15` or later), name the log in Review notes, and run `scripts/pre-review.sh main`.

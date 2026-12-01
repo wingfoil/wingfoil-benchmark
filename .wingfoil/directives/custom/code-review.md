@@ -35,13 +35,29 @@ authority.
 - Approve or reject with a recorded reason; a rejection states what must change before resubmitting.
 - Approval authority belongs to a role, not to a person; AI agents never approve their own work.
 
-## The reviewer's prompt
+## The review practice (task-167)
 
-A template for the independent reviewer's brief; the task's paths and commits filled in.
+Five rules, in force for every round of every task; `work-item`'s review step states the same.
 
-> You are an independent, read-only reviewer: do not edit, write or commit. Review `<branch>` against its task's
-> Design, the requirements it names and its acceptance criteria (`<task file>`). Run the commands that settle each
-> claim. Report every finding with its severity — **blocker** (wrong, unsafe, a criterion fails), **should-fix** (a
-> defect, a missing or vacuous test, a false or unverified claim, a stale document) or **nit** (wording, wrapping, a
-> comment) — with its file and line and a concrete failure; or "clean". From round 2 on, review the fix's diff only
-> (`git show <commit>`), and look for what the fix changed: a regression, a new edge case, a text it left untrue.
+1. **A temporary directory of its own.** A review or helper agent works only in a temporary directory of its own (a
+   clone or export of the branch under review), never in the main checkout: it does not check out, reset or commit
+   there.
+2. **The reflog after every round.** The author runs `bash scripts/review-guard.sh start` before a round and
+   `bash scripts/review-guard.sh check` after it (its record belongs to the author's own worktree, so concurrent
+   sessions do not share one); the main checkout's HEAD, reflog and current branch must be unchanged. The guard lists
+   the reflog entries written since start: the author repairs only a move the round caused (a reset or checkout by a
+   reviewer or helper) before the next round, and reports any other (another session's commit on `main`, a `note:`
+   line about a branch checked out in another worktree) without touching it (directive multi-session).
+3. **Figures from a script.** Figures in notes come from a script whose command is quoted next to them; a typed
+   figure is a should-fix.
+4. **A final review.** After the last fix, a short final review reads the final diff (the last commit's, or the
+   task's whole diff when nothing else was read since), even when the last round had nits only.
+5. **The full suites before in-review.** `scripts/full-suites.sh` runs on the task's branch before every move to
+   in-review, and its log is named in the Review notes. `bash scripts/full-suites-gate.sh` checks it: it exits 1
+   unless the summary has a line for the branch's HEAD commit, tree clean, with every stage 0, so a commit made after
+   the suites ran needs them again.
+
+## The reviewer's brief
+
+The brief of every round is the file `review/round-brief.md`, the task's paths and commits filled in by whoever
+launches the round. It is the only copy: this directive does not repeat it.

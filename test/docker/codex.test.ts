@@ -5,6 +5,7 @@ import { stringify, parse } from 'yaml';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { main } from '../../src/cli/index.js';
+import { approveCampaignFile } from '../support/campaign-fixture.js';
 import { priceCampaign } from '../support/dry-run-fixture.js';
 import { repoPath } from '../support/paths.js';
 import { tempDir } from '../support/scenario-fixture.js';
@@ -75,6 +76,7 @@ describe('a Codex campaign in a real container (task-094)', () => {
     process.env.BENCH_CODEX_AUTH_FILE = auth;
 
     let output = '';
+    approveCampaignFile(file);
     priceCampaign(file);
     const code = await main(['campaign', 'run', file, '--allow-spending'], {
       stdout: (text) => (output += text),

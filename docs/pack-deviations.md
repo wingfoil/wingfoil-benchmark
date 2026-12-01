@@ -62,9 +62,10 @@ the post-fix checklist and the diff under about 1 200 lines; in `approve`, the f
 approval (dl-016) and the approver's gate, with `build` as its fallback; in `done`, the `--no-ff` merge, the fixed
 bugs moved to `fixed` and the wave's "Ends with" recorded. The real-agent check is a manual, optional step with the
 approver's approval (dl-006); its `produces` (the release's ledger) is dropped, for the reason of D5. A task's
-pending → backlog gate stays outside the flow, as in the pack. The review step also names the practice since v0.3
-that is not v6's (a reviewer in a temporary directory, the reflog after each round, a final review of the last
-diff), credited to task-167, which writes it down.
+pending → backlog gate stays outside the flow, as in the pack. The review step also writes the practice since v0.3
+that is not v6's (a reviewer in a temporary directory, the reflog after each round checked by
+`scripts/review-guard.sh`, figures from a script, a final review of the last diff, the full suites before
+in-review), task-167; the brief of every round is `review/round-brief.md`.
 
 | `kanban-delivery` (v6) | `work-item` |
 |---|---|
