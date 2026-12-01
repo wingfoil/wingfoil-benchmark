@@ -148,6 +148,14 @@ that folder holds the runner's pinned bound checks (`scripts/runner/manifest.mjs
 there changes the runner's digest; the check sits in `scripts/` beside `doc-versions.mjs`, run by `pre-review.sh` and
 the unit tests. Moving it into the bound checks is the runner's release to make.
 
+**Full suites, green (review, ruling N-067).** On the approver's go, `scripts/full-suites.sh` ran on the branch head
+bc7c345a with `BENCH_WINGFOIL_REPO` set. Every stage exited 0: LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0. The log is
+`.cache/full-suites/2026-12-01/task_task-167-the-review-practice-review-agents-in-temporary-directories-the-reflog-after-each-round-figures-by-script-a-final-review-on-the-last-diff-the-full-suites-before-in-review-bc7c345a-133508.txt`,
+and its line in `.cache/full-suites/2026-12-01/summary.txt` was read back by the reviewer. The earlier run at 8ec025cf
+(log `…-8ec025cf-130415.txt`) had LINT 1 on `scripts/exec-bits.mjs`. The approver session fixed that with prettier in
+bc7c345a. `scripts/full-suites-gate.sh` passes at bc7c345a, as stated in ruling N-067. The reviewer's own headless call
+of the gate was refused as needing approval, so the reviewer did not run it again. The review accepts.
+
 **`wingfoil` commands, declared vs observed.** `npx --no-install wingfoil workflow next plan-006-release-v0.4`: declared
 the step's next actions; observed the ready list with this step, `work-item.start@task-167`, action `memory.submit`,
 evidence missing `state`. `wingfoil memory submit`: declared backlog → in-progress; observed after the run (see the
