@@ -8,20 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element -->
-### N-064 · 2026-12-01 · trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-01T08:46:58Z
-- **Line:** trunk
-- **Element:** trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
-- **Reason:** work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element waits for the approver
-- **Ready:** yes
-- **Head:** 464b5177
-- **Evidence:** run task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element/review/1 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-064 --reason 'Approved work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element at 464b5177: run task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element/review/1 completed'`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date -->
 ### N-063 · 2026-12-01 · trunk:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
 
@@ -291,6 +277,20 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element -->
+### N-064 · 2026-12-01 · trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
+
+- **Status:** closed 2026-12-01T09:11:41Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-01T08:46:58Z
+- **Line:** trunk
+- **Element:** trunk:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element
+- **Reason:** work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element waits for the approver
+- **Ready:** yes
+- **Head:** 464b5177
+- **Evidence:** run task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-064 --reason 'Approved work-item.approve@task:task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element at 464b5177: run task-182-fix-bug-056-the-bin-and-docker-fixtures-file-an-approved-campaign-element/review/1 completed'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date -->
 ### N-062 · 2026-11-30 · trunk:task-181-an-external-evidence-page-on-the-site-from-a-register-of-sources-with-their-grades-and-a-verification-date
