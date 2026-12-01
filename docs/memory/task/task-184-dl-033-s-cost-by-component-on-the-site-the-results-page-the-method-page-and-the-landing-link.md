@@ -60,6 +60,14 @@ rejected diff, and it reads the file shape task-175 had before its round-2 fixes
 - **Checks**: `npm run typecheck`, `npm run lint` clean; `test/unit/site`, `test/unit/docs` and
   `test/acceptance/results.test.ts`: 340 passed. `scripts/pre-review.sh main` and the full suites were not run: the
   headless run refuses the script; the full suites wait for the approver's go. The independent review (dl-020) is next.
+- **Review 1 fixes (branch commit `678e7178`)**: (1) the method page's "Cost by component" statement is now built
+  only when the execution has `cost-components.json` (`costByComponentSection`, as `reviewLoopSection` is for a loop);
+  the no-file acceptance test asserts `method.html` lacks `id="cost-by-component"`. (3) Citations now read REQ-RES-02 as
+  amended in 1.65 (task-184), keeping REQ-SCO-13 as amended in 1.62 only for the file's contract. Checks:
+  `test/unit/site`, `test/unit/docs`, `test/acceptance/results.test.ts` 340 passed; typecheck and lint clean.
+- **Open, criterion 3 (review point 2)**: the re-read of imec's post failed again (WebFetch and the web-fetch agent are
+  refused in this headless run), so the citation is not added. It needs either a run that may fetch, or the approver
+  amending criterion 3 to move the citation to a follow-up.
 - **Not done, and why**: criterion 3 asks the method page to cite imec's broken-cache build at grade B after a re-read at
   its source. The re-read failed again (`aistack.imec-int.com/blog/harness-cost`: WebFetch refused in this headless
   run), so the page does **not** cite imec; it cites dl-033 only, and requirements 1.65 says so. The re-read is owed by a
