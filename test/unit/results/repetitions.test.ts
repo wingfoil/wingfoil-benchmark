@@ -28,6 +28,8 @@ interface Pins {
   digest?: string | null;
   effort?: string | null;
   harnesses?: string[];
+  /** A further arm the campaign pins a digest for. */
+  digestOf?: string;
 }
 const pinned = (over: Pins = {}): string =>
   'models:\n  default: model-a\n' +
@@ -35,6 +37,7 @@ const pinned = (over: Pins = {}): string =>
   (over.digest === null
     ? ''
     : `arm_digests:\n  baseline: ${over.digest ?? 'aaaaaaaaaaaa'}\n  wingfoil: ${over.digest ?? 'bbbbbbbbbbbb'}\n`) +
+  (over.digestOf === undefined ? '' : `  ${over.digestOf}: dddddddddddd\n`) +
   ((over.harnesses ?? []).length === 0
     ? ''
     : 'harnesses:\n' +
@@ -126,6 +129,14 @@ describe('aggregateJoined: runs of the same key from several campaigns (dl-040, 
       [wingfoil, wingfoil, wingfoil],
     );
     const result = aggregateJoined(dirs);
+    expect(result.ok && result.value.map((g) => g.n)).toEqual([2, 1]);
+  });
+
+  it('keys an arm that shares another entry on the harness commit its run records (task-173 review F4)', () => {
+    // wingfoil-runner runs the harness pinned under harnesses.wingfoil: its campaign pins none under its own name.
+    const step = (harnessCommit: string) => run(1, {}, { arm: 'wingfoil-runner', harnessCommit });
+    const own: Pins = { digestOf: 'wingfoil-runner', harnesses: ['wingfoil'] };
+    const result = aggregateJoined(three([step('aaa'), step('aaa'), step('bbb')], [own, own, own]));
     expect(result.ok && result.value.map((g) => g.n)).toEqual([2, 1]);
   });
 

@@ -21,7 +21,7 @@ import {
   type WatchDeps,
   type WatchState,
 } from '../../src/release-watch/index.js';
-import { wrapProse } from '../../src/release-watch/plan.js';
+import { harnessesOf, wrapProse } from '../../src/release-watch/plan.js';
 import { repoPath } from '../support/paths.js';
 
 /** The repository's real campaign files stand for main's: the watch reads nothing else (REQ-RUN-23). */
@@ -83,6 +83,15 @@ function rig(registry: Record<string, readonly string[]>, over: Partial<WatchDep
   };
   return r;
 }
+
+describe('the harness entries a selection of arms reads (task-173 review F4)', () => {
+  it("keeps the base arm's entry for a step-of or a configured arm selected without it", () => {
+    const pins = { wingfoil: { tool: 'wingfoil', version: 'v0.3.2' } };
+    expect(harnessesOf(pins, ['baseline', 'wingfoil-runner'])).toEqual(pins);
+    expect(harnessesOf(pins, ['baseline', 'wingfoil-configured'])).toEqual(pins);
+    expect(harnessesOf(pins, ['baseline', 'speckit'])).toEqual({});
+  });
+});
 
 describe('classify (1)', () => {
   it.each([
