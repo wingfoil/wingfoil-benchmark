@@ -2,7 +2,7 @@
 id: task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
 type: task
 title: "The wingfoil-runner arm: the wingfoil arm's step B on the external runner, its hypothesis written first"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -213,4 +213,31 @@ branch stays at `25ac2bca`.
   ([input](../../retrospective-inputs/v0.3/2026-10-24-wingfoil-maintainer-the-arm-and-the-workflow-model.md)), later
   than the arm's current WingFoil pin. To weigh again when the pin moves to 0.4.
 - **Left for the review:** AC6's independent review (dl-020).
+- **Commands:** `workflow next` and `memory submit`.
+
+**Start step, 2026-12-02, after review round 3 (F4), headless developer session.** No code changed in this session; the
+task branch head is `33fe9270`.
+
+- **F4 (class: code keying by the base arm did not see `step_of`).** Fixed by two commits already on the branch:
+  `72aca668` (red first; its message reports 13 tests failing there) and `33fe9270` (the fix, left uncommitted by the
+  previous run of this step on an API error and committed by the approver's session, N-081).
+  - The one helper is `baseArmOf` (`stepOf ?? configuredOf ?? name`); `Arm` and `ArmRequirement` carry `stepOf`; the
+    inline copies the review listed now call it.
+  - `harnessCoverage` refuses an own `harnesses` entry for a step-of arm.
+  - The tests name the step arm differently from its base (`test/unit/arms/step-arm-keys.test.ts`, `run.test.ts`).
+  - Same class, also changed: configure's refusal, the docs-control snapshot, the join pins, the release watch, and the
+    method, setup and configuring pages. Readers that hold only names rely on a step-of arm being named `<base>-<step>`,
+    which the loader now requires. REQ-FMT-05 amended (requirements 1.66).
+- **Checked again here** (searches of `src/` for lookups by arm name). Left as they are:
+  - `baseArmIn` in `src/site/method.ts` finds the manual's owner (the review: right to stay).
+  - `pinnedVersions` in `src/site/model.ts` reads the pin by arm name only for a run that recorded no harness version
+    (v0.1's records, by its comment); no step-of arm existed then.
+- **Checks at `33fe9270`, run here:**
+  - `nice -n 19 npm test -- --maxWorkers=2`: 183 files, 2928 tests passed, 10 skipped.
+  - `npm run test:bin -- --maxWorkers=2`: 22 passed. `npm run lint`: green.
+  - `npm run pre-review -- main`: markdown, prettier and eslint pass; `tsc` red with errors in `scripts/exec-bits.mjs`
+    only (bug-058). **pre-review is not green**; its `doc-versions` and `exec-bits` stages did not run.
+  - Task diff (`git diff --shortstat main...HEAD`): 36 files, 1007 insertions, 106 deletions.
+- **Not run, needed before in-review:** `scripts/full-suites.sh` at `33fe9270`, on the approver's go (the day's
+  `summary.txt` has no line for this commit: its last for this branch is `25ac2bca`), then AC6's independent review.
 - **Commands:** `workflow next` and `memory submit`.
