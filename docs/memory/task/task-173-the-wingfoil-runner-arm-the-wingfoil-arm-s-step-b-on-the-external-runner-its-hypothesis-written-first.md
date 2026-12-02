@@ -2,7 +2,7 @@
 id: task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
 type: task
 title: "The wingfoil-runner arm: the wingfoil arm's step B on the external runner, its hypothesis written first"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -83,3 +83,14 @@ maintainers on 2026-11-28. Until a runner release carries that input, no `arm.ya
 **task-173 waits for that runner release** (no version number is known yet; the release that carries the per-request
 input). Nothing was built in this step. If the input cannot land in time for the campaign, dl-037's fallback E is
 weighed then, not now.
+
+**Start step, 2026-12-02 (resumed after the approver's park, 2026-11-30).** The park's reason: the build waits for the
+runner's per-request input (N-047, N-048), which `runner-1.2.9` carries, and the runner holds task-173 until task-183 is
+done. What decided since replaces it where they differ: task-183 (done) moved the runner to `runner-1.2.11`, not 1.2.9
+(the approver skipped 1.2.9 and 1.2.10): its `run.mjs --requests <dir | list>` with `requests: { workflow: <name> }`
+is the input of ruling N-047 (option a), `permissions.extra_by_role` carries the per-role tools, and `requests.workflow`
+is left unset for this task's arm to set. So the wait is over: this step only moves the element to in-progress; the
+build (`arms/wingfoil-runner/`, pinned to runner-1.2.11 and its digest `sha256:ac88e8c1…18be`, not task-172's 1.2.6)
+follows in its own step. Two things carried to the build from task-183: on an adapter fragment that declares
+`launch.headless.permissions` (WingFoil 0.4) neither `permissions.extra` nor `extra_by_role` applies, so the grants go
+into the fragment; and the arm's WingFoil pin still depends on task-171. Nothing built here, no code written.
