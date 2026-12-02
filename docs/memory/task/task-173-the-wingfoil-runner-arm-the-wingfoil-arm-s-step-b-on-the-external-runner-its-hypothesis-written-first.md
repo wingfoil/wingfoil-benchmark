@@ -2,7 +2,7 @@
 id: task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
 type: task
 title: "The wingfoil-runner arm: the wingfoil arm's step B on the external runner, its hypothesis written first"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -122,3 +122,36 @@ named below.** Branch merged with `main` first (the worktree was at runner 1.2.6
     inception (outside `launch.allow`); whether the scaffold needs those steps recorded first is unobserved (task-172
     finalized them in setup). The grants for `extra_by_role` on a WingFoil 0.4 fragment are not needed on 0.3.2.
 - **Commands:** `workflow next` only, as declared; `wingfoil memory --help` refused again ("requires approval").
+
+**Build step, 2026-12-02, after the review's rejection (round 1: F1, F2, F3), headless developer session.**
+
+- **F2 (class: an arm's files copied instead of reused), fixed for the class.** A loader-level reuse, red first
+  (`test/unit/arms/step-arm.test.ts`, a case in `test/unit/runner/run.test.ts`): an `arm.yaml` with `step_of: <harness
+  arm>` declares only `name`, `step_of`, `setup` and `manual` (any other field is refused by name); the loader takes
+  the MCP file, tool, capabilities, telemetry settings and places from the base arm, and the verdict hook as
+  `<base>/<hook>`; the Benchmark's runner copies the base arm's directory to `~/arm/<base>/` beside the arm's own; the
+  digest, the history reader and the recorded-arm reader cover the base's files (`reusedArmIn`, as for `configured_of`).
+  `arms/wingfoil-runner/` lost its `verdict.sh` and `mcp.json` copies; steps 1 to 4 of the setup (the other copy, which
+  had started to drift) moved, with their rationale comments, to `arms/wingfoil/prelude.sh`, sourced by the wingfoil
+  arm's setup and by the runner arm's. `docs/notices.md` is no longer a declared state place of the arm (places are the
+  base's; it is written by the setup, and no configuring run reads this arm). **Consequence for the campaign:** the
+  wingfoil arm's digest changes (setup.sh, prelude.sh): a campaign pinning it is prepared again at its next preparation;
+  past ones read the arm from history.
+- **F3 (a setup that differs from step A with no observation): not resolved, and said so.** The setup's header now
+  states the difference (no inception or specification recorded, instances opened by the runner outside
+  `launch.allow`). No observation was possible in this session: a WingFoil on a Kanban scaffold and the runner's dry
+  run need a container and `wingfoil` commands that headless sessions are refused. It is criterion 4 of
+  [task-185](task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup.md): the arm is not
+  called ready until it is observed.
+- **F1 (acceptance criteria left open with no tracked follow-up): filed, not closed.** AC3 (campaign integration:
+  the runner's harness archive, the wrapper loop over `run.mjs --container --requests`, the records through the
+  writers) is [task-185](task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup.md); AC4 (dl-021's
+  row, the method and results pages) is [task-186](task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages.md), whose dl-021 edit is the approver's session's. Whether this task is re-scoped to "arm files
+  admitted" with those two cited is the approver's ruling; the Done line and ACs 3 and 4 above are unchanged until
+  it is made.
+- **AC6 (checks):** `npm run pre-review -- main` was run: markdown and prettier and eslint pass, then `tsc` is red
+  on `scripts/exec-bits.mjs` (type errors in a file this branch does not touch; `git diff main` shows none), so the
+  checks after it did not run. Run directly: `test/unit/arms` and `test/unit/runner/run.test.ts` (green), `npm run
+  lint` (green). The full suites and the independent review (dl-020) are not run here. A bug for the `exec-bits.mjs`
+  type errors is not filed here (it is outside this task).
+- **Commands:** `wingfoil memory add` twice (the two tasks above), as declared; `memory submit` below.
