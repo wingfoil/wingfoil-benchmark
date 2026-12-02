@@ -33,7 +33,7 @@ type RunnerConfig = {
     sources_read_only?: unknown;
     read_deny?: unknown;
   };
-  loop?: { stop_on?: string; ignore_notices?: string[]; max_parallel?: unknown };
+  loop?: { stop_on?: string; ignore_notices?: string[]; max_parallel?: unknown; max_hours?: unknown };
   requests?: unknown;
   agents?: unknown;
   gate_windows?: unknown;
@@ -168,11 +168,15 @@ describe('the runner launches only what spends nothing and the release does not 
   });
 
   it("runs the runner's own loop past the gates, and launches nothing that 1.2.9-1.2.11 add (task-183)", () => {
-    // --watch (1.2.10) stops on a notice that holds the line; the real-agent-check gates wait for the wave's end, so
-    // the loop ignores them (1.2.11 matches anywhere in a key; an ASCII @). stop_on: open would stop on every gate.
+    // --watch (1.2.10) stops on a notice that holds the line, never on a gate. ignore_notices matters only under
+    // stop_on: open, which would stop on every gate (1.2.11 matches anywhere in a key; an ASCII @).
     expect(config.loop?.stop_on, 'loop.stop_on').toBe('line');
     expect(config.loop?.ignore_notices, 'loop.ignore_notices').toEqual(['failure-', 'real-agent-check@']);
     expect(config.loop?.max_parallel, 'loop.max_parallel: one line').toBeUndefined();
+    // max_hours 0 removes the loop's 12-hour bound (dl-041's Consequences).
+    expect(config.loop?.max_hours, 'loop.max_hours').toBeUndefined();
+    // An optional work-item step could be skipped or held per element (1.2.6); dl-041 keeps it unset.
+    expect(config.launch?.optional, 'launch.optional').toBeUndefined();
     // requests launches one workflow per request (1.2.9): task-173's arm sets it, not this configuration.
     expect(config.requests, 'requests').toBeUndefined();
     // agents: team picks the agent and adapter from team.agents instead of the tiers this file pins.

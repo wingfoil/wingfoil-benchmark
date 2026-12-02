@@ -105,6 +105,8 @@ stays `needs-info` until the next sync reads them.
 | [F-048](F-048-the-frontier-lists-starts-the-wip-limit-refuses.md) | The frontier lists starts that the WIP limit refuses | gap | open | |
 | [F-049](F-049-a-workflow-that-names-a-state-its-element-lacks-loads-with-no-diagnostic.md) | A workflow that names a state its element lacks loads with no diagnostic | gap | open | |
 | [F-050](F-050-a-task-moved-to-done-by-memory-verbs-stays-on-the-frontier-at-its-build-step.md) | A task moved to done by Memory verbs stays on the frontier at its build step | gap | open | |
+| [F-051](F-051-workflow-start-adds-a-plan-it-cannot-submit.md) | workflow start adds a plan it cannot submit | defect | open | |
+| [F-052](F-052-workflow-start-set-phase-is-refused-for-a-plan.md) | workflow start --set phase is refused for a plan, as its help offers it | defect | open | |
 
 ## Context
 

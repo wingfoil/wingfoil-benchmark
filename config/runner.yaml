@@ -82,7 +82,8 @@ permissions:
     reviewer:
       - WebFetch
 # The runner's own loop (runner-1.2.10/1.2.11, `run.mjs --line trunk --watch`, replacing the console loop): it stops
-# only on a notice that holds the line, a halt or no work left; the real-agent-check gates wait for the wave's end.
+# only on a notice that holds the line, a halt or no work left, never on a gate. ignore_notices matters only if stop_on
+# becomes open: the real-agent-check gates wait for the wave's end, and failures for their own fix.
 loop:
   stop_on: line
   ignore_notices:

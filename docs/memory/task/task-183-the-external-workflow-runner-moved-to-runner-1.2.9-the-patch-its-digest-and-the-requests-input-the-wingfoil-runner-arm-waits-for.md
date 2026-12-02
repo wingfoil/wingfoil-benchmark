@@ -80,8 +80,9 @@ This task is plan-008's apply step.
 - **The configuration** (the approver's choices, 2026-12-02):
   - `permissions.extra_by_role`: the developer gets `Bash(chmod +x:*)` and `WebFetch`, the reviewer `WebFetch`.
   - A `loop:` section with `stop_on: line` and `ignore_notices: [failure-, real-agent-check@]`. With `stop_on: line`
-    only a notice that holds the line stops the loop, which a gate never is. `ignore_notices` keeps a held line's
-    real-agent-check notice from stopping it.
+    only a notice that holds the line stops the loop (`lib.noticeHoldsLine`: origin, branch, diverged, security,
+    budget, halt, lock, uncommitted), which a gate or a failure never is. So `ignore_notices` changes nothing today.
+    It is kept so that a later `stop_on: open` still passes these notices.
 - **The guards**, red first in `runner-config.test.ts`:
   - the shared `permissions.extra` list and the per-role list are pinned exactly;
   - `loop.stop_on` and `loop.ignore_notices` are pinned;
@@ -130,6 +131,16 @@ The console loop was stopped from task-184's done (`b9a5e860`).
 **`--watch --max-steps 1` is not observed before the merge** (a deviation from AC5). The dry run shows its one
 launch would be this task's own build step, headless, on work this session has already built. The observation moves
 to after the merge and the push (AC6): the approver's first `--watch`, whose first launch is task-173's start.
+dl-041's Proposal and plan-008's step 4 put it before the merge; dl-041 was approved (`5710e85c`) before this was
+found, so the deviation is put to the approver at this task's approve gate.
+
+**Not applied with an adapter fragment.** On the path where an adapter declares `launch.headless.permissions`
+(WingFoil 0.4), the runner passes only its denials (`run.mjs`), so neither `permissions.extra` nor
+`extra_by_role` applies. Today no adapter in `.wingfoil/agents/custom/` declares one, and the config test keeps it
+so; the move to WingFoil 0.4 has to carry the grants into the fragment.
+
+**Feedback notes.** The two `workflow start` frictions below are filed as F-051 (the plan added and not submitted,
+as for plan-007) and F-052 (`--set phase` refused for a plan).
 
 **Checks (AC7).** `scripts/pre-review.sh main` on the branch:
 - green: markdown, prettier, eslint;
@@ -146,3 +157,26 @@ to after the merge and the push (AC6): the approver's first `--watch`, whose fir
 | `workflow finalize plan-008-… --step governance-evolution.assess` | record the step | an empty commit with the phase record (`84b1985b`) |
 | `memory add --type decision-log … --workflow plan-008-… --step governance-evolution.propose` | a draft decision-log | `dl-041-…` as a draft (`0bad5d8f`) |
 | `memory submit dl-041` | draft → its next state | draft → pending (`7f74b7e6`): the run's next step is the approver's `approve` |
+
+### Review
+
+Round 1, by an independent read-only agent in a temporary clone (dl-020), on `ed6ae894`: **accept with nits**, no
+must-fix. The reflogs of the trunk checkout, the home and the main clone were unchanged by the review.
+
+**What it confirmed:**
+- the 19 files of the tag's `common/`: 18 equal, and the machine file left out;
+- the manifest check `ok`;
+- `test:runner` 140 of 141, with the one expected skip;
+- the docs tests 50 of 50;
+- the red first at `25cac1db`, against a 1.2.11 baseline;
+- `extra_by_role` applied after `extra` and before the runner's denials;
+- D8 accurate, and no private path in the added lines.
+
+**Its findings and what was done:**
+- **should-fix, the Design's reason for `ignore_notices`.** Under `stop_on: line` the key changes nothing. Done: the
+  Design, the `config/runner.yaml` comment and the test comment say it matters only under `stop_on: open`.
+- **should-fix, the `--watch --max-steps 1` deviation from dl-041.** Done: recorded above and put to the approver at
+  the approve gate.
+- **nit, `launch.optional` and `loop.max_hours` not pinned.** Done: both pinned as unset in `runner-config.test.ts`.
+- **nit, the grants on an adapter fragment.** Done: recorded above, for the move to WingFoil 0.4.
+- **nit, AC7's feedback notes.** Done: F-051 and F-052 filed.
