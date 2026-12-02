@@ -2,7 +2,7 @@
 id: task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
 type: task
 title: "The wingfoil-runner arm: the wingfoil arm's step B on the external runner, its hypothesis written first"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -19,9 +19,13 @@ needs: [task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-it
 apart, never the wingfoil arm's headline, never replacing step A; on WingFoil 0.4 read against D (WingFoil's own
 headless launch). Its hypothesis is written before its first run (T1: the runner and WingFoil come from the
 Benchmark's maintainer). WingFoil dl-203's `coordinator` role is weighed in its design (triage row 8).
-[dl-021](../decision-log/dl-021-the-wingfoil-arm-follows-wingfoil-s-workflow-model-in-three-steps-each-on-the-wingfoil-release-that-enables-it.md)'s table gains the row for step B on the runner.
+[dl-021](../decision-log/dl-021-the-wingfoil-arm-follows-wingfoil-s-workflow-model-in-three-steps-each-on-the-wingfoil-release-that-enables-it.md)'s table gains the row for step B on the runner, in
+[task-186](task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages.md).
 
-**Done** means: the arm is admitted and ready for calibration, with its hypothesis, its manual and its pins public.
+**Done** means (re-scoped by the approver's ruling on N-079): the arm's files are admitted, with its hypothesis, its
+manual and its pins public. Admitted is not ready for calibration: the arm is not ready until
+[task-185](task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup.md)
+has observed it.
 
 ## Acceptance criteria
 
@@ -30,8 +34,14 @@ Benchmark's maintainer). WingFoil dl-203's `coordinator` role is weighed in its 
    published as a finding.
 2. `arms/wingfoil-runner/`: `arm.yaml` with the runner's tag and manifest digest and the arm's WingFoil pin, its
    manual, its wrapper; the same isolation, approver policy, hidden tests and hold-out rules as every arm.
-3. Its records measured as every arm's: transcripts, usage including subagents, the observed model, exit status.
-4. dl-021 amended (its table's row); the method page and the results pages report the arm apart.
+3. Moved to
+   [task-185](task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup.md)
+   (ruling N-079), not a criterion of this task: the campaign integration, the records measured as every arm's, and the
+   F3 dry run of the setup.
+4. Moved to
+   [task-186](task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages.md)
+   (ruling N-079), not a criterion of this task: dl-021's table row, written by the approver's session, and the method
+   and results pages that report the arm apart.
 5. Red first for every runner or wrapper code path the Benchmark writes.
 6. Checks: `scripts/pre-review.sh main`, the docs and traceability tests, the full suites on the approver's go; an
    independent review (dl-020).
@@ -45,10 +55,9 @@ Plan (order of work, each code path red first):
 2. `arms/wingfoil-runner/`: `arm.yaml` (runner tag and manifest digest from the spike, task-172; WingFoil pin from
    task-171), manual, wrapper. Isolation, approver policy, hidden tests and hold-out rules are those of every arm,
    reused and not copied.
-3. Records: transcripts, usage including subagents, observed model and exit status, through the existing record
-   writers (tests first).
-4. dl-021 amended with the step-B-on-the-runner row; method and results pages report the arm apart, never as the
-   wingfoil arm's headline. WingFoil dl-203's `coordinator` role is weighed in the wrapper design.
+3. Records through the existing record writers: moved to task-185 (ruling N-079).
+4. dl-021's row and the method and results pages: moved to task-186 (ruling N-079). WingFoil dl-203's `coordinator`
+   role is weighed in the wrapper design.
 5. Checks: `scripts/pre-review.sh main`, docs and traceability tests, independent review (dl-020).
 
 ## Execution notes
@@ -178,3 +187,30 @@ named below.** Branch merged with `main` first (the worktree was at runner 1.2.6
     - RUNNER 0: 140 of 141.
   - `scripts/full-suites-gate.sh` is green at `25ac2bca`. A rewrite of this task's text on `main` does not move the
     branch. A new commit on the branch needs the suites again before the review.
+
+**Start step, 2026-12-02, after the park for review round 2 (headless developer session).** No code changed; the task
+branch stays at `25ac2bca`.
+
+- **R1 (criteria open while the re-scope was pending).** N-079 is approved. Rewritten above for the whole class of text
+  that still claimed the moved work: the Context's dl-021 sentence, the Done line, acceptance criteria 3 and 4 (numbers
+  kept, because task-185 and task-186 cite them) and Design plan items 3 and 4. Where an earlier note says the Done
+  line and ACs 3 and 4 are unchanged, this replaces it. task-185 and task-186 stay `draft` for the approver's triage.
+  A search of `arms/` on the branch for "calibration" finds no claim that the arm is ready for it.
+- **R2 (checks).**
+  - `tsc`'s red is bug-058 (`draft`), from `main`: `git diff main...HEAD -- scripts` on the branch is empty. Not fixed
+    here.
+  - `npm run pre-review -- main`, run again: markdown, prettier and eslint pass; `tsc` is red with errors in
+    `scripts/exec-bits.mjs` only. **pre-review is not green** and cannot be on this branch until bug-058's fix is on
+    `main`. Its `doc-versions` and `exec-bits` stages were not run in this session.
+  - `npm run test -- test/unit/arms test/unit/runner/run.test.ts test/unit/docs test/acceptance/traceability.test.ts`
+    (coverage off): 22 files, 338 tests passed.
+  - Full suites: not run again. The day's `summary.txt` has the line for `25ac2bca` with every stage 0, and the
+    branch's tree is clean at that commit. `full-suites-gate.sh` itself was not run in this session; the approver's
+    session reports it green above.
+- **dl-203's `coordinator` role (Context, triage row 8), not recorded before.** The arm as built declares and launches
+  no coordinator: the external runner is the driver, and `runner.yaml` maps no such role. WingFoil's maintainer
+  reported on 2026-10-24 that dl-203 D2 makes the agent optional and brings the role in WingFoil 0.4
+  ([input](../../retrospective-inputs/v0.3/2026-10-24-wingfoil-maintainer-the-arm-and-the-workflow-model.md)), later
+  than the arm's current WingFoil pin. To weigh again when the pin moves to 0.4.
+- **Left for the review:** AC6's independent review (dl-020).
+- **Commands:** `workflow next` and `memory submit`.
