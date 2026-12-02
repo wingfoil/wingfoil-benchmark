@@ -39,7 +39,7 @@ describe('the wingfoil-runner arm (task-173)', () => {
   it('states the hypothesis and its failure rule in the manual, before any run', () => {
     const manual = flat(read('arms/wingfoil-runner/manual.md'));
     expect(manual).toContain(HYPOTHESIS);
-    expect(manual).toContain('a failure is published as a finding');
+    expect(manual).toContain('A failure is published as a finding');
     expect(flat(read('docs/01_vision/09_experiment-design.md'))).toContain(HYPOTHESIS);
   });
 
@@ -52,6 +52,11 @@ describe('the wingfoil-runner arm (task-173)', () => {
     expect(config['push']).toBe(false);
     expect(new Set(Object.values(config.lines.trunk.tiers)).size).toBe(1);
     expect(config['launch']).toEqual({ allow: ['kanban-delivery'] });
+  });
+
+  it("carries out verdicts through WingFoil's own verb exactly as the wingfoil arm's hook does", () => {
+    expect(read('arms/wingfoil-runner/verdict.sh')).toBe(read('arms/wingfoil/verdict.sh'));
+    expect(read('arms/wingfoil-runner/mcp.json')).toBe(read('arms/wingfoil/mcp.json'));
   });
 
   it("keeps the driver thin: the wrapper rules the runner's signed gates and nothing else (T1, T12)", async () => {
