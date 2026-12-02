@@ -2,7 +2,7 @@
 id: task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 type: task
 title: "dl-033's cost by component on the site: the results page, the method page and the landing link"
-status: in-progress
+status: in-review
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
