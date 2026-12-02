@@ -2,7 +2,7 @@
 id: task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 type: task
 title: "dl-033's cost by component on the site: the results page, the method page and the landing link"
-status: in-progress
+status: approved
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -80,3 +80,14 @@ rejected diff, and it reads the file shape task-175 had before its round-2 fixes
   (1) The full suites and `scripts/pre-review.sh main` are not run here: the headless run refuses the script and the
   full suites need the approver's go. Before in-review: run `scripts/full-suites.sh` on the branch's final HEAD
   (`5bf4ed15` or later), name the log in Review notes, and run `scripts/pre-review.sh main`.
+
+## Review notes
+
+- **Review 3 (accepted, N-073)**: the code passed review (reviews 1 and 2 fixed in `678e7178` and `5bf4ed15`). The
+  full suites at `5bf4ed15` were red on BIN and DOCKER because bug-056 refused them
+  (`.cache/full-suites/2026-12-01/task_task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link-5bf4ed15-195146.txt`).
+  The approver session merged main into the branch (`db418150`, which brings bug-056's fix). `scripts/full-suites.sh` on
+  `db418150` is green: LINT 0, TEST 0, BUILD 0, BIN 0, DOCKER 0, RUNNER 0, with BENCH_WINGFOIL_REPO set. The log is
+  `.cache/full-suites/2026-12-01/task_task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link-db418150-202533.txt`,
+  and `full-suites-gate.sh` is green. `scripts/pre-review.sh main` is red only on tsc in `scripts/exec-bits.mjs`. That
+  failure comes from main and is filed as bug-058, outside this task's scope.

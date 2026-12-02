@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:decision-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/5 -->
-### N-073 · 2026-12-01 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-12-01T18:41:18Z
-- **Line:** trunk
-- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
-- **Reason:** decision (run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/5): Do you give the go to run `scripts/full-suites.sh task/task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link` (and `scripts/pre-review.sh main`) on HEAD `5bf4ed15` and name the log in the Review notes? The code passed this review; that run is the only thing left before the move to in-review (code-review rule 5).
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-073 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release -->
 ### N-060 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
 
@@ -92,6 +81,53 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/2 -->
+### N-076 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+
+- **Status:** closed 2026-12-02T12:43:03Z — Not a defect of the task: timeouts under load again (15-minute load 21 while the wingfoil-ui runner ran in --watch alongside the done). The same rebase onto main (081bbbbc), rerun in a scratch clone with the machine idle, passes in full: 180 files, 2903 passed, 10 skipped, 404 s. Rerun the done step while no other runner or suite is running
+- **Kind:** blocked
+- **Opened:** 2026-12-02T11:13:29Z
+- **Line:** trunk
+- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+- **Reason:** blocked (run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/2): the tests fail after the rebase onto main (nice -n 19 npm test -- --maxWorkers=2, exit 1)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-076 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/1 -->
+### N-075 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+
+- **Status:** closed 2026-12-02T10:49:52Z — Not a defect of the task: the four failures were timeouts under machine load (load 21-29 on 12 cores from a WingFoil2 jest suite run in parallel). Reproduced on the same rebase onto main (081bbbbc) in a scratch clone without BENCH_* variables: 2899 passed, 4 failed, all timeouts (s2 seed 120 s, s3 and s8 references 240 s, markdown nested lists spawnSync 20 s), the same 2903 tests green at db418150 yesterday. Rerun the done step with the machine idle
+- **Kind:** blocked
+- **Opened:** 2026-12-02T09:05:10Z
+- **Line:** trunk
+- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+- **Reason:** blocked (run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/1): the tests fail after the rebase onto main (nice -n 19 npm test -- --maxWorkers=2, exit 1)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-075 --how "<what solved it>"`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
+### N-074 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+
+- **Status:** closed 2026-12-02T08:23:05Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-02T08:19:45Z
+- **Line:** trunk
+- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+- **Reason:** work-item.approve@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link waits for the approver
+- **Ready:** yes
+- **Head:** d15c9413
+- **Evidence:** run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/6 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-074 --reason 'Approved work-item.approve@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link at d15c9413: run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/6 completed'`
+
+<!-- key:decision-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/5 -->
+### N-073 · 2026-12-01 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+
+- **Status:** closed 2026-12-02T08:18:09Z — approved by the approver: Go given and done: main merged into the branch by the approver session (db418150, takes bug-056's fix and task-167's practice; the run at 5bf4ed15 was red on BIN and DOCKER with bug-056's refusal); scripts/full-suites.sh on db418150 green, every stage 0, BENCH_WINGFOIL_REPO set (log .cache/full-suites/2026-12-01/task_task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link-db418150-202533.txt); full-suites-gate.sh green. pre-review.sh main is red only on tsc in scripts/exec-bits.mjs, which comes from main and is filed as bug-058: out of this task's scope. Name the log in the Review notes; the review accepts
+- **Kind:** decision
+- **Opened:** 2026-12-01T18:41:18Z
+- **Line:** trunk
+- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+- **Reason:** decision (run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/5): Do you give the go to run `scripts/full-suites.sh task/task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link` (and `scripts/pre-review.sh main`) on HEAD `5bf4ed15` and name the log in the Review notes? The code passed this review; that run is the only thing left before the move to in-review (code-review rule 5).
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-073 --reason "<ruling>" [--reject]`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-127-adopt-methodology-kanban-1.0.0-with-base-2-and-software-1-keeping-the-benchmark-s-delivery-rules-bug-046 -->
 ### N-006 · 2026-11-24 · trunk:task-127-adopt-methodology-kanban-1.0.0-with-base-2-and-software-1-keeping-the-benchmark-s-delivery-rules-bug-046
