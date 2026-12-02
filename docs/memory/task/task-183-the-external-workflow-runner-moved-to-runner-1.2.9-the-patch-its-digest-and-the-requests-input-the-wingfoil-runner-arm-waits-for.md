@@ -68,9 +68,81 @@ path for 1.2.6), and whether the console loop becomes `--watch`.
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+The move goes through `governance-evolution`, as the approver chose on 2026-12-02:
+[plan-008](../../plans/plan-008-governance-evolution-runner-1.2.11.md) and
+[dl-041](../decision-log/dl-041-the-external-workflow-runner-moved-to-runner-1.2.11-through-task-183-with-per-role-tools-and-the-runner-s-own-loop.md).
+This task is plan-008's apply step.
+
+- **The patch.** `patches/from-1.2.6-to-1.2.11.patch` changes seven files and adds `scripts/runner/journal.mjs`.
+  The seven are `scripts/runner/{MANIFEST.sha256,VERSION,gate.mjs,lib.mjs,manifest.mjs,run.mjs,runner.test.mjs}`.
+  No file under `scripts/checks/` or `scripts/lib/` changes, and no machine file. The Codex adapters stay left out
+  (D8).
+- **The configuration** (the approver's choices, 2026-12-02):
+  - `permissions.extra_by_role`: the developer gets `Bash(chmod +x:*)` and `WebFetch`, the reviewer `WebFetch`.
+  - A `loop:` section with `stop_on: line` and `ignore_notices: [failure-, real-agent-check@]`. With `stop_on: line`
+    only a notice that holds the line stops the loop, which a gate never is. `ignore_notices` keeps a held line's
+    real-agent-check notice from stopping it.
+- **The guards**, red first in `runner-config.test.ts`:
+  - the shared `permissions.extra` list and the per-role list are pinned exactly;
+  - `loop.stop_on` and `loop.ignore_notices` are pinned;
+  - the keys that would launch or reroute work stay unset: `requests` (task-173 sets it), `agents`,
+    `launch.stop_before`, `gate_windows` and `loop.max_parallel`.
+- **Left as they are:**
+  - the `journal:` defaults (30 days, `stream: full`), whose files go to the state folder outside the repository;
+  - the Claude adapters on `--output-format json` (dl-041: their move to `stream-json` is a later task).
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
+Built by hand in a session (dl-038, dl-041), on `task/task-183-runner-1.2.11` in a worktree of the trunk checkout.
+The console loop was stopped from task-184's done (`b9a5e860`).
+
+**The patch (AC1).**
+- `git apply --check` on `main` (VERSION `1.2.6`): applies.
+- After the apply, each of the eight files equals the tag's `common/` copy (`cmp` against
+  `git show runner-1.2.11:common/<file>`).
+- `node scripts/runner/manifest.mjs --check --digest sha256:ac88e8c1…18be` answers "ok: runner 1.2.11, the 17 common
+  files match the manifest, 1 machine file(s) left out: scripts/setup/codex-apparmor.sh" and "ok: manifest sha256
+  …", exit 0.
+- `journal.mjs` is present.
+- The anonymity check on the branch's added lines, with the names of the local folders as candidates and counts
+  only: 41 candidates, 14 words hit, all generic (runner terms, and an example sentence in the upstream tests). No
+  absolute path appears.
+
+**The tests (AC2, AC3, AC4).**
+- `npm run test:runner` on 1.2.11: 141 tests, 140 passed, 0 failed, 1 skipped. The skip is test 36, "this project
+  has no .wingfoil/workflows/bindings.yaml", as on 1.2.6.
+- `runner-config.test.ts`:
+  - red first at `25cac1db`, 2 failed and 11 passed: no `extra_by_role`, no `loop:`;
+  - green at `439c8698`, 13 of 13.
+- The docs tests (`test/unit/docs`): 7 files, 50 tests passed.
+- A step that uses a grant has not been observed yet: no step has run on 1.2.11.
+
+**From the home on the task branch (AC5).**
+- The branch was fetched into the home as a local branch `task-183-pilot`, and the home was switched to it.
+- `paths.trusted_ref: task-183-pilot` was set in the home's git-ignored local file only.
+- Afterwards the home went back to `main`, the local file to its saved copy, and the branch was deleted.
+
+| Command (from the home) | Declared | Observed |
+|---|---|---|
+| `run.mjs --line trunk --doctor` | the project's problems | "runner 1.2.11 · wingfoil 0.3.2", "ok: the project can run under the runner" |
+| `run.mjs --line trunk --dry-run` | the next step, nothing written | `work-item.build@task:task-183-…`, developer; N-042, N-046, N-051, N-056, N-060 listed as open gates; N-077 (task-184's real-agent check) would be opened; dl-041's approve outside `launch.allow`; task-173's start waits for task-183; no security notice; exit 0 |
+
+**`--watch --max-steps 1` is not observed before the merge** (a deviation from AC5). The dry run shows its one
+launch would be this task's own build step, headless, on work this session has already built. The observation moves
+to after the merge and the push (AC6): the approver's first `--watch`, whose first launch is task-173's start.
+
+**Checks (AC7).** `scripts/pre-review.sh main` on the branch:
+- green: markdown, prettier, eslint;
+- red: tsc, only on `scripts/exec-bits.mjs`, which comes from `main` (bug-058, filed 2026-12-01: four errors at lines
+  29, 33 and 38). This task changes no TypeScript and no file that tsc checks.
+
+**`wingfoil` commands, declared vs observed.**
+
+| Command | Declared | Observed |
+|---|---|---|
+| `memory submit task-183-…` | backlog → in-progress | backlog → in-progress (`013742b9`) |
+| `workflow start governance-evolution --title …` | record the plan, print the first step | added `plan-008-…` as a draft, then "error: … added but not submitted", since `workflow` and `phase` are required on submit, as for plan-007; filled by hand, then `memory submit`: draft → active |
+| `workflow start … --set phase=runner-1.2.11` | override the plan's phase token | refused: "memory type 'plan' has no token {phase} in its id_pattern or path"; nothing written |
+| `workflow finalize plan-008-… --step governance-evolution.assess` | record the step | an empty commit with the phase record (`84b1985b`) |
+| `memory add --type decision-log … --workflow plan-008-… --step governance-evolution.propose` | a draft decision-log | `dl-041-…` as a draft (`0bad5d8f`) |
+| `memory submit dl-041` | draft → its next state | draft → pending (`7f74b7e6`): the run's next step is the approver's `approve` |
