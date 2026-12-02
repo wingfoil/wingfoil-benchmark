@@ -241,3 +241,31 @@ task branch head is `33fe9270`.
 - **Not run, needed before in-review:** `scripts/full-suites.sh` at `33fe9270`, on the approver's go (the day's
   `summary.txt` has no line for this commit: its last for this branch is `25ac2bca`), then AC6's independent review.
 - **Commands:** `workflow next` and `memory submit`.
+
+### Review
+
+**Round 4 (reviewer, dl-020), 2026-12-02, at branch head `33fe9270`: the code is accepted, the move to in-review is
+held.**
+
+- **F4 is fixed for its class.** Read: `git diff 25ac2bca..33fe9270 -- src/` (21 files, +386/-72 with tests).
+  - `baseArmOf` is `stepOf ?? configuredOf ?? name`, and the inline copies round 3 listed now call it: campaign,
+    eligibility, dry-runs, runner campaign, harness, run, project-rules and configuring.
+  - `harnessCoverage` refuses an own entry for a step-of arm. Configure and `loadConfiguredArm` refuse a step-of arm.
+    The loader requires the name `<base>-<step>`.
+  - The tests name the step arm differently from its base (`test/unit/arms/step-arm-keys.test.ts`).
+  - Search: `grep -n "configuredOf ??" src` finds only `run.ts:1078` (the configuration a configured arm reads; a
+    step-of arm reads none) and `method.ts:355` (the setup script's own directory). Both are right to stay.
+- **Targeted tests, run here** (`npm run test -- test/unit/arms test/unit/runner/run.test.ts
+  test/release-watch/release-watch.test.ts test/unit/results/repetitions.test.ts test/unit/site/configured-site.test.ts
+  --coverage.enabled=false`): 335 passed.
+- **Nits, not blocking.**
+  - N1, class: an arm relation read from a name prefix. `readsHarnessEntryByName` and the release watch's
+    `harnessesOf` match every `<key>-…` name, docs-of arms included (`openspec-docs` "reads" `harnesses.openspec`).
+    This is harmless today. `checkCampaign` checks by definitions, and no release-watch selection picks a docs arm
+    without its harness arm. Structural solution: have the name-only readers match the `-configured` suffix and the
+    step-of arms' declared names, not any prefix.
+  - N2: `entryOf` in `src/site/method.ts` falls back to `baseArmIn`, which knows `configured_of` but not `step_of`.
+    It is reached only for an arm absent from the setups' arms.
+- **Held: code-review rule 5.** `.cache/full-suites/2026-12-02/summary.txt` has no line for `33fe9270`. Its last line
+  for this branch is `25ac2bca`. `scripts/full-suites.sh` runs only on the approver's go (work-item, approve), so the
+  move to in-review waits for that run at `33fe9270` with every stage 0.
