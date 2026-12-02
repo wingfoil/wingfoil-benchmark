@@ -2,7 +2,7 @@
 id: plan-008-governance-evolution-runner-1.2.11
 type: plan
 title: "governance-evolution — runner-1.2.11"
-status: draft
+status: active
 workflow: governance-evolution
 phase: assess
 tags: ["governance","runner","v0.4"]
