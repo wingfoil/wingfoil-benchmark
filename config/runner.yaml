@@ -73,6 +73,21 @@ permissions:
     - Bash(npx tsc:*)
     - Bash(node --test:*)
     - Bash(node scripts/checks/:*)
+  # Tools for one role only (runner-1.2.11, task-183, dl-041), added before the runner's denials: N-066 (a developer
+  # step refused chmod +x) and N-069 (no WebFetch to re-read a source at its origin). The reviewer checks it there.
+  extra_by_role:
+    developer:
+      - Bash(chmod +x:*)
+      - WebFetch
+    reviewer:
+      - WebFetch
+# The runner's own loop (runner-1.2.10/1.2.11, `run.mjs --line trunk --watch`, replacing the console loop): it stops
+# only on a notice that holds the line, a halt or no work left; the real-agent-check gates wait for the wave's end.
+loop:
+  stop_on: line
+  ignore_notices:
+    - failure-
+    - real-agent-check@
 # What a role may write (the package's setting at runner-1.2.2): a reviewer only the task's notes and docs, its other
 # changes failing the step; a qa outside its paths reported.
 role_scope:
