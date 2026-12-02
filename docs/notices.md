@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:blocked-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/1 -->
-### N-075 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
-
-- **Status:** open
-- **Kind:** blocked
-- **Opened:** 2026-12-02T09:05:10Z
-- **Line:** trunk
-- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
-- **Reason:** blocked (run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/1): the tests fail after the rebase onto main (nice -n 19 npm test -- --maxWorkers=2, exit 1)
-- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-075 --how "<what solved it>"`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release -->
 ### N-060 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
 
@@ -92,6 +81,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:blocked-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/1 -->
+### N-075 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+
+- **Status:** closed 2026-12-02T10:49:52Z — Not a defect of the task: the four failures were timeouts under machine load (load 21-29 on 12 cores from a WingFoil2 jest suite run in parallel). Reproduced on the same rebase onto main (081bbbbc) in a scratch clone without BENCH_* variables: 2899 passed, 4 failed, all timeouts (s2 seed 120 s, s3 and s8 references 240 s, markdown nested lists spawnSync 20 s), the same 2903 tests green at db418150 yesterday. Rerun the done step with the machine idle
+- **Kind:** blocked
+- **Opened:** 2026-12-02T09:05:10Z
+- **Line:** trunk
+- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+- **Reason:** blocked (run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/1): the tests fail after the rebase onto main (nice -n 19 npm test -- --maxWorkers=2, exit 1)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-075 --how "<what solved it>"`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
 ### N-074 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
