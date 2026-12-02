@@ -94,3 +94,31 @@ build (`arms/wingfoil-runner/`, pinned to runner-1.2.11 and its digest `sha256:a
 follows in its own step. Two things carried to the build from task-183: on an adapter fragment that declares
 `launch.headless.permissions` (WingFoil 0.4) neither `permissions.extra` nor `extra_by_role` applies, so the grants go
 into the fragment; and the arm's WingFoil pin still depends on task-171. Nothing built here, no code written.
+
+**Build step, 2026-12-02 (headless developer session): `arms/wingfoil-runner/` built on the task branch; the rest
+named below.** Branch merged with `main` first (the worktree was at runner 1.2.6; now `scripts/runner/VERSION` 1.2.11).
+
+- **Built, red first** (`test/unit/arms/wingfoil-runner-arm.test.ts`: 5 failing at the first commit, 6 passing after):
+  `arm.yaml` (pins `runner-1.2.11` and `sha256:ac88e8c1…18be` in the file and in `setup.sh`; same capabilities,
+  telemetry, places as the wingfoil arm on WingFoil 0.3.2, plus `docs/notices.md` as state), `manual.md` (the
+  hypothesis and its failure rule, per-step role manual), `setup.sh` (the wingfoil arm's steps 1–4, the runner's agent
+  and notices file, the runner's files checked against the digest by its own `manifest.mjs`, no instance opened:
+  the runner opens one per request), `runner.yaml` (S1 config, `requests: { workflow: sw-life-cycle }`, one adapter for
+  every tier, `push: false`, `launch.allow: [kanban-delivery]`), `gate-wrapper.mjs` (task-172's wrapper: rules only
+  gates the runner signed, 46 lines), `verdict.sh` and `mcp.json` (identical to the wingfoil arm's, pinned by test).
+  The contest form lists the arm (`.github/ISSUE_TEMPLATE/contest-setup.yml`).
+- **Hypothesis first (AC1):** already committed in the experiment design §2 (1.14); the test pins its text in both.
+- **Checks run:** `test/unit/arms`, `site`, `docs`, `scenario`, `runner`: 1135 passed, 10 skipped; `npm run lint`
+  green after `npm run format`. `scripts/pre-review.sh` and the full suites are not run here.
+- **Not done, and why:**
+  - **AC4, dl-021's table row and the method and results pages.** dl-021 is an approved decision: a body edit is a
+    memory write and the `wingfoil memory` verbs were refused to this headless session ("requires approval"). The site
+    code does not yet name step B or report an arm apart: a campaign-integration change, not written here.
+  - **AC3, records through the existing writers, and the campaign runner's driving of the arm.** The Benchmark's
+    campaign runner launches an agent per request; it has no path yet that runs `run.mjs --container --requests` with
+    the wrapper loop, nor a second harness archive (`wingfoil-runner`, read by `setup.sh` as `~/runner-harness.tgz`).
+    Without it the arm cannot run and is not "ready for calibration".
+  - **Open for the first dry run:** with one instance per request, the runner's instances start at `sw-life-cycle`'s
+    inception (outside `launch.allow`); whether the scaffold needs those steps recorded first is unobserved (task-172
+    finalized them in setup). The grants for `extra_by_role` on a WingFoil 0.4 fragment are not needed on 0.3.2.
+- **Commands:** `workflow next` only, as declared; `wingfoil memory --help` refused again ("requires approval").
