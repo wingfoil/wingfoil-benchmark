@@ -548,8 +548,8 @@ const joinSchema = pinsSchema.extend({
 
 /**
  * The pins that make runs one group across campaigns (dl-040 §1–2, REQ-RES-03 as amended in 1.61): scenario version,
- * arm digest, harness pin, model and effort. `harness` is the commit of an arm the campaign pins a harness for, empty
- * for an arm with none. Runs whose pins differ in any field are different groups, never joined.
+ * arm digest, harness pin, model and effort. `harness` is the harness commit the run records, empty for an arm with
+ * no harness. Runs whose pins differ in any field are different groups, never joined.
  */
 export interface JoinPins {
   readonly scenario: string;
@@ -574,7 +574,10 @@ function pinsOf(run: ScoredRun, spec: z.output<typeof joinSchema>): Result<JoinP
   };
   const armDigest = need(`arm_digests.${run.arm}`, spec.arm_digests?.[run.arm]);
   const effort = need(`agent.effort.${run.model}`, spec.agent?.effort?.[run.model]);
-  const harness = spec.harnesses?.[run.arm] === undefined ? '' : need('harness commit', run.harnessCommit);
+  // The run's own record decides: a configured or step-of arm runs a harness pinned under its base arm's entry, not
+  // its own name. Only an arm the campaign pins by name, whose run records none, is refused.
+  const harness =
+    run.harnessCommit ?? (spec.harnesses?.[run.arm] === undefined ? '' : need('harness commit', undefined));
   if (issues.length > 0) return fail(issues);
   return ok({
     scenario: run.scenario,

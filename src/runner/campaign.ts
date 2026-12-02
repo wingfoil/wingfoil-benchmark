@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { docsGeneratorOf } from '../arms/index.js';
 import { loadCampaign } from '../campaign/index.js';
 import type { Campaign } from '../campaign/index.js';
-import { fail, harnessCoverage, ok, verdictPolicyIssue } from '../core/index.js';
+import { baseArmOf, fail, harnessCoverage, ok, verdictPolicyIssue } from '../core/index.js';
 import type { Arm, Issue, Result, Scenario } from '../core/index.js';
 import { versionChange } from '../results/index.js';
 import { loadScenario, reviewPromptIssues } from '../scenario/index.js';
@@ -72,9 +72,9 @@ export function checkCampaign(file: string): Result<CheckedCampaign> {
     else arms.push(arm.value);
   });
   if (arms.length === campaign.spec.arms.length) {
-    // A `harnesses` entry no arm reads, by its name or as a configured arm's base (REQ-FMT-01 as amended in 1.50).
+    // A `harnesses` entry no arm reads, by its name or as its base (REQ-FMT-01).
     for (const key of Object.keys(campaign.spec.harnesses).sort()) {
-      if (!arms.some((arm) => arm.name === key || arm.configuredOf === key)) {
+      if (!arms.some((arm) => arm.name === key || baseArmOf(arm) === key)) {
         issues.push({
           path: `harnesses.${key}`,
           message: "is not one of the campaign's arms, nor the base of a configured one",

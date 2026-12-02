@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { readYamlFile } from '../core/index.js';
+import { baseArmOf, readYamlFile } from '../core/index.js';
 
 import { readLoop } from './review.js';
 import type { StoredLoop } from './review.js';
@@ -338,13 +338,14 @@ export function harnessKey(
     readonly requires?: string;
     readonly docsOf?: string;
     readonly configuredOf?: string;
+    readonly stepOf?: string;
   }[],
   arm: string,
 ): { harness?: { tool: string; pin: HarnessPin } } {
   const own = arms.find((candidate) => candidate.name === arm);
   const source = own?.docsOf === undefined ? own : arms.find((candidate) => candidate.name === own.docsOf);
   if (source?.requires === undefined) return {};
-  const pinned = harnesses[source.configuredOf ?? source.name];
+  const pinned = harnesses[baseArmOf(source)];
   if (pinned === undefined) return {};
   const pin = { version: pinned.version, ...(pinned.commit === undefined ? {} : { commit: pinned.commit }) };
   return { harness: { tool: source.requires, pin } };

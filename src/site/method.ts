@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { z } from 'zod';
 
-import { campaignSchema, fail, ok, parseWith, readYamlFile } from '../core/index.js';
+import { baseArmOf, campaignSchema, fail, ok, parseWith, readYamlFile } from '../core/index.js';
 import type { Arm, CampaignFile, HistoryPort, Issue, Result } from '../core/index.js';
 
 import { configuredOfIn, docsGeneratorOf, loadArm, rulesGeneratorOf } from '../arms/index.js';
@@ -137,8 +137,13 @@ export async function methodPages(
   // The cost-by-component statement belongs to an execution that has the file; without it the page is unchanged.
   const components = readCostComponents(executionDir);
   if (!components.ok) return components;
+  // The `harnesses` entry each arm's runs count under: from the arm as its runs recorded it, or from its name.
+  const entryOf = (name: string): string => {
+    const arm = setups.value.arms.get(name);
+    return arm === undefined ? baseArmIn(root, name) : baseArmOf(arm);
+  };
   const executionHtml =
-    executionSection(executionDir, model, parsed.value, manuals) +
+    executionSection(executionDir, model, parsed.value, manuals, entryOf) +
     (components.value === undefined ? '' : costByComponentSection()) +
     review.value;
   const links = [...material.keys()]
@@ -293,6 +298,9 @@ async function setupPages(
       const followed =
         contest !== undefined && existsSync(join(root, 'results', contest.followed_by, 'aggregate.json'));
       {
+        // The prelude a setup script sources, from its own directory or, a step-of arm's, its base's (task-173): the
+        // setup's steps are published whole (T12).
+        const prelude = join(arm.stepOfDir ?? arm.dir, PRELUDE);
         pages.set(
           `setup-${arm.name}.html`,
           materialPage(
@@ -312,6 +320,7 @@ async function setupPages(
                     }),
                 ...(found?.source === 'history' ? { asRanAt: found.commit } : {}),
               },
+              existsSync(prelude) ? readFileSync(prelude, 'utf8') : undefined,
             ),
           ),
         );
@@ -323,12 +332,19 @@ async function setupPages(
   }
 }
 
-/** The body of an arm's setup page: `script` is its setup script, `controls` the docs controls of it that ran. */
+/** The file a setup script sources for the steps it shares with a step-of arm. */
+const PRELUDE = 'prelude.sh';
+
+/**
+ * The body of an arm's setup page: `script` is its setup script, `controls` the docs controls of it that ran, `prelude`
+ * the shared steps the script sources, when the arm has them.
+ */
 export function setupHtml(
   arm: Arm,
   script: string,
   controls: readonly string[],
   contest: SetupContest = {},
+  prelude?: string,
 ): string {
   const tool = arm.requires ?? '';
   const telemetry = arm.telemetryOff ?? [];
@@ -341,6 +357,13 @@ export function setupHtml(
         ? '.</p>'
         : `, with the scenario version's configuration for it copied over the workspace after the setup.</p>`),
     `<h2 id="setup-script">Setup script</h2>\n<pre><code>${e(script)}</code></pre>`,
+    ...(prelude === undefined
+      ? []
+      : [
+          `<h2 id="setup-prelude">Sourced by the setup script</h2>\n` +
+            `<p><code>arms/${e(baseArmOf(arm))}/${PRELUDE}</code></p>\n` +
+            `<pre><code>${e(prelude)}</code></pre>`,
+        ]),
     `<h2 id="telemetry">Telemetry</h2>\n` +
       (telemetry.length === 0
         ? `<p>The pinned ${e(tool)} sends no telemetry: nothing is turned off.</p>`
@@ -492,6 +515,7 @@ function executionSection(
   model: SiteModel,
   campaign: CampaignFile,
   manuals: readonly string[],
+  entryOf: (arm: string) => string,
 ): string {
   const harnesses = Object.entries(campaign.harnesses)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
@@ -499,10 +523,9 @@ function executionSection(
       const commits = [
         ...new Set(
           // `harnesses` is keyed by arm (REQ-FMT-01): each arm's own runs' commits (task-046's review), and those of
-          // the configured arm that shares its entry (REQ-FMT-01 as amended in 1.50).
+          // the configured and step-of arms that share its entry.
           model.records.flatMap((record) =>
-            (record.arm === name || record.arm === `${name}${CONFIGURED_SUFFIX}`) &&
-            record.harness?.tool === harness.tool
+            entryOf(record.arm) === name && record.harness?.tool === harness.tool
               ? [record.harness.commit]
               : [],
           ),

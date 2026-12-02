@@ -56,6 +56,7 @@ export {
   RELEASED_VERSION,
   missingEffort,
   modelId,
+  readsHarnessEntryByName,
 } from './campaign.js';
 export { dryRunProfileSchema } from './dry-run.js';
 export type { DryRunProfile } from './dry-run.js';

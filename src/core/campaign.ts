@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { approverPolicy, approverPolicyVersions } from './approver.js';
+import { baseArmOf } from './arm.js';
 import { formatPath } from './result.js';
 import type { Issue } from './result.js';
 import { SCENARIO_ID, SCENARIO_VERSION } from './scenario.js';
@@ -122,8 +123,14 @@ const slice = z.strictObject({
   repetitions: z.number().int().min(1),
 });
 
-/** The suffix of a configured arm's name, after its base arm's (experiment design 1.7 §2). */
-const CONFIGURED_ARM_SUFFIX = '-configured';
+/**
+ * Whether arm `arm` may read the `harnesses` entry `key`, by its name alone: its own, or its base arm's, since a
+ * configured arm is named `<base>-configured` (experiment design 1.7 §2) and a step-of arm `<base>-<step>`. For the
+ * readers that hold no arm definitions; those that do ask {@link baseArmOf}.
+ */
+export function readsHarnessEntryByName(key: string, arm: string): boolean {
+  return arm === key || arm.startsWith(`${key}-`);
+}
 
 /** A review prompt pinned by its file under `review/` and its SHA-256 (REQ-FMT-01 as amended in 1.58). */
 const reviewPrompt = z.strictObject({
@@ -267,10 +274,9 @@ export function campaignConsistency(campaign: CampaignFile): Issue[] {
     issues.push({ path: formatPath(path), message });
 
   for (const arm of Object.keys(campaign.harnesses).sort()) {
-    // A configured arm's base arm holds its pin, run or not (REQ-FMT-01 as amended in 1.50). By name only:
-    // `checkCampaign` refuses, from the arms' definitions, an entry no arm reads by its name or as a configured
-    // arm's base.
-    if (!arms.has(arm) && !arms.has(`${arm}${CONFIGURED_ARM_SUFFIX}`)) {
+    // A configured or step-of arm's base arm holds its pin, run or not (REQ-FMT-01). By name only: `checkCampaign`
+    // refuses, from the arms' definitions, an entry no arm reads by its name or as its base.
+    if (!campaign.arms.some((name) => readsHarnessEntryByName(arm, name))) {
       issue(['harnesses', arm], "is not one of the campaign's arms, nor the base of a configured one");
     }
   }
@@ -319,6 +325,8 @@ export interface ArmRequirement {
   readonly requires?: string;
   /** A configured arm's base arm, whose `harnesses` entry it shares (REQ-FMT-01 as amended in 1.50). */
   readonly configuredOf?: string;
+  /** A step-of arm's base arm, whose `harnesses` entry it shares too. */
+  readonly stepOf?: string;
 }
 
 /** The tools fetched from the npm registry by version, with no clone (task-071): their package, by tool. */
@@ -329,7 +337,7 @@ export const RELEASED_VERSION = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 /**
  * What a registry tool's pin must be (REQ-FMT-12, bug-033): a released version and no commit, refused here and not
- * after an image is built. Only the `arms` checked are read; a configured arm's pin is its base arm's entry.
+ * after an image is built. Only the `arms` checked are read; an arm's pin is its base arm's entry ({@link baseArmOf}).
  */
 export function registryPinIssues(
   harnesses: Readonly<
@@ -337,11 +345,7 @@ export function registryPinIssues(
   >,
   arms: readonly ArmRequirement[],
 ): Issue[] {
-  const keys = new Set(
-    arms.flatMap(({ name, requires, configuredOf }) =>
-      requires === undefined ? [] : [configuredOf ?? name],
-    ),
-  );
+  const keys = new Set(arms.flatMap((arm) => (arm.requires === undefined ? [] : [baseArmOf(arm)])));
   return [...keys].sort().flatMap((key) => {
     const harness = Object.hasOwn(harnesses, key) ? harnesses[key] : undefined;
     if (harness === undefined || !Object.hasOwn(REGISTRY_PACKAGES, harness.tool)) return [];
@@ -378,19 +382,21 @@ export function harnessCoverage(
   arms: readonly ArmRequirement[],
 ): Issue[] {
   const issues: Issue[] = [];
-  for (const { name, requires, configuredOf } of arms) {
-    // A configured arm pins its harness under its base arm's entry, which it shares, and has none of its own
-    // (REQ-FMT-01 as amended in 1.50).
-    if (configuredOf !== undefined && Object.hasOwn(campaign.harnesses, name)) {
+  for (const arm of arms) {
+    const { name, requires } = arm;
+    const key = baseArmOf(arm);
+    // A configured or step-of arm pins its harness under its base arm's entry, which it shares, and has none of its
+    // own (REQ-FMT-01).
+    if (key !== name && Object.hasOwn(campaign.harnesses, name)) {
+      const kind = arm.stepOf === undefined ? 'configured' : 'step-of';
       issues.push({
         path: formatPath(['harnesses', name]),
-        message: `must not be set: a configured arm shares its base arm's entry, harnesses.${configuredOf}`,
+        message: `must not be set: a ${kind} arm shares its base arm's entry, harnesses.${key}`,
       });
       continue;
     }
-    const key = configuredOf ?? name;
-    // A configured arm is named, since its entry is its base arm's.
-    const named = configuredOf === undefined ? '' : ` ${name}`;
+    // Such an arm is named, since its entry is its base arm's.
+    const named = key === name ? '' : ` ${name}`;
     const harness = Object.hasOwn(campaign.harnesses, key) ? campaign.harnesses[key] : undefined;
     if (requires === undefined) {
       if (harness !== undefined) {

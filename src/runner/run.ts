@@ -1207,7 +1207,7 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
         outputDir,
         seedTree,
         ...(harness === undefined ? {} : { harness: harness.installed }),
-        // A configured arm's setup gets its base arm's configuration (REQ-RUN-03 as amended in 1.50).
+        // A configured or step-of arm's setup gets its base arm's configuration (REQ-RUN-03).
         ...(scenario.armDirs[baseArmOf(arm)] === undefined
           ? {}
           : { scenarioDir: scenario.armDirs[baseArmOf(arm)] }),

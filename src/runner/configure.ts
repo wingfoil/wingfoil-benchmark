@@ -142,6 +142,12 @@ export function checkConfigure(
       },
     ]);
   }
+  // A step-of arm reads its base arm's scenario configuration, and has none of its own to be written.
+  if (arm.stepOf !== undefined) {
+    return fail([
+      { path: '--arm', message: `${arm.name} is a step-of arm: configure its harness arm, ${arm.stepOf}` },
+    ]);
+  }
   if (arm.requires === undefined) {
     return fail([
       {

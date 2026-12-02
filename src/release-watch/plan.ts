@@ -191,10 +191,13 @@ function pinned(base: Resolved, input: PlanInput): Pick<Resolved, 'harnesses' | 
   return { harnesses, agent };
 }
 
-/** The harnesses the selection runs, by their name or as a configured arm's base. */
-function harnessesOf(harnesses: Record<string, Pin>, arms: string[]): Record<string, Pin> {
+/**
+ * The harnesses the selection runs, by their name or as a configured or step-of arm's base, which such an arm's name
+ * starts with (`<base>-…`). The core's `readsHarnessEntryByName`, restated: this module imports none (REQ-ARC-02).
+ */
+export function harnessesOf(harnesses: Record<string, Pin>, arms: string[]): Record<string, Pin> {
   return Object.fromEntries(
-    Object.entries(harnesses).filter(([key]) => arms.includes(key) || arms.includes(`${key}-configured`)),
+    Object.entries(harnesses).filter(([key]) => arms.some((arm) => arm === key || arm.startsWith(`${key}-`))),
   );
 }
 

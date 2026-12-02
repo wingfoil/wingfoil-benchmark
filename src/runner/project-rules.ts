@@ -98,8 +98,12 @@ async function snapshot(
   rmSync(generated, { recursive: true, force: true });
   mkdirSync(workspace, { recursive: true });
   cpSync(source.dir, join(build, 'arm'), { recursive: true });
+  // A step-of arm's setup reaches its base arm's files under the base's name, as in a run (task-173).
+  if (source.stepOf !== undefined && source.stepOfDir !== undefined) {
+    cpSync(source.stepOfDir, join(build, 'arm', source.stepOf), { recursive: true });
+  }
   cpSync(harness.installed, join(build, 'harness.tgz'));
-  // A configured arm's setup gets its base arm's configuration (REQ-RUN-03 as amended in 1.50).
+  // A configured or step-of arm's setup gets its base arm's configuration (REQ-RUN-03).
   const overlay = scenario.armDirs[baseArmOf(source)];
   if (overlay !== undefined) cpSync(overlay, join(build, 'scenario'), { recursive: true });
   // The repository the source arm's runs start from: one commit, and the agent's identity.

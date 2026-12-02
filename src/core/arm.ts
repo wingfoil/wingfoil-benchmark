@@ -158,9 +158,13 @@ export interface Arm {
 }
 
 /**
- * The arm whose `harnesses` entry and scenario configuration an arm reads (REQ-FMT-01 and REQ-RUN-03 as amended in
- * 1.50): a configured arm's base arm, any other arm itself.
+ * The arm whose `harnesses` entry and scenario configuration an arm reads (REQ-FMT-01 and REQ-RUN-03): a step-of
+ * arm's or a configured arm's base arm, any other arm itself. Every reader that keys by an arm's harness asks here.
  */
-export function baseArmOf(arm: { readonly name: string; readonly configuredOf?: string }): string {
-  return arm.configuredOf ?? arm.name;
+export function baseArmOf(arm: {
+  readonly name: string;
+  readonly configuredOf?: string;
+  readonly stepOf?: string;
+}): string {
+  return arm.stepOf ?? arm.configuredOf ?? arm.name;
 }

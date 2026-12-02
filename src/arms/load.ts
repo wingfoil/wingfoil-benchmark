@@ -124,6 +124,8 @@ function loadConfiguredArm(armsRoot: string, name: string, data: object): Result
     return fail(loaded.issues.map((issue) => ({ ...issue, message: `${issue.message} (in ${base})` })));
   }
   if (loaded.value.configuredOf !== undefined) return refused('is a configured arm: name its harness arm');
+  // A step-of arm is no harness arm of its own: nothing configures it, and its pin is its base's.
+  if (loaded.value.stepOf !== undefined) return refused('is a step-of arm: name its harness arm');
   if (loaded.value.requires === undefined) return refused('is not a harness arm: it requires no tool');
   // The names experiment design 1.7 §2 fixes: `<base>-configured`, which every reader of a configuration keys on.
   if (name !== `${base}-configured`)
@@ -136,7 +138,8 @@ function loadConfiguredArm(armsRoot: string, name: string, data: object): Result
  * arm it names a harness arm that is neither a configured arm nor itself a step-of arm. Loaded, it is that arm with
  * its own setup and manual: the MCP configuration, tool, capabilities, telemetry settings and places are the base
  * arm's, read where they are, and the verdict hook is the base arm's file under `<base>/`, where the runner copies
- * the base arm's directory beside this one's (`stepOfDir`). Its own directory holds no link, nor do its declared files.
+ * the base arm's directory beside this one's (`stepOfDir`). Its name starts with `<base>-`, and its harness entry and
+ * scenario configuration are the base arm's (`baseArmOf`). Its own directory holds no link, nor do its declared files.
  */
 function loadStepArm(armsRoot: string, name: string, data: object): Result<Arm> {
   const extra = Object.keys(data).filter((key) => !STEP_ARM_FIELDS.includes(key));
@@ -167,6 +170,9 @@ function loadStepArm(armsRoot: string, name: string, data: object): Result<Arm> 
   if (loaded.value.configuredOf !== undefined) return refused('is a configured arm: name its harness arm');
   if (loaded.value.stepOf !== undefined) return refused('is a step-of arm: name its harness arm');
   if (loaded.value.requires === undefined) return refused('is not a harness arm: it requires no tool');
+  // `<base>-<step>`, which the readers that hold only names key on (readsHarnessEntryByName).
+  if (!name.startsWith(`${base}-`))
+    return refused(`is not the base its name says: ${name} must start with ${base}-`);
   const issues = [
     { path: 'setup', relative: spec.setup, kind: 'file' },
     { path: 'manual', relative: spec.manual, kind: 'file' },
