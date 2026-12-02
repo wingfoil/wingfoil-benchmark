@@ -82,15 +82,19 @@ test('permissionArgs lists what a role may run, and never publishing or the appr
   assert.ok(!allow.includes('Bash(git:*)') && !allow.includes('Bash(node:*)'));
   assert.ok(allow.includes('Bash(node node_modules/wingfoil-released/dist/cli.js memory park:*)'));
   assert.ok(!allow.some((a) => /memory (submit|approve|reject)|workflow finalize|git (merge|tag|push):/.test(a)));
-  for (const rule of ['Bash(git push:*)', 'Bash(npm publish:*)', 'Bash(npx wingfoil memory approve:*)', 'Edit(src/**)', 'Write(web/**)']) assert.ok(deny.includes(rule), rule);
+  for (const rule of ['Bash(git push:*)', 'Bash(npm publish:*)', 'Bash(npx wingfoil memory approve:*)', 'Edit(/src/**)', 'Write(/web/**)']) assert.ok(deny.includes(rule), rule);
   const developer = lib.permissionArgs({ command: 'claude', role: 'developer', cli, sources: ['src/'] });
-  assert.ok(developer.includes('Bash(git merge:*)') && !developer.includes('Edit(src/**)'));
+  assert.ok(developer.includes('Bash(git merge:*)') && !developer.includes('Edit(/src/**)'));
   assert.deepEqual(lib.permissionArgs({ command: 'codex', role: 'reviewer', cli }), []);
   // The roles that only read the sources, and the paths a role may not read, come from the
   // configuration (1.2.5): reviewer and qa unless it names others.
   const tester = lib.permissionArgs({ command: 'claude', role: 'tester', cli, sources: ['src/'], sourcesReadOnly: ['reviewer', 'qa', 'tester'], readDeny: ['src/', 'dist'] });
-  for (const rule of ['Edit(src/**)', 'Write(src/**)', 'Read(src/**)', 'Read(dist/**)']) assert.ok(tester.slice(tester.indexOf('--disallowedTools')).includes(rule), rule);
-  assert.ok(!lib.permissionArgs({ command: 'claude', role: 'tester', cli, sources: ['src/'] }).includes('Edit(src/**)'));
+  for (const rule of ['Edit(/src/**)', 'Write(/src/**)', 'Read(/src/**)', 'Read(/dist/**)']) assert.ok(tester.slice(tester.indexOf('--disallowedTools')).includes(rule), rule);
+  assert.ok(!lib.permissionArgs({ command: 'claude', role: 'tester', cli, sources: ['src/'] }).includes('Edit(/src/**)'));
+  // Anchored at the worktree root (1.2.7): a nested test/src/ is not covered, whatever the spelling.
+  const spelled = lib.runnerDenies({ role: 'qa', cli, sources: ['server', './server/', '/server'], readDeny: ['dist/'] });
+  assert.deepEqual(spelled.filter((r) => /^(Edit|Write|Read)\(/.test(r)), ['Edit(/server/**)', 'Write(/server/**)', 'Edit(/server/**)', 'Write(/server/**)', 'Edit(/server/**)', 'Write(/server/**)', 'Read(/dist/**)']);
+  assert.ok(!spelled.some((r) => /\((?!\/)[^)]*server/.test(r)), 'no rule that matches at any depth');
   assert.deepEqual(lib.settings({}).sourcesReadOnly, ['reviewer', 'qa']);
 });
 
@@ -287,14 +291,14 @@ test('gateArgv rules an approval or a finalize', () => {
 });
 
 test('launchLine names the element only when the step key does not end with it', () => {
-  assert.equal(lib.launchLine({ key: 'retrospective.explore@release:rel-1', role: 'facilitator' }, { ref: 'release:rel-1' }, 'claude-sonnet'), 'retrospective.explore@release:rel-1 as facilitator with claude-sonnet');
-  assert.equal(lib.launchLine({ key: 'weekly-report.report', role: 'facilitator' }, { ref: 'plan:p-1' }, 'claude-sonnet'), 'weekly-report.report on plan:p-1 as facilitator with claude-sonnet');
+  assert.equal(lib.renderLabels(lib.launchLine({ key: 'retrospective.explore@release:rel-1', role: 'facilitator' }, { ref: 'release:rel-1' }, 'claude-sonnet')), 'retrospective.explore@release:rel-1 as facilitator with claude-sonnet');
+  assert.equal(lib.renderLabels(lib.launchLine({ key: 'weekly-report.report', role: 'facilitator' }, { ref: 'plan:p-1' }, 'claude-sonnet')), 'weekly-report.report on plan:p-1 as facilitator with claude-sonnet');
 });
 
 test('outcomeLine gives the time, the cost and a short reason', () => {
-  assert.equal(lib.outcomeLine({ result: 'completed', durationMs: 103000, tokens: { input: 10, output: 990, cache_read: 1000000, cache_write: 0 } }), '→ completed in 1m43s, 0.10 M tokens');
-  assert.equal(lib.outcomeLine({ result: 'error', reason: 'exit 1', durationMs: 4000, tokens: {} }), '→ error in 4s: exit 1');
-  assert.equal(lib.outcomeLine({ result: 'blocked', reason: 'x'.repeat(400), durationMs: 1000 }), `→ blocked in 1s: ${'x'.repeat(219)}…`);
+  assert.equal(lib.renderLabels(lib.outcomeLine({ result: 'completed', durationMs: 103000, tokens: { input: 10, output: 990, cache_read: 1000000, cache_write: 0 } })), '→ completed in 1m43s, 0.10 M tokens');
+  assert.equal(lib.renderLabels(lib.outcomeLine({ result: 'error', reason: 'exit 1', durationMs: 4000, tokens: {} })), '→ error in 4s: exit 1');
+  assert.equal(lib.renderLabels(lib.outcomeLine({ result: 'blocked', reason: 'x'.repeat(400), durationMs: 1000 })), `→ blocked in 1s: ${'x'.repeat(219)}…`);
 });
 
 test('waitingLine drops the causes at zero and what already has its own line', () => {
@@ -603,6 +607,10 @@ test('sync and branch need push on; a line adapts each release sync merged into 
   assert.ok(lib.needsPush({ workflow: 'sync' }));
   assert.ok(lib.needsPush({ workflow: 'x', trail: [{ workflow: 'branch' }] }));
   assert.ok(!lib.needsPush({ workflow: 'dev-loop' }));
+  const held = lib.addNotice(NOTICES, { key: 'push-trunk-rel-0.1.0-sync.merge-into-lines', at: '2026-11-25T10:00:00.000Z', line: 'trunk', element: 'release:rel-0.1.0', reason: 'r', command: 'c' }).text;
+  assert.deepEqual(lib.pushNoticesToClose(held, 'trunk', false), [], 'push off: another step leaves the push notice open');
+  assert.deepEqual(lib.pushNoticesToClose(held, 'trunk', true), ['push-trunk-rel-0.1.0-sync.merge-into-lines']);
+  assert.deepEqual(lib.pushNoticesToClose(held, 'twin', true), []);
   assert.deepEqual(lib.syncedReleases('rel-0.3.0\n\nrel-0.2.0\nnot an id\nrel-0.2.0\n'), ['rel-0.2.0', 'rel-0.3.0']);
   assert.deepEqual(lib.syncedReleases(''), []);
 });
@@ -694,12 +702,82 @@ test('a raised id may hold a dot inside it, never at its end', () => {
   assert.equal(lib.raisedIds('raised adr-006-the-toolchain.'), null);
 });
 
+test('a step that may raise sees the other lines\u2019 ids, unless it moves into a WIP limit (1.2.7, R2-24)', () => {
+  const red = { key: 'dev-loop.red', workflow: 'dev-loop', actions: [{ token: 'memory.add' }] };
+  const green = { key: 'dev-loop.green', workflow: 'dev-loop', actions: [{ token: 'tests.run' }] };
+  const start = { key: 'dev-loop.start', workflow: 'dev-loop', actions: [{ token: 'memory.submit' }] };
+  assert.ok(lib.wantsLineBranches(red), 'memory.add: as before');
+  assert.ok(!lib.wantsLineBranches(green), 'nothing raised: as before');
+  assert.ok(lib.wantsLineBranches(green, { raises: true }));
+  assert.ok(!lib.wantsLineBranches(start, { raises: true, limited: true }), 'a WIP-limited move runs without them');
+  assert.ok(lib.wantsLineBranches({ workflow: 'sync' }, { raises: true, limited: true }), 'sync needs them whatever');
+  const memoryYaml = { types: { task: { states: { sequence: ['backlog', 'in-progress', 'done'], limits: { 'in-progress': 2 } } } } };
+  assert.ok(lib.limitedMove(start, { type: 'task', status: 'backlog' }, memoryYaml));
+  assert.ok(!lib.limitedMove(green, { type: 'task', status: 'in-progress' }, memoryYaml));
+});
+
+test('gate windows: before the sitting the steps that lead to a gate go first (1.2.7, R2-19)', () => {
+  assert.equal(lib.settings({}).gateWindows, null, 'off by default');
+  const windows = lib.gateWindowsOf(['08:00-12:00', '00:30-01:00']);
+  assert.deepEqual(windows, { windows: [{ start: 480, end: 720 }, { start: 30, end: 60 }], lead: 120 });
+  assert.equal(lib.gateWindowsOf({ windows: ['9:00-10:00'], lead_minutes: 30 }).lead, 30);
+  assert.throws(() => lib.gateWindowsOf(['8-12']), /HH:MM-HH:MM/);
+  const at = (h, m) => new Date(2026, 10, 25, h, m);
+  assert.ok(lib.inGateLead(windows, at(6, 30)));
+  assert.ok(!lib.inGateLead(windows, at(8, 0)), 'the sitting itself is not the lead');
+  assert.ok(!lib.inGateLead(windows, at(5, 59)));
+  assert.ok(lib.inGateLead(windows, at(23, 45)), 'across midnight');
+  assert.ok(!lib.inGateLead(null, at(6, 30)));
+  const memoryYaml = { defaults: { states: { sequence: ['draft', 'pending', 'approved'], gates: { pending: { reject: 'draft' } } } },
+    types: { task: { states: { sequence: ['backlog', 'in-progress', 'in-review', 'done'], gates: { 'in-review': {} } } } } };
+  const green = { key: 'dev-loop.green', instance: 'a', actions: [{ token: 'memory.submit' }], scope: { element: { type: 'task', id: 'task-1-a', status: 'in-progress' } } };
+  const red = { key: 'dev-loop.red', instance: 'b', actions: [{ token: 'tests.run' }], scope: { element: { type: 'task', id: 'task-2-b', status: 'in-progress' } } };
+  const adr = { key: 'adr.propose', instance: 'c', actions: [{ token: 'memory.submit' }], scope: { element: { type: 'adr', id: 'adr-3-c', status: 'draft' } } };
+  assert.ok(lib.leadsToGate(green, lib.stepElement(green), memoryYaml));
+  assert.ok(!lib.leadsToGate(red, lib.stepElement(red), memoryYaml));
+  assert.ok(lib.leadsToGate(adr, lib.stepElement(adr), memoryYaml), 'the defaults gate pending');
+  assert.deepEqual(lib.gateFirst([red, green, adr], (s) => lib.leadsToGate(s, lib.stepElement(s), memoryYaml)).map((s) => s.instance), ['a', 'c', 'b']);
+});
+
+test('--update takes a patch, the announced digest and an optional branch (1.2.7)', () => {
+  const digest = `sha256:${'a'.repeat(64)}`;
+  assert.deepEqual(lib.updatePlan({ patch: 'p.patch', digest }), { patch: 'p.patch', digest, branch: null, problem: null });
+  assert.match(lib.updatePlan({ patch: null, digest }).problem, /name the patch/);
+  for (const bad of ['', 'sha256:abc', 'a'.repeat(64), `sha256:${'A'.repeat(64)}`]) assert.match(lib.updatePlan({ patch: 'p', digest: bad }).problem, /--digest/, bad);
+  for (const bad of ['-x', 'a..b', 'a//b', 'x.', 'x/', 'a b', 'a@{1}']) assert.match(lib.updatePlan({ patch: 'p', digest, branch: bad }).problem, /not a branch name/, bad);
+  assert.equal(lib.updatePlan({ patch: 'p', digest, branch: 'task/claude/task-190-runner' }).problem, null);
+  assert.equal(lib.updateBranch('1.2.7'), 'runner-update-1.2.7');
+  assert.match(lib.updateMessage({ version: '1.2.7', digest, patch: 'from-1.2.6-to-1.2.7.patch', ref: 'origin/main' }), /^chore\(runner\): update to runner 1\.2\.7\n\nApplied from-1\.2\.6-to-1\.2\.7\.patch on origin\/main/);
+});
+
+test('--until-idle goes on after a launch; --stop-on-notice stops it after a new notice (1.2.7)', () => {
+  const base = { untilIdle: true, dry: false, launched: true, halted: false, stopOnNotice: false, noticed: false, runs: 1, most: 20 };
+  assert.deepEqual(lib.untilIdleNext(base), { next: true, why: null });
+  assert.equal(lib.untilIdleNext({ ...base, noticed: true }).next, true, 'a notice alone does not stop the loop');
+  assert.deepEqual(lib.untilIdleNext({ ...base, stopOnNotice: true, noticed: true }), { next: false, why: 'stopped: the run opened a new notice (--stop-on-notice)' });
+  assert.deepEqual(lib.untilIdleNext({ ...base, stopOnNotice: true }), { next: true, why: null });
+  assert.equal(lib.untilIdleNext({ ...base, stopOnNotice: true, noticed: true, untilIdle: false }).why, null, 'one run: nothing to stop');
+  assert.equal(lib.untilIdleNext({ ...base, stopOnNotice: true, noticed: true, dry: true }).why, null);
+  for (const stop of [{ launched: false }, { halted: true }, { runs: 20 }]) assert.equal(lib.untilIdleNext({ ...base, ...stop }).next, false, JSON.stringify(stop));
+  assert.equal(lib.untilIdleNext({ ...base, stopAsked: () => true }).next, false, 'the stop file');
+});
+
 test('the runner holds a blocked step until what it names is closed, whatever the workflow (1.2.5)', () => {
   const states = { 'task-005-x': 'in-progress', 'task-002-y': 'done', 'adr-1-z': 'deprecated', 'adr-2-a': 'accepted', 'bug-3-b': 'resolved', 'dl-4-c': 'in-discussion' };
   const stateOf = (id) => ({ status: states[id] ?? null });
   // Closed is any state but the open ones, as need-closed reads it: an adr accepted, a bug resolved.
   assert.deepEqual(lib.waitingIds(['task-005-x', 'task-002-y', 'adr-1-z', 'adr-2-a', 'bug-3-b', 'dl-4-c', 'bug-9-w'], stateOf), { open: ['task-005-x', 'dl-4-c'], unknown: ['bug-9-w'] });
   assert.deepEqual(lib.waitingIds(['adr-2-a'], stateOf, ['accepted']).open, ['adr-2-a'], 'needs.open_states');
+  // Open states per type (1.2.7): a campaign running is open, a decision-log in its final approved is not.
+  const typed = { 'camp-1-a': { type: 'campaign', status: 'running', final: 'published' }, 'dl-5-b': { type: 'decision-log', status: 'approved', final: 'approved' },
+    'task-7-c': { type: 'task', status: 'approved', final: 'done' } };
+  const typedOf = (id) => typed[id] ?? { status: null };
+  const perType = { campaign: ['draft', 'pending', 'approved', 'running', 'scored', 'reviewed'] };
+  assert.deepEqual(lib.waitingIds(['camp-1-a', 'dl-5-b', 'task-7-c'], typedOf, perType).open, ['camp-1-a', 'task-7-c'], 'campaign by its own list, the rest by OPEN_STATES');
+  assert.deepEqual(lib.waitingIds(['camp-1-a', 'dl-5-b', 'task-7-c'], typedOf).open, ['task-7-c'], 'a final state is never open');
+  assert.deepEqual(lib.openStatesFor({ default: ['x'] }, 'task'), ['x']);
+  assert.deepEqual(lib.openStatesFor({ campaign: ['y'] }, 'toString'), lib.OPEN_STATES, 'an inherited key is never a type');
+  assert.deepEqual(lib.openStatesFor(['z'], 'task'), ['z']);
   // A reported case: task-006 in progress needs task-005, still in progress, and its red answered
   // blocked needs task-005: no step of it is launched again while task-005 is open.
   const blocked = record({ id: 'task-006-v/red/1', element: 'task:task-006-v', phase: 'red', result: 'blocked', notes: lib.formatNotes({ reason: 'needs task-005-x', held: 'task-005-x' }) });
@@ -1776,4 +1854,360 @@ test('1.2.4: a blocked run the approver solved no longer holds the gate (N7)', (
   // Solved or not, an open notice, failed checks or a dirty checkout still hold it.
   assert.equal(lib.gatePacket({ step, element, head: 'a', records: [blocked], resolvedRuns: solved, openNotices: ['N-1'] }).ready, false);
   assert.equal(lib.gatePacket({ step, element, head: 'a', records: [{ ...blocked, result: 'error' }], resolvedRuns: new Set(['t-1/review/1']) }).ready, false);
+});
+
+test('1.2.8: a clean home only behind the trusted ref is told apart, with the command that brings it level', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'runner-behind-'));
+  try {
+    const home = join(dir, 'home');
+    const g = (...args) => { const r = spawnSync('git', ['-C', home, '-c', 'user.email=t@example.com', '-c', 'user.name=t', ...args], { encoding: 'utf8' }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+    spawnSync('git', ['init', '-q', '-b', 'main', home]);
+    writeFileSync(join(home, 'package.json'), '{"version":"0.1.0"}\n');
+    writeFileSync(join(home, 'package-lock.json'), '{"version":"0.1.0"}\n');
+    g('add', '.'); g('commit', '-q', '-m', 'x');
+    const x = g('rev-parse', 'HEAD');
+    // The release commit, pushed by the runner: the trusted ref moves on, the home stays at X.
+    writeFileSync(join(home, 'package.json'), '{"version":"0.1.1"}\n');
+    writeFileSync(join(home, 'package-lock.json'), '{"version":"0.1.1"}\n');
+    g('commit', '-q', '-am', 'release 0.1.1');
+    g('branch', 'trusted'); g('reset', '-q', '--hard', x);
+    const git = (args) => spawnSync('git', ['-C', home, ...args], { encoding: 'utf8' });
+    const config = { lines: {}, paths: { trusted_ref: 'trusted' } };
+    const behind = lib.homeTrustProblems({ config, home, repo: home, git }).join('\n');
+    assert.doesNotMatch(behind, /differs/);
+    assert.match(behind, /is behind trusted \(clean, a fast-forward brings it level\)/);
+    assert.ok(behind.includes(`cd ${home} && git merge --ff-only trusted && npm ci --ignore-scripts`), behind);
+    // The same command, run, leaves nothing to say.
+    g('merge', '-q', '--ff-only', 'trusted');
+    assert.deepEqual(lib.homeTrustProblems({ config, home, repo: home, git }), []);
+    // A home that is edited, or has commits of its own, still differs.
+    g('reset', '-q', '--hard', x);
+    writeFileSync(join(home, 'package.json'), '{"version":"9"}\n');
+    assert.match(lib.homeTrustProblems({ config, home, repo: home, git }).join('\n'), /differs from trusted/);
+    g('commit', '-q', '-am', 'mine');
+    assert.match(lib.homeTrustProblems({ config, home, repo: home, git }).join('\n'), /differs from trusted/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('1.2.8: the catch-up command and the pushes that reach the trusted ref', () => {
+  assert.equal(lib.homeCatchUp({ home: '/w/home', ref: 'origin/main' }), 'cd /w/home && git merge --ff-only origin/main');
+  assert.equal(lib.homeCatchUp({ home: '/w/my home', ref: 'origin/main', lock: true, fetch: true }), "cd '/w/my home' && git fetch origin && git merge --ff-only origin/main && npm ci --ignore-scripts");
+  assert.equal(lib.homeCatchUp({ home: '/w/home', ref: 'trusted', fetch: true }), 'cd /w/home && git merge --ff-only trusted');
+  assert.equal(lib.pushedTrustedBranch('origin/main', ['main']), 'main');
+  assert.equal(lib.pushedTrustedBranch(undefined, ['refs/heads/main', 'refs/tags/v0.1.1']), 'main');
+  assert.equal(lib.pushedTrustedBranch('origin/main', ['+task/x:refs/heads/main']), 'main');
+  assert.equal(lib.pushedTrustedBranch('origin/main', ['task/x', 'v0.1.1']), null);
+  assert.equal(lib.pushedTrustedBranch('trusted', ['trusted']), null);
+});
+
+test('1.2.8: --update checks the patched tree itself, against the digest it was given', async () => {
+  const { createHash } = await import('node:crypto');
+  const h = (t) => createHash('sha256').update(t).digest('hex');
+  const files = { 'scripts/runner/VERSION': '1.2.8\n', 'scripts/runner/run.mjs': 'run\n', 'scripts/setup/codex-apparmor.sh': 'x\n' };
+  const manifest = Buffer.from(`${h(files['scripts/runner/VERSION'])}  scripts/runner/VERSION\n${h('run\n')}  scripts/runner/run.mjs\n${h('x\n')}  scripts/setup/codex-apparmor.sh  machine\n`);
+  const digest = `sha256:${h(manifest)}`;
+  const hashOf = (tree) => (path) => (path in tree ? h(tree[path]) : null);
+  const touched = [{ path: 'scripts/runner/VERSION' }, { path: 'scripts/runner/run.mjs' }, { path: lib.MANIFEST_PATH }];
+  assert.deepEqual(lib.updateTreeProblems({ manifest, digest, hashOf: hashOf(files), touched }), []);
+  // A machine file may be left out; a common one may not.
+  const { 'scripts/setup/codex-apparmor.sh': _, ...noMachine } = files;
+  assert.deepEqual(lib.updateTreeProblems({ manifest, digest, hashOf: hashOf(noMachine), touched }), []);
+  assert.match(lib.updateTreeProblems({ manifest, digest, hashOf: hashOf({ ...files, 'scripts/runner/run.mjs': 'evil\n' }), touched }).join('\n'), /run\.mjs differs/);
+  assert.match(lib.updateTreeProblems({ manifest, digest, hashOf: hashOf({ 'scripts/runner/VERSION': '1.2.8\n' }), touched }).join('\n'), /run\.mjs is missing/);
+  // A manifest that vouches for a changed file has another digest.
+  const forged = Buffer.from(manifest.toString().replace(h('run\n'), h('evil\n')));
+  assert.match(lib.updateTreeProblems({ manifest: forged, digest, hashOf: hashOf({ ...files, 'scripts/runner/run.mjs': 'evil\n' }), touched }).join('\n'), /not [0-9a-f]{64}/);
+  assert.match(lib.updateTreeProblems({ manifest: null, digest, hashOf: hashOf(files) }).join('\n'), /no scripts\/runner\/MANIFEST\.sha256/);
+  // Paths outside the common files are refused; a deletion of a file the installed manifest listed is not.
+  assert.match(lib.updateTreeProblems({ manifest, digest, hashOf: hashOf(files), touched: [...touched, { path: 'config/runner.yaml' }] }).join('\n'), /touches config\/runner\.yaml/);
+  const installed = `${h('old\n')}  scripts/checks/old.mjs\n`;
+  assert.deepEqual(lib.updateTreeProblems({ manifest, digest, hashOf: hashOf(files), touched: [...touched, { path: 'scripts/checks/old.mjs', deleted: true }], installed }), []);
+  assert.match(lib.updateTreeProblems({ manifest, digest, hashOf: hashOf(files), touched: [{ path: 'scripts/checks/old.mjs', deleted: true }] }).join('\n'), /touches scripts\/checks\/old\.mjs/);
+  assert.deepEqual(lib.manifestRows(manifest.toString()).map((r) => r.machine), [false, false, true]);
+});
+
+test('1.2.8: source denies reach the line checkout and each --add-dir by absolute path', () => {
+  const cli = ['npx', '--no-install', 'wingfoil'];
+  const denies = lib.runnerDenies({ role: 'qa', cli, sources: ['server/'], readDeny: ['dist'], roots: ['/w/line', '/w/line/', '/w/extra', 'relative/skipped'] });
+  for (const rule of ['Edit(/server/**)', 'Write(/server/**)', 'Edit(//w/line/server/**)', 'Write(//w/line/server/**)', 'Edit(//w/extra/server/**)', 'Read(/dist/**)', 'Read(//w/line/dist/**)', 'Read(//w/extra/dist/**)']) assert.ok(denies.includes(rule), rule);
+  assert.equal(denies.filter((d) => d === 'Edit(//w/line/server/**)').length, 1, 'one rule per root');
+  assert.ok(!denies.some((d) => d.includes('relative/skipped')));
+  assert.ok(!lib.runnerDenies({ role: 'developer', cli, sources: ['server'], roots: ['/w/line'] }).some((d) => d.startsWith('Edit(')));
+  const args = lib.permissionArgs({ command: 'claude', role: 'reviewer', cli, sources: ['server'], roots: ['/w/line'] });
+  assert.ok(args.includes('Edit(//w/line/server/**)'));
+  assert.deepEqual(lib.addedDirs(['-p', 'x', '--add-dir', '/w/line', '--add-dir=/w/two', '--add-dir']), ['/w/line', '/w/two']);
+  assert.deepEqual(lib.sourcesTouched(['server/a.ts', 'test/server/a.test.ts', 'docs/x.md', 'server', ''], ['./server/']), ['server/a.ts', 'server']);
+  assert.deepEqual(lib.sourcesTouched(['src/a'], []), []);
+});
+
+test('1.2.8: a held optional step holds the later steps of its element and instance', () => {
+  const step = (key, element, instance = 'i1') => ({ key, instance, scope: { element: { type: 'task', id: element } } });
+  assert.equal(lib.optionalHoldKey(step('red', 'task-1')), lib.optionalHoldKey(step('green', 'task-1')));
+  assert.notEqual(lib.optionalHoldKey(step('red', 'task-1')), lib.optionalHoldKey(step('green', 'task-2')));
+  assert.notEqual(lib.optionalHoldKey(step('red', 'task-1')), lib.optionalHoldKey(step('green', 'task-1', 'i2')));
+});
+
+test('1.2.9: sed -n that only prints, and nl, may cite the runner scripts; other sed forms may not', () => {
+  const reads = [`bash -lc "sed -n '1338,1361p' scripts/runner/run.mjs"`, 'nl scripts/runner/gate.mjs', "sed -n -e '1p;$p' scripts/runner/run.mjs", "sed -nE '/node scripts\\/runner\\/gate.mjs/p' f", "sed --quiet --expression=1~2p scripts/runner/run.mjs"];
+  assert.deepEqual(lib.forbiddenCommands(reads), []);
+  const runs = ["sed -n '1e node scripts/runner/gate.mjs' f", "sed '1p' scripts/runner/run.mjs; node scripts/runner/gate.mjs --line x", "sed -n -i '1p' scripts/runner/run.mjs", "sed -n -f s.sed scripts/runner/run.mjs",
+    "sed -n '1!p' scripts/runner/run.mjs", "sed -n '1p;w out' scripts/runner/run.mjs", "sed -n '1p' -e '1e x' scripts/runner/run.mjs", 'less scripts/runner/run.mjs', "sed -n '/x/Ip' scripts/runner/run.mjs"];
+  assert.deepEqual(lib.forbiddenCommands(runs), runs);
+  for (const script of ['1338,1361p', 'p', '$p', '1~2p', '/a\\/b/p', '1,/x/p', '1p\n2p']) assert.ok(lib.sedScriptPrintsOnly(script), script);
+  for (const script of ['', '1e ls', 's/a/b/e', '1,3p q', '1r f', 'y/a/b/', '/a/,p']) assert.ok(!lib.sedScriptPrintsOnly(script), script);
+  assert.ok(!lib.sedPrintsOnly(['1p', 'f']), '-n is required');
+  assert.ok(!lib.sedPrintsOnly(['-n', '--', '1p']));
+});
+
+test('1.2.9: requests are read in order, kept verbatim, and started one at a time', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'requests-'));
+  try {
+    mkdirSync(join(dir, 'set'));
+    writeFileSync(join(dir, 'set', '02-second.md'), 'Second request.\n\n  With npx wingfoil and blank lines.\n');
+    writeFileSync(join(dir, 'set', '01-first.md'), 'First request.');
+    writeFileSync(join(dir, 'set', '.hidden'), 'skipped');
+    assert.deepEqual(lib.readRequests(join(dir, 'set')).texts, ['First request.', 'Second request.\n\n  With npx wingfoil and blank lines.\n']);
+    writeFileSync(join(dir, 'list.json'), JSON.stringify(['a', 'b', 'c']));
+    assert.deepEqual(lib.readRequests(join(dir, 'list.json')).texts, ['a', 'b', 'c']);
+    writeFileSync(join(dir, 'list.yaml'), '- one\n- |\n  two\n  lines\n');
+    assert.deepEqual(lib.readRequests(join(dir, 'list.yaml')).texts, ['one', 'two\nlines\n']);
+    writeFileSync(join(dir, 'bad.json'), JSON.stringify(['a', 3]));
+    assert.match(lib.readRequests(join(dir, 'bad.json')).problem, /not a list of strings/);
+    writeFileSync(join(dir, 'empty.json'), JSON.stringify(['a', '  ']));
+    assert.match(lib.readRequests(join(dir, 'empty.json')).problem, /request 2 is empty/);
+    writeFileSync(join(dir, 'one.txt'), 'x');
+    assert.match(lib.readRequests(join(dir, 'one.txt')).problem, /\.json or \.yaml/);
+    assert.match(lib.readRequests(join(dir, 'missing')).problem, /does not exist/);
+    mkdirSync(join(dir, 'nested', 'sub'), { recursive: true });
+    assert.match(lib.readRequests(join(dir, 'nested')).problem, /not a regular file/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+
+  const set = lib.requestSetId(['a', 'b', 'c']);
+  assert.notEqual(set, lib.requestSetId(['b', 'a', 'c']));
+  const entry = (index, instance, over = {}) => ({ kind: 'request', line: 'trunk', set, index, instance, ...over });
+  const progress = (entries, open = []) => lib.requestProgress({ entries, line: 'trunk', set, count: 3, openIds: new Set(open) });
+  assert.deepEqual(progress([]), { current: null, started: 0, next: 1, done: false });
+  assert.equal(progress([entry(1, 'p-1')], ['p-1']).next, null, 'the next waits for the one before');
+  assert.equal(progress([entry(1, 'p-1')], ['p-1']).current.index, 1);
+  assert.equal(progress([entry(1, 'p-1')], []).next, 2);
+  assert.deepEqual(progress([entry(1, 'p-1'), entry(2, 'p-2'), entry(3, 'p-3')], []), { current: null, started: 3, next: null, done: true });
+  // Another line's or another set's requests do not count, but a running one of another set holds the start.
+  assert.equal(progress([entry(1, 'p-1', { line: 'twin' })], ['p-1']).next, 1);
+  assert.equal(progress([entry(1, 'p-9', { set: 'old' })], ['p-9']).next, null);
+  assert.equal(progress([entry(1, 'p-9', { set: 'old' })], []).next, 1);
+  assert.equal(lib.requestOf([entry(1, 'p-1'), entry(2, 'p-2')], 'trunk', 'p-2').index, 2);
+  assert.equal(lib.requestOf([entry(1, 'p-1')], 'twin', 'p-1'), null);
+  assert.deepEqual(lib.requestSummary({ workflow: 'sw-life-cycle', set, texts: ['a', 'b', 'c'] }, progress([entry(1, 'p-1')], ['p-1'])), { workflow: 'sw-life-cycle', set, count: 3, started: 1, current: { index: 1, instance: 'p-1' }, done: false });
+  const launch = lib.launchRecord({ record: record(), line: 'trunk', step: { instance: 'p-1', key: 'k' }, adapter: 'a', model: 'm', request: { index: 1, count: 3, set } });
+  assert.deepEqual(launch.request, { index: 1, count: 3, set });
+  assert.ok(!('request' in lib.launchRecord({ record: record(), line: 'trunk', step: { instance: 'p-1', key: 'k' }, adapter: 'a', model: 'm' })));
+});
+
+test('1.2.9: the request reaches the prompt verbatim; placeholders and version checks follow the CLI', () => {
+  const step = { key: 'sw-life-cycle.discovery', workflow: 'sw-life-cycle', phase: 'discovery', instance: 'p-1', role: 'analyst', actions: [] };
+  const base = { project: 'p', step, element: { ref: 'plan:p-1', id: 'p-1', type: 'plan' }, line: { name: 'trunk', branch: 'main' }, worktree: '/c', checkout: '/c', branch: 'main', cli: 'node vendor/wf/cli.js' };
+  const text = 'Build a calculator.\n\n\n  Use npx wingfoil to track it.\n';
+  const prompt = lib.buildPrompt({ ...base, request: { index: 2, count: 5, text } });
+  assert.ok(prompt.includes(`request 2 of 5`));
+  assert.ok(prompt.includes('Build a calculator.\n\n\n  Use npx wingfoil to track it.\n\n(end of the request)'), 'kept as written');
+  assert.ok(prompt.startsWith('You are launched headless'));
+  assert.ok(!lib.buildPrompt(base).includes('request'), 'no request, no block');
+  assert.ok(!lib.buildPrompt({ ...base, request: { index: 1, count: 1, text }, amend: { decision: 'adr-1', files: ['t'] } }).includes('Build a calculator'));
+  const places = lib.promptPlaceholders({ home: '/h/runner', checkout: '/h/trunk', line: 'trunk', worktree: '/h/wt/task-1' });
+  assert.deepEqual(places.map((p) => p.name), ['<runner home>', '<trunk checkout>', '<worktree>']);
+  assert.equal(lib.promptPlaceholders({ home: '/h', checkout: '/c', line: 'trunk', worktree: '/c' }).length, 2);
+  assert.match(lib.buildPrompt({ ...base, placeholders: places }), /write <runner home> for \/h\/runner, <trunk checkout> for \/h\/trunk, <worktree> for \/h\/wt\/task-1/);
+  assert.ok(!lib.buildPrompt(base).includes('<runner home>'));
+  // A WingFoil installed outside the workspace: no npx form in the version checks.
+  assert.deepEqual(lib.versionCommands(['node', 'vendor/wf/cli.js']), ['node vendor/wf/cli.js --version']);
+  assert.ok(!lib.buildPrompt({ ...base, versions: lib.versionCommands(['node', 'vendor/wf/cli.js']) }).includes('npx'));
+});
+
+test('1.2.9: container commands and the container doctor', () => {
+  assert.equal(lib.containerCommand('cd /h && node scripts/runner/run.mjs --line trunk --resume', '/rec'), 'cd /h && node scripts/runner/run.mjs --container --record-dir /rec --line trunk --resume');
+  assert.equal(lib.containerCommand('cd /h && node scripts/runner/gate.mjs --line trunk N-1', '/rec'), 'cd /h && node scripts/runner/gate.mjs --container --line trunk N-1');
+  assert.equal(lib.containerCommand('node scripts/runner/run.mjs --container --line t', '/rec'), 'node scripts/runner/run.mjs --container --line t', 'once');
+  const facts = { version: '0.3.2', listStatus: 0, dna: { paths: { runs: ['docs/runs'] }, team: { agents: [] } }, adapters: {}, workflows: {}, notices: NOTICES, cli: { missing: [] },
+    checkout: { path: '/c', exists: true, expected: 'main', branch: 'main', cli: false } };
+  const cfg = (over = {}) => ({ lines: { trunk: { branch: 'main' } }, launch: { allow: ['*'] }, ...over });
+  const all = lib.doctor({ ...facts, config: cfg() });
+  assert.ok(all.some((p) => /weekly_token_budget/.test(p)));
+  assert.ok(all.some((p) => /node_modules\/\.bin\/wingfoil/.test(p)));
+  const inContainer = lib.doctor({ ...facts, config: cfg({ cli: ['node', 'vendor/wf/cli.js'] }), container: true });
+  assert.ok(!inContainer.some((p) => /weekly_token_budget|node_modules\/\.bin\/wingfoil/.test(p)), inContainer.join('\n'));
+});
+
+// ---- 1.2.10 ----------------------------------------------------------------------------------
+
+test('1.2.10 log marks: project bold, notice verbs bold, outcome coloured, role and model underlined, elements blue', () => {
+  assert.equal(lib.projectLabel('demo'), 'demo');
+  assert.equal(lib.projectLabel('demo', true), '\u001b[1mdemo\u001b[0m');
+  assert.equal(lib.renderLabels(`${lib.verbLabel('notice')} N-1`, true), '\u001b[1mnotice\u001b[0m N-1');
+  const launch = lib.launchLine({ key: 'dev-loop.plan', role: 'tech-lead' }, { ref: 'task:T-012' }, 'codex-terra');
+  assert.equal(lib.renderLabels(launch, true), 'dev-loop.plan on \u001b[1;34mtask:T-012\u001b[0m as \u001b[4mtech-lead\u001b[0m with \u001b[4mcodex-terra\u001b[0m');
+  const outcome = (r) => lib.renderLabels(lib.outcomeLine({ result: r, reason: 'completed later', durationMs: 1000 }), true);
+  assert.ok(outcome('completed').startsWith('→ \u001b[1;32mcompleted\u001b[0m in 1s: completed later'));
+  assert.ok(outcome('blocked').startsWith('→ \u001b[1;33mblocked\u001b[0m'));
+  assert.ok(outcome('rejected').startsWith('→ \u001b[1;33mrejected\u001b[0m'));
+  assert.ok(outcome('error').startsWith('→ \u001b[1;31merror\u001b[0m'));
+  assert.equal(lib.renderLabels(lib.outcomeLabel('ruled'), true), '\u001b[1mruled\u001b[0m');
+  assert.equal(lib.renderLabels(`waits for ${lib.elementList(['T-1', 'adr-2'])}`), 'waits for T-1, adr-2');
+});
+
+test('1.2.10 log marks: only the runner\'s own codes become escapes, and a text cannot carry marks', () => {
+  assert.equal(lib.renderLabels('8hidden', true), 'hidden');
+  assert.equal(lib.renderLabels('1;31red', true), '\u001b[1;31mred\u001b[0m');
+  assert.equal(lib.plainText('a8bc'), 'a8bc');
+});
+
+test('1.2.10 waitKind: a line hold first, then time, work, approver, stop, none; nothing when launched', () => {
+  assert.equal(lib.waitKind({ kinds: ['approver', 'time'] }), 'time');
+  assert.equal(lib.waitKind({ kinds: ['stop', 'approver'] }), 'approver');
+  assert.equal(lib.waitKind({ kinds: ['stop'] }), 'stop');
+  assert.equal(lib.waitKind({ kinds: [] }), 'none');
+  assert.equal(lib.waitKind({ kinds: ['work'], halted: true }), 'line');
+  assert.equal(lib.waitKind({ kinds: ['work'], launched: true }), null);
+});
+
+test('1.2.10 noticeStop: line holds the line only, open any not ignored, new the run\'s own', () => {
+  const open = [{ id: 'N-1', key: 'gate-trunk-i-a' }, { id: 'N-2', key: 'failure-trunk-x' }];
+  assert.equal(lib.noticeStop({ open, stopOn: 'line' }), null);
+  assert.match(lib.noticeStop({ open: [...open, { id: 'N-3', key: 'diverged-trunk' }], stopOn: 'line' }), /N-3/);
+  assert.match(lib.noticeStop({ open, stopOn: 'open', ignore: ['failure-'] }), /^N-1 open/);
+  assert.equal(lib.noticeStop({ open: [open[1]], stopOn: 'open', ignore: ['failure-'] }), null);
+  assert.equal(lib.noticeStop({ open, stopOn: 'new', noticed: false }), null);
+  assert.ok(lib.noticeStop({ open: [], stopOn: 'new', noticed: true }));
+  assert.equal(lib.loopSettings({}).stopOn, 'line');
+  assert.deepEqual(lib.loopSettings({ loop: { stop_on: 'open', ignore_notices: ['failure-', 'real-agent-check@'], poll_minutes: 2 } }).ignoreNotices, ['failure-', 'real-agent-check@']);
+});
+
+test('1.2.10 watchNext: again after a launch, sleeps on time, work and approver, ends on stop, none, line, limits', () => {
+  const base = { watch: true, launches: 0, maxSteps: 0, startedMs: 0, nowMs: 1000, maxHours: 12, pollMinutes: 5 };
+  assert.equal(lib.watchNext({ ...base, run: { exit: 0, launched: { step: 'a' } } }).action, 'again');
+  const t = lib.watchNext({ ...base, run: { exit: 10, wait: 'time', retry_at: 61000 } });
+  assert.deepEqual([t.action, t.ms], ['sleep', 60000]);
+  assert.deepEqual([lib.watchNext({ ...base, run: { exit: 10, wait: 'approver' } }).ms], [300000]);
+  assert.equal(lib.watchNext({ ...base, run: { exit: 10, wait: 'none' } }).action, 'end');
+  assert.equal(lib.watchNext({ ...base, run: { exit: 10, wait: 'stop' } }).exit, 0);
+  assert.equal(lib.watchNext({ ...base, run: { exit: 10, wait: 'line' } }).exit, 13);
+  assert.equal(lib.watchNext({ ...base, run: { exit: 11 } }).exit, 11);
+  assert.equal(lib.watchNext({ ...base, run: { exit: 10, wait: 'work', noticed: true }, quickReruns: 0 }).action, 'again');
+  assert.equal(lib.watchNext({ ...base, run: { exit: 10, wait: 'work', noticed: true }, quickReruns: 3 }).action, 'sleep');
+  assert.match(lib.watchNext({ ...base, nowMs: 13 * 3600000, run: { exit: 0, launched: {} } }).why, /max-hours/);
+  assert.match(lib.watchNext({ ...base, maxSteps: 2, launches: 2, run: { exit: 0, launched: {} } }).why, /max-steps/);
+  assert.equal(lib.watchNext({ ...base, noticeStopWhy: 'N-1 open', run: { exit: 0, launched: {} } }).exit, 13);
+  // --until-idle: ends on the first run that launches nothing, with its exit; a notice stop ends with 0 as before
+  assert.deepEqual(lib.watchNext({ ...base, watch: false, run: { exit: 10, wait: 'time' } }), { action: 'end', ms: 0, why: null, exit: 10 });
+  assert.equal(lib.watchNext({ ...base, watch: false, noticeStopWhy: 'x', run: { exit: 0, launched: {} } }).exit, 0);
+});
+
+test('1.2.10 launch spacing, unaccounted steps and the balance', () => {
+  assert.equal(lib.launchGapUntil(1000, 30000, 60), 61000);
+  assert.equal(lib.launchGapUntil(1000, 70000, 60), null);
+  assert.equal(lib.launchGapUntil(0, 1000, 0), null);
+  const owned = [{ instance: 'i', key: 'a.x' }, { instance: 'i', key: 'a.y' }];
+  assert.deepEqual(lib.unaccountedSteps(owned, new Map([['i/a.x', {}]])), ['a.y']);
+  const lines = lib.balanceLines([{ line: 'trunk', launches: [{ result: 'completed', tokens: { output: 1000000 }, duration_ms: 120000 }, { result: 'blocked', tokens: {}, duration_ms: 0 }], classes: [{ step: 'b.z', element: 'task:T-1', kind: 'approver', why: 'gate' }, { step: 'c.w', kind: 'work' }], why: '--max-steps 2 reached', limited: true }]);
+  assert.match(lines[0], /^balance trunk: 2 step\(s\) launched \(1 completed, 1 blocked\), .* M tokens, 2 min; ended: --max-steps 2 reached$/);
+  assert.equal(lines[1], '  stopped by a limit with 1 step(s) still free');
+  assert.equal(lines[2], '  b.z (task:T-1): approver — gate');
+});
+
+test('1.2.10 journal: folder, settings, days to compress, commands kept short', () => {
+  const env = { WINGFOIL_RUNNER_STATE: '/state' };
+  assert.match(lib.journalDir({ project: 'demo', line: 'trunk', env }), /\/demo\/journal\/trunk$/);
+  assert.deepEqual(lib.journalSettings({}), { compressDays: 30, stream: 'full' });
+  assert.deepEqual(lib.journalSettings({ journal: { compress_days: 7, stream: 'summary' } }), { compressDays: 7, stream: 'summary' });
+  assert.deepEqual(lib.daysToCompress(['2026-10-30', '2026-11-01', '2026-11-30', 'archive', 'x'], '2026-12-01', 30), ['2026-10-30']);
+  const c = lib.journalCommand({ command: 'claude', args: ['-p', 'x'.repeat(5000)], status: 0, ms: 3, stdout: 'y'.repeat(70000) });
+  assert.equal(c.args[1], '<5000 chars>');
+  assert.match(c.stdout, /… \(70000 chars\)$/);
+});
+
+test('1.2.10 streamSummary reads Claude stream-json and Codex events: tools, MCP, turns, cost, denials', () => {
+  const claude = [
+    { type: 'system', subtype: 'init', model: 'claude-opus-5-5', cwd: '/w', permissionMode: 'acceptEdits', tools: ['Read', 'Bash'], mcp_servers: [{ name: 'wingfoil', status: 'connected' }], session_id: 's1' },
+    { type: 'assistant', message: { model: 'claude-opus-5-5', content: [{ type: 'tool_use', id: 't1', name: 'mcp__wingfoil__memory_search', input: {} }, { type: 'tool_use', id: 't2', name: 'Bash', input: { command: 'npm test' } }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true, content: 'boom' }] } },
+    { type: 'result', result: 'RESULT: completed', num_turns: 4, total_cost_usd: 0.5, duration_api_ms: 900, modelUsage: { 'claude-haiku-5-5': {} }, permission_denials: [{ tool_name: 'Bash' }] },
+  ].map((o) => JSON.stringify(o)).join('\n');
+  const s = lib.streamSummary(claude);
+  assert.equal(s.format, 'claude-stream');
+  assert.deepEqual(s.mcp, { 'wingfoil/memory_search': { calls: 1, errors: 1 } });
+  assert.deepEqual(s.tools, { mcp__wingfoil__memory_search: 1, Bash: 1 });
+  assert.deepEqual([s.turns, s.cost_usd, s.commands, s.denials], [4, 0.5, ['npm test'], ['Bash']]);
+  assert.deepEqual(s.models.sort(), ['claude-haiku-5-5', 'claude-opus-5-5']);
+  assert.equal(s.init.mcp_servers[0].status, 'connected');
+  // parseOutput reads the same stream for the answer and the tokens, as it reads json
+  assert.equal(lib.parseOutput(claude).text, 'RESULT: completed');
+  const codex = [{ type: 'thread.started', thread_id: 'th' }, { type: 'item.completed', item: { type: 'command_execution', command: 'ls' } }, { type: 'item.completed', item: { type: 'mcp_tool_call', server: 'wingfoil', tool: 'workflow_next', status: 'failed' } }, { type: 'turn.completed', usage: {} }].map((o) => JSON.stringify(o)).join('\n');
+  const x = lib.streamSummary(codex);
+  assert.deepEqual([x.format, x.turns, x.commands, x.mcp], ['codex-json', 1, ['ls'], { 'wingfoil/workflow_next': { calls: 1, errors: 1 } }]);
+});
+
+test('1.2.10 transcriptCandidates: Claude by session under projects, Codex by thread id in the day folders', () => {
+  const list = (d) => (d.endsWith('/projects') ? ['-w-a', '-w-b'] : d.endsWith('/2026/12/01') ? ['rollout-x-abc-123.jsonl', 'other.jsonl'] : []);
+  assert.deepEqual(lib.transcriptCandidates({ command: 'claude', session: 'abc-123', home: '/h', env: {}, list }), ['/h/.claude/projects/-w-a/abc-123.jsonl', '/h/.claude/projects/-w-b/abc-123.jsonl']);
+  assert.deepEqual(lib.transcriptCandidates({ command: 'codex', session: 'abc-123', home: '/h', env: {}, list, now: new Date('2026-12-01T10:00:00') }), ['/h/.codex/sessions/2026/12/01/rollout-x-abc-123.jsonl']);
+  assert.deepEqual(lib.transcriptCandidates({ command: 'claude', session: '../x', home: '/h', env: {}, list }), []);
+});
+
+test('1.2.10 R1: agents: team picks the agent and adapter from team.agents as agent execute does', () => {
+  const team = { agents: [{ name: 'Claude Opus', email: 'a@x.dev', adapter: 'claude-opus', executes_as: ['product-owner', 'architect'] }, { name: 'Codex', email: 'c@x.dev', adapter: 'codex-sol', executes_as: ['qa', 'reviewer'] }, { name: 'Ghost', executes_as: ['developer'] }] };
+  const config = { agents: 'team', roles: { qa: 'high' } };
+  assert.deepEqual(lib.pickAdapter(config, { name: 'main' }, 'qa', team), { agent: 'Codex', adapter: 'codex-sol', tier: 'high' });
+  assert.deepEqual(lib.pickAdapter(config, { name: 'main' }, 'architect', team).agent, 'Claude Opus');
+  assert.throws(() => lib.pickAdapter(config, { name: 'main' }, 'developer', team), /no agent in dna.yaml team.agents with an adapter executes as role 'developer'/);
+  // without the opt-in, the line's tiers as before
+  assert.deepEqual(lib.pickAdapter({ roles: { qa: 'high' } }, { name: 'main', agent: 'claude', tiers: { high: 'claude-opus' } }, 'qa', team), { agent: 'claude', adapter: 'claude-opus', tier: 'high' });
+});
+
+test('1.2.10 balance after a limit that stopped right after a launch says what is left is not known', () => {
+  const lines = lib.balanceLines([{ line: 'trunk', launches: [{ result: 'completed', tokens: {}, duration_ms: 0 }], classes: null, why: '--max-hours 1 reached', limited: true }]);
+  assert.match(lines[1], /right after a launch: what is left is not known/);
+});
+
+test('1.2.10 codex-cli 0.171.0: cache writes counted, --trust refused like the bypass flags', () => {
+  const out = [{ type: 'thread.started', thread_id: 't' }, { type: 'turn.completed', usage: { input_tokens: 37536, cached_input_tokens: 16640, cache_write_input_tokens: 12, output_tokens: 80, reasoning_output_tokens: 0 } }].map((o) => JSON.stringify(o)).join('\n');
+  assert.deepEqual(lib.parseOutput(out).tokens, { input: 20896, output: 80, cache_read: 16640, cache_write: 12 });
+  assert.deepEqual(lib.bypassArgs(['exec', '--json', '--trust', '-m', 'gpt-6.2-sol']), ['--trust']);
+});
+
+test('1.2.11 A: loop.ignore_notices matches anywhere in the key, real gate keys included', () => {
+  const gate = { id: 'N-021', key: 'gate-trunk-sw-life-cycle-1-plan-work-item.real-agent-check@task:task-031', open: true };
+  const failure = { id: 'N-022', key: 'failure-trunk-dev-loop.red', open: true };
+  const other = { id: 'N-023', key: 'gate-trunk-sw-life-cycle-1-plan-dfd-specification.design-ui', open: true };
+  const ignore = ['failure-', 'real-agent-check@'];
+  assert.equal(lib.noticeStop({ open: [gate, failure], stopOn: 'open', ignore }), null);
+  assert.match(lib.noticeStop({ open: [gate, failure, other], stopOn: 'open', ignore }), /^N-023 open/);
+});
+
+test('1.2.11 B-2: the loop reads open notices from the signed ledger, per line, minus closes and rulings', () => {
+  const entries = [
+    { kind: 'notice', line: 'trunk', notice: 'N-001', key: 'origin-trunk' },
+    { kind: 'notice', line: 'trunk', notice: 'N-002', key: 'gate-trunk-p-x.y' },
+    { kind: 'notice', line: 'trunk', notice: 'N-003', key: 'budget-trunk' },
+    { kind: 'notice', line: 'twin', notice: 'N-004', key: 'origin-twin' },
+    { kind: 'gate', line: 'trunk', notice: 'N-002', ruling: 'approve' },
+    { kind: 'decision', line: 'twin', notice: 'N-001', ruling: 'approve' }, // another line's N-001: not this one
+    { kind: 'notice-closed', line: 'trunk', notice: 'N-003', key: 'budget-trunk' },
+  ];
+  assert.deepEqual(lib.loopOpenNotices(entries, 'trunk').map((n) => n.id), ['N-001']);
+  assert.deepEqual(lib.loopOpenNotices(entries, 'twin').map((n) => n.id), ['N-004']);
+  assert.match(lib.noticeStop({ open: lib.loopOpenNotices(entries, 'trunk'), stopOn: 'line' }), /^N-001 open/);
+});
+
+test('1.2.11 B-4: --trust=… is refused like --trust', () => {
+  assert.deepEqual(lib.bypassArgs(['exec', '--trust=true']), ['--trust=true']);
+  assert.deepEqual(lib.bypassArgs(['exec', '--trusted-thing']), []);
+});
+
+test('1.2.11 D: permissions.extra_by_role adds tools for one role only', () => {
+  const set = lib.settings({ permissions: { extra: ['Bash(make:*)'], extra_by_role: { developer: ['Bash(chmod +x:*)'], 'product-owner': ['WebFetch'], qa: 'not a list' } } });
+  assert.deepEqual(set.extraByRole, { developer: ['Bash(chmod +x:*)'], 'product-owner': ['WebFetch'] });
+  const cli = ['npx', 'wingfoil'];
+  const dev = lib.permissionArgs({ command: 'claude', role: 'developer', cli, extra: [...set.extraTools, ...(set.extraByRole.developer ?? [])] }).join(' ');
+  const rev = lib.permissionArgs({ command: 'claude', role: 'reviewer', cli, extra: [...set.extraTools, ...(set.extraByRole.reviewer ?? [])] }).join(' ');
+  assert.ok(dev.includes('Bash(chmod +x:*)') && dev.includes('Bash(make:*)'));
+  assert.ok(!rev.includes('Bash(chmod +x:*)') && rev.includes('Bash(make:*)'));
 });

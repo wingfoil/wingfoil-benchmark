@@ -26,8 +26,17 @@ type RunnerConfig = {
   life_cycle_start?: unknown;
   integration?: { setup_command?: unknown; install_scripts?: boolean };
   roles?: Record<string, string>;
-  launch?: { allow?: string[]; manual?: string[]; optional?: string[] };
-  permissions?: { extra?: string[]; sources_read_only?: unknown; read_deny?: unknown };
+  launch?: { allow?: string[]; manual?: string[]; optional?: string[]; stop_before?: unknown };
+  permissions?: {
+    extra?: string[];
+    extra_by_role?: Record<string, string[]>;
+    sources_read_only?: unknown;
+    read_deny?: unknown;
+  };
+  loop?: { stop_on?: string; ignore_notices?: string[]; max_parallel?: unknown; max_hours?: unknown };
+  requests?: unknown;
+  agents?: unknown;
+  gate_windows?: unknown;
   needs?: { open_states?: unknown };
   phases?: { integrate?: string[] };
   lines?: Record<string, Line>;
@@ -141,6 +150,39 @@ describe('the runner launches only what spends nothing and the release does not 
     expect(config.permissions?.sources_read_only, 'permissions.sources_read_only').toBeUndefined();
     expect(config.permissions?.read_deny, 'permissions.read_deny').toBeUndefined();
     expect(config.needs?.open_states, 'needs.open_states').toBeUndefined();
+  });
+
+  it('grants the tools of every role and of one role only as the approver chose them (task-183, dl-041)', () => {
+    // runner-1.2.11 adds permissions.extra_by_role after permissions.extra, before the runner's denials: N-066 (a
+    // developer step refused chmod +x) and N-069 (no WebFetch to re-read a source). A wider list is a new decision.
+    expect(config.permissions?.extra, 'permissions.extra').toEqual([
+      'Bash(npm ci:*)',
+      'Bash(npx tsc:*)',
+      'Bash(node --test:*)',
+      'Bash(node scripts/checks/:*)',
+    ]);
+    expect(config.permissions?.extra_by_role, 'permissions.extra_by_role').toEqual({
+      developer: ['Bash(chmod +x:*)', 'WebFetch'],
+      reviewer: ['WebFetch'],
+    });
+  });
+
+  it("runs the runner's own loop past the gates, and launches nothing that 1.2.9-1.2.11 add (task-183)", () => {
+    // --watch (1.2.10) stops on a notice that holds the line, never on a gate. ignore_notices matters only under
+    // stop_on: open, which would stop on every gate (1.2.11 matches anywhere in a key; an ASCII @).
+    expect(config.loop?.stop_on, 'loop.stop_on').toBe('line');
+    expect(config.loop?.ignore_notices, 'loop.ignore_notices').toEqual(['failure-', 'real-agent-check@']);
+    expect(config.loop?.max_parallel, 'loop.max_parallel: one line').toBeUndefined();
+    // max_hours 0 removes the loop's 12-hour bound (dl-041's Consequences).
+    expect(config.loop?.max_hours, 'loop.max_hours').toBeUndefined();
+    // An optional work-item step could be skipped or held per element (1.2.6); dl-041 keeps it unset.
+    expect(config.launch?.optional, 'launch.optional').toBeUndefined();
+    // requests launches one workflow per request (1.2.9): task-173's arm sets it, not this configuration.
+    expect(config.requests, 'requests').toBeUndefined();
+    // agents: team picks the agent and adapter from team.agents instead of the tiers this file pins.
+    expect(config.agents, 'agents').toBeUndefined();
+    expect(config.launch?.stop_before, 'launch.stop_before').toBeUndefined();
+    expect(config.gate_windows, 'gate_windows').toBeUndefined();
   });
 
   it('keeps only machine paths in the local file and its committed example, which the drift check does not read', () => {
