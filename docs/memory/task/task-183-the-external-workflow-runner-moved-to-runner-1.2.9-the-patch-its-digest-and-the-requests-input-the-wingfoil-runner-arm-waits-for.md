@@ -180,3 +180,15 @@ must-fix. The reflogs of the trunk checkout, the home and the main clone were un
 - **nit, `launch.optional` and `loop.max_hours` not pinned.** Done: both pinned as unset in `runner-config.test.ts`.
 - **nit, the grants on an adapter fragment.** Done: recorded above, for the move to WingFoil 0.4.
 - **nit, AC7's feedback notes.** Done: F-051 and F-052 filed.
+
+**The full suites (AC7),** on the approver's go: `scripts/full-suites.sh task/task-183-runner-1.2.11` at `3fc12a9e`,
+with `BENCH_WINGFOIL_REPO` set (log `.cache/full-suites/2026-12-02/task_task-183-runner-1.2.11-3fc12a9e-141117.txt`).
+- LINT 0;
+- TEST 0: 2905 passed, 10 skipped, which is main's 2903 plus the two new config tests;
+- BUILD 0;
+- BIN 0: 22 tests;
+- DOCKER 0: 22 passed, 2 skipped, as on 2026-12-01;
+- RUNNER 0: 140 of 141, with the one expected skip.
+
+`scripts/full-suites-gate.sh` is green. A first run at `ed6ae894` was stopped during TEST, because the review's
+fixes were being written into the same worktree.
