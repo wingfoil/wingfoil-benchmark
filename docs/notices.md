@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:uncommitted-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/5 -->
-### N-081 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
-
-- **Status:** open
-- **Kind:** uncommitted
-- **Opened:** 2026-12-02T16:14:28Z
-- **Line:** trunk
-- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
-- **Reason:** work-item.start@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first left uncommitted files (it answered error): worktree:docs/02_specification/requirements.md, worktree:src/arms/load.ts, worktree:src/core/arm.ts, worktree:src/core/campaign.ts, worktree:src/core/eligibility.ts, worktree:src/core/index.ts, worktree:src/release-watch/plan.ts, worktree:src/results/aggregate.ts, …
-- **Unblock:** `look at the files (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
 ### N-078 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 
@@ -120,6 +109,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:uncommitted-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/5 -->
+### N-081 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-12-02T18:56:02Z — nothing is left uncommitted
+- **Kind:** uncommitted
+- **Opened:** 2026-12-02T16:14:28Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** work-item.start@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first left uncommitted files (it answered error): worktree:docs/02_specification/requirements.md, worktree:src/arms/load.ts, worktree:src/core/arm.ts, worktree:src/core/campaign.ts, worktree:src/core/eligibility.ts, worktree:src/core/index.ts, worktree:src/release-watch/plan.ts, worktree:src/results/aggregate.ts, …
+- **Unblock:** `look at the files (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
 
 <!-- key:halt-trunk-rejected-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first -->
 ### N-080 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
