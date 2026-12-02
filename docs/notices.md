@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/review/4 -->
+### N-082 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-02T18:58:49Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** decision (run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/review/4): Do you give the go to run `scripts/full-suites.sh` on the task-173 branch at `33fe9270`, in your session or this line's? The code review accepts that commit; if every stage passes, the task moves to in-review (`memory submit`).
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-082 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
 ### N-078 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 
