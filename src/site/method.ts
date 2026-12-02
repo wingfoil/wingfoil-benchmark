@@ -13,6 +13,7 @@ import type { Group } from '../results/index.js';
 import { CONFIGURED_SUFFIX } from '../scenario/index.js';
 
 import { configuringSection } from './configuring.js';
+import { readCostComponents } from './cost-components.js';
 import { renderMarkdown } from './markdown.js';
 import { recordedArm, recordedFile, recordedManual } from './recorded.js';
 import type { RecordedArm } from './recorded.js';
@@ -133,7 +134,13 @@ export async function methodPages(
 
   const review = await reviewLoopSection(root, parsed.value, model, history);
   if (!review.ok) return review;
-  const executionHtml = executionSection(executionDir, model, parsed.value, manuals) + review.value;
+  // The cost-by-component statement belongs to an execution that has the file; without it the page is unchanged.
+  const components = readCostComponents(executionDir);
+  if (!components.ok) return components;
+  const executionHtml =
+    executionSection(executionDir, model, parsed.value, manuals) +
+    (components.value === undefined ? '' : costByComponentSection()) +
+    review.value;
   const links = [...material.keys()]
     .sort()
     .map((name) => `<li><a href="material/${e(name)}">${e(materialTitle(name))}</a></li>\n`)
@@ -593,6 +600,35 @@ function executionSection(
     row('Rate', `${campaign.currency.usd_to_eur} EUR per USD`) +
     '</tbody>\n</table>\n<h3>Spending</h3>\n' +
     `<p id="spending">${spending}</p>\n`
+  );
+}
+
+/**
+ * How a cost difference between arms is read (M-K5, dl-033, task-184), only for an execution that wrote
+ * `cost-components.json` (REQ-RES-02 as amended in 1.65): another execution's method page is unchanged.
+ */
+export function costByComponentSection(): string {
+  return (
+    '<h3 id="cost-by-component">Cost by component</h3>\n' +
+    '<p>A cost difference between two arms is not one ratio of totals (dl-033). Where the execution wrote its cost by ' +
+    'component (<code>bench cost-components</code>), a page shows each arm’s difference from the baseline by component: ' +
+    'fixed context, setup, exploration, the work, process recording, gates and approvals, and recovery, base apart from ' +
+    'specific, each arm’s components labelled by its own expectation before the runs. Each step’s recorded cost is ' +
+    'apportioned over its messages by token weight and placed by what each tool call did; it is an apportionment, not a ' +
+    'list price. What no transcript places stays <em>unattributed</em>, and a step whose transcript is not on the ' +
+    'machine is counted so. The base part is estimated from the scenarios whose specific components are small. No ' +
+    'published cost changes.</p>\n' +
+    '<p>The same page shows, per step, the prompt-cache hit rate (cache reads over all input tokens), a step far below ' +
+    'its run’s own rate flagged. The share of input tokens spent reading rules and decisions is shown only where the ' +
+    'usage records tell it apart; they give tokens per message, not per file read, so it is not estimated. The Determinism ' +
+    'Index’s <em>P</em>, process conformity, is a candidate metric, not yet measured.</p>\n' +
+    '<p id="cache-evidence">Why the cache figure is shown: imec aistack measured a harness build whose prefix cache broke. ' +
+    'With Claude Code v2.1.233 the mean prefix-cache hit rate on Qwen3.8-27B FP8 fell to 29.84% (p10 to p90 23.4 to ' +
+    '37.8%), against 97.36% (95.9 to 98.6%) for the patched release, which they attribute to a dynamic element early in ' +
+    'the context (<a href="https://github.com/anthropics/claude-code/issues/87227">claude-code issue 87227</a>). Grade B: ' +
+    'a research institute, one run per cell. Source: <a href="https://aistack.imec-int.com/blog/harness-cost">imec ' +
+    'aistack, “Does your harness matter more than your model?”</a>, published 2026-09-01, re-read at its origin on ' +
+    '2026-12-01.</p>\n'
   );
 }
 
