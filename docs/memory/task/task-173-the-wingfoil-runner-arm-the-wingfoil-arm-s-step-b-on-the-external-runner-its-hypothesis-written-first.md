@@ -155,3 +155,26 @@ named below.** Branch merged with `main` first (the worktree was at runner 1.2.6
   lint` (green). The full suites and the independent review (dl-020) are not run here. A bug for the `exec-bits.mjs`
   type errors is not filed here (it is outside this task).
 - **Commands:** `wingfoil memory add` twice (the two tasks above), as declared; `memory submit` below.
+
+**The approver's session, 2026-12-02, after review round 2 (halt N-080).**
+
+- **R1 is settled by the ruling on N-079** (`593adc43`, approved). task-173 is re-scoped to the arm's files admitted
+  and keeps AC1, AC2, AC5 and AC6. AC3 moves to
+  [task-185](task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup.md),
+  with the F3 dry run of the setup; AC4 moves to
+  [task-186](task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages.md),
+  whose dl-021 row the approver's session writes. The next build rewrites the Done line and ACs 3 and 4 to cite
+  them. The arm is admitted, but not ready for calibration until task-185 observes it.
+- **R2.**
+  - The bug for `pre-review`'s tsc red exists: bug-058, filed 2026-12-01. `scripts/exec-bits.mjs` comes from `main`,
+    and `tsc` is red on `main` too.
+  - The full suites ran on the approver's go, at the branch head `25ac2bca`, with `BENCH_WINGFOIL_REPO` set (log
+    `.cache/full-suites/2026-12-02/task_task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first-25ac2bca-161524.txt`):
+    - LINT 0;
+    - TEST 0: 2917 passed, 10 skipped;
+    - BUILD 0;
+    - BIN 0: 22 tests;
+    - DOCKER 0: 22 passed, 2 skipped;
+    - RUNNER 0: 140 of 141.
+  - `scripts/full-suites-gate.sh` is green at `25ac2bca`. A rewrite of this task's text on `main` does not move the
+    branch. A new commit on the branch needs the suites again before the review.
