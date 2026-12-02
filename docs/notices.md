@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/3 -->
+### N-079 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-02T14:56:06Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** decision (run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/3): Approve the split: re-scope task-173 to "arm files admitted" and cite task-185 (AC3, campaign integration and the F3 dry run) and task-186 (AC4, dl-021 row and site pages) as its follow-ups; or reject it, so task-173 must finish ACs 3, 4 and 6 itself.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-079 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
 ### N-078 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 
