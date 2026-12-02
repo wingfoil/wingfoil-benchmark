@@ -1,0 +1,76 @@
+// task-173 (dl-037 B, REQ-FMT-05, REQ-FMT-13, REQ-RUN-17): the wingfoil-runner arm, step B on the external runner.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
+import { loadArm } from '../../../src/arms/load.js';
+import { repoPath } from '../../support/paths.js';
+
+const read = (path: string) => readFileSync(repoPath(path), 'utf8');
+const flat = (text: string) => text.replace(/\s+/g, ' ');
+
+/** The runner release the arm pins: runner-1.2.11 (task-183), its manifest digest. */
+const RUNNER_TAG = 'runner-1.2.11';
+const RUNNER_DIGEST = 'sha256:ac88e8c17923cd2588daabd47a7a84a3f2040dc546d1f1c8b79e3e8eed9318be';
+
+const HYPOTHESIS =
+  "per-role launches with a distinct reviewer catch more of the scenario's checks than step A's single session, at a cost not above step A's by more than the variance";
+
+describe('the wingfoil-runner arm (task-173)', () => {
+  it('loads as a harness arm of WingFoil, with the capabilities of the wingfoil arm', () => {
+    const loaded = loadArm(repoPath('arms'), 'wingfoil-runner');
+    if (!loaded.ok) throw new Error(JSON.stringify(loaded.error));
+    expect(loaded.value.requires).toBe('wingfoil');
+    expect(loaded.value.provides['workflow-engine']).toBe(true);
+    expect(loaded.value.telemetryOff).toEqual([]);
+    expect(loaded.value.verdictHook).toBe('verdict.sh');
+  });
+
+  it("pins the runner's tag and manifest digest in arm.yaml and in the setup", () => {
+    for (const file of ['arms/wingfoil-runner/arm.yaml', 'arms/wingfoil-runner/setup.sh']) {
+      const text = read(file);
+      expect(text, file).toContain(RUNNER_TAG);
+      expect(text, file).toContain(RUNNER_DIGEST);
+    }
+  });
+
+  it('states the hypothesis and its failure rule in the manual, before any run', () => {
+    const manual = flat(read('arms/wingfoil-runner/manual.md'));
+    expect(manual).toContain(HYPOTHESIS);
+    expect(manual).toContain('a failure is published as a finding');
+    expect(flat(read('docs/01_vision/09_experiment-design.md'))).toContain(HYPOTHESIS);
+  });
+
+  it("sets the runner's requests input, one instance per request, with one adapter and no push", () => {
+    const config = parse(read('arms/wingfoil-runner/runner.yaml')) as Record<string, unknown> & {
+      requests: { workflow: string };
+      lines: { trunk: { tiers: Record<string, string> } };
+    };
+    expect(config.requests).toEqual({ workflow: 'sw-life-cycle' });
+    expect(config['push']).toBe(false);
+    expect(new Set(Object.values(config.lines.trunk.tiers)).size).toBe(1);
+    expect(config['launch']).toEqual({ allow: ['kanban-delivery'] });
+  });
+
+  it("keeps the driver thin: the wrapper rules the runner's signed gates and nothing else (T1, T12)", async () => {
+    const path = join(repoPath('arms/wingfoil-runner'), 'gate-wrapper.mjs');
+    const wrapper = (await import(path)) as {
+      planRulings: (waiting: unknown) => { rule: { argv: string[] }[]; leave: { id: string }[] };
+    };
+    const gate = {
+      id: 'N-001',
+      kind: 'gate',
+      verified: true,
+      reason: 'kanban-delivery.review waits for the approver',
+      cwd: '/home/node/runner-home',
+      argv: ['node', 'scripts/runner/gate.mjs', '--container', '--line', 'trunk', 'N-001', '--reason'],
+    };
+    const plan = wrapper.planRulings({
+      items: [gate, { ...gate, id: 'N-002', verified: false }, { ...gate, id: 'N-003', kind: 'block' }],
+    });
+    expect(plan.rule.map((r) => r.argv.length)).toEqual([gate.argv.length + 1]);
+    expect(plan.leave.map((l) => l.id)).toEqual(['N-002', 'N-003']);
+  });
+});
