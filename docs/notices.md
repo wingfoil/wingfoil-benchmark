@@ -19,17 +19,6 @@ runner's home; a notice is never edited by hand.
 - **Reason:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first rejected 2 times in review: rule it first (npx wingfoil memory history task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
 
-<!-- key:decision-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/3 -->
-### N-079 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-12-02T14:56:06Z
-- **Line:** trunk
-- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
-- **Reason:** decision (run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/3): Approve the split: re-scope task-173 to "arm files admitted" and cite task-185 (AC3, campaign integration and the F3 dry run) and task-186 (AC4, dl-021 row and site pages) as its follow-ups; or reject it, so task-173 must finish ACs 3, 4 and 6 itself.
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-079 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
 ### N-078 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 
@@ -131,6 +120,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/3 -->
+### N-079 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-12-02T15:13:11Z — approved by the approver: Approved: task-173 re-scoped to the arm's files admitted, keeping AC1 (hypothesis), AC2 (arm files, pins, manual, setup), AC5 (red first) and AC6 (pre-review, docs and traceability tests, the full suites on the approver's go, an independent review); AC3 moves to task-185 (campaign integration and the F3 dry run of the setup) and AC4 to task-186 (dl-021's row, written by the approver's session, and the site pages). Rewrite the Done line accordingly: the arm is admitted, not ready for calibration until task-185 observes it. task-185 and task-186 stay draft for the approver's triage
+- **Kind:** decision
+- **Opened:** 2026-12-02T14:56:06Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** decision (run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/3): Approve the split: re-scope task-173 to "arm files admitted" and cite task-185 (AC3, campaign integration and the F3 dry run) and task-186 (AC4, dl-021 row and site pages) as its follow-ups; or reject it, so task-173 must finish ACs 3, 4 and 6 itself.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-079 --reason "<ruling>" [--reject]`
 
 <!-- key:blocked-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/2 -->
 ### N-076 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
