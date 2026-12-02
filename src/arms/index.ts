@@ -2,7 +2,7 @@ export { loadArm } from './load.js';
 export { renderProjectRules } from './baseline-docs.js';
 export type { RenderOptions } from './baseline-docs.js';
 export { missingCapabilities } from './capabilities.js';
-export { armDigest, armDigestOf, configuredOfIn } from './digest.js';
+export { armDigest, armDigestOf, configuredOfIn, reusedArmIn } from './digest.js';
 export { armFromHistory, gitRead } from './history.js';
 export type { ArmFromHistory } from './history.js';
 export { renderConstitution } from './constitution.js';

@@ -1357,6 +1357,10 @@ export async function executeSetup(
   }
   copyFileSync(arm.manualPath, manual);
   await options.docker.copyTo(container, arm.dir, ARM_DIR);
+  // A step-of arm reuses its base arm's files (task-173): that directory beside its own, under the base arm's name.
+  if (arm.stepOf !== undefined && arm.stepOfDir !== undefined) {
+    await options.docker.copyTo(container, arm.stepOfDir, `${ARM_DIR}/${arm.stepOf}`);
+  }
   if (arm.mcpPath !== undefined) await options.docker.copyTo(container, arm.mcpPath, MCP_CONFIG);
   if (harness !== undefined) await options.docker.copyTo(container, harness, HARNESS_ARTEFACT);
   if (scenarioDir !== undefined) await options.docker.copyTo(container, scenarioDir, SCENARIO_DIR);

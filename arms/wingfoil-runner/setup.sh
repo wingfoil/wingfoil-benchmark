@@ -1,10 +1,18 @@
 #!/bin/bash
-# The wingfoil-runner arm's setup, step B (REQ-RUN-03, REQ-RUN-17; dl-037 B, task-173): steps 1 to 4 are the wingfoil
-# arm's (WingFoil as its documentation sets it up, the scenario's configuration, the approver), then the external
-# runner is installed at its pinned release. No workflow instance is opened here: the runner opens one per request
+# The wingfoil-runner arm's setup, step B (REQ-RUN-03, REQ-RUN-17; dl-037 B, task-173): the wingfoil arm's prelude
+# (WingFoil as its documentation sets it up, the scenario's configuration, the approver: sourced from the base arm's
+# directory, which the Benchmark's runner copies to ~/arm/wingfoil, never copied here), then the external runner
+# installed at its pinned release. No workflow instance is opened here: the runner opens one per request
 # (`run.mjs --requests`, runner 1.2.9+). The Benchmark's runner has already written the git identity, copied this
-# directory to ~/arm, the WingFoil under test to ~/harness.tgz and the runner's files at its tag (the harness archive of
-# the tool `wingfoil-runner`, T12) to ~/runner-harness.tgz; if the scenario has one, its configuration is in ~/scenario.
+# directory to ~/arm, the base arm's to ~/arm/wingfoil, the WingFoil under test to ~/harness.tgz and the runner's files
+# at its tag (the harness archive of the tool `wingfoil-runner`, T12) to ~/runner-harness.tgz; if the scenario has one,
+# its configuration is in ~/scenario.
+#
+# Not recorded here, and not the wingfoil arm's step 5 either: the inception and specification steps of an instance.
+# Step A records them complete in the one instance its setup opens; the runner opens its own instances, which start at
+# `sw-life-cycle`'s inception, outside `launch.allow` (`kanban-delivery`). Whether the first instance of a run then
+# waits for a step the runner never launches is NOT observed (task-173 review F3): a dry run of this arm in a container
+# decides it before the arm is called ready, and the follow-up element for it is named in the task's notes.
 set -euo pipefail
 WORKSPACE="${WORKSPACE:-/workspace}"
 export PATH="$HOME/.local/bin:$PATH"
@@ -14,35 +22,9 @@ cd "$WORKSPACE"
 RUNNER_TAG=runner-1.2.11
 RUNNER_DIGEST=sha256:ac88e8c17923cd2588daabd47a7a84a3f2040dc546d1f1c8b79e3e8eed9318be
 
-# 1. The WingFoil under test, outside the workspace, called `wingfoil` (never `npx wingfoil`).
-mkdir -p "$HOME/.local/bin"
-tar -xzf "$HOME/harness.tgz" -C "$HOME"
-printf '#!/bin/sh\nexec node %s/wingfoil/dist/cli.js "$@"\n' "$HOME" > "$HOME/.local/bin/wingfoil"
-chmod +x "$HOME/.local/bin/wingfoil"
-echo "WingFoil under test: commit $(cat "$HOME/wingfoil/.wingfoil-commit"), at $(command -v wingfoil)"
-
-# 2. The project, as WingFoil's documentation sets it up: `init`'s Kanban scaffold.
-wingfoil init --template Kanban > /dev/null
-
-# 3. The scenario's configuration, if any (dl-005), copied over init's files, committed once.
-if [ -d "$HOME/scenario" ]; then
-  cp -R "$HOME/scenario/." "$WORKSPACE/"
-  git add --all
-  git commit --quiet --message "chore(wingfoil): apply the scenario configuration"
-fi
-
-# 4. The approver member, as the wingfoil arm adds it (same rule, same identities).
-team="$(wingfoil --format json dna show team)"
-agent_email="$(git config user.email)"
-if [ "$agent_email" = "developer@benchmark.localhost" ]; then
-  if ! grep -qi '"developer@benchmark\.localhost"' <<< "$team"; then
-    wingfoil dna add team.members --value "Benchmark Developer" --entry-email developer@benchmark.localhost \
-      --entry-roles developer > /dev/null
-  fi
-elif ! grep -qi '"approver@benchmark\.localhost"' <<< "$team"; then
-  wingfoil dna add team.members --value "Benchmark Approver" --entry-email approver@benchmark.localhost \
-    --entry-roles approver > /dev/null
-fi
+# Steps 1 to 4 of the wingfoil arm: WingFoil under test, the project, the scenario's configuration, the approver.
+# shellcheck source=../wingfoil/prelude.sh
+source "$HOME/arm/wingfoil/prelude.sh"
 
 # 5. What the runner arm adds (task-172's stage 2, each found by a refusal of the runner): the runner's agent, which
 #    executes every role but the approver's, product-owner included; the runner's notices file with its markers.

@@ -40,7 +40,8 @@ describe("the wingfoil arm's pin on WingFoil v0.3.2 (task-171, criterion 1)", ()
     const manual = read('arms/wingfoil/manual.md').replace(/\s+/g, ' ');
     expect(manual).toContain("WingFoil's guide for AI agents, release 0.3.2");
     expect(manual).not.toContain('release 0.3.1');
-    expect(read('arms/wingfoil/setup.sh')).toContain('v0.3.2');
+    // Steps 1 to 4 moved to the shared prelude (task-173), the comment naming the release with them
+    expect(read('arms/wingfoil/prelude.sh')).toContain('v0.3.2');
   });
 
   it('has the register admit v0.3.2 as assessed from source and the fake agent, dry runs pending', () => {

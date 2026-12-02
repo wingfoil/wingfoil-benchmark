@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -1472,6 +1473,35 @@ describe('the setup phase (REQ-RUN-03, adr-003)', () => {
     expect(ports.recorded.resumes.map((resume) => resume.mcpConfig)).toEqual([
       undefined,
       '/home/node/mcp.json',
+    ]);
+  });
+
+  it("copies a step-of arm's base arm beside its own directory, under the base's name (task-173, review F2)", async () => {
+    const { root, file } = writeRepo(wingfoilCampaign(), ['S1@1.0']);
+    const core = join(root, 'arms', 'wingfoil-core');
+    cpSync(join(root, 'arms', 'wingfoil'), core, { recursive: true });
+    const armFile = join(core, 'arm.yaml');
+    writeFileSync(
+      armFile,
+      stringify({ ...(parse(readFileSync(armFile, 'utf8')) as object), name: 'wingfoil-core' }),
+    );
+    writeFileSync(join(core, 'verdict.sh'), '#!/bin/bash\n');
+    const step = join(root, 'arms', 'wingfoil');
+    rmSync(join(step, 'arm.yaml'));
+    writeFileSync(
+      join(step, 'arm.yaml'),
+      'name: wingfoil\nstep_of: wingfoil-core\nsetup: setup.sh\nmanual: manual.md\n',
+    );
+    const checked = checkCampaign(file);
+    if (!checked.ok) throw new Error(JSON.stringify(checked.issues));
+    const ports = doubles();
+
+    await runCampaign(checked.value, { ...ports, harnessSources: { wingfoil: '/clones/wingfoil' } });
+
+    expect(ports.recorded.copies.slice(1, 4)).toEqual([
+      `${step} -> container-2:/home/node/arm`,
+      `${core} -> container-2:/home/node/arm/wingfoil-core`,
+      `${join(core, 'mcp.json')} -> container-2:/home/node/mcp.json`,
     ]);
   });
 

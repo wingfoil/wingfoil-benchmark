@@ -3,6 +3,12 @@
 # role by an external workflow runner, in the run's container. Reported apart: never the wingfoil arm's headline,
 # never a replacement for step A; on WingFoil 0.4 it is read against D (WingFoil's own headless launch).
 #
+# A step of the wingfoil arm (task-173 review F2): `step_of: wingfoil` makes the loader take the arm's MCP configuration,
+# tool, capabilities, telemetry settings, verdict hook and places from arms/wingfoil/, reused and not copied (as
+# `configured_of` does for a configured arm); its setup sources that arm's prelude.sh; its digest covers that directory.
+# This arm declares only what is its own: its setup and its manual. docs/notices.md, the runner's own notices file, is
+# written by this arm's setup and is no configuration place of WingFoil's.
+#
 # The runner: tag runner-1.2.11, manifest digest
 # sha256:ac88e8c17923cd2588daabd47a7a84a3f2040dc546d1f1c8b79e3e8eed9318be (task-183; the spike, task-172, drove 1.2.6).
 # Its files at the tag are published in the campaign's harness archive (T12); setup.sh checks them against that digest
@@ -12,31 +18,6 @@
 # per-role launches with a distinct reviewer catch more of the scenario's checks than step A's single session, at a
 # cost not above step A's by more than the variance; a failure is published as a finding.
 name: wingfoil-runner
+step_of: wingfoil
 setup: setup.sh
 manual: manual.md
-mcp: mcp.json
-requires: wingfoil
-# As the wingfoil arm on the same WingFoil: no telemetry to turn off (task-171, read at 6de2e13c). The external runner
-# makes no network call of its own either (manifest-checked files, container mode: no push, no notice, no timer).
-telemetry_off: []
-# The same verdict, through WingFoil's own approval verb, as every arm: the runner's gates are ruled by the wrapper
-# as the scenario's approver.
-verdict_hook: verdict.sh
-# The same capabilities as the wingfoil arm on the same WingFoil; the engine's steps are launched by the runner.
-provides:
-  directive-delivery: true
-  memory-lifecycle: true
-  workflow-engine: true
-  mcp-tools: false
-configuration:
-  - glob: .wingfoil/**
-    source: >-
-      docs/user-guide.md §0 (the five pillars' table) and §3;
-      docs/04_memory/design/specs/spec-011-storage-layout.md
-state:
-  - glob: docs/memory/**
-    source: docs/user-guide.md §0 (Memory, docs/memory/<type>/<id>.md) and §7 (workflow start records a plan document)
-  - glob: docs/runs/**
-    source: docs/user-guide.md §0 and §9.4
-  - glob: docs/notices.md
-    source: the external runner's own notices file (its doctor requires it; scripts/runner/lib.mjs)

@@ -1,5 +1,5 @@
 // task-173 (dl-037 B, REQ-FMT-05, REQ-FMT-13, REQ-RUN-17): the wingfoil-runner arm, step B on the external runner.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -21,11 +21,12 @@ const HYPOTHESIS =
 describe('the wingfoil-runner arm (task-173)', () => {
   it('loads as a harness arm of WingFoil, with the capabilities of the wingfoil arm', () => {
     const loaded = loadArm(repoPath('arms'), 'wingfoil-runner');
-    if (!loaded.ok) throw new Error(JSON.stringify(loaded.error));
+    if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
     expect(loaded.value.requires).toBe('wingfoil');
     expect(loaded.value.provides['workflow-engine']).toBe(true);
     expect(loaded.value.telemetryOff).toEqual([]);
-    expect(loaded.value.verdictHook).toBe('verdict.sh');
+    expect(loaded.value.verdictHook).toBe('wingfoil/verdict.sh');
+    expect(loaded.value.stepOf).toBe('wingfoil');
   });
 
   it("pins the runner's tag and manifest digest in arm.yaml and in the setup", () => {
@@ -54,9 +55,18 @@ describe('the wingfoil-runner arm (task-173)', () => {
     expect(config['launch']).toEqual({ allow: ['kanban-delivery'] });
   });
 
-  it("carries out verdicts through WingFoil's own verb exactly as the wingfoil arm's hook does", () => {
-    expect(read('arms/wingfoil-runner/verdict.sh')).toBe(read('arms/wingfoil/verdict.sh'));
-    expect(read('arms/wingfoil-runner/mcp.json')).toBe(read('arms/wingfoil/mcp.json'));
+  it("reuses the wingfoil arm's verdict hook, MCP file and setup prelude, and copies none of them (review F2)", () => {
+    const files = readdirSync(repoPath('arms/wingfoil-runner')).sort();
+    expect(files).toEqual(['arm.yaml', 'gate-wrapper.mjs', 'manual.md', 'runner.yaml', 'setup.sh']);
+    const setup = read('arms/wingfoil-runner/setup.sh');
+    expect(setup).toContain('source "$HOME/arm/wingfoil/prelude.sh"');
+    expect(read('arms/wingfoil/setup.sh')).toContain('prelude.sh');
+    // Steps 1 to 4 live once, in the prelude: neither setup carries their commands
+    for (const text of [setup, read('arms/wingfoil/setup.sh')]) {
+      expect(text).not.toContain('wingfoil init --template Kanban');
+      expect(text).not.toContain('dna add team.members');
+    }
+    expect(read('arms/wingfoil/prelude.sh')).toContain('wingfoil init --template Kanban');
   });
 
   it("keeps the driver thin: the wrapper rules the runner's signed gates and nothing else (T1, T12)", async () => {
