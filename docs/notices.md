@@ -8,20 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
-### N-074 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-02T08:19:45Z
-- **Line:** trunk
-- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
-- **Reason:** work-item.approve@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link waits for the approver
-- **Ready:** yes
-- **Head:** d15c9413
-- **Evidence:** run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/6 completed
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-074 --reason 'Approved work-item.approve@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link at d15c9413: run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/6 completed'`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release -->
 ### N-060 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
 
@@ -95,6 +81,20 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
+### N-074 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+
+- **Status:** closed 2026-12-02T08:23:05Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-02T08:19:45Z
+- **Line:** trunk
+- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+- **Reason:** work-item.approve@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link waits for the approver
+- **Ready:** yes
+- **Head:** d15c9413
+- **Evidence:** run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/6 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-074 --reason 'Approved work-item.approve@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link at d15c9413: run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/6 completed'`
 
 <!-- key:decision-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/review/5 -->
 ### N-073 · 2026-12-01 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
