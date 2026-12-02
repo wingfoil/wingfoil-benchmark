@@ -2,7 +2,7 @@
 id: task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for
 type: task
 title: "The external workflow runner moved to runner-1.2.11: the patch, its digest, the requests input the wingfoil-runner arm waits for, and the per-role tools"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
