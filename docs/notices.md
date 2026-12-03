@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard -->
+### N-087 · 2026-12-03 · trunk:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-03T14:30:15Z
+- **Line:** trunk
+- **Element:** trunk:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard
+- **Reason:** work-item.real-agent-check@task:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard waits for the approver
+- **Ready:** yes
+- **Head:** 3788b9d7
+- **Evidence:** no run recorded on this element
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-087 --reason 'Approved work-item.real-agent-check@task:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard at 3788b9d7: no run recorded on this element'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first -->
 ### N-084 · 2026-12-03 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
 
@@ -123,6 +137,53 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup -->
+### N-089 · 2026-12-03 · trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
+
+- **Status:** closed 2026-12-03T14:56:59Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-03T14:53:32Z
+- **Line:** trunk
+- **Element:** trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
+- **Reason:** work-item.approve@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup waits for the approver
+- **Ready:** yes
+- **Head:** 8bc3326d
+- **Evidence:** run task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup/review/4 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-089 --reason 'Approved work-item.approve@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup at 8bc3326d: run task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup/review/4 completed'`
+
+<!-- key:decision-trunk-task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup/review/3 -->
+### N-088 · 2026-12-03 · trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
+
+- **Status:** closed 2026-12-03T14:51:52Z — approved by the approver: Approved: scripts/full-suites.sh ran on task-185's branch at a9c794ff, every stage 0 (LINT TEST BUILD BIN DOCKER RUNNER; log task_task-185-…-a9c794ff-153909.txt), and full-suites-gate.sh is green there; round 3 found the last diff clean, so the task may move to in-review.
+- **Kind:** decision
+- **Opened:** 2026-12-03T14:37:48Z
+- **Line:** trunk
+- **Element:** trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
+- **Reason:** decision (run task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup/review/3): Will you run `scripts/full-suites.sh` on task-185's branch at `a9c794ff`, as your ruling on N-085 said? Approve: run it, check every stage exits 0, and the task can move to in-review, since round 3 found the last diff clean. Reject: say what should happen instead.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-088 --reason "<ruling>" [--reject]`
+
+<!-- key:budget-trunk-2026-W49 -->
+### N-086 · 2026-12-03 · trunk:runner
+
+- **Status:** closed 2026-12-03T14:29:10Z — lines.trunk.weekly_token_budget raised to 30000000 by task-188 (dl-043, plan-009), merged and pushed; the home reads the new value and its doctor is ok.
+- **Kind:** budget
+- **Opened:** 2026-12-03T11:41:38Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** the weekly token budget is spent (20305688 of 20000000 weighted tokens, 2026-W49)
+- **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget in config/runner.yaml (governance-evolution, on the trunk)`
+
+<!-- key:halt-trunk-rejected-task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup -->
+### N-085 · 2026-12-03 · trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
+
+- **Status:** closed 2026-12-03T11:41:29Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-03T10:54:15Z
+- **Line:** trunk
+- **Element:** trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
+- **Reason:** trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup rejected 2 times in review: rule it first (npx wingfoil memory history task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first -->
 ### N-083 · 2026-12-03 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
