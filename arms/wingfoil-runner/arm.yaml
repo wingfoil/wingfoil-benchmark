@@ -21,3 +21,6 @@ name: wingfoil-runner
 step_of: wingfoil
 setup: setup.sh
 manual: manual.md
+# The external runner launches the arm's steps (task-185): the campaign pins it as `harnesses.wingfoil-runner`
+# ({tool: wingfoil-runner, version, commit}), its files copied to ~/runner-harness.tgz before the setup.
+workflow_runner: wingfoil-runner

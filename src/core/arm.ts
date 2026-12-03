@@ -6,6 +6,9 @@ import { globIssue } from './glob.js';
 /** An arm's name: its directory under `arms/` (REQ-ARC-03). */
 export const ARM_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
+/** The one external workflow runner the Benchmark can drive, as a `harnesses` entry names its tool (task-185). */
+export const WORKFLOW_RUNNER = 'wingfoil-runner';
+
 /** A path relative to the arm's directory that cannot leave it. */
 const relativePath = z
   .string()
@@ -102,10 +105,15 @@ export const stepArmSchema = z.strictObject({
   step_of: z.string().regex(ARM_NAME, 'must be an arm name'),
   setup: relativePath,
   manual: relativePath,
+  /**
+   * task-185: the external workflow runner that launches the arm's steps in the run's container, a second tool with its
+   * own `harnesses` entry. It, never the arm's name, chooses how a run is driven.
+   */
+  workflow_runner: z.literal(WORKFLOW_RUNNER).optional(),
 });
 
 /** The fields a step-of arm declares. */
-export const STEP_ARM_FIELDS: readonly string[] = ['name', 'step_of', 'setup', 'manual'];
+export const STEP_ARM_FIELDS: readonly string[] = ['name', 'step_of', 'setup', 'manual', 'workflow_runner'];
 
 /** The fields a configured arm declares. */
 export const CONFIGURED_ARM_FIELDS: readonly string[] = ['name', 'configured_of'];
@@ -140,6 +148,8 @@ export interface Arm {
    */
   readonly stepOf?: string;
   readonly stepOfDir?: string;
+  /** The external workflow runner that launches the arm's steps (task-185); absent for every other arm. */
+  readonly workflowRunner?: typeof WORKFLOW_RUNNER;
   /** The directives a docs control renders: every role's, labelled, or, absent, the developer's and global ones. */
   readonly docsDirectives?: 'every-role';
   /** The settings that turn the arm's tool's telemetry off, `NAME=value` (REQ-RUN-18). */

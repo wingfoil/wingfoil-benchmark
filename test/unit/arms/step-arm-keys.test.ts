@@ -35,7 +35,8 @@ describe('the arm whose harness entry and scenario configuration a step-of arm r
   });
 
   it('is the entry harness coverage requires, and the only one: an own entry is refused', () => {
-    const arms = [stepArm()];
+    // A step-of arm with no workflow runner of its own (task-185 gives the repository's one, with its entry).
+    const arms = [{ name: 'wingfoil-runner', requires: 'wingfoil', stepOf: 'wingfoil' }];
     expect(harnessCoverage({ harnesses: { wingfoil: pin } }, arms)).toEqual([]);
     expect(harnessCoverage({ harnesses: {} }, arms)).toEqual([
       {
@@ -70,7 +71,11 @@ describe('the arm whose harness entry and scenario configuration a step-of arm r
     const { root, file } = writeRepo(
       {
         ...completeCampaignYaml(),
-        harnesses: { wingfoil: { tool: 'wingfoil', version: '3df305e' } },
+        harnesses: {
+          wingfoil: { tool: 'wingfoil', version: '3df305e' },
+          // The workflow runner the arm declares, pinned under its own name (task-185).
+          'wingfoil-runner': { tool: 'wingfoil-runner', version: '1.2.11', commit: 'a'.repeat(40) },
+        },
         arms: ['baseline', 'wingfoil-runner'],
         scenarios: [{ id: 'S1', version: '1.0' }],
         repetitions: { S1: 1 },

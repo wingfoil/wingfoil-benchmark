@@ -38,6 +38,7 @@ export {
   configuredArmSchema,
   STEP_ARM_FIELDS,
   stepArmSchema,
+  WORKFLOW_RUNNER,
 } from './arm.js';
 export { dependenciesOf, foldText, linesOf, satisfies, satisfiesWords } from './check-text.js';
 export { leakScanSchema } from './leak-scan.js';

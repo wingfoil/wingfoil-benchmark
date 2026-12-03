@@ -75,7 +75,7 @@ describe('the runner harness of a step-of arm (task-185 AC1)', () => {
     const script = p.recorded.runOnce.at(-1)?.command.join('\n') ?? '';
     expect(script).toContain('scripts/runner/MANIFEST.sha256');
     expect(script).toContain('.wingfoil/agents/custom');
-    expect(script).toContain('manifest.mjs --digest');
+    expect(script).toContain('manifest.mjs" --digest');
     expect(script).toContain('js-yaml@');
     expect(artefacts.get('wingfoil-runner')).toMatchObject({
       tool: 'wingfoil-runner',

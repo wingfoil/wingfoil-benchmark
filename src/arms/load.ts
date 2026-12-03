@@ -134,7 +134,8 @@ function loadConfiguredArm(armsRoot: string, name: string, data: object): Result
 }
 
 /**
- * A step-of arm (task-173, review F2): `name`, `step_of`, `setup` and `manual`, every other field refused by name; the
+ * A step-of arm (task-173, review F2): `name`, `step_of`, `setup`, `manual` and, when an external workflow runner
+ * launches its steps, `workflow_runner` (task-185), every other field refused by name; the
  * arm it names a harness arm that is neither a configured arm nor itself a step-of arm. Loaded, it is that arm with
  * its own setup and manual: the MCP configuration, tool, capabilities, telemetry settings and places are the base
  * arm's, read where they are, and the verdict hook is the base arm's file under `<base>/`, where the runner copies
@@ -147,7 +148,8 @@ function loadStepArm(armsRoot: string, name: string, data: object): Result<Arm> 
     return fail(
       extra.sort().map((key) => ({
         path: key,
-        message: "is the base arm's: a step-of arm declares only its name, step_of, setup and manual",
+        message:
+          "is the base arm's: a step-of arm declares only its name, step_of, setup, manual and workflow_runner",
       })),
     );
   }
@@ -191,6 +193,7 @@ function loadStepArm(armsRoot: string, name: string, data: object): Result<Arm> 
     manualPath: resolve(dir, spec.manual),
     stepOf: base,
     stepOfDir: loaded.value.dir,
+    ...(spec.workflow_runner === undefined ? {} : { workflowRunner: spec.workflow_runner }),
     ...(verdictHook === undefined ? {} : { verdictHook: `${base}/${verdictHook}` }),
   });
 }

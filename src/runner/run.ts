@@ -253,6 +253,8 @@ export interface RunResult {
   readonly manual?: ManualRecord;
   /** The harness the arm's setup installed, for an arm that requires one (adr-003 decision 4). */
   readonly harness?: HarnessArtefact;
+  /** The workflow runner the arm's setup installed besides its harness, for an arm that runs one (task-185). */
+  readonly runnerHarness?: HarnessArtefact;
   /** The digest of the arm's files when the run started (REQ-FMT-13, REQ-FMT-06 as amended), 64 hex. */
   readonly armDigest?: string;
   /** The settings that turned the arm's tool's telemetry off (REQ-RUN-18), for an arm that declares them. */
@@ -351,6 +353,9 @@ const ARM_DIR = '/home/node/arm';
 
 /** Where the harness artefact is copied in the container, for the arm's setup to install. */
 const HARNESS_ARTEFACT = '/home/node/harness.tgz';
+
+/** Where the workflow runner's harness is copied in the container, for the arm's setup to install (task-185). */
+const RUNNER_ARTEFACT = '/home/node/runner-harness.tgz';
 
 /** Where a scenario's configuration for the arm is copied in the container (dl-005). */
 const SCENARIO_DIR = '/home/node/scenario';
@@ -813,6 +818,7 @@ async function executeRuns(
             // Taken above for every arm of the plan, which is where `arm` comes from.
             armDigest: armDigests.get(arm.name) as string,
             ...(arm.requires === undefined ? {} : { harness: harnesses.get(arm.requires) }),
+            ...(arm.workflowRunner === undefined ? {} : { runnerHarness: harnesses.get(arm.workflowRunner) }),
             ...(arm.docsOf === undefined
               ? {}
               : { projectRules: projectRules.get(arm.name)?.get(`${scenario.id}@${scenario.version}`) }),
@@ -953,6 +959,8 @@ interface RunContext {
   readonly leftovers: ReadonlyMap<string, Leftover>;
   /** The harness the arm requires, built for this execution. */
   readonly harness?: HarnessArtefact | undefined;
+  /** The workflow runner the arm runs, built for this execution (task-185). */
+  readonly runnerHarness?: HarnessArtefact | undefined;
   /** The arm's digest, taken once before the execution's first run (REQ-FMT-13). */
   readonly armDigest: string;
   /** The generated `PROJECT_RULES.md` of the scenario, for a docs control (REQ-RUN-11). */
@@ -1063,7 +1071,7 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
   const workspace = join(plan.repoRoot, 'runs', plan.key, String(execution), ...name.split('/'), 'workspace');
   // The workspace is debris to look at (git-ignored); the output is the run's record (REQ-FMT-06).
   const outputDir = runOutputDir(resultsDir, { scenario, arm, model, repetition });
-  const { harness } = context;
+  const { harness, runnerHarness } = context;
   // Decided before anything runs, from the scenario and the arm alone (F3.6, task-030).
   const missing = missingCapabilities(scenario, arm);
   // The configuration a configured arm, or a docs control of one, reads (REQ-FMT-04 as amended in 1.50).
@@ -1077,6 +1085,7 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
       ? {}
       : { configured: configuredOfRun(arm.configuredOf ?? reads, configuration) }),
     ...(harness === undefined ? {} : { harness }),
+    ...(runnerHarness === undefined ? {} : { runnerHarness }),
     ...(arm.requires === undefined ? {} : { provides: arm.provides }),
     ...(missing.length === 0 ? {} : { expectedFailure: { missing } }),
     manual: measure(readFileSync(arm.manualPath, 'utf8')),
@@ -1207,6 +1216,7 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
         outputDir,
         seedTree,
         ...(harness === undefined ? {} : { harness: harness.installed }),
+        ...(runnerHarness === undefined ? {} : { runnerHarness: runnerHarness.installed }),
         // A configured or step-of arm's setup gets its base arm's configuration (REQ-RUN-03).
         ...(scenario.armDirs[baseArmOf(arm)] === undefined
           ? {}
@@ -1310,6 +1320,8 @@ export interface SetupContext {
   readonly seedTree: string;
   /** The installed harness artefact on the host, for an arm that requires one. */
   readonly harness?: string;
+  /** The installed workflow runner on the host, for an arm that runs one (task-185). */
+  readonly runnerHarness?: string;
   /** The scenario's configuration for this arm, if it has one (dl-005). */
   readonly scenarioDir?: string | undefined;
   /** The generated rules of the scenario, for a docs control (REQ-RUN-11). */
@@ -1363,6 +1375,9 @@ export async function executeSetup(
   }
   if (arm.mcpPath !== undefined) await options.docker.copyTo(container, arm.mcpPath, MCP_CONFIG);
   if (harness !== undefined) await options.docker.copyTo(container, harness, HARNESS_ARTEFACT);
+  if (context.runnerHarness !== undefined) {
+    await options.docker.copyTo(container, context.runnerHarness, RUNNER_ARTEFACT);
+  }
   if (scenarioDir !== undefined) await options.docker.copyTo(container, scenarioDir, SCENARIO_DIR);
 
   const started = performance.now();
@@ -2241,6 +2256,17 @@ function record(run: RunResult, plan: RunPlan): RunResult {
                 installed_sha256: run.harness.installedSha256,
                 // The artifact the run installed (REQ-FMT-12, REQ-FMT-06 as amended): for WingFoil, installed_sha256.
                 artifact_sha256: run.harness.installedSha256,
+              },
+            }),
+        // The external workflow runner the arm's steps were launched by (task-185), identified as a harness is.
+        ...(run.runnerHarness === undefined
+          ? {}
+          : {
+              workflow_runner: {
+                tool: run.runnerHarness.tool,
+                version: run.runnerHarness.version,
+                commit: run.runnerHarness.commit,
+                artifact_sha256: run.runnerHarness.installedSha256,
               },
             }),
         // What the harness was taken to provide, and what the scenario needed that it lacks (F3.6): the
