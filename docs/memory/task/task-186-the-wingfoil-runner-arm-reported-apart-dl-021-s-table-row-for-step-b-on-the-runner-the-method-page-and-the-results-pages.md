@@ -76,3 +76,9 @@ after the code: characterization.
 - **`wingfoil` commands:** `workflow next` as declared; `memory submit` moves the task to in-progress.
 - **Found, not this task's:** `npm run typecheck` fails on `scripts/exec-bits.mjs` (lines 29–38), a file this branch does
   not change (its last commit is `bc7c345a`).
+
+**Build step, 2026-12-03 (developer).** No code changed: the branch's three commits (`d13b5e72`, `51e9e004`, `60269d62`)
+were checked again at `60269d62`. `npm test -- --maxWorkers=2`: 190 files, 2968 tests passed, 10 skipped;
+`npm run lint` clean; `typecheck` not run again. dl-021's table still has no row for step B on the runner, so
+criterion 1 is open and the step stops on a question to the approver. `.wingfoil/memory.yaml` declares `decision-log`
+`amendable: true`; `memory amend` was not run. `wingfoil workflow next` as declared.
