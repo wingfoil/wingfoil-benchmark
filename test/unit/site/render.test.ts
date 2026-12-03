@@ -93,6 +93,54 @@ function model(): SiteModel {
   };
 }
 
+describe('an arm reported apart, from a hand-built model (task-186)', () => {
+  /** The hand-built model with its harness arm reported apart, its scenario and its slice reviewed. */
+  function apartModel(): SiteModel {
+    const base = model();
+    const [c, d] = base.categories as [CategoryRow, CategoryRow];
+    const groups = (c.scenarios[0]?.groups ?? []).map((g) =>
+      g.arm === 'wingfoil' ? ({ ...g, metrics: { ...g.metrics, m_v: {} } } as unknown as Group) : g,
+    );
+    const scenario = {
+      ...(c.scenarios[0] as CategoryRow['scenarios'][number]),
+      groups,
+      review: { metrics: [], reviewers: ['m'] },
+    };
+    const run = groups.find((g) => g.arm === 'wingfoil')?.runs[0] as string;
+    return {
+      ...base,
+      apart: { wingfoil: 'wingfoil-runner 1.0 · ccccccc' },
+      categories: [{ ...c, scenarios: [scenario] }, d],
+      reviewLoops: [{ run, reviewer: { model: 'm' } }] as unknown as NonNullable<SiteModel['reviewLoops']>,
+    };
+  }
+
+  it("shows its slice and its review loop in its own section only, the section's ids its own", () => {
+    const m = apartModel();
+    const page = categoryPage(m, m.categories[0] as CategoryRow);
+    const at = page.indexOf('<h2 id="reported-apart">');
+    const [main, apart] = [page.slice(0, at), page.slice(at)];
+    expect(main).not.toContain('review-loop-S1@1.0');
+    expect(main).not.toContain('Other models (slices)');
+    expect(apart).toContain('<h3 id="review-loop-S1@1.0-apart">');
+    expect(apart).toContain('<h2>Other models (slices), reported apart</h2>');
+    expect(apart).toContain('other-model');
+  });
+
+  it('keeps its section when the category holds only its slice', () => {
+    const m = apartModel();
+    const [c, d] = m.categories as [CategoryRow, CategoryRow];
+    const scenario = c.scenarios[0] as CategoryRow['scenarios'][number];
+    const row = {
+      ...c,
+      scenarios: [{ ...scenario, groups: scenario.groups.filter((g) => g.arm === 'baseline') }],
+    };
+    const page = categoryPage({ ...m, categories: [row, d] }, row);
+    expect(page).toContain('<h2>Other models (slices), reported apart</h2>');
+    expect(page).not.toContain('(reported apart)</h2>');
+  });
+});
+
 describe('the pages, from a hand-built model (task-045)', () => {
   it("shows the catalogue's notes, escaped, under the framing, and nothing for an execution without (task-108)", () => {
     const page = landingPage(model(), [], [], ['Costs are API-equivalent <not spent>.', 'Preliminary.']);

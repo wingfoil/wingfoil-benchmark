@@ -248,8 +248,8 @@ function armCell(scenario: ScenarioRow, arm: string, named: boolean): string {
   return name + metrics + holdoutHtml(group, true) + lossesHtml(group);
 }
 
-function headlines(model: SiteModel, emphasis: (text: string) => string): string[] {
-  return model.arms
+function headlines(model: SiteModel, arms: readonly string[], emphasis: (text: string) => string): string[] {
+  return arms
     .filter((arm) => arm !== 'baseline')
     .map((arm) =>
       headlineSentence(
@@ -260,10 +260,25 @@ function headlines(model: SiteModel, emphasis: (text: string) => string): string
     );
 }
 
-/** The headline sentences in plain text, one per arm but the baseline, then the categories not covered. */
+/** The arms of the headline, the chart and the table, and those reported apart from them (dl-037 B, task-186). */
+function armSplit(model: SiteModel): { main: readonly string[]; apart: readonly string[] } {
+  const isApart = (arm: string) => model.apart?.[arm] !== undefined;
+  return { main: model.arms.filter((arm) => !isApart(arm)), apart: model.arms.filter(isApart) };
+}
+
+/**
+ * The headline sentences in plain text, one per arm but the baseline, those of the arms reported apart after them and
+ * marked so, then the categories not covered.
+ */
 export function plainHeadlines(model: SiteModel): string[] {
   const gaps = notCoveredSentence(notCovered(model));
-  return [...headlines(model, (text) => text), ...(gaps === '' ? [] : [gaps])];
+  const { main, apart } = armSplit(model);
+  const plain = (text: string) => text;
+  return [
+    ...headlines(model, main, plain),
+    ...headlines(model, apart, plain).map((sentence) => `Reported apart: ${sentence}`),
+    ...(gaps === '' ? [] : [gaps]),
+  ];
 }
 
 function notCovered(model: SiteModel): Category[] {
@@ -540,21 +555,63 @@ export function profilePage(model: SiteModel, profile: Pick<ProfileLink, 'name' 
   );
 }
 
+/** The table of the categories `rows`, a column per arm of `model`. */
+function categoriesTable(model: SiteModel, rows: readonly CategoryRow[]): string {
+  return (
+    '<div class="scroll">\n<table class="categories">\n<thead><tr><th scope="col">Category</th>' +
+    model.arms.map((arm) => `<th scope="col">${armHtml(model, arm)}</th>`).join('') +
+    '</tr></thead>\n<tbody>\n' +
+    rows.map((row) => rowHtml(model, row)).join('') +
+    '</tbody>\n</table>\n</div>\n'
+  );
+}
+
+/** What every page says of the arms reported apart, before their values: what ran them, and how to read them. */
+function apartIntro(model: SiteModel, arms: readonly string[]): string {
+  const named = arms.map((arm) => `<code>${e(arm)}</code> (${e(model.apart?.[arm] ?? '')})`).join(', ');
+  return (
+    '<h2 id="reported-apart">Reported apart</h2>\n' +
+    `<p class="apart">An external workflow runner launched the steps of ${named}. These results are those of the ` +
+    'harness driven by that runner, not the harness’s own: they are apart from the headline, the chart and the table ' +
+    "of the other arms, never the wingfoil arm's headline and never a replacement for it. " +
+    '<a href="method.html#wingfoil-runner-arm">What the arm is, and its hypothesis</a>.</p>\n'
+  );
+}
+
+/** The landing page's section of the arms reported apart: their headlines and their table; nothing without any. */
+function apartContent(model: SiteModel, arms: readonly string[]): string {
+  if (arms.length === 0) return '';
+  const covered = model.categories.filter((row) => row.scenarios.length > 0);
+  return (
+    apartIntro(model, arms) +
+    headlines(model, arms, (text) => `<strong>${e(text)}</strong>`)
+      .map((sentence) => `<p class="headline">${sentence}</p>\n`)
+      .join('') +
+    (covered.length === 0 ? '' : categoriesTable({ ...model, arms }, covered))
+  );
+}
+
 /**
  * The landing page's own content, under `heading` (task-085): the framing, the headline, the chart, one row per
- * category, the legend and the counts. A profile page is this content over a model restricted to its categories.
+ * category, the legend and the counts, then the arms reported apart (task-186). A profile page is this content over a
+ * model restricted to its categories.
  */
 function landingContent(model: SiteModel, heading: string, intro = ''): string {
   const strong = (text: string) => `<strong>${e(text)}</strong>`;
   const gaps = notCoveredSentence(notCovered(model));
+  const { main, apart } = armSplit(model);
+  const shown: SiteModel = { ...model, arms: main };
+  const harnessArms = main.some((arm) => arm !== 'baseline')
+    ? `Only the harness around it differs: ${e(main.join(', '))}.`
+    : 'The only arm with a harness here is reported apart, below.';
   // One arm (task-104): no harness is compared, so no framing of harnesses and no headline.
   const framing =
     model.arms.length === 1
       ? `<p class="framing">Baseline only: no harness is compared in this execution. Every run is the ${e(model.arms[0] ?? 'baseline')} ` +
         `arm, the agent alone with ${strong(model.model)}.</p>\n`
       : `<p class="framing">Harness, not model: every arm runs the same agent with the same model, ${strong(model.model)}. ` +
-        `Only the harness around it differs: ${e(model.arms.join(', '))}.</p>\n` +
-        headlines(model, strong)
+        `${harnessArms}</p>\n` +
+        headlines(model, main, strong)
           .map((sentence) => `<p class="headline">${sentence}</p>\n`)
           .join('');
   return (
@@ -562,13 +619,9 @@ function landingContent(model: SiteModel, heading: string, intro = ''): string {
     framing +
     intro +
     (gaps === '' ? '' : `<p class="gaps">${e(gaps)}</p>\n`) +
-    `<figure>\n${chartSvg(model)}\n<figcaption>M-Q1: the share of public hidden tests passed on the final snapshot, ` +
+    `<figure>\n${chartSvg(shown)}\n<figcaption>M-Q1: the share of public hidden tests passed on the final snapshot, ` +
     `per arm, with the range of its runs and their n.</figcaption>\n</figure>\n` +
-    '<div class="scroll">\n<table class="categories">\n<thead><tr><th scope="col">Category</th>' +
-    model.arms.map((arm) => `<th scope="col">${armHtml(model, arm)}</th>`).join('') +
-    '</tr></thead>\n<tbody>\n' +
-    model.categories.map((row) => rowHtml(model, row)).join('') +
-    '</tbody>\n</table>\n</div>\n' +
+    categoriesTable(shown, model.categories) +
     `<p class="legend">Each value is the mean of its runs, with its n; a single run is preliminary, and so is a ` +
     `comparison unless both sides have n ≥ 3; a range is shown from n = 3. Deltas are against the baseline. ` +
     `<a href="method.html">How to read these results</a>; ` +
@@ -578,7 +631,8 @@ function landingContent(model: SiteModel, heading: string, intro = ''): string {
     // The runs a stopped execution never started, once it was declared final (REQ-CLI-06 as amended, task-080).
     (model.notRun === undefined || model.notRun.length === 0
       ? ''
-      : `<p class="meta">Not run: ${model.notRun.map((run) => `<code>${e(run)}</code>`).join(', ')}.</p>\n`)
+      : `<p class="meta">Not run: ${model.notRun.map((run) => `<code>${e(run)}</code>`).join(', ')}.</p>\n`) +
+    apartContent(model, apart)
   );
 }
 
@@ -591,7 +645,10 @@ export function categoryPage(model: SiteModel, row: CategoryRow): string {
   if (row.scenarios.length === 0) {
     body += `<p>${NOT_COVERED}. Planned from release ${e(goal.release)}.</p>\n`;
   }
-  for (const scenario of row.scenarios) body += scenarioSection(model, scenario);
+  const { main, apart } = armSplit(model);
+  const scenarios =
+    apart.length === 0 ? row.scenarios : row.scenarios.map((scenario) => onlyArms(model, scenario, main));
+  for (const scenario of scenarios) body += scenarioSection(model, scenario);
   if (row.secondary.length > 0) {
     body +=
       '<h2>Scenarios that also touch this category</h2>\n<ul>\n' +
@@ -606,18 +663,52 @@ export function categoryPage(model: SiteModel, row: CategoryRow): string {
   const slices = model.slices.filter((group) =>
     row.scenarios.some((s) => s.scenario.id === group.scenario && s.scenario.version === group.version),
   );
-  if (slices.length > 0) {
-    body +=
-      '<h2>Other models (slices)</h2>\n<p>Reported apart from the campaign’s model, and never in its comparisons.</p>\n<ul>\n' +
-      slices
-        .map((group) => {
-          const value = group.metrics.m_q1.final.m_q1;
-          return `<li>${armHtml(model, group.arm)}, ${e(group.model)}: M-Q1 ${e(tallies(value.values))} (n = ${group.n})${sliceReviewHtml(model, group)}</li>\n`;
-        })
-        .join('') +
-      '</ul>\n';
+  body += slicesHtml(
+    model,
+    slices.filter((group) => !apart.includes(group.arm)),
+    'Other models (slices)',
+  );
+  // The scenarios and slices an arm reported apart ran: a category it ran none of has no section of it.
+  const ranApart = row.scenarios.filter((s) => s.groups.some((group) => apart.includes(group.arm)));
+  const apartSlices = slices.filter((group) => apart.includes(group.arm));
+  if (ranApart.length > 0 || apartSlices.length > 0) {
+    body += apartIntro(model, apart);
+    for (const scenario of ranApart) {
+      body += scenarioSection(model, onlyArms(model, scenario, apart), '-apart');
+    }
+    body += slicesHtml(model, apartSlices, 'Other models (slices), reported apart');
   }
   return page(`${categoryHeading(row.category)} — ${title(model)}`, body, 2);
+}
+
+/** A category page's slices under `heading`; nothing without any. */
+function slicesHtml(model: SiteModel, slices: readonly Group[], heading: string): string {
+  if (slices.length === 0) return '';
+  return (
+    `<h2>${e(heading)}</h2>\n<p>Reported apart from the campaign’s model, and never in its comparisons.</p>\n<ul>\n` +
+    slices
+      .map((group) => {
+        const value = group.metrics.m_q1.final.m_q1;
+        return `<li>${armHtml(model, group.arm)}, ${e(group.model)}: M-Q1 ${e(tallies(value.values))} (n = ${group.n})${sliceReviewHtml(model, group)}</li>\n`;
+      })
+      .join('') +
+    '</ul>\n'
+  );
+}
+
+/** A scenario's row restricted to `arms`: their values, groups and review loops, the rest left out. */
+function onlyArms(model: SiteModel, scenario: ScenarioRow, arms: readonly string[]): ScenarioRow {
+  const metrics = (rows: readonly MetricRow[]) =>
+    rows.map((row) => ({ ...row, values: row.values.filter((value) => arms.includes(value.arm)) }));
+  const groups = scenario.groups.filter((group) => arms.includes(group.arm));
+  const { review, ...rest } = scenario;
+  const restricted = { ...rest, metrics: metrics(scenario.metrics), groups };
+  if (review === undefined || !groups.some((group) => group.metrics.m_v !== undefined)) return restricted;
+  const runs = new Set(groups.flatMap((group) => group.runs));
+  const reviewers = review.reviewers.filter((reviewer) =>
+    (model.reviewLoops ?? []).some((loop) => runs.has(loop.run) && loop.reviewer.model === reviewer),
+  );
+  return { ...restricted, review: { metrics: metrics(review.metrics), reviewers } };
 }
 
 /**
@@ -642,16 +733,17 @@ function passKHtml(model: SiteModel, scenario: ScenarioRow): string {
   return html + '</ul>\n';
 }
 
-function scenarioSection(model: SiteModel, scenario: ScenarioRow): string {
+/** One scenario's values; `suffix` keeps the ids of its second section, of the arms reported apart, its own. */
+function scenarioSection(model: SiteModel, scenario: ScenarioRow, suffix = ''): string {
   const name = `${scenario.scenario.id}@${scenario.scenario.version}`;
-  let html = `<h2>${e(name)}</h2>\n`;
+  let html = `<h2>${e(name)}${suffix === '' ? '' : ' (reported apart)'}</h2>\n`;
   for (const metric of scenario.metrics) {
     html += `<h3>${metric.entry.id}: ${e(metric.entry.label)} (${metric.entry.better} is better)</h3>\n<ul>\n`;
     for (const value of metric.values)
       html += `<li>${armHtml(model, value.arm)}: ${valueHtml(metric.entry.id, value)}${againstHtml(metric.entry.id, value)}</li>\n`;
     html += '</ul>\n';
   }
-  if (scenario.review !== undefined) html += reviewHtml(model, scenario, name);
+  if (scenario.review !== undefined) html += reviewHtml(model, scenario, `${name}${suffix}`);
   html += '<h3>Each suite on the final snapshot</h3>\n<ul>\n';
   for (const group of scenario.groups) {
     const suites = group.metrics.m_q1.final.suites

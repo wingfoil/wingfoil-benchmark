@@ -523,12 +523,14 @@ function executionSection(
       const commits = [
         ...new Set(
           // `harnesses` is keyed by arm (REQ-FMT-01): each arm's own runs' commits (task-046's review), and those of
-          // the configured and step-of arms that share its entry.
-          model.records.flatMap((record) =>
-            entryOf(record.arm) === name && record.harness?.tool === harness.tool
+          // the configured and step-of arms that share its entry. The external workflow runner's entry is keyed by its
+          // tool: the commits the runs it launched recorded of it (task-186).
+          model.records.flatMap((record) => [
+            ...(entryOf(record.arm) === name && record.harness?.tool === harness.tool
               ? [record.harness.commit]
-              : [],
-          ),
+              : []),
+            ...(record.workflowRunner?.tool === name ? [record.workflowRunner.commit] : []),
+          ]),
         ),
       ].sort();
       return `${e(name)} ${e(harness.version)}; ${commits.length === 0 ? 'no run recorded a commit' : `commits recorded by its runs: ${commits.map(e).join(', ')}`}`;
