@@ -25,7 +25,7 @@ type Line = {
 type RunnerConfig = {
   push?: boolean;
   weekly_mains?: string[];
-  live_checks?: unknown;
+  live_checks?: { name?: string; steps?: string[]; run?: string[]; env?: unknown }[];
   life_cycle_start?: unknown;
   integration?: { setup_command?: unknown; install_scripts?: boolean };
   roles?: Record<string, string>;
@@ -138,9 +138,8 @@ describe('the runner launches only what spends nothing and the release does not 
     }
   });
 
-  it('starts no workflow by itself and runs no command outside the sandbox', () => {
+  it('starts no workflow by itself and runs no command outside the sandbox but its live check', () => {
     expect(config.weekly_mains ?? []).toEqual([]);
-    expect(config.live_checks, 'live_checks').toBeUndefined();
     expect(config.life_cycle_start, 'life_cycle_start').toBeUndefined();
     // runner-1.2.4 installs the dependencies outside the sandbox in the done step too (task-178): npm ci only.
     expect(config.integration?.setup_command, 'integration.setup_command').toBeUndefined();
@@ -187,6 +186,24 @@ describe('the runner launches only what spends nothing and the release does not 
     expect(config.agents, 'agents').toBeUndefined();
     expect(config.launch?.stop_before, 'launch.stop_before').toBeUndefined();
     expect(config.gate_windows, 'gate_windows').toBeUndefined();
+  });
+
+  it("runs the full suites on the worktree's branch before every review round, outside the sandbox (task-189, dl-044)", () => {
+    // No runner role may run scripts/full-suites.sh, and the review cannot move a task without a green line for its
+    // HEAD (full-suites-gate.sh): four of fourteen decisions only asked for it (N-088). The runner runs it in the
+    // task's worktree before each review step and writes the outcome in the step's prompt. The script is niced and
+    // takes the WingFoil clone from the main checkout's git-ignored config/siblings.local.yaml: no machine path here.
+    expect(config.live_checks, 'live_checks').toEqual([
+      {
+        name: 'full-suites',
+        steps: ['work-item.review'],
+        run: ['bash', '-c', 'exec scripts/full-suites.sh "$(git branch --show-current)"'],
+      },
+    ]);
+    expect(
+      steps.some((step) => matches('work-item.review', step)),
+      'work-item.review names a step',
+    ).toBe(true);
   });
 
   it("bounds the line's weekly spend at the approver's budget (task-188, dl-043)", () => {
