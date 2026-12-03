@@ -114,8 +114,11 @@ Built on 2026-12-03 in the approver's session, on branch `task/task-189-runner-1
   1 skipped. `test/unit/arms/wingfoil-runner-arm.test.ts` pins `runner-1.2.11` for the wingfoil-runner arm
   (task-185). That is the arm's harness pin, not this repository's runner, so it is left as it is.
 - **Item 6.**
-  - A probe on a disposable clone before the decision-log: deleting the phase leaves 16 plan-006 records naming no
-    step (`W_PROVENANCE_ORPHAN`), and `governance-valid` refuses. With only `approval` removed, it is ok.
+  - A probe on a disposable clone of the trunk before the decision-log: with the phase deleted,
+    `node scripts/checks/governance-valid.mjs` refuses with 16 `W_PROVENANCE_ORPHAN` warnings, one per plan-006
+    record naming `work-item.real-agent-check@task:…`. Those records are commits, not files:
+    `git log --format=%B main | grep -c '^WingFoil-Phase: work-item.real-agent-check completed'` counts them: 16 at
+    `ab89e4ea`. With only `approval` removed, it is ok.
   - The phase keeps its name, role and `optional: true`. Its description starts "This step is retired by dl-044".
     The first wording, "Retired by dl-044", did not match the red test's case-sensitive pattern. The description was
     changed, not the red test (`red-tests-untouched`).
@@ -135,7 +138,8 @@ Built on 2026-12-03 in the approver's session, on branch `task/task-189-runner-1
   - The review phase's description and code-review rule 5 say that the runner runs the suites on its line, and the
     author in a session.
   - The trunk checkout's git-ignored `config/siblings.local.yaml` was copied from the main checkout's (2 lines; never
-    committed): the script reads the WingFoil clone from the main checkout of a runner worktree, which is the trunk.
+    committed; `cmp` of the two files is silent): the script reads the WingFoil clone from the main checkout of a
+    runner worktree, which is the trunk.
 - **Item 2.**
   - `AGENTS.md` points to the DNA, the directives, the Memory, the pack deviations and the experiment's rules. It
     names both forms of the pinned CLI (`npm run -s wingfoil --`, as directive `wingfoil-cli` writes it, and
@@ -144,13 +148,48 @@ Built on 2026-12-03 in the approver's session, on branch `task/task-189-runner-1
   - `.mcp.json` launches `node node_modules/wingfoil/dist/cli.js mcp`, the command `wingfoil --help` lists as
     `mcp`.
 - **Item 4.** No change. `lib.runnerSubmits` (runner-1.2.4) submits after a completed reviewer step that declares
-  `memory.submit`. The loop's journal of 2026-12-03 records "memory submit after the accepted review" for task-173
-  (09:07) and task-185 (15:53).
+  `memory.submit`. The loop's journal records it twice on 2026-12-03:
+  `grep -h 'after the accepted review' ~/.local/state/dfd-runner/wingfoil-benchmark/journal/trunk/2026-12-03/loop-*.jsonl`
+  gives task-173 at 09:07:44 and task-185 at 15:53:18.
 - **Checks.**
   - `prettier --check` is clean on every changed file. `governance-valid` and `ids-unique` are ok.
-  - `nice -n 19 npx vitest run test/unit/docs --maxWorkers=2`: 8 files, 59 tests. `test/unit/arms`, `test/unit/runner`
-    and the leak-scan, runs, snapshot and claude-code tests: 41 files, 626 tests. All green.
+  - `nice -n 19 npx vitest run test/unit/docs --maxWorkers=2`: 8 files, 59 tests, green.
+  - `nice -n 19 npx vitest run test/unit/arms test/unit/scenario/leak-scan.test.ts test/unit/results/runs.test.ts
+    test/unit/scoring/snapshot.test.ts test/unit/agents/claude-code.test.ts test/unit/runner --maxWorkers=2`:
+    41 files, 626 tests, green.
 - **Found, not this task's.** `npm run typecheck` (and so `scripts/pre-review.sh`, which stops on it) is red on `main`
   since 2026-12-01. It shows 4 errors in `scripts/exec-bits.mjs`, which `checkJs` reaches through task-167's exec-bits
   test. The full suites do not see it: their LINT is eslint and prettier, and their BUILD compiles
   `tsconfig.build.json`. It is reported to the approver for a bug.
+
+### Review
+
+- **Round 1, 2026-12-03, at `9ea746a8`, the whole diff against `main`.** The reviewer was a fresh, read-only
+  subagent, in a clone under a temporary directory. `bash scripts/review-guard.sh check` listed five reflog entries of
+  the trunk checkout, all `commit:` entries of the runner's loop on task-186: none was the round's. Ten findings:
+  - **Blocker 1.** The live check said "passed" for red suites. `scripts/full-suites.sh` exits 0 whatever its stages
+    gave, when another run holds its lock, and for a branch no worktree has, so `runLiveChecks` saw exit 0. **Fixed:**
+    the check now ends in `exec scripts/full-suites-gate.sh "$b"`, which exits 1 without a line for the branch's
+    HEAD with every stage 0. The config test pins the command (red `9f5f8b4a`, fix `b79ac4c5`).
+  - **Should-fix 2.** `config/runner.yaml` and the test claimed the review "cannot move a task" without a green line.
+    The runner's submit after the review does not run the gate. **Fixed:** the texts say that the check's exit is the
+    gate's, and that a review round commits only notes, after the check.
+  - **Should-fix 3.** On the runner's 45-minute timeout, the suites' children outlived the check. **Fixed:**
+    `timeout --kill-after=2m 40m` signals the whole process group. A probe,
+    `timeout 2 bash -c 'nice sleep 301 & nice sleep 302; wait'; pgrep -af 'sleep 30[12]'`, left no sleep running.
+    The config test also pins `limits.step_timeout_minutes` above 42.
+    - **The durations,** read from each log's start time (in its name) and its last change
+      (`date -r <log> +%H%M%S`) under the trunk's `.cache/full-suites/`:
+      - on an idle machine: 7.7 minutes (task-188, 2026-12-03) and 9.5 minutes (task-185, 2026-12-03);
+      - under load: 21, 24 and 74 minutes (task-173, 2026-12-02).
+    - So under heavy load the check fails at 40 minutes, and the reviewer reports it.
+  - **Should-fix 4.** `docs/pack-deviations.md` D8 still named runner-1.2.11 and its digest. **Fixed.**
+  - **Should-fix 5.** The stream-json test could pass with no Claude adapter checked. **Fixed:** it asserts that it
+    checked `claude-opus` and `claude-sonnet`.
+  - **Should-fix 6.** The retired phase's `role` was not pinned. **Fixed.**
+  - **Should-fix 7.** Figures in these notes had no command. **Fixed:** each now quotes the command that gives it.
+  - **Nits 8–10, fixed.**
+    - `AGENTS.md` says what to do with a red the agent did not cause.
+    - `AGENTS.md` names `scripts/checks/red-tests-untouched.mjs` as the check.
+    - The review phase's last line is rewrapped.
+
