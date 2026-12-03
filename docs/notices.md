@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:decision-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/review/4 -->
-### N-082 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
-
-- **Status:** open
-- **Kind:** decision
-- **Opened:** 2026-12-02T18:58:49Z
-- **Line:** trunk
-- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
-- **Reason:** decision (run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/review/4): Do you give the go to run `scripts/full-suites.sh` on the task-173 branch at `33fe9270`, in your session or this line's? The code review accepts that commit; if every stage passes, the task moves to in-review (`memory submit`).
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-082 --reason "<ruling>" [--reject]`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
 ### N-078 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 
@@ -120,6 +109,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:decision-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/review/4 -->
+### N-082 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-12-03T08:06:52Z — approved by the approver: Go given and done: scripts/full-suites.sh on task-173 at 33fe9270 with BENCH_WINGFOIL_REPO set, every stage 0 (log .cache/full-suites/2026-12-02/task_task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first-33fe9270-222910.txt); full-suites-gate.sh green. An earlier run under heavy load (log ...-33fe9270-200027.txt) timed out 12 tests, which passed when rerun alone. Name the 222910 log in the Review notes; the review accepts and the task moves to in-review
+- **Kind:** decision
+- **Opened:** 2026-12-02T18:58:49Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** decision (run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/review/4): Do you give the go to run `scripts/full-suites.sh` on the task-173 branch at `33fe9270`, in your session or this line's? The code review accepts that commit; if every stage passes, the task moves to in-review (`memory submit`).
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-082 --reason "<ruling>" [--reject]`
 
 <!-- key:uncommitted-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/5 -->
 ### N-081 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
