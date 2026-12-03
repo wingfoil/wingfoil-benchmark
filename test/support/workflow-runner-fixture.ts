@@ -1,7 +1,7 @@
 // task-185 (REQ-RUN-22): what the tests of an arm run by an external workflow runner share. The container is a double
 // that answers as the runner does: an exit code, waiting.json and the launch records.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 
 import type { ProcessResult, RunOnceRequest } from '../../src/core/index.js';
 import type { CheckedCampaign } from '../../src/runner/index.js';
@@ -119,8 +119,11 @@ export function runnerDoubles(
       'feat: two',
       'step 02',
     ],
-    commitsOf: () =>
-      ['c1', 'c2', 'c3', 'c4', 'c5'].map((sha) => ({ sha, authorEmail: 'a@x', committerEmail: 'a@x' })),
+    // None in a review loop's copy, which a reviewer must leave as it was.
+    commitsOf: (directory) =>
+      directory.split(sep).includes('review')
+        ? []
+        : ['c1', 'c2', 'c3', 'c4', 'c5'].map((sha) => ({ sha, authorEmail: 'a@x', committerEmail: 'a@x' })),
     patchOf: (_directory, from, to) => `${from}..${to}\n`,
     treeOf: (_directory, ref) => `tree of ${ref}`,
   });
