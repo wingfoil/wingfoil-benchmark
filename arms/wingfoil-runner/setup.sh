@@ -48,5 +48,22 @@ cp -R "$HOME/wingfoil-runner/${RUNNER_TAG#runner-}/common/." "$RUNNER_HOME/"
 mkdir -p "$RUNNER_HOME/config" "$RUNNER_HOME/.wingfoil/agents/custom"
 cp "$HOME/arm/runner.yaml" "$RUNNER_HOME/config/runner.yaml"
 cp "$HOME/wingfoil-runner/${RUNNER_TAG#runner-}/adapters/"*.yaml "$RUNNER_HOME/.wingfoil/agents/custom/"
+# What run.mjs reads of its home besides its own files (task-185's dry run): WingFoil's run-log module from
+# node_modules (the WingFoil under test, linked; js-yaml came with the archive), a package name and the project's team.
+ln -s "$HOME/wingfoil" "$RUNNER_HOME/node_modules/wingfoil"
+printf '{ "name": "wingfoil-runner-home", "private": true }\n' > "$RUNNER_HOME/package.json"
+cp .wingfoil/dna.yaml "$RUNNER_HOME/.wingfoil/dna.yaml"
+# The identity the Benchmark's runner wrote in the checkout's own git config moves to the container user's global one:
+# the external runner does nothing in a checkout whose config holds user.* (exit 11), and gate.mjs commits as it.
+git config --global user.name "$(git config user.name)"
+git config --global user.email "$(git config user.email)"
+git config --unset user.name
+git config --unset user.email
+# The external runner fetches `origin` before it works (task-185's dry run): a bare repository in the container, made
+# from the checkout, pushed to by nobody (`push: false`).
+git clone --quiet --bare "$WORKSPACE" "$HOME/origin.git"
+git remote add origin "$HOME/origin.git"
+git fetch --quiet origin
+git branch --quiet --set-upstream-to=origin/main main
 node "$RUNNER_HOME/scripts/runner/manifest.mjs" --digest "$RUNNER_DIGEST"
 echo "setup done: runner ${RUNNER_TAG}, $(git log --format=%s | head -n 3 | tr '\n' '|')"
