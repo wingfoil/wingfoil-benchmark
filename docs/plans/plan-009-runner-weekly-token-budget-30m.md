@@ -2,7 +2,7 @@
 id: plan-009-runner-weekly-token-budget-30m
 type: plan
 title: "governance-evolution — the runner's weekly token budget at 30M"
-status: active
+status: done
 workflow: governance-evolution
 phase: assess
 tags: ["governance","runner","v0.4"]
