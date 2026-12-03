@@ -160,3 +160,16 @@ runs used the scripted fake agent: no model called, nothing spent. Docker was us
 
 Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared (this step listed with `agent.execute`, evidence
 `record`).
+
+**Build step, second run, 2026-12-03 (headless developer session).** The first run is recorded `error`,
+`timed_out_after_45_minutes` (exit 124), after its commits and the notes above. This run built nothing again; it checked
+the committed branch at `e7ff7f07`:
+
+- `npm test -- --maxWorkers=2`: 185 files passed; 2945 tests passed, 10 skipped.
+- `npm run test:docker -- test/docker/wingfoil-runner.test.ts`: 1 passed (scripted fake, nothing spent).
+- `npm run lint`: clean. `npm run typecheck`: the same 4 errors in `scripts/exec-bits.mjs`, and no other.
+- One comment-only commit after it: the header of `src/runner/workflow-run.ts` cited "REQ-RUN-17 as amended", while 1.67
+  amends REQ-FMT-05 and REQ-FMT-06 and applies REQ-RUN-17. Then `npm run lint`, clean, and
+  `test/unit/runner/workflow-run.test.ts`, 12 passed.
+
+Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared.
