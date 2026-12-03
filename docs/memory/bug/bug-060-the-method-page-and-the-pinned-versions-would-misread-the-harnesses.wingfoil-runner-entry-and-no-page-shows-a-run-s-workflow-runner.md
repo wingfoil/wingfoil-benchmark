@@ -2,7 +2,7 @@
 id: bug-060-the-method-page-and-the-pinned-versions-would-misread-the-harnesses.wingfoil-runner-entry-and-no-page-shows-a-run-s-workflow-runner
 type: bug
 title: "The method page and the pinned versions would misread the harnesses.wingfoil-runner entry, and no page shows a run's workflow runner"
-status: pending
+status: approved
 # fixed_by: task-…   # set by hand, with the fixing task's id, just before `approved → fixed`
 tags: ["arm","runner","site","v0.4"]
 ---
