@@ -15,8 +15,13 @@ launch:
     args: [ "{bootstrap}", --model, claude-sonnet-5-5, --mcp-config, "{mcp_config_file}" ]
     terminal: required
   headless:
-    args: [ -p, "{bootstrap}", --model, claude-sonnet-5-5, --output-format, json, --permission-mode, acceptEdits, --mcp-config, "{mcp_config_file}" ]
-    output: json
+    args: [ -p, "{bootstrap}", --model, claude-sonnet-5-5, --output-format, stream-json, --verbose, --permission-mode, acceptEdits, --mcp-config, "{mcp_config_file}" ]
+    # stream-json (dl-044, task-189; the runner's example adapters since runner-1.2.10): every event (tools, MCP
+    # calls, commands, turns) reaches the run journal, which counts tools only from an event stream (runner-1.2.13,
+    # lib.EVENT_STREAMS). The runner reads the final result event for the answer and the tokens. WingFoil 0.3.2
+    # never reads this stdout, so `output: none` and `usage.from: none`; on 0.4, `output: jsonl` and
+    # `usage.from: transcript`.
+    output: none
 prompt:
   via: arg
 mcp:
@@ -30,9 +35,4 @@ session:
     supported: true
     args: [ --resume, "{session_id}" ]
 usage:
-  from: output
-  fields:
-    input: usage.input_tokens
-    output: usage.output_tokens
-    cache_read: usage.cache_read_input_tokens
-    cache_write: usage.cache_creation_input_tokens
+  from: none
