@@ -37,3 +37,42 @@ results pages key on `arm.name`; the arm's manual is its own.
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Developer, 2026-12-03. No real-agent session, so nothing was spent.
+
+**Criterion 1 is not done: it is the approver's.** No decision was edited. The row proposed for dl-021's table, after
+step B's (the runner's tag and digest read from `arms/wingfoil-runner/arm.yaml`):
+
+```markdown
+| **B on the runner** (dl-037 B) | the campaign's pin (0.3.2; on 0.4 read against D) | An external workflow runner (tag runner-1.2.11, manifest digest `sha256:ac88e8c17923cd2588daabd47a7a84a3f2040dc546d1f1c8b79e3e8eed9318be`) launches the steps one per role; a wrapper answers the gates as the fixed approver. Reported apart: never the wingfoil arm's headline, never a replacement for A; on WingFoil 0.4 it is read against D. | dl-037 approved; the spike (task-172) shows R1–R6 hold in the run's container |
+```
+
+After editing the table in <trunk checkout>:
+
+```sh
+cd <trunk checkout>
+npm run -s wingfoil -- memory amend dl-021-the-wingfoil-arm-follows-wingfoil-s-workflow-model-in-three-steps-each-on-the-wingfoil-release-that-enables-it --reason "task-186 criterion 1: the table row for step B on the external runner, as dl-037 B amends step B"
+```
+
+**Criterion 2** (red first): the method page's paragraph `{#wingfoil-runner-arm}`, pointed to from the list of arms and
+from the headline; its sources are in `test/unit/site/method-statements.test.ts`. Red in
+`test/unit/site/method-wingfoil-runner.test.ts`: 5 of 5 failed before the text.
+
+**Criterion 3** (red first): `test/unit/site/runner-arm-site.test.ts`. 4 of its first 5 tests failed before the code (the
+fifth, no section without such an arm, is a characterization); the sixth (no section on a category the arm did not run)
+failed before its fix. The two tests added to `render.test.ts` (slices and review loop of such an arm) were written
+after the code: characterization.
+
+- **How an arm is known to be apart:** its runs recorded `workflow_runner` in `run.json` (REQ-FMT-06), never its name
+  and never the working tree's `arm.yaml`. This differs from the Design line (keyed on `arm.name`): the records are
+  what ran.
+- **Left as they were:** the parity, cost-by-component, comparison and run pages list every arm under its own name; none
+  of them is the wingfoil arm's headline.
+- **Also fixed:** the method page's pins read "no run recorded a commit" for `harnesses.wingfoil-runner`; they now name
+  the commits the runs recorded of the runner (`runner-arm-site.test.ts` fails on that line with the fix removed, checked
+  after it was written).
+- **Requirements 1.68** amends REQ-RES-03.
+- **Checks:** `npm test -- --maxWorkers=2`: 190 files, 2968 tests passed, 10 skipped; `npm run lint` clean.
+- **`wingfoil` commands:** `workflow next` as declared; `memory submit` moves the task to in-progress.
+- **Found, not this task's:** `npm run typecheck` fails on `scripts/exec-bits.mjs` (lines 29–38), a file this branch does
+  not change (its last commit is `bc7c345a`).
