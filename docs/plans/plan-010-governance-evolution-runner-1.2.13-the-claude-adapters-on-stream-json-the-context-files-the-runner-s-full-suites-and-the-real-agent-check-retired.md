@@ -2,7 +2,7 @@
 id: plan-010-governance-evolution-runner-1.2.13-the-claude-adapters-on-stream-json-the-context-files-the-runner-s-full-suites-and-the-real-agent-check-retired
 type: plan
 title: "governance-evolution — runner-1.2.13, the Claude adapters on stream-json, the context files, the runner's full suites and the real-agent check retired"
-status: draft
+status: active
 workflow: governance-evolution
 phase: assess
 tags: ["governance","runner","v0.4"]
