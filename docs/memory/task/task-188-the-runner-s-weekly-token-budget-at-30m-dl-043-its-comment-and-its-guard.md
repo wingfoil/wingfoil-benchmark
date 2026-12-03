@@ -42,3 +42,15 @@ task-180 and task-183. **Done** means: the home's runner reads the new budget, a
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**Build, 2026-12-03 (the approver's session, as task-180 and task-183).** Red first: `046eeaa1` pins
+`lines.trunk.weekly_token_budget` at `30000000` in `test/unit/docs/runner-config.test.ts`, 1 failed and 13 passed;
+`bf5eb70b` sets the value and its comment in `config/runner.yaml`, 14 of 14 passed. Prettier is clean on both files.
+No other file names the line's budget: a grep for `20000000` finds only the campaigns' `step_tokens` caps, a different
+key. Nothing was launched and nothing spent.
+
+Commands: `wingfoil workflow start governance-evolution --title …` added plan-009 and refused to submit it ("missing
+required field on submit: workflow, phase"), as F-051 records; the fields were filled by hand and `memory submit`
+passed. `workflow finalize --step governance-evolution.assess`, `memory add --type decision-log --workflow … --step
+governance-evolution.propose` and `memory add --type task` behaved as declared.
+
