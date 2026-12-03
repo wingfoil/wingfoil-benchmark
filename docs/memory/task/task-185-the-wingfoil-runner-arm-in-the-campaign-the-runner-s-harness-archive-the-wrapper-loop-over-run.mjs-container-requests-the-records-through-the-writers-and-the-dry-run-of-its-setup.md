@@ -2,7 +2,7 @@
 id: task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
 type: task
 title: "The wingfoil-runner arm in the campaign: the runner's harness archive, the wrapper loop over run.mjs --container --requests, the records through the writers, and the dry run of its setup"
-status: approved
+status: done
 release: v0.4
 wave: W21
 features: [F2.8]
