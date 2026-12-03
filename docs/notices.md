@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages/build/1 -->
+### N-091 · 2026-12-03 · trunk:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-03T15:55:32Z
+- **Line:** trunk
+- **Element:** trunk:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages
+- **Reason:** decision (run task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages/build/1): Do you approve adding the proposed "B on the runner" row (in task-186's Execution notes) to dl-021's table, edited and recorded with `memory amend` by your session, before task-186's build is recorded and goes to review?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-091 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup -->
 ### N-090 · 2026-12-03 · trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
 
