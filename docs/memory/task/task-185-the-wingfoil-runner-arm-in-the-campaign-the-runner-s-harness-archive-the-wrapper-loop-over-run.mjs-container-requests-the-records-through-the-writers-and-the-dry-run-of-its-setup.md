@@ -213,6 +213,14 @@ Round 2, a headless reviewer, on the fix diff `af0da3e4..e9689c8f`: **rejected**
   notes), the approver's session runs it after this start step; the move to in-review waits for it.
 - Checked clean by the round: `harness-records.ts`, the new tests, the F2.8 acceptance test, the docker rename.
 
+Round 3, the final review of the last diff `e9689c8f..a9c794ff`, a headless reviewer: **clean**, not accepted yet, as
+blocked. REQ-FMT-05's 1.67 text now points to REQ-FMT-06 for `workflow_runner`'s fields. REQ-FMT-06 lists them as
+`harness`'s, and that matches `src/results/harness-records.ts` (`HARNESS_KEYS`) and `src/runner/run.ts`
+(`harnessRecords`). REQ-FMT-01's `harnesses.wingfoil-runner: {tool, version, commit}` is the campaign's pin, not
+`run.json`'s record, so no other field list is left. The round is blocked on R2-F2: `.cache/full-suites/*/summary.txt`
+has no line for this branch, so `full-suites-gate.sh` refuses the move to in-review. The headless run has no permitted
+form for `scripts/full-suites.sh` (no `npm run` script).
+
 **Resumed start step after review round 2, 2026-12-03 (headless developer session).** R2-F1 is fixed on the task
 branch (`a9c794ff`); R2-F2 waits for the approver's session, see Review notes. Commands: `wingfoil workflow next
 plan-006-release-v0.4`, as declared (it listed this step with `memory.submit`, evidence `state`); `memory submit`, which
