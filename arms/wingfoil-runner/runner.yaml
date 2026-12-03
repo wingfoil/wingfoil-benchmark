@@ -28,9 +28,13 @@ adapter_extra_args:
     args:
       - --add-dir
       - '{checkout}'
-# S1's project is WingFoil's Kanban scaffold: its delivery loop is kanban-delivery, inside sw-life-cycle.
+# S1's project is WingFoil's Kanban scaffold: its delivery loop is kanban-delivery, inside sw-life-cycle. A request's
+# instance starts at sw-life-cycle.inception, and kanban-delivery cannot be started alone (task-185's dry run): the
+# runner launches sw-life-cycle's own steps too (inception and specification, per request, which step A records in its
+# setup with no launch); sunset is the approver's gate, ruled by the wrapper, and ends the instance.
 launch:
   allow:
+    - sw-life-cycle
     - kanban-delivery
 phases:
   integrate:

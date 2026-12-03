@@ -9,10 +9,9 @@
 # its configuration is in ~/scenario.
 #
 # Not recorded here, and not the wingfoil arm's step 5 either: the inception and specification steps of an instance.
-# Step A records them complete in the one instance its setup opens; the runner opens its own instances, which start at
-# `sw-life-cycle`'s inception, outside `launch.allow` (`kanban-delivery`). Whether the first instance of a run then
-# waits for a step the runner never launches is NOT observed (task-173 review F3): a dry run of this arm in a container
-# decides it before the arm is called ready, and the follow-up element for it is named in the task's notes.
+# Step A records them complete in the one instance its setup opens; the runner opens its own instances, one per
+# request, after this setup, so nothing here can record them. task-185's dry run observed a run waiting at inception
+# with `launch.allow: [kanban-delivery]`; runner.yaml therefore lets the runner launch sw-life-cycle's steps.
 set -euo pipefail
 WORKSPACE="${WORKSPACE:-/workspace}"
 export PATH="$HOME/.local/bin:$PATH"
