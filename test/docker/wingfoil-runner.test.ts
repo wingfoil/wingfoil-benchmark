@@ -19,7 +19,9 @@ import { repoPath } from '../support/paths.js';
 import { tempDir } from '../support/scenario-fixture.js';
 
 const IMAGE = `bench-runner-dry-run:${process.pid}`;
-const NAME = `bench-runner-dry-run-${process.pid}`;
+// Not the runner's own `bench-` prefix: the docker test files run side by side, and run.test.ts checks that a scoring
+// leaves no container of that prefix behind.
+const NAME = `wfb-test-runner-dry-run-${process.pid}`;
 
 const docker = dockerCli(systemProcess);
 const git = gitCli(systemProcess);
