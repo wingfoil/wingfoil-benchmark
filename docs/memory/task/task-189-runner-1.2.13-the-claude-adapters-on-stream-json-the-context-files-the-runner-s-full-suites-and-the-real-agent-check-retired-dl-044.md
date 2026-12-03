@@ -176,7 +176,8 @@ Built on 2026-12-03 in the approver's session, on branch `task/task-189-runner-1
     gate's, and that a review round commits only notes, after the check.
   - **Should-fix 3.** On the runner's 45-minute timeout, the suites' children outlived the check. **Fixed:**
     `timeout --kill-after=2m 40m` signals the whole process group. A probe,
-    `timeout 2 bash -c 'nice sleep 301 & nice sleep 302; wait'; pgrep -af 'sleep 30[12]'`, left no sleep running.
+    `timeout 2 bash -c 'nice sleep 301 & nice sleep 302; wait'; pgrep -x sleep -a`, left no sleep running (round 2:
+    the first form, `pgrep -af 'sleep 30[12]'`, also matched its own shell's command line).
     The config test also pins `limits.step_timeout_minutes` above 42.
     - **The durations,** read from each log's start time (in its name) and its last change
       (`date -r <log> +%H%M%S`) under the trunk's `.cache/full-suites/`:
@@ -193,3 +194,16 @@ Built on 2026-12-03 in the approver's session, on branch `task/task-189-runner-1
     - `AGENTS.md` names `scripts/checks/red-tests-untouched.mjs` as the check.
     - The review phase's last line is rewrapped.
 
+- **Round 2, 2026-12-03, at `d7950dd3`, the fix's diff `9ea746a8..d7950dd3`.** A fresh read-only subagent, in a new
+  clone. It confirmed the fixes of findings 1, 3 to 6 and 8 to 10 by probes: the gate exits 1 for a red stage, a
+  lock-only summary, a CHANGED line and a branch no worktree has, and 0 for a green line at HEAD; 40 + 2 minutes stay
+  under the runner's 45. Three findings:
+  - **Should-fix A.** The review phase and code-review rule 5 still said the gate refuses the move. But the round's
+    notes commit moves HEAD, the gate compares HEAD exactly, and nothing runs it at the move. The same false premise
+    was in plan-010 ("a review round commits no code"). The sessions' practice was already this: task-188's gate ran
+    at `28f4b14a`, before its notes commit. **Fixed:** the texts say that the gate is green on the commit the suites
+    ran on, run before the notes commit, and that a commit changing only the round's notes needs no new run.
+  - **Nit B.** A green line from an earlier run at the same commit passes the check, even when this run was refused
+    by the lock. **Fixed:** said in the config comment, the review phase and rule 5.
+  - **Nit C.** The timeout probe's `pgrep -af 'sleep 30[12]'` matched its own shell. **Fixed:** `pgrep -x sleep`,
+    rerun: no sleep left.

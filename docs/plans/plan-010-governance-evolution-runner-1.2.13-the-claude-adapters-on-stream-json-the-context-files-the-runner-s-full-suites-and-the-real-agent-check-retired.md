@@ -82,7 +82,8 @@ and this repository, 2 and 3 December. The approver chose on the same day what t
     2 workers, idle I/O priority);
   - the reviewer reads the outcome in its prompt and names the log in the Review notes;
   - a red stage is a finding;
-  - `full-suites-gate.sh` then finds the branch's line, since a review round commits no code.
+  - `full-suites-gate.sh`, run by the check after the suites, is green on the commit the review reads; the round's
+    notes commit comes after it and changes no code.
 - **What it needs on the machine.** `scripts/full-suites.sh` takes the WingFoil clone from `BENCH_WINGFOIL_REPO` or
   from the git-ignored `config/siblings.local.yaml` of the main checkout. For a runner worktree, that is the trunk
   checkout, which has none today. The apply writes it there. It is git-ignored and names a machine path, so it is

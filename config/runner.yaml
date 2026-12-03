@@ -50,8 +50,9 @@ launch:
 # outside the sandbox, in the task's worktree, before each work-item.review step, and writes the outcome (passed, or
 # failed with its last 20 lines) in the step's prompt; it does not hold the step. The suites exit 0 whatever their
 # stages gave, and when another run holds their lock, so the check's exit is scripts/full-suites-gate.sh's: green only
-# with a line for the branch's HEAD, every stage 0. A review round commits only notes, after the check: the runner's
-# submit after the review does not run the gate again. `timeout` signals the whole process group at 40 minutes, under
+# with a line for the branch's HEAD, every stage 0, from this run or an earlier one at the same commit. The round's
+# notes are committed after the check, so the gate is red at the moved HEAD and the runner's submit after the review
+# does not run it again: the check, at the commit the review read, is rule 5's proof. `timeout` signals the whole process group at 40 minutes, under
 # limits.step_timeout_minutes, so no niced npm or vitest outlives the check (docker's containers are dockerd's). The
 # script is niced, at idle I/O priority, vitest with 2 workers, and reads the WingFoil clone from the main checkout's
 # git-ignored config/siblings.local.yaml (task-179), so nothing here names this machine.
