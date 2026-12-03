@@ -215,3 +215,15 @@ after `af0da3e4` on the task branch; no round has read them yet.
     skipped; `npm run test:runner`, 140 passed, 1 skipped, 0 failed.
 - `npm run pre-review -- main`, at `48b7531a`: red at `tsc` on `scripts/exec-bits.mjs` only (bug-058, outside this
   task). It stops there, so its later stages (doc-versions, exec-bits, related tests) did not run as stages.
+- **The approver's ruling on N-085, 2026-12-03** (halt after two review rejections; round 2's points read in the park
+  reason of `2a8a4eaa`). Resume:
+  - The next start step fixes R2-F1 as the reviewer proposes: `run.json`'s `workflow_runner` fields are listed once, in
+    REQ-FMT-06, and REQ-FMT-05's 1.67 text points to it (today it still says `{tool, version, commit,
+    artifact_sha256}`). It records round 2 in `### Review`.
+  - R2-F2: the headless run cannot run `scripts/full-suites.sh`. When the start step ends, the approver's session runs
+    it on the branch at its final HEAD, on an idle machine, and names the log here. A decision notice asking for that
+    go, as for task-173, is expected.
+  - Then a short final review of the last diff only. Round 2 found the code clean (`harness-records.ts`, the new
+    tests, the F2.8 acceptance test, the docker rename).
+  - The four drafts filed by round 1 (bug-059, bug-060, task-187, dl-042) are triaged by the approver apart from
+    this task.
