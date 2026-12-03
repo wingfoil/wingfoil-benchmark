@@ -182,7 +182,7 @@ submit`, which moves the task to in-progress.
 ### Review
 
 Round 1, a headless reviewer, on `af0da3e4`: **rejected** (park of 2026-12-03T11:20:05+01:00). Fixes are the commits
-after `af0da3e4` on the task branch; no round has read them yet.
+after `af0da3e4` on the task branch, read by round 2.
 
 - **F1, blocker, fixed** (red `bf9cc262`, fix `766959b6`): `workflow_runner` was written with no digests and no reader.
   `src/results/harness-records.ts` now writes and reads every harness of a `run.json`; the writer's argument is typed
@@ -203,11 +203,27 @@ after `af0da3e4` on the task branch; no round has read them yet.
 - **Found while fixing, fixed** (`e9689c8f`): `npm run test:docker` was red, 1 test failed, because this task's docker
   test named its container with the `bench-` prefix `run.test.ts` checks is gone.
 
+Round 2, a headless reviewer, on the fix diff `af0da3e4..e9689c8f`: **rejected** (park of
+2026-12-03T11:53:57+01:00). No round has read `a9c794ff` yet.
+
+- **R2-F1, should-fix, fixed** (`a9c794ff`): REQ-FMT-05's 1.67 text gave `workflow_runner` an older list of fields than
+  REQ-FMT-06's. The fields are now listed once, in REQ-FMT-06, and REQ-FMT-05 points to it. Requirements stay at 1.67,
+  this task's own amendment.
+- **R2-F2, should-fix, open:** no `scripts/full-suites.sh` line for this branch. As the approver ruled on N-085 (Review
+  notes), the approver's session runs it after this start step; the move to in-review waits for it.
+- Checked clean by the round: `harness-records.ts`, the new tests, the F2.8 acceptance test, the docker rename.
+
+**Resumed start step after review round 2, 2026-12-03 (headless developer session).** R2-F1 is fixed on the task
+branch (`a9c794ff`); R2-F2 waits for the approver's session, see Review notes. Commands: `wingfoil workflow next
+plan-006-release-v0.4`, as declared (it listed this step with `memory.submit`, evidence `state`); `memory submit`, which
+moves the task to in-progress.
+
 ## Review notes
 
 - **No `scripts/full-suites.sh` run, so no summary line: `full-suites-gate.sh` will refuse the move to in-review.** The
   headless run refused `bash scripts/full-suites.sh`. Before in-review, the approver's session runs
-  `scripts/full-suites.sh` on the task's branch at its final HEAD (`e9689c8f` now) and names the log here.
+  `scripts/full-suites.sh` on the task's branch at its final HEAD (`a9c794ff` now) and names the log here. Then a short
+  final review of the diff `e9689c8f..a9c794ff`.
 - Its stages, each run through `npm run` (they are not the gate's evidence):
   - at `48b7531a`: `npm test -- --maxWorkers=2`, 188 files passed, 2954 tests passed, 10 skipped; `npm run build`
     clean; `npm run test:bin -- --maxWorkers=2`, 22 passed;
@@ -215,6 +231,9 @@ after `af0da3e4` on the task branch; no round has read them yet.
     skipped; `npm run test:runner`, 140 passed, 1 skipped, 0 failed.
 - `npm run pre-review -- main`, at `48b7531a`: red at `tsc` on `scripts/exec-bits.mjs` only (bug-058, outside this
   task). It stops there, so its later stages (doc-versions, exec-bits, related tests) did not run as stages.
+- At `a9c794ff`, which changes one line of `requirements.md` (not the gate's evidence either):
+  `npm test -- --maxWorkers=2`, 188 files passed, 2954 tests passed, 10 skipped; `npm run lint` clean;
+  `npm run pre-review -- main`, red at `tsc` on `scripts/exec-bits.mjs` only (bug-058).
 - **The approver's ruling on N-085, 2026-12-03** (halt after two review rejections; round 2's points read in the park
   reason of `2a8a4eaa`). Resume:
   - The next start step fixes R2-F1 as the reviewer proposes: `run.json`'s `workflow_runner` fields are listed once, in
