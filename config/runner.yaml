@@ -39,14 +39,12 @@ adapter_extra_args:
       - --add-dir
       - '{checkout}'
   claude-sonnet: *claude
-# Only work-item runs by itself; its real-agent check spends and is started by the approver. campaign-cycle and the
-# release slot are never launched (test/unit/docs/runner-config.test.ts). The real-agent check is also held as an
-# optional step that awaits the approver; the manual entry is the second guard.
+# Only work-item runs by itself; campaign-cycle and the release slot are never launched
+# (test/unit/docs/runner-config.test.ts). work-item's real-agent check is retired (dl-044): an optional step that no
+# launch.optional names, so the runner passes it over and opens no gate for it.
 launch:
   allow:
     - work-item
-  manual:
-    - work-item.real-agent-check
 phases:
   integrate:
     - work-item.done
@@ -83,12 +81,11 @@ permissions:
       - WebFetch
 # The runner's own loop (runner-1.2.10/1.2.11, `run.mjs --line trunk --watch`, replacing the console loop): it stops
 # only on a notice that holds the line, a halt or no work left, never on a gate. ignore_notices matters only if stop_on
-# becomes open: the real-agent-check gates wait for the wave's end, and failures for their own fix.
+# becomes open: failures wait for their own fix.
 loop:
   stop_on: line
   ignore_notices:
     - failure-
-    - real-agent-check@
 # What a role may write (the package's setting at runner-1.2.2): a reviewer only the task's notes and docs, its other
 # changes failing the step; a qa outside its paths reported.
 role_scope:
