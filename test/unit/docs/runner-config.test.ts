@@ -268,6 +268,27 @@ describe('the runner launches only what spends nothing and the release does not 
     }
   });
 
+  it('launches every Claude adapter headless on stream-json, whose events the journal counts (task-189, dl-044)', () => {
+    // --output-format json carries only the final result, so the run journal had no tools, MCP calls or commands for
+    // a Claude step. stream-json ends with the same result event, which the runner reads for RESULT and the tokens;
+    // WingFoil 0.3.2 cannot read a stream, so the adapter says output: none and usage.from: none.
+    for (const adapter of new Set(
+      Object.values(config.lines ?? {}).flatMap((line) => Object.values(line.tiers ?? {})),
+    )) {
+      const manifest = load(repoPath('.wingfoil', 'agents', 'custom', `${adapter}.yaml`)) as {
+        command?: string;
+        launch?: { headless?: { args?: string[]; output?: string } };
+        usage?: { from?: string };
+      };
+      if (manifest.command !== 'claude') continue;
+      const args = manifest.launch?.headless?.args ?? [];
+      expect(args[args.indexOf('--output-format') + 1], `${adapter}: --output-format`).toBe('stream-json');
+      expect(args, `${adapter}: --verbose, which stream-json needs with -p`).toContain('--verbose');
+      expect(manifest.launch?.headless?.output, `${adapter}: launch.headless.output`).toBe('none');
+      expect(manifest.usage?.from, `${adapter}: usage.from`).toBe('none');
+    }
+  });
+
   it('keeps the retired real-agent check declared, optional, without a gate and never launched (dl-044)', () => {
     // Deleting the phase would leave plan-006's records for it naming no step (W_PROVENANCE_ORPHAN), which
     // governance-valid refuses. Without an approval it waits for nobody, and an optional step that launch.optional
