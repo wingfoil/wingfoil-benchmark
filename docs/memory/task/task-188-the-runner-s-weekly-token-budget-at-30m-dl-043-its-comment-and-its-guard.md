@@ -67,3 +67,7 @@ one"), now kept.
   (log `.cache/full-suites/2026-12-03/task_task-188-runner-budget-30m-28f4b14a-131052.txt`); `full-suites-gate.sh`
   green at `28f4b14a`. The commit adding these notes changes this file only, so the gate reads its line at `28f4b14a`.
 - A first run at `e67337c7` was stopped before its end, since the review's nit changed `config/runner.yaml`.
+- **AC4, observed 2026-12-03 after the merge (`163e285a`) and the push:** the home pulled to `0561056f` and reads
+  `weekly_token_budget: 30000000`; its doctor answered `ok`, and the approver closed N-086 at 14:29Z. The loop restarted
+  at 14:30Z with no budget notice, opened N-087 (this task's real-agent-check gate, left open until W21's end like the
+  wave's other ones) and launched `work-item.start` of task-185 at once.
