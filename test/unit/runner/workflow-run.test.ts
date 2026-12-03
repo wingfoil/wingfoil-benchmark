@@ -8,109 +8,16 @@ import { describe, expect, it } from 'vitest';
 import type { ProcessResult, Scenario } from '../../../src/core/index.js';
 import { readStepLaunches, writeStepLaunches } from '../../../src/results/index.js';
 import { executeWorkflow } from '../../../src/runner/workflow-run.js';
-import { doubles } from '../../support/runner-doubles.js';
 import { tempDir } from '../../support/scenario-fixture.js';
-
-const OPEN = ['sw-life-cycle-1-plan', 'sw-life-cycle-1-2-plan'] as const;
-
-/** A launch record as the runner writes it (lib.launchRecord). */
-function launch(request: number, step: string, session: string, tokens: number, started: number) {
-  const instance = OPEN[request - 1] as string;
-  return {
-    record: {
-      id: `${instance}/${step}/1`,
-      role: 'developer',
-      session,
-      notes: `line=trunk started=2026-12-03T10:00:0${started}.000Z`,
-    },
-    instance,
-    step: `kanban-delivery.${step}`,
-    request: { index: request, count: 2, set: 'set' },
-    exit_status: 0,
-    result: 'completed',
-    stdout: JSON.stringify({
-      type: 'result',
-      subtype: 'success',
-      is_error: false,
-      num_turns: 1,
-      duration_ms: 10,
-      total_cost_usd: 0.5,
-      session_id: session,
-      result: 'RESULT: completed',
-      usage: { input_tokens: tokens, output_tokens: 1 },
-      modelUsage: {
-        'claude-sonnet-5-5': { inputTokens: tokens, outputTokens: 1, costUSD: 0.4 },
-        'claude-haiku-5-5': { inputTokens: 2, outputTokens: 0, costUSD: 0.1 },
-      },
-    }),
-    stderr: '',
-  };
-}
-
-const LAUNCHES = [
-  launch(1, 'plan', 's-1', 10, 1),
-  launch(1, 'build', 's-2', 20, 2),
-  launch(2, 'plan', 's-3', 30, 3),
-];
-
-const waiting = (done: boolean, current: number | null, items: unknown[] = []) => ({
-  items,
-  requests: {
-    count: 2,
-    started: current ?? 2,
-    current: current === null ? null : { index: current, instance: OPEN[current - 1] },
-    done,
-  },
-});
-
-const GATE = { id: 'N-001', kind: 'gate', verified: true, element: `trunk:${OPEN[0]}` };
-
-/** Each call of run.mjs: its exit code, the launches it leaves, and what it says waits. */
-interface Round {
-  readonly code: number;
-  readonly launches: number;
-  readonly waiting: ReturnType<typeof waiting>;
-}
+import { GATE, OPEN, runnerDoubles, SERVED, waiting } from '../../support/workflow-runner-fixture.js';
+import type { Round } from '../../support/workflow-runner-fixture.js';
 
 function setting(rounds: readonly Round[], extra: { wrapper?: ProcessResult; cap?: number } = {}) {
   const out = tempDir('bench-workflow-');
   const prompts = join(out, 'prompts');
   mkdirSync(prompts);
   for (const n of [1, 2]) writeFileSync(join(prompts, `${n}.md`), `request ${n}\n`);
-  let round = -1;
-  const ran = () => rounds[Math.min(round, rounds.length - 1)] as Round;
-  const ok = (stdout: string): ProcessResult => ({ code: 0, stdout, stderr: '' });
-  const p = doubles({
-    execResultOf: (command) => {
-      const text = command.join(' ');
-      if (text.includes('scripts/runner/run.mjs')) {
-        round += 1;
-        return { code: ran().code, stdout: '', stderr: '' };
-      }
-      if (text.includes('gate-wrapper.mjs')) {
-        return (
-          extra.wrapper ??
-          ok('wrapper: ruling N-001: "node" "gate.mjs" "N-001" "--reason" "Approved by the fixed approver"\n')
-        );
-      }
-      if (command[0] === 'cat') return ok(JSON.stringify(ran().waiting));
-      if (command[0] === 'node') return ok(JSON.stringify(LAUNCHES.slice(0, ran().launches)));
-      if (command[0] === 'sh') return ok(`{"type":"user","session":"${command.at(-1) ?? ''}"}\n`);
-      return ok('');
-    },
-    // The commits since the setup: the second request's instance is opened by the third.
-    messagesOf: () => [
-      `wf(plan): add ${OPEN[0]}`,
-      'feat: one',
-      `wf(plan): add ${OPEN[1]}`,
-      'feat: two',
-      'step 02',
-    ],
-    commitsOf: () =>
-      ['c1', 'c2', 'c3', 'c4', 'c5'].map((sha) => ({ sha, authorEmail: 'a@x', committerEmail: 'a@x' })),
-    patchOf: (_directory, from, to) => `${from}..${to}\n`,
-    treeOf: (_directory, ref) => `tree of ${ref}`,
-  });
+  const p = runnerDoubles(rounds, extra);
   const context = {
     container: 'container-1',
     workspace: join(out, 'workspace'),
@@ -133,13 +40,6 @@ function setting(rounds: readonly Round[], extra: { wrapper?: ProcessResult; cap
   const commands = () => p.recorded.execs.map((exec) => exec.command.join(' '));
   return { p, run, read, commands, context, prompts };
 }
-
-// With --until-idle the runner ends a call with exit 0 even when every request is served: it never says 10 then
-// (task-185's container run), so served requests with nothing waiting are its idle.
-const SERVED: readonly Round[] = [
-  { code: 12, launches: 2, waiting: waiting(false, 1, [GATE]) },
-  { code: 0, launches: 3, waiting: waiting(true, null) },
-];
 
 describe('the run of an arm whose steps a workflow runner launches (task-185 AC2)', () => {
   it('writes the scenario’s prompts, in order, as the requests, and runs run.mjs until its idle', async () => {
