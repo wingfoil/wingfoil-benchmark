@@ -10,6 +10,7 @@ acceptance: []        # e.g. [campaign.feature, scenarios.feature]
 requirements: [REQ-RUN-22, REQ-FMT-01]
 fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
 tags: ["arm","runner","dry-run","v0.4"]
+needs: [task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup]
 ---
 
 ## Context
