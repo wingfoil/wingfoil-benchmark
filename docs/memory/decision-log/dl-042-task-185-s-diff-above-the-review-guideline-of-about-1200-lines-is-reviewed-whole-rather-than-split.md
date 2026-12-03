@@ -2,7 +2,7 @@
 id: dl-042-task-185-s-diff-above-the-review-guideline-of-about-1200-lines-is-reviewed-whole-rather-than-split
 type: decision-log
 title: "task-185's diff, above the review guideline of about 1200 lines, is reviewed whole rather than split"
-status: pending
+status: approved
 tags: ["process","review","v0.4"]
 ---
 
