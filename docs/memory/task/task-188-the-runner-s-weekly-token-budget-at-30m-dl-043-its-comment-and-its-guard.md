@@ -59,3 +59,11 @@ governance-evolution.propose` and `memory add --type task` behaved as declared.
 the figures above typed with no command (rule 3), fixed by quoting it. Two nits, both fixed: a blank line at the
 file's end, and the config comment that had dropped why the key cannot be removed ("the runner refuses a line without
 one"), now kept.
+
+## Review notes
+
+- **Full suites, 2026-12-03, at `28f4b14a` (the final code and config HEAD):** `scripts/full-suites.sh
+  task/task-188-runner-budget-30m` with `BENCH_WINGFOIL_REPO` set: `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0`
+  (log `.cache/full-suites/2026-12-03/task_task-188-runner-budget-30m-28f4b14a-131052.txt`); `full-suites-gate.sh`
+  green at `28f4b14a`. The commit adding these notes changes this file only, so the gate reads its line at `28f4b14a`.
+- A first run at `e67337c7` was stopped before its end, since the review's nit changed `config/runner.yaml`.
