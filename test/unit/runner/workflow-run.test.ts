@@ -121,7 +121,7 @@ function setting(rounds: readonly Round[], extra: { wrapper?: ProcessResult; cap
     } as unknown as Scenario,
     model: 'fake-model',
     pins: {
-      agent: { name: 'fake', version: '1.0.0' },
+      agent: { name: 'fake' as 'fake' | 'claude-code', version: '1.0.0' },
       caps: { step_time_s: 600, step_tokens: 1_000_000, run_cost_eur: extra.cap ?? 100 },
       currency: { usd_to_eur: 1 },
     },
@@ -214,7 +214,7 @@ describe('the run of an arm whose steps a workflow runner launches (task-185 AC2
     const context = {
       ...s.context,
       model: 'claude-opus-5',
-      pins: { ...s.context.pins, agent: { name: 'claude-code', version: '2.1.322' } },
+      pins: { ...s.context.pins, agent: { name: 'claude-code' as const, version: '2.1.322' } },
     };
 
     await expect(executeWorkflow(context, s.p)).rejects.toThrow(

@@ -47,14 +47,14 @@ describe('the runner harness of a step-of arm (task-185 AC1)', () => {
         message: "is required: the arm wingfoil-runner runs the workflow runner 'wingfoil-runner'",
       },
     ]);
-    expect(
-      harnessCoverage({ harnesses: { wingfoil: WINGFOIL, 'wingfoil-runner': WINGFOIL } }, arms),
-    ).toEqual([
-      {
-        path: 'harnesses.wingfoil-runner.tool',
-        message: "is 'wingfoil', but the arm wingfoil-runner runs the workflow runner 'wingfoil-runner'",
-      },
-    ]);
+    expect(harnessCoverage({ harnesses: { wingfoil: WINGFOIL, 'wingfoil-runner': WINGFOIL } }, arms)).toEqual(
+      [
+        {
+          path: 'harnesses.wingfoil-runner.tool',
+          message: "is 'wingfoil', but the arm wingfoil-runner runs the workflow runner 'wingfoil-runner'",
+        },
+      ],
+    );
   });
 
   it('is built from the pinned commit of the Benchmark’s own repository, with the manifest’s files', async () => {
@@ -106,9 +106,13 @@ describe('the runner harness of a step-of arm (task-185 AC1)', () => {
       agent: { name: 'A', email: 'a@benchmark.localhost' },
     };
 
-    await executeSetup(arm('wingfoil-runner'), { ...context, runnerHarness: '/cache/runner.tgz' }, {
-      ...p,
-    });
+    await executeSetup(
+      arm('wingfoil-runner'),
+      { ...context, runnerHarness: '/cache/runner.tgz' },
+      {
+        ...p,
+      },
+    );
 
     expect(copiesAtSetup).toContain('/cache/runner.tgz -> container-1:/home/node/runner-harness.tgz');
     expect(copiesAtSetup).toContain('/cache/wingfoil.tgz -> container-1:/home/node/harness.tgz');
