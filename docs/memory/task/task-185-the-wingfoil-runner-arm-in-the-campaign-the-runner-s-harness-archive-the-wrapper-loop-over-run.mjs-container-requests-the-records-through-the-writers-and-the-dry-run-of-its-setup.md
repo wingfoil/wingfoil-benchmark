@@ -109,3 +109,54 @@ branch at `c82e5551`; nothing was run but `git` reads, so every statement above 
 from task-172's and task-173's notes. Branch and worktree existed already. No code changed, nothing spent.
 Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared; `memory submit`, which moves the task to
 in-progress.
+
+**Build step, 2026-12-03 (headless developer session).** The four criteria are built on the task branch, red tests
+committed first for the archive, the loop, the loop's end, the refusal of a separate approver and `launch.allow`. All
+runs used the scripted fake agent: no model called, nothing spent. Docker was usable (`npm run test:docker`).
+
+*AC4, observed in the run's image* (`test/docker/wingfoil-runner.test.ts`, WingFoil 0.3.2 from the registry):
+
+- The setup as admitted completed, and `run.mjs` then failed three times in turn: WingFoil not installed in the
+  runner home's `node_modules`; `user.*` in the checkout's git config (exit 11); no `origin` to fetch. `setup.sh` now
+  gives all three.
+- With `launch.allow: [kanban-delivery]` the first instance **waits** at `sw-life-cycle.inception` ("1 step(s) outside
+  launch.allow"), with no launch; the next call exits 10, requests started 1, not done.
+- The setup cannot record those steps (the runner opens each instance after it), and `kanban-delivery` cannot be
+  started alone ("cannot start a sub workflow directly"). So `launch.allow` is `[sw-life-cycle, kanban-delivery]`.
+- **Consequence the approver should know:** step B launches inception and specification for every request, which step
+  A records in its setup with no launch, so step B carries that cost; the wrapper also rules `sunset` once per request.
+  The arm's hypothesis (cost not above step A's by more than the variance) is read with this in it.
+- With the loop as built, S1@1.1's 5 requests are all served, each with its launches, approvals, usage with a second
+  model, its own `diff.patch` and `launches.json`.
+- A call with `--until-idle` exits 0, not 10, once all requests are served. The loop reads `waiting.json`'s
+  `requests.done`, and stops after two calls in a row that bring nothing.
+
+*Design settled while building:*
+
+- Per-request cut: the commit before `wf(plan): add <instance of request i+1>`.
+- Usage: each launch's result, folded per session and added across sessions, cost included.
+- **Not enforced inside a launch, for task-186's method page:** effort, a per-launch cost budget, `step_tokens`, and
+  the clearing of the agent's memory between launches (auto-memory stays off by the container's environment, which the
+  runner passes on; read in `scripts/runner/lib.mjs`, not observed with a real agent). `step_time_s` times the number
+  of steps bounds the whole run; `run_cost_eur` is checked between `run.mjs` calls, so a call can pass it. A usage
+  limit ends the run at `quota exhausted` from the launch record's `limit=1`.
+- A model other than `claude-sonnet-5-5` is refused with Claude Code; a scenario with a separate approver is refused.
+- Requirements 1.67 amends REQ-FMT-01, REQ-FMT-05 and REQ-FMT-06.
+
+*Open, not done by this task (none filed as an element here, since this step adds none):*
+
+- No run with a real agent: the transcripts' read from Claude Code's session files, a quota stop and a usage with
+  real subagents are tested with doubles or the fake only.
+- No campaign file or dry-run profile pins `harnesses.wingfoil-runner` yet; the first one that runs the arm needs it,
+  with a commit of this repository holding the runner's files at `runner-1.2.11`.
+- The review loop on this arm is untried.
+- For task-186: the method page lists `harnesses.wingfoil-runner` as an arm's entry and would say "no run recorded a
+  commit" (`src/site/method.ts`); `pinnedVersions` (`src/site/model.ts`) keys by entry name, so the `wingfoil-runner`
+  entry's `1.2.11` could label the arm of that name when a run records no harness version. Read in the code, not run.
+- REQ-RUN-22 asks the arm's tasks for `runner.feature` and `results.feature` scenarios: none written here, and the
+  acceptance criteria of this task name none.
+- `npm run typecheck` fails on `scripts/exec-bits.mjs` (4 errors), a file this task does not change.
+- `test/docker/wingfoil-runner.test.ts` fetches WingFoil 0.3.2 from the npm registry.
+
+Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared (this step listed with `agent.execute`, evidence
+`record`).
