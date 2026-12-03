@@ -2,6 +2,7 @@
 // 2026-11-22 and 2026-11-23). Its configuration may launch only work that spends nothing and that the release does
 // not own: never campaign-cycle, never the release slot (and no step that includes it), never `*`, and the
 // real-agent check only as a manual step. The runner signs as its own identity, which can never approve.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
@@ -65,6 +66,8 @@ const workflows = new Map(
 
 /** The workflows the runner must never launch: those that spend (campaign-cycle) or that the release owns. */
 const OWNED = new Set(['campaign-cycle', 'release']);
+/** runner-1.2.13's manifest digest, as dl-044 approved it and its tag publishes it. */
+const RUNNER_DIGEST = 'sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec';
 /** Steps that spend, which the runner may run only as manual steps the approver starts. */
 const MANUAL_ONLY = ['work-item.real-agent-check'];
 
@@ -190,6 +193,21 @@ describe('the runner launches only what spends nothing and the release does not 
     // The runner launches nothing on a line once its weighted tokens of the ISO week reach this (N-086, 2026-W49).
     // 20000000 was task-177's provisional value; a change of the budget is a reviewed change, through dl-043's route.
     expect(config.lines?.trunk?.weekly_token_budget, 'lines.trunk.weekly_token_budget').toBe(30000000);
+  });
+
+  it("runs runner-1.2.13, whose common files match dl-044's digest (task-189)", () => {
+    // The runner's tag and patch are checked once, at the update; this pins what was checked, so that a file changed
+    // under scripts/runner/ without a new update is a red test. A later version goes through governance-evolution.
+    expect(
+      readFileSync(repoPath('scripts', 'runner', 'VERSION'), 'utf8').trim(),
+      'scripts/runner/VERSION',
+    ).toBe('1.2.13');
+    const check = execFileSync(
+      process.execPath,
+      [repoPath('scripts', 'runner', 'manifest.mjs'), '--check', '--digest', RUNNER_DIGEST],
+      { cwd: repoPath(''), encoding: 'utf8' },
+    );
+    expect(check).toContain(`ok: manifest sha256 ${RUNNER_DIGEST.slice('sha256:'.length)}`);
   });
 
   it('keeps only machine paths in the local file and its committed example, which the drift check does not read', () => {
