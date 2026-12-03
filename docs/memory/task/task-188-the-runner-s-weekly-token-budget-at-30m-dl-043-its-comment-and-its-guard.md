@@ -44,8 +44,9 @@ task-180 and task-183. **Done** means: the home's runner reads the new budget, a
      here). For every `wingfoil` command: declared vs observed behaviour. -->
 
 **Build, 2026-12-03 (the approver's session, as task-180 and task-183).** Red first: `046eeaa1` pins
-`lines.trunk.weekly_token_budget` at `30000000` in `test/unit/docs/runner-config.test.ts`, 1 failed and 13 passed;
-`bf5eb70b` sets the value and its comment in `config/runner.yaml`, 14 of 14 passed. Prettier is clean on both files.
+`lines.trunk.weekly_token_budget` at `30000000` in `test/unit/docs/runner-config.test.ts`; `bf5eb70b` sets the value
+and its comment in `config/runner.yaml`. `npx vitest run test/unit/docs/runner-config.test.ts`, at `046eeaa1`:
+`Tests  1 failed | 13 passed (14)`; at `bf5eb70b`: `Tests  14 passed (14)`. Prettier is clean on both files.
 No other file names the line's budget: a grep for `20000000` finds only the campaigns' `step_tokens` caps, a different
 key. Nothing was launched and nothing spent.
 
@@ -54,3 +55,7 @@ required field on submit: workflow, phase"), as F-051 records; the fields were f
 passed. `workflow finalize --step governance-evolution.assess`, `memory add --type decision-log --workflow … --step
 governance-evolution.propose` and `memory add --type task` behaved as declared.
 
+**Review, 2026-12-03 (an independent read-only agent, in a temporary clone, at `e67337c7`): accepted.** One should-fix,
+the figures above typed with no command (rule 3), fixed by quoting it. Two nits, both fixed: a blank line at the
+file's end, and the config comment that had dropped why the key cannot be removed ("the runner refuses a line without
+one"), now kept.

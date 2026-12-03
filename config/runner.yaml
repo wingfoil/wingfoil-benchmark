@@ -113,8 +113,9 @@ lines:
     # session, and the reviewer's tier (Opus) differs from the builder's (Sonnet); work-item declares no
     # distinct_from, so the runner enforces no separation.
     agent: WingFoil Benchmark Runner
-    # Weighted tokens per ISO week, after which the runner launches nothing on the line: the approver's 30000000 of
-    # 2026-12-03 (task-188, dl-043), from W49's spend (N-086), in place of task-177's provisional 20000000.
+    # Weighted tokens per ISO week, after which the runner launches nothing on the line; the runner refuses a line
+    # without one. The approver's 30000000 of 2026-12-03 (task-188, dl-043), from W49's spend (N-086), in place of
+    # task-177's provisional 20000000.
     weekly_token_budget: 30000000
     tiers:
       high: claude-opus
