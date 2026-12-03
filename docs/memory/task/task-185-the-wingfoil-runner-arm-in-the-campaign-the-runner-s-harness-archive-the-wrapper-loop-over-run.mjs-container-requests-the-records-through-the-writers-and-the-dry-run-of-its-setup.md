@@ -38,10 +38,74 @@ runner cannot run it. **Done** means: the arm runs in a campaign and its records
 
 ## Design
 
-Nothing is fixed here: the order is the criteria's. The base arm's directory is already copied beside the arm's
-(`src/runner/run.ts`), and the setup sources `arms/wingfoil/prelude.sh` from it.
+The order is the criteria's. The base arm's directory is already copied beside the arm's (`src/runner/run.ts`,
+`executeSetup`), and the setup sources `arms/wingfoil/prelude.sh` from it.
+
+### Classification of the acceptance criteria
+
+| AC | Class | What is new, and what already holds |
+|----|-------|-------------------------------------|
+| 1 | red-first | No builder or pin exists for the tool `wingfoil-runner`: `BUILDERS` in `src/runner/harness.ts` holds `wingfoil` and `speckit`, and `executeSetup` copies one artefact, to `~/harness.tgz`. Characterization: every other arm's harness keeps its path, cache and record. |
+| 2 | red-first | `executeRun` drives every arm step by step through `executeStep`; nothing calls `run.mjs`. Characterization: the gate wrapper's own rulings (`planRulings`, `arms/wingfoil-runner/gate-wrapper.mjs`) and every other arm's loop. |
+| 3 | red-first | Records of a launch the Benchmark did not make, and the request index, have no writer. Characterization: the existing writers' files for the other arms do not change. |
+| 4 | observation, then red-first | The dry run is an observation, not a test. Each change it leads to (setup, `requests.workflow`, `launch.allow`) gets its red test first. |
+
+### Plan
+
+1. **Archive and pin.** A builder for `wingfoil-runner`, from `spikes/task-172/pack.sh`'s layout
+   (`wingfoil-runner/<version>/{common,adapters}`): the files `scripts/runner/MANIFEST.sha256` lists, taken by
+   `git archive` from a pinned commit of this repository (`git tag --list "runner*"` prints nothing here), checked in
+   the build with `manifest.mjs --digest`, the adapters added, cached and hashed like every harness (REQ-FMT-12). It is
+   built with directories that can be entered, unlike the release pack of bug-057. The campaign pins it as
+   `harnesses.wingfoil-runner: {tool: wingfoil-runner, version, commit}`; the arm declares that second tool in a new
+   `arm.yaml` field, and its WingFoil pin stays the base arm's. This changes two rules of task-173 (a step-of arm
+   declares four fields only, and has no `harnesses` entry of its own), so REQ-FMT-01 and REQ-FMT-05 are amended. The
+   runner's copy goes to `~/runner-harness.tgz` before the setup.
+2. **Run.** A launcher of its own beside `executeStep`, chosen by that field, never by the arm's name. The scenario's
+   step prompts are written, in order, to a request folder outside the workspace. It loops `run.mjs --container
+   --line trunk --record-dir <dir> --requests <folder> --until-idle`: exit 12 runs `gate-wrapper.mjs` and loops again;
+   the runner's idle with all requests served ends the run; a wrapper exit 3, a runner halt (11) or any other exit
+   stops it, named in the run's record. No Benchmark code chooses a step or writes a prompt (dl-021 A stays
+   rejected). Each ruled gate is recorded as an `approval` intervention with its ruling.
+3. **Records.** One scenario step is one request. For each: `usage.json`, `transcript.jsonl`, `diff.patch`,
+   `commits.json` as every arm's, plus the list of its launches (request index, instance, step, role, session, exit
+   status, tokens, models), written by a writer tested together with its reader (the lesson of bug-052). Usage and
+   observed models come from each launch's record, subagents included (`modelUsage`). The adapter asks for
+   `--output-format json`, so a launch's `stdout` is its result, not its transcript: the transcripts are read from the
+   agent's session files in the container, by session id. REQ-FMT-06 is amended.
+4. **Dry run (AC4).** The arm's setup and the runner in the run's image with the scripted fake agent, offline, as
+   task-172's stage 2: no real agent, nothing spent. The observation (does the first instance wait before
+   `kanban-delivery`) goes in the notes before either remedy is written. It needs Docker, which task-173's headless
+   sessions were refused; if the build step is refused too, it is handed to the approver's session.
+
+### To settle in the build, none of it observed yet
+
+- **The setup as admitted may not start the runner.** `run.mjs` reads `package.json` and `.wingfoil/dna.yaml`
+  (`team`) from its home and imports `js-yaml`; `setup.sh` puts none of the three there. The spike's home was a clone
+  of the workspace's origin with `node_modules` linked in.
+- **Git identity.** `executeSetup` writes the identity into the workspace's own git config; task-172 saw the runner
+  refuse a checkout holding `user.*` there (exit 11).
+- **Container mode's environment:** `WINGFOIL_RUNNER_CONTAINER=1`, a state folder of its own, and the record folder
+  outside the workspace. The Docker port has `copyTo` and no copy out.
+- **Per-request snapshot.** With `--until-idle` the runner may pass from one request to the next without returning.
+  The plan is to cut at the commit that opens request i+1's instance (`run.mjs` titles it "request <i> of <n>");
+  whether that commit can be found by that title is not checked.
+- **Pins the Benchmark no longer passes per invocation:** the model (the adapter names `claude-sonnet-5-5`, so a run
+  with another model is refused), effort, the credential, auto-memory off (bug-006), and the caps (step time, run
+  cost, step tokens, quota). What cannot be enforced inside a launch is named here and on the method page's task
+  (task-186), not silently dropped.
+- **Scenarios with a separate approver** (scripted verdicts, policy v3): the wrapper approves every gate, so the
+  campaign check refuses this arm on them.
+
+`fixes`: none. No filed bug is fixed by this task as planned.
 
 ## Execution notes
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**Start step, 2026-12-03 (headless developer session).** Criteria classified and Design written, from reading the task
+branch at `c82e5551`; nothing was run but `git` reads, so every statement above about behaviour is from the code or
+from task-172's and task-173's notes. Branch and worktree existed already. No code changed, nothing spent.
+Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared; `memory submit`, which moves the task to
+in-progress.
