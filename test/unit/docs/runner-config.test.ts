@@ -11,7 +11,14 @@ import { parse } from 'yaml';
 
 import { repoPath } from '../../support/paths.js';
 
-type Phase = { name: string; include?: string; optional?: boolean; approval?: unknown; description?: string };
+type Phase = {
+  name: string;
+  include?: string;
+  role?: string;
+  optional?: boolean;
+  approval?: unknown;
+  description?: string;
+};
 type Workflow = { name: string; phases: Phase[] };
 type Line = {
   branch?: string;
@@ -26,6 +33,7 @@ type RunnerConfig = {
   push?: boolean;
   weekly_mains?: string[];
   live_checks?: { name?: string; steps?: string[]; run?: string[]; env?: unknown }[];
+  limits?: { step_timeout_minutes?: number };
   life_cycle_start?: unknown;
   integration?: { setup_command?: unknown; install_scripts?: boolean };
   roles?: Record<string, string>;
@@ -193,13 +201,25 @@ describe('the runner launches only what spends nothing and the release does not 
     // HEAD (full-suites-gate.sh): four of fourteen decisions only asked for it (N-088). The runner runs it in the
     // task's worktree before each review step and writes the outcome in the step's prompt. The script is niced and
     // takes the WingFoil clone from the main checkout's git-ignored config/siblings.local.yaml: no machine path here.
+    // full-suites.sh exits 0 whatever its stages gave, and when another run holds its lock: the gate after it is what
+    // makes the live check fail on a red stage, a held lock or a missing worktree (round 1, blocker). `timeout`
+    // signals the whole process group, so a run past 40 minutes leaves no niced npm or vitest behind, under the
+    // runner's own limit of limits.step_timeout_minutes (45).
     expect(config.live_checks, 'live_checks').toEqual([
       {
         name: 'full-suites',
         steps: ['work-item.review'],
-        run: ['bash', '-c', 'exec scripts/full-suites.sh "$(git branch --show-current)"'],
+        run: [
+          'bash',
+          '-c',
+          'b="$(git branch --show-current)"; timeout --kill-after=2m 40m scripts/full-suites.sh "$b"; exec scripts/full-suites-gate.sh "$b"',
+        ],
       },
     ]);
+    expect(
+      config.limits?.step_timeout_minutes,
+      'limits.step_timeout_minutes, above the 40 minutes',
+    ).toBeGreaterThan(42);
     expect(
       steps.some((step) => matches('work-item.review', step)),
       'work-item.review names a step',
@@ -289,6 +309,7 @@ describe('the runner launches only what spends nothing and the release does not 
     // --output-format json carries only the final result, so the run journal had no tools, MCP calls or commands for
     // a Claude step. stream-json ends with the same result event, which the runner reads for RESULT and the tokens;
     // WingFoil 0.3.2 cannot read a stream, so the adapter says output: none and usage.from: none.
+    const checked: string[] = [];
     for (const adapter of new Set(
       Object.values(config.lines ?? {}).flatMap((line) => Object.values(line.tiers ?? {})),
     )) {
@@ -298,12 +319,14 @@ describe('the runner launches only what spends nothing and the release does not 
         usage?: { from?: string };
       };
       if (manifest.command !== 'claude') continue;
+      checked.push(adapter);
       const args = manifest.launch?.headless?.args ?? [];
       expect(args[args.indexOf('--output-format') + 1], `${adapter}: --output-format`).toBe('stream-json');
       expect(args, `${adapter}: --verbose, which stream-json needs with -p`).toContain('--verbose');
       expect(manifest.launch?.headless?.output, `${adapter}: launch.headless.output`).toBe('none');
       expect(manifest.usage?.from, `${adapter}: usage.from`).toBe('none');
     }
+    expect(checked.sort(), 'the Claude adapters the line maps').toEqual(['claude-opus', 'claude-sonnet']);
   });
 
   it('keeps the retired real-agent check declared, optional, without a gate and never launched (dl-044)', () => {
@@ -312,6 +335,7 @@ describe('the runner launches only what spends nothing and the release does not 
     // does not name is passed over: the runner neither launches it nor opens a gate for it.
     const phase = workflows.get('work-item')?.phases.find((p) => p.name === 'real-agent-check');
     expect(phase, 'work-item.real-agent-check').toBeDefined();
+    expect(phase?.role, 'role').toBe('developer');
     expect(phase?.optional, 'optional').toBe(true);
     expect(phase?.approval, 'approval').toBeUndefined();
     expect(phase?.description ?? '', 'description').toMatch(/retired by dl-044/);
