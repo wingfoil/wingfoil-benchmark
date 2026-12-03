@@ -1,5 +1,5 @@
-// task-185 (REQ-RUN-17 as amended): the run of an arm whose steps an external workflow runner launches, step B. The
-// Benchmark writes the scenario's prompts as the runner's requests, calls `run.mjs --container --until-idle`, answers
+// task-185 (REQ-FMT-05 and REQ-FMT-06 as amended in 1.67; REQ-RUN-17 applied): the run of an arm whose steps an
+// external workflow runner launches, step B. The Benchmark writes the scenario's prompts as the runner's requests, calls `run.mjs --container --until-idle`, answers
 // each stop for a gate with the arm's gate-wrapper.mjs, and records what was launched. It selects no step and writes no
 // prompt (dl-021 option A stays rejected).
 import { mkdirSync, writeFileSync } from 'node:fs';
