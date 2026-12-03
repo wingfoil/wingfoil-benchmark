@@ -110,6 +110,64 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first -->
+### N-083 · 2026-12-03 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-12-03T08:28:10Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-03T08:07:49Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** work-item.approve@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first waits for the approver
+- **Ready:** yes
+- **Head:** 7ac431c6
+- **Evidence:** run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/review/5 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-083 --reason 'Approved work-item.approve@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first at 7ac431c6: run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/review/5 completed'`
+
+<!-- key:decision-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/review/4 -->
+### N-082 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-12-03T08:06:52Z — approved by the approver: Go given and done: scripts/full-suites.sh on task-173 at 33fe9270 with BENCH_WINGFOIL_REPO set, every stage 0 (log .cache/full-suites/2026-12-02/task_task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first-33fe9270-222910.txt); full-suites-gate.sh green. An earlier run under heavy load (log ...-33fe9270-200027.txt) timed out 12 tests, which passed when rerun alone. Name the 222910 log in the Review notes; the review accepts and the task moves to in-review
+- **Kind:** decision
+- **Opened:** 2026-12-02T18:58:49Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** decision (run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/review/4): Do you give the go to run `scripts/full-suites.sh` on the task-173 branch at `33fe9270`, in your session or this line's? The code review accepts that commit; if every stage passes, the task moves to in-review (`memory submit`).
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-082 --reason "<ruling>" [--reject]`
+
+<!-- key:uncommitted-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/5 -->
+### N-081 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-12-02T18:56:02Z — nothing is left uncommitted
+- **Kind:** uncommitted
+- **Opened:** 2026-12-02T16:14:28Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** work-item.start@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first left uncommitted files (it answered error): worktree:docs/02_specification/requirements.md, worktree:src/arms/load.ts, worktree:src/core/arm.ts, worktree:src/core/campaign.ts, worktree:src/core/eligibility.ts, worktree:src/core/index.ts, worktree:src/release-watch/plan.ts, worktree:src/results/aggregate.ts, …
+- **Unblock:** `look at the files (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
+
+<!-- key:halt-trunk-rejected-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first -->
+### N-080 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-12-02T15:40:08Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-02T15:00:30Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first rejected 2 times in review: rule it first (npx wingfoil memory history task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:decision-trunk-task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/3 -->
+### N-079 · 2026-12-02 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-12-02T15:13:11Z — approved by the approver: Approved: task-173 re-scoped to the arm's files admitted, keeping AC1 (hypothesis), AC2 (arm files, pins, manual, setup), AC5 (red first) and AC6 (pre-review, docs and traceability tests, the full suites on the approver's go, an independent review); AC3 moves to task-185 (campaign integration and the F3 dry run of the setup) and AC4 to task-186 (dl-021's row, written by the approver's session, and the site pages). Rewrite the Done line accordingly: the arm is admitted, not ready for calibration until task-185 observes it. task-185 and task-186 stay draft for the approver's triage
+- **Kind:** decision
+- **Opened:** 2026-12-02T14:56:06Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** decision (run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/start/3): Approve the split: re-scope task-173 to "arm files admitted" and cite task-185 (AC3, campaign integration and the F3 dry run) and task-186 (AC4, dl-021 row and site pages) as its follow-ups; or reject it, so task-173 must finish ACs 3, 4 and 6 itself.
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-079 --reason "<ruling>" [--reject]`
+
 <!-- key:blocked-trunk-task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/2 -->
 ### N-076 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
 
