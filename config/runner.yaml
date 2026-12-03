@@ -45,6 +45,16 @@ adapter_extra_args:
 launch:
   allow:
     - work-item
+# The full suites before every review round (dl-044, task-189): no runner role may run scripts/full-suites.sh, and the
+# review cannot move a task to in-review without a green line for its HEAD (scripts/full-suites-gate.sh). The runner
+# runs it outside the sandbox, in the task's worktree, before each work-item.review step, within
+# limits.step_timeout_minutes, and writes the outcome (passed, or failed with its last 20 lines) in the step's prompt;
+# it does not hold the step. The script is niced, at idle I/O priority, vitest with 2 workers, and reads the WingFoil
+# clone from the main checkout's git-ignored config/siblings.local.yaml (task-179), so nothing here names this machine.
+live_checks:
+  - name: full-suites
+    steps: [work-item.review]
+    run: [bash, -c, 'exec scripts/full-suites.sh "$(git branch --show-current)"']
 phases:
   integrate:
     - work-item.done

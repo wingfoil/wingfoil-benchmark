@@ -50,8 +50,11 @@ phases:
       checked after every round (the author repairs only a move the round caused and reports any other); figures
       in notes come from a script whose command is quoted; after the last fix a short final review reads the final
       diff; the full suites run before every move to in-review, with `scripts/full-suites.sh` on the task's
-      branch, their log named in the Review notes, and `bash scripts/full-suites-gate.sh` refuses the move when
-      the summary has no line for the branch's HEAD with every stage 0. Every round's brief is
+      branch: on the runner's line the runner runs them before every review step (`live_checks` in
+      config/runner.yaml, dl-044) and writes the outcome in the step's prompt, where the reviewer reads it and a red
+      stage is a finding; in a session the author runs them. Their log is named in the Review notes, and
+      `bash scripts/full-suites-gate.sh` refuses the move when the summary has no line for the branch's HEAD with
+      every stage 0. Every round's brief is
       `review/round-brief.md`.
     role: reviewer
     actions:
