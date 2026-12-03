@@ -94,3 +94,63 @@ task-188. The line is stopped between two steps for the merge and the home's upd
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Built on 2026-12-03 in the approver's session, on branch `task/task-189-runner-1.2.13` from `main` at `ab89e4ea`
+(dl-044 approved). The task stayed `pending` during the build, so the runner, which launches `work-item` only from
+`backlog`, left it alone while its loop ran task-185's done. Each item has its red test first:
+
+| Item | Red | Change |
+| --- | --- | --- |
+| 5, runner-1.2.13 | `01c41c6d` | `6f050ae4` |
+| 6, real-agent check retired | `f8aa9368` | `4b3422d1`, `734b2033` (pack-deviations) |
+| 1, stream-json | `dc681ed8` | `b6e8053a` |
+| 3, live_checks | `ee218d69` | `fa0de5b9` |
+| 2, context files | `5db5c6ed` | `7afafbf7` |
+
+- **Item 5.** `patches/from-1.2.11-to-1.2.13.patch` from runner commit 57a4c1d (the tag commit d171597 does not hold
+  it): `git apply --check` clean, 7 files under `scripts/runner/`.
+  `node scripts/runner/manifest.mjs --check --digest sha256:b0b14038…90ec` answers ok (17 common files, the machine
+  file `scripts/setup/codex-apparmor.sh` left out). `node --test scripts/runner/runner.test.mjs` gives 144 pass,
+  1 skipped. `test/unit/arms/wingfoil-runner-arm.test.ts` pins `runner-1.2.11` for the wingfoil-runner arm
+  (task-185). That is the arm's harness pin, not this repository's runner, so it is left as it is.
+- **Item 6.**
+  - A probe on a disposable clone before the decision-log: deleting the phase leaves 16 plan-006 records naming no
+    step (`W_PROVENANCE_ORPHAN`), and `governance-valid` refuses. With only `approval` removed, it is ok.
+  - The phase keeps its name, role and `optional: true`. Its description starts "This step is retired by dl-044".
+    The first wording, "Retired by dl-044", did not match the red test's case-sensitive pattern. The description was
+    changed, not the red test (`red-tests-untouched`).
+  - The done phase's sentence now says where a real-agent run during delivery goes (dl-022 campaigns, the release's
+    ledger).
+- **Item 1.**
+  - Only `launch.headless` changes, in the form of the runner's example adapters: `stream-json --verbose`,
+    `output: none` and `usage` reduced to `from: none` (its `fields` dropped, since nothing reads them).
+  - AC1 named `wingfoil agent list` as the adapters' check. On 0.3.2, `agent list` lists the recorded runs, not the
+    adapters, and `agent show` takes a run id. The adapters' schema check is the agents loader that
+    `node scripts/checks/governance-valid.mjs` runs: ok.
+- **Item 3.**
+  - `live_checks: [{name: full-suites, steps: [work-item.review], run: [bash, -c, 'exec scripts/full-suites.sh
+    "$(git branch --show-current)"']}]`.
+  - The runner runs it with the worktree as its directory and `toolEnv` (no SSH agent, no tokens, git without
+    hooks). It records each outcome in the step's `run.json` (`live`).
+  - The review phase's description and code-review rule 5 say that the runner runs the suites on its line, and the
+    author in a session.
+  - The trunk checkout's git-ignored `config/siblings.local.yaml` was copied from the main checkout's (2 lines; never
+    committed): the script reads the WingFoil clone from the main checkout of a runner worktree, which is the trunk.
+- **Item 2.**
+  - `AGENTS.md` points to the DNA, the directives, the Memory, the pack deviations and the experiment's rules. It
+    names both forms of the pinned CLI (`npm run -s wingfoil --`, as directive `wingfoil-cli` writes it, and
+    `npx --no-install wingfoil`) and lists what an agent never does.
+  - `CLAUDE.md` imports it with `@AGENTS.md`.
+  - `.mcp.json` launches `node node_modules/wingfoil/dist/cli.js mcp`, the command `wingfoil --help` lists as
+    `mcp`.
+- **Item 4.** No change. `lib.runnerSubmits` (runner-1.2.4) submits after a completed reviewer step that declares
+  `memory.submit`. The loop's journal of 2026-12-03 records "memory submit after the accepted review" for task-173
+  (09:07) and task-185 (15:53).
+- **Checks.**
+  - `prettier --check` is clean on every changed file. `governance-valid` and `ids-unique` are ok.
+  - `nice -n 19 npx vitest run test/unit/docs --maxWorkers=2`: 8 files, 59 tests. `test/unit/arms`, `test/unit/runner`
+    and the leak-scan, runs, snapshot and claude-code tests: 41 files, 626 tests. All green.
+- **Found, not this task's.** `npm run typecheck` (and so `scripts/pre-review.sh`, which stops on it) is red on `main`
+  since 2026-12-01. It shows 4 errors in `scripts/exec-bits.mjs`, which `checkJs` reaches through task-167's exec-bits
+  test. The full suites do not see it: their LINT is eslint and prettier, and their BUILD compiles
+  `tsconfig.build.json`. It is reported to the approver for a bug.
