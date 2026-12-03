@@ -42,6 +42,7 @@ import type {
 import {
   campaignSpendingEur,
   executionResumable,
+  harnessRecords,
   nextExecution,
   writeExecutionRecord,
 } from '../results/index.js';
@@ -2194,31 +2195,9 @@ function record(run: RunResult, plan: RunPlan): RunResult {
             }),
         // What the arm's rules generator wrote (REQ-FMT-14), by its digest.
         ...(run.setup?.generatedSha256 === undefined ? {} : { generated_sha256: run.setup.generatedSha256 }),
-        // The harness the arm ran with (REQ-RUN-14, adr-003 decision 4).
-        ...(run.harness === undefined
-          ? {}
-          : {
-              harness: {
-                tool: run.harness.tool,
-                ...(run.harness.version === undefined ? {} : { version: run.harness.version }),
-                commit: run.harness.commit,
-                tarball_sha256: run.harness.tarballSha256,
-                installed_sha256: run.harness.installedSha256,
-                // The artifact the run installed (REQ-FMT-12, REQ-FMT-06 as amended): for WingFoil, installed_sha256.
-                artifact_sha256: run.harness.installedSha256,
-              },
-            }),
-        // The external workflow runner the arm's steps were launched by (task-185), identified as a harness is.
-        ...(run.runnerHarness === undefined
-          ? {}
-          : {
-              workflow_runner: {
-                tool: run.runnerHarness.tool,
-                version: run.runnerHarness.version,
-                commit: run.runnerHarness.commit,
-                artifact_sha256: run.runnerHarness.installedSha256,
-              },
-            }),
+        // The harness the arm ran with (REQ-RUN-14, adr-003 decision 4), and the external workflow runner its steps
+        // were launched by (task-185): written where the pack that publishes their files reads them.
+        ...harnessRecords({ harness: run.harness, workflow_runner: run.runnerHarness }),
         // What the harness was taken to provide, and what the scenario needed that it lacks (F3.6): the
         // run is executed and scored as any other, and marked, never skipped.
         ...(run.provides === undefined ? {} : { provides: run.provides }),
