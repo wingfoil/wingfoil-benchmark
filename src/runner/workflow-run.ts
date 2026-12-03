@@ -257,7 +257,15 @@ export async function executeWorkflow(
   // A bound against a loop that never reaches idle: far above what the requests' workflow instances need.
   const calls = 50 + 20 * scenario.steps.length;
 
+  const idle = (): End =>
+    failed(
+      `the runner is idle with request ${waiting.requests?.started ?? 0} of ${scenario.steps.length} unserved`,
+    );
+
   const loop = async (): Promise<End> => {
+    // How far the runner has got, and how many calls in a row left it there.
+    let reached = '';
+    let quiet = 0;
     for (let call = 0; call < calls; call += 1) {
       if (interrupted()) return stopped;
       if (spent().costEur >= pins.caps.run_cost_eur) return { outcome: 'cap reached', step: 'cap reached' };
@@ -298,13 +306,15 @@ export async function executeWorkflow(
         if (wrapper.code !== 0) {
           return failed(`gate-wrapper.mjs ended with exit ${wrapper.code}: ${wrapper.stderr.trim()}`);
         }
-      } else if (result.code === IDLE) {
-        return requests?.done === true
-          ? { outcome: 'completed', step: 'completed' }
-          : failed(
-              `the runner is idle with request ${requests?.started ?? 0} of ${scenario.steps.length} unserved`,
-            );
-      } else if (result.code !== ACTED) {
+      } else if (result.code === ACTED || result.code === IDLE) {
+        // The runner's idle. With --until-idle a call exits 0, not 10, when it said or did anything, "all requests
+        // served" included: what waiting.json says of the requests decides.
+        if (requests?.done === true) return { outcome: 'completed', step: 'completed' };
+        const now = `${launches.length}/${requests?.started ?? 0}/${interventions.length}`;
+        quiet = now === reached ? quiet + 1 : 0;
+        reached = now;
+        if (result.code === IDLE || quiet === 2) return idle();
+      } else {
         const said = `${result.stderr}${result.stdout}`.trim().split('\n').slice(-5).join('\n');
         const what =
           result.code === HALTED
