@@ -5,9 +5,9 @@ title: "The wingfoil-runner arm in the campaign: the runner's harness archive, t
 status: backlog
 release: v0.4
 wave: W21
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: [REQ-RUN-17, REQ-FMT-13]
+features: [F2.8]
+acceptance: [runner.feature]
+requirements: [REQ-RUN-22, REQ-RUN-17, REQ-FMT-01, REQ-FMT-05, REQ-FMT-06, REQ-FMT-12, REQ-FMT-13]
 fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
 tags: ["arm","runner","step-b","dl-037","v0.4"]
 needs: [task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first]
@@ -173,3 +173,45 @@ the committed branch at `e7ff7f07`:
   `test/unit/runner/workflow-run.test.ts`, 12 passed.
 
 Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared.
+
+**Resumed start step after review round 1, 2026-12-03 (headless developer session).** Round 1's points are addressed
+below. Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared (it listed this step with
+`memory.submit`, evidence `state`); `memory add` for three types, each creating a `draft`, as declared; `memory
+submit`, which moves the task to in-progress.
+
+### Review
+
+Round 1, a headless reviewer, on `af0da3e4`: **rejected** (park of 2026-12-03T11:20:05+01:00). Fixes are the commits
+after `af0da3e4` on the task branch; no round has read them yet.
+
+- **F1, blocker, fixed** (red `bf9cc262`, fix `766959b6`): `workflow_runner` was written with no digests and no reader.
+  `src/results/harness-records.ts` now writes and reads every harness of a `run.json`; the writer's argument is typed
+  by the reader's key list, so a new kind cannot be recorded and left out of the pack. REQ-FMT-06's 1.67 text says
+  so. The test packs the records a campaign run wrote, and refuses a tampered runner cache.
+- **F1, the other case of the class:** a step's `launches.json` is read by `readStepLaunches`, which only tests call. No
+  metric or page measures it: accepted for this task, recorded in bug-060.
+- **F2, should-fix, fixed** (`dfa43c28`): `test/unit/runner/workflow-arm-run.test.ts` runs the campaign with the arm:
+  the runner harness passed, completed, failed, interrupted, and the review loop's input tree (characterization).
+- **F3, should-fix, fixed** (`48b7531a` and this element's frontmatter): `runner.feature` 1.3 has the arm's `@F2.8`
+  scenario with its test, `test/acceptance/workflow-runner.test.ts`. `acceptance` names the file without a scenario,
+  so that main, which does not hold the scenario until the merge, names none that is missing.
+- **F4, should-fix, filed** (drafts): task-187 (a profile pinning `harnesses.wingfoil-runner`, a real-agent dry run),
+  bug-059 (the review loop's fixer is launched by the Benchmark), bug-060 (method page, `pinnedVersions`, `run show`,
+  `results.feature`, for task-186). task-186's own text is unchanged.
+- **F5, should-fix, partly:** see Review notes.
+- **F6, nit, filed:** dl-042 (draft) proposes reviewing the diff whole.
+- **Found while fixing, fixed** (`e9689c8f`): `npm run test:docker` was red, 1 test failed, because this task's docker
+  test named its container with the `bench-` prefix `run.test.ts` checks is gone.
+
+## Review notes
+
+- **No `scripts/full-suites.sh` run, so no summary line: `full-suites-gate.sh` will refuse the move to in-review.** The
+  headless run refused `bash scripts/full-suites.sh`. Before in-review, the approver's session runs
+  `scripts/full-suites.sh` on the task's branch at its final HEAD (`e9689c8f` now) and names the log here.
+- Its stages, each run through `npm run` (they are not the gate's evidence):
+  - at `48b7531a`: `npm test -- --maxWorkers=2`, 188 files passed, 2954 tests passed, 10 skipped; `npm run build`
+    clean; `npm run test:bin -- --maxWorkers=2`, 22 passed;
+  - at `e9689c8f`, which changes one docker test only: `npm run lint` clean; `npm run test:docker`, 18 passed, 7
+    skipped; `npm run test:runner`, 140 passed, 1 skipped, 0 failed.
+- `npm run pre-review -- main`, at `48b7531a`: red at `tsc` on `scripts/exec-bits.mjs` only (bug-058, outside this
+  task). It stops there, so its later stages (doc-versions, exec-bits, related tests) did not run as stages.
