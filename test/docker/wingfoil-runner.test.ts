@@ -1,6 +1,6 @@
-// task-185 AC4: the dry run of the wingfoil-runner arm's setup and of the external runner in the run's image, offline
-// once built, with task-172's scripted fake as `claude`. No model is called and nothing is spent. WingFoil comes from
-// the registry at the arm's version, so that no clone is needed; the runner's harness is built from this repository.
+// task-185 (AC2 to AC4): the wingfoil-runner arm's setup and the external runner in the run's image, offline once built,
+// with task-172's scripted fake as `claude`. No model is called and nothing is spent. WingFoil comes from the registry at
+// the arm's version, so that no clone is needed; the runner's harness is built from this repository.
 import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,9 +9,11 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import { loadArm } from '../../src/arms/index.js';
 import { dockerCli, gitCli, systemProcess } from '../../src/core/index.js';
+import { readStepLaunches } from '../../src/results/index.js';
 import { prepareHarnesses } from '../../src/runner/harness.js';
 import { hostUser } from '../../src/runner/identity.js';
 import { buildRunImage, executeSetup, openContainer } from '../../src/runner/run.js';
+import { executeWorkflow } from '../../src/runner/workflow-run.js';
 import { loadScenario, prepareWorkspace } from '../../src/scenario/index.js';
 import { repoPath } from '../support/paths.js';
 import { tempDir } from '../support/scenario-fixture.js';
@@ -21,7 +23,12 @@ const NAME = `bench-runner-dry-run-${process.pid}`;
 
 const docker = dockerCli(systemProcess);
 const git = gitCli(systemProcess);
-const options = { docker, git, agent: undefined as never };
+const options = {
+  docker,
+  git,
+  agent: undefined as never,
+  containerEnv: { FAKE_CLAUDE_SCRIPT: '/home/node/fake-script.json' },
+};
 
 /** WingFoil 0.3.2 from the registry in the layout the base arm's prelude unpacks. */
 async function wingfoilArtefact(): Promise<string> {
@@ -45,7 +52,7 @@ async function wingfoilArtefact(): Promise<string> {
   return join(build, 'installed.tgz');
 }
 
-describe('the wingfoil-runner arm in a real container (task-185 AC4)', () => {
+describe('the wingfoil-runner arm in a real container (task-185)', () => {
   let container = '';
 
   afterAll(() => {
@@ -53,7 +60,7 @@ describe('the wingfoil-runner arm in a real container (task-185 AC4)', () => {
     execFileSync('docker', ['image', 'rm', '--force', IMAGE], { stdio: 'ignore' });
   });
 
-  it('sets up the arm, and its runner starts the first request', async () => {
+  it("sets up the arm, and its runner serves the scenario's requests to idle", async () => {
     const root = tempDir('bench-runner-docker-');
     await buildRunImage(IMAGE, { name: 'fake', version: '1.0.0' }, options);
     const arm = loadArm(repoPath('arms'), 'wingfoil-runner');
@@ -100,46 +107,58 @@ describe('the wingfoil-runner arm in a real container (task-185 AC4)', () => {
       options,
     );
     const log = readFileSync(join(outputDir, 'setup', 'log.txt'), 'utf8');
-    expect({ code: setup.code, log }).toEqual({ code: undefined, log: expect.stringContaining('setup done') });
+    expect({ code: setup.code, log }).toEqual({
+      code: undefined,
+      log: expect.stringContaining('setup done'),
+    });
 
-    // The scripted fake as `claude`, and the requests: S1's step prompts, in order.
+    // The scripted fake as `claude`.
     for (const [file, name] of [
-      ['fake-claude.mjs', 'fake-claude.mjs'],
-      ['fake-script.json', 'fake-script.json'],
-      ['subagent-session.json', 'subagent-session.json'],
-    ]) {
-      await docker.copyTo(container, repoPath(`spikes/task-172/stage2/${file}`), `/home/node/${name}`);
+      [repoPath('spikes/task-172/stage2/fake-claude.mjs'), 'fake-claude.mjs'],
+      [repoPath('spikes/task-172/stage2/subagent-session.json'), 'subagent-session.json'],
+      [repoPath('test/fixtures/fake-script-workflow-runner.json'), 'fake-script.json'],
+    ] as const) {
+      await docker.copyTo(container, file, `/home/node/${name}`);
     }
     const shim = join(root, 'claude');
     writeFileSync(shim, '#!/bin/sh\nexec node /home/node/fake-claude.mjs "$@"\n', { mode: 0o755 });
     await docker.copyTo(container, shim, '/home/node/.local/bin/claude');
-    const requests = join(root, 'requests');
-    mkdirSync(requests);
-    for (const step of scenario.value.steps) {
-      writeFileSync(join(requests, `${String(step.n).padStart(2, '0')}.md`), readFileSync(step.promptPath));
-    }
-    await docker.copyTo(container, requests, '/home/node/requests');
 
-    const sh = (command: string) =>
-      docker.exec(container, [
-        'sh',
-        '-c',
-        `export WINGFOIL_RUNNER_CONTAINER=1 WINGFOIL_RUNNER_STATE=/home/node/runner-state ` +
-          `FAKE_CLAUDE_SCRIPT=/home/node/fake-script.json; mkdir -p /home/node/runner-state /home/node/records; ${command}`,
-      ]);
-    const run = 'cd /home/node/runner-home && node scripts/runner/run.mjs --container --line trunk --record-dir /home/node/records';
-    for (const command of [
-      `${run} --doctor`,
-      `${run} --requests /home/node/requests --until-idle`,
-      `cat /home/node/records/waiting.json`,
-      `${run} --requests /home/node/requests --until-idle`,
-      `cat /home/node/records/waiting.json`,
-      'ls /home/node/records; cd /workspace && git log --format="%h %an: %s" | head -n 30; wingfoil workflow next | head -n 40',
-    ]) {
-      const result = await sh(command);
-      process.stdout.write(`\n=== ${command}\nexit ${result.code}\n${result.stdout}\n${result.stderr}\n`);
-      // Red: the runner starts from the home the arm's setup made, and serves the first request.
-      if (command.endsWith('--until-idle')) expect(result.stderr).not.toContain('Error');
+    const ran = await executeWorkflow(
+      {
+        container,
+        workspace,
+        outputDir,
+        scenario: scenario.value,
+        model: 'fake-model',
+        pins: {
+          agent: { name: 'fake', version: '1.0.0' },
+          caps: { step_time_s: 600, step_tokens: 10_000_000, run_cost_eur: 5 },
+          currency: { usd_to_eur: 1 },
+        },
+        previousTree: setup.tree as string,
+        previousCommit: setup.commit as string,
+      },
+      options,
+    );
+
+    expect({ outcome: ran.outcome, error: ran.error }).toEqual({ outcome: 'completed', error: undefined });
+    expect(ran.steps.map((step) => step.n)).toEqual(scenario.value.steps.map((step) => step.n));
+    for (const step of ran.steps) {
+      const launches = readStepLaunches(outputDir, step.n);
+      if (!launches.ok) throw new Error(JSON.stringify(launches.issues));
+      // Each request: its instance's launches, the gates ruled as approvals, and its own change.
+      expect(launches.value?.map((launch) => launch.step)).toEqual(
+        expect.arrayContaining(['sw-life-cycle.inception', 'kanban-delivery.build']),
+      );
+      expect(step.interventions.length).toBeGreaterThan(0);
+      expect(step.usage.inputTokens).toBeGreaterThan(0);
+      expect(Object.keys(step.models ?? {})).toContain('claude-haiku-5-5');
+      const patch = readFileSync(
+        join(outputDir, 'steps', String(step.n).padStart(2, '0'), 'diff.patch'),
+        'utf8',
+      );
+      expect(patch).toContain('src/index.ts');
     }
   });
 });
