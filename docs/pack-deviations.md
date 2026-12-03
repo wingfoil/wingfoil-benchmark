@@ -122,9 +122,10 @@ record stays in git. The composed versions add the approver's gate to the three 
 
 ## D8 — the external workflow runner runs the governance (task-177)
 
-The runner's common files at `runner-1.2.11` (task-183, through dl-041; before it `runner-1.2.6`, task-180 through
-dl-038, `runner-1.2.4`, task-178, and `runner-1.2.2`, task-177) are copied unchanged into `scripts/runner/`,
-`scripts/checks/` and `scripts/lib/` (manifest digest `sha256:ac88e8c1…18be`, checked with
+The runner's common files at `runner-1.2.13` (task-189, through dl-044; before it `runner-1.2.11`, task-183 through
+dl-041, `runner-1.2.6`, task-180 through dl-038, `runner-1.2.4`, task-178, and `runner-1.2.2`, task-177) are copied
+unchanged into `scripts/runner/`, `scripts/checks/` and `scripts/lib/` (manifest digest `sha256:b0b14038…90ec`, checked
+with
 `node scripts/runner/manifest.mjs --check --digest`); the machine file
 `scripts/setup/codex-apparmor.sh` and the Codex adapters are left out, as no line runs Codex. Prettier and ESLint ignore
 the copied folders: the manifest is their check, and an update is the runner's patch. `config/runner.yaml` launches only

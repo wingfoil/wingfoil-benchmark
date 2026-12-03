@@ -26,7 +26,8 @@ one exists. `.mcp.json` starts the same pinned build as an MCP server.
 
 ## Before a commit
 
-- `npx prettier --write` on every file you changed, then `npm run -s typecheck`.
+- `npx prettier --write` on every file you changed, then `npm run -s typecheck`. A red you did not cause (on `main`
+  before your change) goes in the task's notes, not around it.
 - The tests your change touches, at the lowest priority: `nice -n 19 npx vitest run <files> --maxWorkers=2`.
 - `bash scripts/pre-review.sh main` before a review round.
 - The full suites (`scripts/full-suites.sh`) are heavy. On the runner's line the runner runs them before each review
@@ -35,7 +36,8 @@ one exists. `.mcp.json` starts the same pinned build as an MCP server.
 ## What an agent never does
 
 - Never pushes, and never approves, rejects or amends an element: those are the approver's.
-- Never edits a file outside its role's scope, or a red test a later step must keep (`scripts/checks/`).
+- Never edits a file outside its role's scope, or a test that the red step wrote (the check
+  `scripts/checks/red-tests-untouched.mjs` refuses it).
 - Never writes a machine path, a home folder or a credential into a tracked file.
 - Never runs a real-agent campaign or anything that spends without the approver's consent and ceiling (dl-022).
 - Never works around a WingFoil behaviour silently: it goes in the task's notes and in directive `wingfoil-cli`.
