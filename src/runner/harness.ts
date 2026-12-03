@@ -164,7 +164,7 @@ async function prepare(
   options: HarnessOptions,
 ): Promise<HarnessArtefact> {
   // Checked by the campaign or dry-run check (harness coverage); the guard keeps the type honest.
-  // A configured arm's pin is its base arm's entry (REQ-FMT-01 as amended in 1.50).
+  // A configured or step-of arm's pin is its base arm's entry (REQ-FMT-01).
   const harness = target.harnesses[baseArmOf(arm)];
   if (harness === undefined) throw new Error(`arm ${arm.name} requires '${tool}' and pins no harness`);
   if (Object.hasOwn(REGISTRY_PACKAGES, harness.tool))

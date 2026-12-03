@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 
-import { armDigest, armDigestOf, configuredOfIn } from './digest.js';
+import { armDigest, armDigestOf, reusedArmIn } from './digest.js';
 
 /** No global or system configuration, and no variable pointing git at another repository (as `historyCli`). */
 const READ_ENVIRONMENT: NodeJS.ProcessEnv = {
@@ -56,7 +56,7 @@ export function armFromHistory(repoRoot: string, arm: string, digest: string): A
   const bases = new Set<string>();
   for (const commit of hashes([path])) {
     const yaml = gitRead(repoRoot, ['show', `${commit}:${path}/arm.yaml`]);
-    const named = yaml === undefined ? undefined : configuredOfIn(yaml.toString('utf8'));
+    const named = yaml === undefined ? undefined : reusedArmIn(yaml.toString('utf8'));
     if (named !== undefined && named !== arm) bases.add(named);
   }
   const logged = [path, ...[...bases].sort().map((base) => posix.join('arms', base))];
@@ -85,7 +85,7 @@ export function armFromHistory(repoRoot: string, arm: string, digest: string): A
     };
     read(path);
     const yaml = files.get(posix.join(path, 'arm.yaml'));
-    const base = yaml === undefined ? undefined : configuredOfIn(yaml.toString());
+    const base = yaml === undefined ? undefined : reusedArmIn(yaml.toString());
     if (base !== undefined && base !== arm) read(posix.join('arms', base));
     if (files.size === 0 || armDigestOf(files).slice(0, digest.length) !== digest) continue;
     // An arm already written for this commit is reused as it is; otherwise it is written aside, then moved into place

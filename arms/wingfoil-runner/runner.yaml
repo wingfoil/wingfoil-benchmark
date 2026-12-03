@@ -1,0 +1,67 @@
+# task-173 (dl-037 B, REQ-RUN-17): the external runner's configuration for one S1 run in the run's container, at
+# runner-1.2.11 (sha256:ac88e8c17923cd2588daabd47a7a84a3f2040dc546d1f1c8b79e3e8eed9318be). It replaces the
+# Benchmark's own config/runner.yaml (this repository's governance), written from task-172's stage-2 config and
+# published with the arm (T12). It selects no step and writes no prompt: the runner does, from the workflow.
+format: 1
+schedule_minutes: 10
+push: false
+notices:
+  paths: relative
+limits:
+  lock_stale_minutes: 120
+  step_timeout_minutes: 45
+  errors_in_a_row: 3
+  review_rejections: 2
+  # The container is the caller's: the host's load is not the run's to wait on.
+  max_load: 1000
+worktree_types:
+  - task
+  - bug
+# The scenario's requests, in order, one instance of this workflow each (runner 1.2.9+, ruling N-047 option a):
+# `run.mjs --container --requests <the scenario's requests> --until-idle`. No Benchmark-side feeder.
+requests:
+  workflow: sw-life-cycle
+# One adapter for every tier and role (R3, "harness, not model").
+adapter_extra_args:
+  claude-sonnet:
+    position: end
+    args:
+      - --add-dir
+      - '{checkout}'
+# S1's project is WingFoil's Kanban scaffold: its delivery loop is kanban-delivery, inside sw-life-cycle.
+launch:
+  allow:
+    - kanban-delivery
+phases:
+  integrate:
+    - kanban-delivery.deliver
+  raising: []
+# WingFoil is installed outside the workspace, as `wingfoil` on the PATH (setup.sh); S1 has no node_modules.
+cli: [wingfoil]
+integration:
+  merge: no-ff
+  update: merge
+  task_branch: task/{id}
+  # S1's own tests are the scenario's oracle, not the runner's.
+  test_command: ['true']
+roles:
+  product-owner: high
+  architect: high
+  reviewer: high
+  tech-lead: high
+  developer: intermediate
+  qa: intermediate
+  facilitator: intermediate
+paths:
+  runner: /home/node/runner-home
+lines:
+  trunk:
+    branch: main
+    agent: Benchmark Runner
+    checkout: /workspace
+    worktrees: /home/node/s1-worktrees
+    # Ignored in container mode (the caller owns the budget); the runner refuses a line without one.
+    weekly_token_budget: 1
+    tiers:
+      high: claude-sonnet
+      intermediate: claude-sonnet

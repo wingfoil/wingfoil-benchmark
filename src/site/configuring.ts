@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { parse } from 'yaml';
 
-import { fail, ok, reasonOf } from '../core/index.js';
+import { baseArmOf, fail, ok, reasonOf } from '../core/index.js';
 import type { Arm, HistoryPort, Issue, Result } from '../core/index.js';
 
 import { docsGeneratorOf, loadArm } from '../arms/index.js';
@@ -201,7 +201,7 @@ export async function configuringSection(
     let unrendered: string[] | undefined;
     if (docs !== undefined && control !== undefined) {
       try {
-        const base = baseFiles(scenario.value.armDirs, harness.value.configuredOf ?? configured, docs.kept);
+        const base = baseFiles(scenario.value.armDirs, baseArmOf(harness.value), docs.kept);
         unrendered = notRendered(configuration.dir, files, base, docs.render, control);
       } catch (error) {
         issues.push({
@@ -227,7 +227,7 @@ export async function configuringSection(
         ) +
         row(
           'Session patch',
-          `<a href="material/${e(page)}">the patch against the workspace after the ${e(harness.value.configuredOf ?? configured)} arm's setup</a>`,
+          `<a href="material/${e(page)}">the patch against the workspace after the ${e(baseArmOf(harness.value))} arm's setup</a>`,
         ) +
         row(
           'Configuring agent',

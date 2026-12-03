@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { baseArmOf } from './arm.js';
 import type { ArmRequirement } from './campaign.js';
 import { formatPath } from './result.js';
 import type { Issue } from './result.js';
@@ -107,9 +108,10 @@ export function eligibilityIssues(
   arms: readonly ArmRequirement[],
   register: Register | undefined,
 ): Issue[] {
-  const pinned = arms.flatMap(({ name, requires, configuredOf }) => {
-    // A configured arm's pin is its base arm's entry (REQ-FMT-01 as amended in 1.50).
-    const key = configuredOf ?? name;
+  const pinned = arms.flatMap((arm) => {
+    const { name, requires } = arm;
+    // A configured or step-of arm's pin is its base arm's entry (REQ-FMT-01).
+    const key = baseArmOf(arm);
     const harness = Object.hasOwn(harnesses, key) ? harnesses[key] : undefined;
     return requires === undefined || harness === undefined ? [] : [{ arm: name, ...harness }];
   });

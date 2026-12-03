@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
 
-import { armDigest, armDigestOf, configuredOfIn } from '../arms/index.js';
+import { armDigest, armDigestOf, reusedArmIn } from '../arms/index.js';
 import type { HistoryPort } from '../core/index.js';
 
 /**
@@ -38,7 +38,7 @@ export async function recordedArm(
   const bases = new Set<string>();
   for (const commit of own) {
     const yaml = (await history.filesAt(root, commit, path)).get(posix.join(path, 'arm.yaml'));
-    const named = yaml === undefined ? undefined : configuredOfIn(yaml);
+    const named = yaml === undefined ? undefined : reusedArmIn(yaml);
     if (named !== undefined && named !== arm) bases.add(named);
   }
   for (const base of [...bases].sort()) {
@@ -47,7 +47,7 @@ export async function recordedArm(
   for (const commit of commits) {
     const ownFiles = await history.filesAt(root, commit, path);
     const yaml = ownFiles.get(posix.join(path, 'arm.yaml'));
-    const baseArm = yaml === undefined ? undefined : configuredOfIn(yaml);
+    const baseArm = yaml === undefined ? undefined : reusedArmIn(yaml);
     const files =
       baseArm === undefined || baseArm === arm
         ? ownFiles

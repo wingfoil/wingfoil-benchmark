@@ -14,6 +14,7 @@ import { parse, stringify } from 'yaml';
 
 import type { ModelsUsage } from '../../../src/agents/index.js';
 import { checkCampaign, runCampaign } from '../../../src/runner/index.js';
+import { writeArmsNamed } from '../../support/arm-fixture.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
 import { doubles, invocationOf, NO_USAGE } from '../../support/runner-doubles.js';
 import { tempDir } from '../../support/scenario-fixture.js';
@@ -1473,6 +1474,42 @@ describe('the setup phase (REQ-RUN-03, adr-003)', () => {
       undefined,
       '/home/node/mcp.json',
     ]);
+  });
+
+  it("gives a step-of arm its base arm's files, harness entry and scenario configuration (task-173, review F2 and F4)", async () => {
+    // The step arm's name differs from its base's, so that each key is seen to be the base's.
+    const { root, file } = writeRepo(
+      campaignYaml({
+        arms: ['baseline', 'wingfoil-runner'],
+        harnesses: { wingfoil: { tool: 'wingfoil', version: '3df305e' } },
+      }),
+      ['S1@1.0'],
+    );
+    writeArmsNamed(root, ['wingfoil']);
+    const core = join(root, 'arms', 'wingfoil');
+    writeFileSync(join(core, 'verdict.sh'), '#!/bin/bash\n');
+    const step = join(root, 'arms', 'wingfoil-runner');
+    writeFileSync(
+      join(step, 'arm.yaml'),
+      'name: wingfoil-runner\nstep_of: wingfoil\nsetup: setup.sh\nmanual: manual.md\n',
+    );
+    const overlay = join(root, 'scenarios', 'S1', '1.0', 'arms', 'wingfoil');
+    mkdirSync(join(overlay, '.wingfoil'), { recursive: true });
+    writeFileSync(join(overlay, '.wingfoil', 'dna.yaml'), 'team: {}\n');
+    const checked = checkCampaign(file);
+    if (!checked.ok) throw new Error(JSON.stringify(checked.issues));
+    const ports = doubles();
+
+    await runCampaign(checked.value, { ...ports, harnessSources: { wingfoil: '/clones/wingfoil' } });
+
+    const ofStep = ports.recorded.copies.filter((copy) => copy.includes('container-2:'));
+    expect(ofStep).toContain(`${step} -> container-2:/home/node/arm`);
+    expect(ofStep).toContain(`${core} -> container-2:/home/node/arm/wingfoil`);
+    expect(ofStep).toContain(`${join(core, 'mcp.json')} -> container-2:/home/node/mcp.json`);
+    expect(ofStep).toContain(`${overlay} -> container-2:/home/node/scenario`);
+    expect(ofStep).toContain(
+      `${join(root, '.cache', 'harnesses', 'wingfoil', '3df305e'.padEnd(40, '0'), 'installed.tgz')} -> container-2:/home/node/harness.tgz`,
+    );
   });
 
   it('records the setup in run.json, apart from the steps', async () => {

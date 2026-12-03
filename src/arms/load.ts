@@ -10,6 +10,8 @@ import {
   ok,
   parseWith,
   readYamlFile,
+  STEP_ARM_FIELDS,
+  stepArmSchema,
 } from '../core/index.js';
 import type { Arm, ArmFile, Issue, Result } from '../core/index.js';
 import { isConfigurationPath, MANUAL_PATHS } from './places.js';
@@ -40,6 +42,9 @@ export function loadArm(armsRoot: string, name: string): Result<Arm> {
   if (!read.ok) return read;
   if (typeof read.value === 'object' && read.value !== null && 'configured_of' in read.value) {
     return loadConfiguredArm(armsRoot, name, read.value);
+  }
+  if (typeof read.value === 'object' && read.value !== null && 'step_of' in read.value) {
+    return loadStepArm(armsRoot, name, read.value);
   }
   const parsed = parseWith(armSchema, read.value, ARM_FILE);
   if (!parsed.ok) return parsed;
@@ -119,11 +124,75 @@ function loadConfiguredArm(armsRoot: string, name: string, data: object): Result
     return fail(loaded.issues.map((issue) => ({ ...issue, message: `${issue.message} (in ${base})` })));
   }
   if (loaded.value.configuredOf !== undefined) return refused('is a configured arm: name its harness arm');
+  // A step-of arm is no harness arm of its own: nothing configures it, and its pin is its base's.
+  if (loaded.value.stepOf !== undefined) return refused('is a step-of arm: name its harness arm');
   if (loaded.value.requires === undefined) return refused('is not a harness arm: it requires no tool');
   // The names experiment design 1.7 §2 fixes: `<base>-configured`, which every reader of a configuration keys on.
   if (name !== `${base}-configured`)
     return refused(`is not the base its name says: ${name} configures the arm before -configured`);
   return ok({ ...loaded.value, name, configuredOf: base });
+}
+
+/**
+ * A step-of arm (task-173, review F2): `name`, `step_of`, `setup` and `manual`, every other field refused by name; the
+ * arm it names a harness arm that is neither a configured arm nor itself a step-of arm. Loaded, it is that arm with
+ * its own setup and manual: the MCP configuration, tool, capabilities, telemetry settings and places are the base
+ * arm's, read where they are, and the verdict hook is the base arm's file under `<base>/`, where the runner copies
+ * the base arm's directory beside this one's (`stepOfDir`). Its name starts with `<base>-`, and its harness entry and
+ * scenario configuration are the base arm's (`baseArmOf`). Its own directory holds no link, nor do its declared files.
+ */
+function loadStepArm(armsRoot: string, name: string, data: object): Result<Arm> {
+  const extra = Object.keys(data).filter((key) => !STEP_ARM_FIELDS.includes(key));
+  if (extra.length > 0) {
+    return fail(
+      extra.sort().map((key) => ({
+        path: key,
+        message: "is the base arm's: a step-of arm declares only its name, step_of, setup and manual",
+      })),
+    );
+  }
+  const parsed = parseWith(stepArmSchema, data, ARM_FILE);
+  if (!parsed.ok) return parsed;
+  const spec = parsed.value;
+  if (spec.name !== name) {
+    return fail([{ path: 'name', message: `'${spec.name}' differs from its directory '${name}'` }]);
+  }
+  const dir = resolve(armsRoot, name);
+  const base = spec.step_of;
+  const refused = (message: string): Result<Arm> =>
+    fail([{ path: 'step_of', message: `'${base}' ${message}` }]);
+  if (base === name || !existsSync(join(armsRoot, base, ARM_FILE)))
+    return refused('is not an arm under arms/');
+  const loaded = loadArm(armsRoot, base);
+  if (!loaded.ok) {
+    return fail(loaded.issues.map((issue) => ({ ...issue, message: `${issue.message} (in ${base})` })));
+  }
+  if (loaded.value.configuredOf !== undefined) return refused('is a configured arm: name its harness arm');
+  if (loaded.value.stepOf !== undefined) return refused('is a step-of arm: name its harness arm');
+  if (loaded.value.requires === undefined) return refused('is not a harness arm: it requires no tool');
+  // `<base>-<step>`, which the readers that hold only names key on (readsHarnessEntryByName).
+  if (!name.startsWith(`${base}-`))
+    return refused(`is not the base its name says: ${name} must start with ${base}-`);
+  const issues = [
+    { path: 'setup', relative: spec.setup, kind: 'file' },
+    { path: 'manual', relative: spec.manual, kind: 'file' },
+  ].flatMap((entry) => pathIssues(entry as Declared, dir));
+  if (issues.length === 0) {
+    issues.push(...linksIn(dir).map((link) => ({ path: link, message: `'${link}' is a symbolic link` })));
+  }
+  if (issues.length > 0) return fail(issues);
+  const { verdictHook, ...shared } = loaded.value;
+  return ok({
+    ...shared,
+    name,
+    dir,
+    setup: spec.setup,
+    setupPath: resolve(dir, spec.setup),
+    manualPath: resolve(dir, spec.manual),
+    stepOf: base,
+    stepOfDir: loaded.value.dir,
+    ...(verdictHook === undefined ? {} : { verdictHook: `${base}/${verdictHook}` }),
+  });
 }
 
 /**

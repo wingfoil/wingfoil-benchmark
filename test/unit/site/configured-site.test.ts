@@ -61,6 +61,8 @@ describe('the site of an execution that ran a configured arm (REQ-FMT-05 as amen
     const setup = readFileSync(join(root, PAGE, 'material', 'setup-wingfoil-configured.html'), 'utf8');
     expect(setup).toContain("from the repository's <code>arms/wingfoil/</code>, with the scenario version");
     expect(setup).toContain('href="manual-wingfoil-configured.html"');
+    // The prelude the setup sources is published with it (T12, task-173): its steps are not in setup.sh
+    expect(setup).toContain('wingfoil init --template Kanban');
     // And the method page's harness line counts the configured arm's runs under the entry it shares
     const method = readFileSync(join(root, PAGE, 'method.html'), 'utf8');
     expect(method).toContain(`wingfoil 3df305e; commits recorded by its runs: ${'a'.repeat(40)}`);
@@ -72,5 +74,52 @@ describe('the site of an execution that ran a configured arm (REQ-FMT-05 as amen
     );
     expect(variants).toContain(`${standIn.id}@1.0 holds no configuration of wingfoil-configured.`);
     expect(variants).not.toContain('No configured arm ran in this execution.');
+  });
+
+  it("counts a step-of arm's runs under the harness entry it shares (task-173 review F4)", async () => {
+    const standIn = STAND_INS[0] as (typeof STAND_INS)[number];
+    const first = await storedRun({ variant: standIn, steps: [{}, CANCEL] });
+    const { root, executionDir } = first;
+    await storedRun({ variant: standIn, steps: [{}, CANCEL], into: { root, arm: 'wingfoil-runner' } });
+    completeExecution(root, executionDir, [standIn.id]);
+    const campaign = join(executionDir, 'campaign.yaml');
+    writeFileSync(
+      campaign,
+      readFileSync(campaign, 'utf8').replace(
+        'arms: [baseline, wingfoil]',
+        'arms: [baseline, wingfoil-runner]',
+      ),
+    );
+    const file = join(
+      executionDir,
+      'runs',
+      `${standIn.id}@1.0`,
+      'wingfoil-runner',
+      'fake-model',
+      'r1',
+      'run.json',
+    );
+    const run = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...run,
+        arm_digest: armDigest(root, 'wingfoil-runner'),
+        manual: {
+          ...(run.manual as object),
+          sha256: sha256Of(join(root, 'arms', 'wingfoil-runner', 'manual.md')),
+        },
+        harness: { tool: 'wingfoil', commit: 'b'.repeat(40), version: '3df305e' },
+      }),
+    );
+    const scored = await benchSite(root, 'score', EXECUTION, '--holdout', standInHoldout());
+    expect(scored.code, scored.stdout + scored.stderr).toBe(0);
+
+    const built = await benchSite(root, 'site', 'build', EXECUTION);
+    expect(built.code, built.stdout + built.stderr).toBe(0);
+    const method = readFileSync(join(root, PAGE, 'method.html'), 'utf8');
+    expect(method).toContain(`wingfoil 3df305e; commits recorded by its runs: ${'b'.repeat(40)}`);
+    const setup = readFileSync(join(root, PAGE, 'material', 'setup-wingfoil-runner.html'), 'utf8');
+    expect(setup).toContain('wingfoil init --template Kanban');
   });
 });

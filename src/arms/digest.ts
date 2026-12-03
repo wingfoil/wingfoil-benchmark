@@ -41,7 +41,7 @@ function contentOf({ full, kind }: { full: string; kind: 'file' | 'link' | 'othe
  */
 export function armDigest(repoRoot: string, arm: string): string {
   const file = join(repoRoot, ARMS, arm, 'arm.yaml');
-  const base = existsSync(file) ? configuredOfIn(readFileSync(file, 'utf8')) : undefined;
+  const base = existsSync(file) ? reusedArmIn(readFileSync(file, 'utf8')) : undefined;
   // A configured arm's digest covers its own files and its base arm's (REQ-FMT-13 as amended in 1.50).
   const dirs = [
     arm,
@@ -67,6 +67,21 @@ export function configuredOfIn(text: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The arm whose files an `arm.yaml` reuses and its digest therefore covers (task-173, review F2): the `step_of` of a
+ * step-of arm, or the `configured_of` of a configured one; `undefined` for any other arm.
+ */
+export function reusedArmIn(text: string): string | undefined {
+  try {
+    const value = parse(text) as { step_of?: unknown } | null;
+    const stepOf = value?.step_of;
+    if (typeof stepOf === 'string' && ARM_NAME.test(stepOf)) return stepOf;
+  } catch {
+    return undefined;
+  }
+  return configuredOfIn(text);
 }
 
 /**

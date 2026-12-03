@@ -91,6 +91,22 @@ export const configuredArmSchema = z.strictObject({
   configured_of: z.string().regex(ARM_NAME, 'must be an arm name'),
 });
 
+/**
+ * task-173 (review F2): a step-of arm's `arm.yaml`: its name, the harness arm whose step it is, and its own setup and
+ * manual (a step has its own way to start and its own rules). Every other field (the MCP configuration, the tool, the
+ * capabilities, the telemetry settings, the verdict hook, the places) is that harness arm's, and declaring one is
+ * refused by name. Its own directory may hold other files (the step's own configuration and wrapper).
+ */
+export const stepArmSchema = z.strictObject({
+  name: z.string().regex(ARM_NAME, 'must be kebab-case, such as wingfoil-runner'),
+  step_of: z.string().regex(ARM_NAME, 'must be an arm name'),
+  setup: relativePath,
+  manual: relativePath,
+});
+
+/** The fields a step-of arm declares. */
+export const STEP_ARM_FIELDS: readonly string[] = ['name', 'step_of', 'setup', 'manual'];
+
 /** The fields a configured arm declares. */
 export const CONFIGURED_ARM_FIELDS: readonly string[] = ['name', 'configured_of'];
 
@@ -117,6 +133,13 @@ export interface Arm {
    * included, and the scenario's configuration for it is copied after its setup (REQ-RUN-03 as amended in 1.50).
    */
   readonly configuredOf?: string;
+  /**
+   * The harness arm a step-of arm reuses (task-173): its MCP configuration, tool, capabilities, telemetry settings,
+   * verdict hook and places are that arm's. Its directory ({@link stepOfDir}) is copied beside this arm's, under its
+   * name, so that {@link verdictHook} and the setup reach its files there.
+   */
+  readonly stepOf?: string;
+  readonly stepOfDir?: string;
   /** The directives a docs control renders: every role's, labelled, or, absent, the developer's and global ones. */
   readonly docsDirectives?: 'every-role';
   /** The settings that turn the arm's tool's telemetry off, `NAME=value` (REQ-RUN-18). */
@@ -135,9 +158,13 @@ export interface Arm {
 }
 
 /**
- * The arm whose `harnesses` entry and scenario configuration an arm reads (REQ-FMT-01 and REQ-RUN-03 as amended in
- * 1.50): a configured arm's base arm, any other arm itself.
+ * The arm whose `harnesses` entry and scenario configuration an arm reads (REQ-FMT-01 and REQ-RUN-03): a step-of
+ * arm's or a configured arm's base arm, any other arm itself. Every reader that keys by an arm's harness asks here.
  */
-export function baseArmOf(arm: { readonly name: string; readonly configuredOf?: string }): string {
-  return arm.configuredOf ?? arm.name;
+export function baseArmOf(arm: {
+  readonly name: string;
+  readonly configuredOf?: string;
+  readonly stepOf?: string;
+}): string {
+  return arm.stepOf ?? arm.configuredOf ?? arm.name;
 }

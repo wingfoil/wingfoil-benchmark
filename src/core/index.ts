@@ -30,7 +30,15 @@ export type {
   ThirdParty,
   UnchangedCheck,
 } from './scenario.js';
-export { ARM_NAME, armSchema, baseArmOf, CONFIGURED_ARM_FIELDS, configuredArmSchema } from './arm.js';
+export {
+  ARM_NAME,
+  armSchema,
+  baseArmOf,
+  CONFIGURED_ARM_FIELDS,
+  configuredArmSchema,
+  STEP_ARM_FIELDS,
+  stepArmSchema,
+} from './arm.js';
 export { dependenciesOf, foldText, linesOf, satisfies, satisfiesWords } from './check-text.js';
 export { leakScanSchema } from './leak-scan.js';
 export { fencedLines, hasUnclosedFence, toLf } from './markdown.js';
@@ -48,6 +56,7 @@ export {
   RELEASED_VERSION,
   missingEffort,
   modelId,
+  readsHarnessEntryByName,
 } from './campaign.js';
 export { dryRunProfileSchema } from './dry-run.js';
 export type { DryRunProfile } from './dry-run.js';
