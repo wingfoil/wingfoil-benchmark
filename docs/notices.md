@@ -8,17 +8,6 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:budget-trunk-2026-W49 -->
-### N-086 · 2026-12-03 · trunk:runner
-
-- **Status:** open
-- **Kind:** budget
-- **Opened:** 2026-12-03T11:41:38Z
-- **Line:** trunk
-- **Element:** trunk:runner
-- **Reason:** the weekly token budget is spent (20305688 of 20000000 weighted tokens, 2026-W49)
-- **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget in config/runner.yaml (governance-evolution, on the trunk)`
-
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first -->
 ### N-084 · 2026-12-03 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
 
@@ -134,6 +123,17 @@ runner's home; a notice is never edited by hand.
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:budget-trunk-2026-W49 -->
+### N-086 · 2026-12-03 · trunk:runner
+
+- **Status:** closed 2026-12-03T14:29:10Z — lines.trunk.weekly_token_budget raised to 30000000 by task-188 (dl-043, plan-009), merged and pushed; the home reads the new value and its doctor is ok.
+- **Kind:** budget
+- **Opened:** 2026-12-03T11:41:38Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** the weekly token budget is spent (20305688 of 20000000 weighted tokens, 2026-W49)
+- **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget in config/runner.yaml (governance-evolution, on the trunk)`
 
 <!-- key:halt-trunk-rejected-task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup -->
 ### N-085 · 2026-12-03 · trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
