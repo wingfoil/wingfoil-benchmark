@@ -42,3 +42,28 @@ task-180 and task-183. **Done** means: the home's runner reads the new budget, a
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**Build, 2026-12-03 (the approver's session, as task-180 and task-183).** Red first: `046eeaa1` pins
+`lines.trunk.weekly_token_budget` at `30000000` in `test/unit/docs/runner-config.test.ts`; `bf5eb70b` sets the value
+and its comment in `config/runner.yaml`. `npx vitest run test/unit/docs/runner-config.test.ts`, at `046eeaa1`:
+`Tests  1 failed | 13 passed (14)`; at `bf5eb70b`: `Tests  14 passed (14)`. Prettier is clean on both files.
+No other file names the line's budget: a grep for `20000000` finds only the campaigns' `step_tokens` caps, a different
+key. Nothing was launched and nothing spent.
+
+Commands: `wingfoil workflow start governance-evolution --title …` added plan-009 and refused to submit it ("missing
+required field on submit: workflow, phase"), as F-051 records; the fields were filled by hand and `memory submit`
+passed. `workflow finalize --step governance-evolution.assess`, `memory add --type decision-log --workflow … --step
+governance-evolution.propose` and `memory add --type task` behaved as declared.
+
+**Review, 2026-12-03 (an independent read-only agent, in a temporary clone, at `e67337c7`): accepted.** One should-fix,
+the figures above typed with no command (rule 3), fixed by quoting it. Two nits, both fixed: a blank line at the
+file's end, and the config comment that had dropped why the key cannot be removed ("the runner refuses a line without
+one"), now kept.
+
+## Review notes
+
+- **Full suites, 2026-12-03, at `28f4b14a` (the final code and config HEAD):** `scripts/full-suites.sh
+  task/task-188-runner-budget-30m` with `BENCH_WINGFOIL_REPO` set: `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0`
+  (log `.cache/full-suites/2026-12-03/task_task-188-runner-budget-30m-28f4b14a-131052.txt`); `full-suites-gate.sh`
+  green at `28f4b14a`. The commit adding these notes changes this file only, so the gate reads its line at `28f4b14a`.
+- A first run at `e67337c7` was stopped before its end, since the review's nit changed `config/runner.yaml`.
