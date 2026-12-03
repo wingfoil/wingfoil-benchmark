@@ -207,3 +207,14 @@ Built on 2026-12-03 in the approver's session, on branch `task/task-189-runner-1
     by the lock. **Fixed:** said in the config comment, the review phase and rule 5.
   - **Nit C.** The timeout probe's `pgrep -af 'sleep 30[12]'` matched its own shell. **Fixed:** `pgrep -x sleep`,
     rerun: no sleep left.
+- **Round 3, 2026-12-03, at `c5c6ec88`, the fix's diff.** A fresh read-only subagent, in a new clone: **clean**, no
+  blocker or should-fix. The four reworded texts agree with each other, with `scripts/full-suites-gate.sh` and with
+  `run.mjs` (`runLiveChecks` before the review step; the submit after it runs no gate). `review-guard.sh check`:
+  unchanged. Its nits were fixed with no new round, since they changed comments and documents only:
+  - the config comment's 148-character line is rewrapped;
+  - "a green line for the branch's HEAD before in-review" now reads "a green line at the commit the suites ran on" in
+    the config comment, the config test's comment and plan-010's "Today".
+
+  Left as they are: `scripts/full-suites-gate.sh`'s header, "the gate before a task's move to in-review", is still
+  true of when it runs; and task-185's notes are a closed task's record.
+

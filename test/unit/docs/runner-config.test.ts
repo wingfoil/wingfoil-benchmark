@@ -197,8 +197,8 @@ describe('the runner launches only what spends nothing and the release does not 
   });
 
   it("runs the full suites on the worktree's branch before every review round, outside the sandbox (task-189, dl-044)", () => {
-    // No runner role may run scripts/full-suites.sh, and code-review rule 5 wants a green line for the branch's HEAD
-    // before in-review (full-suites-gate.sh): four of fourteen decisions only asked for it (N-088). The runner runs it
+    // No runner role may run scripts/full-suites.sh, and code-review rule 5 wants a green line at the commit the suites
+    // ran on (full-suites-gate.sh): four of fourteen decisions only asked for it (N-088). The runner runs it
     // in the task's worktree before each review step and writes the outcome in the step's prompt. The script is niced and
     // takes the WingFoil clone from the main checkout's git-ignored config/siblings.local.yaml: no machine path here.
     // full-suites.sh exits 0 whatever its stages gave, and when another run holds its lock: the gate after it is what
