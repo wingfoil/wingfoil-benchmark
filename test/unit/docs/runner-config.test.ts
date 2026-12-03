@@ -18,6 +18,7 @@ type Line = {
   release_line?: string;
   tiers?: Record<string, string>;
   reviewer_tiers?: Record<string, string>;
+  weekly_token_budget?: number;
 };
 type RunnerConfig = {
   push?: boolean;
@@ -183,6 +184,12 @@ describe('the runner launches only what spends nothing and the release does not 
     expect(config.agents, 'agents').toBeUndefined();
     expect(config.launch?.stop_before, 'launch.stop_before').toBeUndefined();
     expect(config.gate_windows, 'gate_windows').toBeUndefined();
+  });
+
+  it("bounds the line's weekly spend at the approver's budget (task-188, dl-043)", () => {
+    // The runner launches nothing on a line once its weighted tokens of the ISO week reach this (N-086, 2026-W49).
+    // 20000000 was task-177's provisional value; a change of the budget is a reviewed change, through dl-043's route.
+    expect(config.lines?.trunk?.weekly_token_budget, 'lines.trunk.weekly_token_budget').toBe(30000000);
   });
 
   it('keeps only machine paths in the local file and its committed example, which the drift check does not read', () => {
