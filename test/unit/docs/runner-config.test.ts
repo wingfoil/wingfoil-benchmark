@@ -1,7 +1,8 @@
 // task-177 — the external workflow runner runs this repository's governance (dl-037, the approver's rulings of
 // 2026-11-22 and 2026-11-23). Its configuration may launch only work that spends nothing and that the release does
-// not own: never campaign-cycle, never the release slot (and no step that includes it), never `*`, and the
-// real-agent check only as a manual step. The runner signs as its own identity, which can never approve.
+// not own: never campaign-cycle, never the release slot (and no step that includes it), and never `*`. The real-agent
+// check is retired (dl-044): declared, so that plan-006's records stay evidence, and never launched. The runner signs
+// as its own identity, which can never approve.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -10,7 +11,7 @@ import { parse } from 'yaml';
 
 import { repoPath } from '../../support/paths.js';
 
-type Phase = { name: string; include?: string };
+type Phase = { name: string; include?: string; optional?: boolean; approval?: unknown; description?: string };
 type Workflow = { name: string; phases: Phase[] };
 type Line = {
   branch?: string;
@@ -68,8 +69,6 @@ const workflows = new Map(
 const OWNED = new Set(['campaign-cycle', 'release']);
 /** runner-1.2.13's manifest digest, as dl-044 approved it and its tag publishes it. */
 const RUNNER_DIGEST = 'sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec';
-/** Steps that spend, which the runner may run only as manual steps the approver starts. */
-const MANUAL_ONLY = ['work-item.real-agent-check'];
 
 /** Whether a workflow is owned or includes, at any depth, one that is. */
 function reachesOwned(name: string, seen = new Set<string>()): boolean {
@@ -175,7 +174,8 @@ describe('the runner launches only what spends nothing and the release does not 
     // --watch (1.2.10) stops on a notice that holds the line, never on a gate. ignore_notices matters only under
     // stop_on: open, which would stop on every gate (1.2.11 matches anywhere in a key; an ASCII @).
     expect(config.loop?.stop_on, 'loop.stop_on').toBe('line');
-    expect(config.loop?.ignore_notices, 'loop.ignore_notices').toEqual(['failure-', 'real-agent-check@']);
+    // The real-agent check opens no gate any more (dl-044), so only the failures are kept out of a stop.
+    expect(config.loop?.ignore_notices, 'loop.ignore_notices').toEqual(['failure-']);
     expect(config.loop?.max_parallel, 'loop.max_parallel: one line').toBeUndefined();
     // max_hours 0 removes the loop's 12-hour bound (dl-041's Consequences).
     expect(config.loop?.max_hours, 'loop.max_hours').toBeUndefined();
@@ -268,8 +268,17 @@ describe('the runner launches only what spends nothing and the release does not 
     }
   });
 
-  it('runs a step that spends only as a manual step', () => {
-    for (const step of MANUAL_ONLY) expect(config.launch?.manual ?? [], step).toContain(step);
+  it('keeps the retired real-agent check declared, optional, without a gate and never launched (dl-044)', () => {
+    // Deleting the phase would leave plan-006's records for it naming no step (W_PROVENANCE_ORPHAN), which
+    // governance-valid refuses. Without an approval it waits for nobody, and an optional step that launch.optional
+    // does not name is passed over: the runner neither launches it nor opens a gate for it.
+    const phase = workflows.get('work-item')?.phases.find((p) => p.name === 'real-agent-check');
+    expect(phase, 'work-item.real-agent-check').toBeDefined();
+    expect(phase?.optional, 'optional').toBe(true);
+    expect(phase?.approval, 'approval').toBeUndefined();
+    expect(phase?.description ?? '', 'description').toMatch(/retired by dl-044/);
+    expect(config.launch?.manual, 'launch.manual').toBeUndefined();
+    expect(config.launch?.optional, 'launch.optional').toBeUndefined();
   });
 
   it('signs as its own identity, which cannot approve', () => {
