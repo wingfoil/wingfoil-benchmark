@@ -269,3 +269,14 @@ held.**
 - **Held: code-review rule 5.** `.cache/full-suites/2026-12-02/summary.txt` has no line for `33fe9270`. Its last line
   for this branch is `25ac2bca`. `scripts/full-suites.sh` runs only on the approver's go (work-item, approve), so the
   move to in-review waits for that run at `33fe9270` with every stage 0.
+
+**Round 5 (reviewer, N-082), 2026-12-03, at branch head `33fe9270`: accepted, the task moves to in-review.**
+
+- **Rule 5 is met.** On the approver's go (N-082), `scripts/full-suites.sh` ran at `33fe9270` with
+  `BENCH_WINGFOIL_REPO` set. Every stage is 0: `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0` (log
+  `.cache/full-suites/2026-12-02/task_task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first-33fe9270-222910.txt`,
+  its line in that day's `summary.txt` read here). The approver reports `full-suites-gate.sh` green.
+- An earlier run under heavy load (log `…-33fe9270-200027.txt`, `TEST 1`) timed out 12 tests. The approver reports
+  they passed when rerun alone. That run is superseded by the 222910 run.
+- Branch head read here: `git rev-parse --short HEAD` is `33fe9270`, and the tree is clean. Round 4's nits N1 and N2
+  stand as not blocking.
