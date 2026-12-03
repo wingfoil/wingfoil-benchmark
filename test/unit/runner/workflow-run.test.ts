@@ -134,10 +134,11 @@ function setting(rounds: readonly Round[], extra: { wrapper?: ProcessResult; cap
   return { p, run, read, commands, context, prompts };
 }
 
+// With --until-idle the runner ends a call with exit 0 even when every request is served: it never says 10 then
+// (task-185's container run), so served requests with nothing waiting are its idle.
 const SERVED: readonly Round[] = [
   { code: 12, launches: 2, waiting: waiting(false, 1, [GATE]) },
   { code: 0, launches: 3, waiting: waiting(true, null) },
-  { code: 10, launches: 3, waiting: waiting(true, null) },
 ];
 
 describe('the run of an arm whose steps a workflow runner launches (task-185 AC2)', () => {
@@ -150,7 +151,7 @@ describe('the run of an arm whose steps a workflow runner launches (task-185 AC2
       [1, 2].map((n) => `${join(s.prompts, `${n}.md`)} -> container-1:/home/node/runner-requests/0${n}.md`),
     );
     const calls = s.commands().filter((command) => command.includes('run.mjs'));
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(2);
     for (const call of calls) {
       expect(call).toContain('WINGFOIL_RUNNER_CONTAINER=1');
       expect(call).toContain('--container --line trunk --record-dir /home/node/runner-records');
@@ -185,6 +186,17 @@ describe('the run of an arm whose steps a workflow runner launches (task-185 AC2
     expect(ran.outcome).toBe('failed');
     expect(ran.error).toContain(error);
     expect(ran.steps.map((step) => [step.n, step.outcome])).toEqual([[1, 'failed']]);
+  });
+
+  it('goes on while calls that exit 0 bring something, and stops after two that bring nothing', async () => {
+    const quiet = { code: 0, launches: 2, waiting: waiting(false, 1) };
+    // One quiet call may only close a notice; a second one in a row is the runner standing still.
+    const s = setting([{ code: 0, launches: 1, waiting: waiting(false, 1) }, quiet, quiet, quiet]);
+
+    const ran = await s.run();
+
+    expect(ran.error).toContain('is idle with request 1 of 2 unserved');
+    expect(s.commands().filter((command) => command.includes('run.mjs'))).toHaveLength(4);
   });
 
   it('stops when the wrapper leaves an item to its caller', async () => {
