@@ -1,9 +1,10 @@
 // task-173 review F4: a step-of arm reads its base arm's `harnesses` entry and scenario configuration, in every place
 // that keys by arm, not only in the loader. The step arm's name differs from its base's, so that each place is seen to
 // key by the base and not by the name.
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse, stringify } from 'yaml';
 
 import { loadArm } from '../../../src/arms/index.js';
 import { baseArmOf, eligibilityIssues, harnessCoverage, registryPinIssues } from '../../../src/core/index.js';
@@ -35,7 +36,8 @@ describe('the arm whose harness entry and scenario configuration a step-of arm r
   });
 
   it('is the entry harness coverage requires, and the only one: an own entry is refused', () => {
-    const arms = [stepArm()];
+    // A step-of arm with no workflow runner of its own (task-185 gives the repository's one, with its entry).
+    const arms = [{ name: 'wingfoil-runner', requires: 'wingfoil', stepOf: 'wingfoil' }];
     expect(harnessCoverage({ harnesses: { wingfoil: pin } }, arms)).toEqual([]);
     expect(harnessCoverage({ harnesses: {} }, arms)).toEqual([
       {
@@ -70,7 +72,11 @@ describe('the arm whose harness entry and scenario configuration a step-of arm r
     const { root, file } = writeRepo(
       {
         ...completeCampaignYaml(),
-        harnesses: { wingfoil: { tool: 'wingfoil', version: '3df305e' } },
+        harnesses: {
+          wingfoil: { tool: 'wingfoil', version: '3df305e' },
+          // The workflow runner the arm declares, pinned under its own name (task-185).
+          'wingfoil-runner': { tool: 'wingfoil-runner', version: '1.2.11', commit: 'a'.repeat(40) },
+        },
         arms: ['baseline', 'wingfoil-runner'],
         scenarios: [{ id: 'S1', version: '1.0' }],
         repetitions: { S1: 1 },
@@ -84,6 +90,45 @@ describe('the arm whose harness entry and scenario configuration a step-of arm r
     }
     const checked = checkCampaign(file);
     expect(checked.ok ? [] : checked.issues).toEqual([]);
+  });
+
+  it('is not run on a scenario with a separate approver, which its wrapper cannot speak as (task-185)', () => {
+    const { root, file } = writeRepo(
+      {
+        ...completeCampaignYaml(),
+        harnesses: {
+          wingfoil: { tool: 'wingfoil', version: '3df305e' },
+          'wingfoil-runner': { tool: 'wingfoil-runner', version: '1.2.11', commit: 'a'.repeat(40) },
+        },
+        arms: ['baseline', 'wingfoil-runner'],
+        scenarios: [{ id: 'S1', version: '1.0' }],
+        repetitions: { S1: 1 },
+        models: { default: 'claude-sonnet-5' },
+      },
+      ['S1@1.0'],
+    );
+    for (const arm of ['wingfoil', 'wingfoil-runner']) {
+      cpSync(repoPath(`arms/${arm}`), join(root, 'arms', arm), { recursive: true, force: true });
+    }
+    const spec = join(root, 'scenarios', 'S1', '1.0', 'scenario.yaml');
+    writeFileSync(
+      spec,
+      stringify({
+        ...(parse(readFileSync(spec, 'utf8')) as Record<string, unknown>),
+        approver: { name: 'Dana Okafor', email: 'dana@example.org' },
+      }),
+    );
+
+    const checked = checkCampaign(file);
+
+    expect(checked.ok ? [] : checked.issues).toEqual([
+      {
+        path: 'arms',
+        message:
+          'includes wingfoil-runner, whose steps a workflow runner launches, and S1@1.0, which has a separate ' +
+          "approver: the runner's gates are ruled by the Benchmark's fixed approver alone",
+      },
+    ]);
   });
 
   it('is refused as the base of a configured arm, and for a configuring session', () => {

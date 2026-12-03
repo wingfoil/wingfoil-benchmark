@@ -327,6 +327,8 @@ export interface ArmRequirement {
   readonly configuredOf?: string;
   /** A step-of arm's base arm, whose `harnesses` entry it shares too. */
   readonly stepOf?: string;
+  /** The external workflow runner a step-of arm runs besides its base arm's tool (task-185). */
+  readonly workflowRunner?: string;
 }
 
 /** The tools fetched from the npm registry by version, with no clone (task-071): their package, by tool. */
@@ -371,6 +373,22 @@ export function registryPinIssues(
   });
 }
 
+/** task-185: an arm that runs a workflow runner pins it too, under the runner's own name. */
+function workflowRunnerIssues(
+  campaign: Pick<CampaignFile, 'harnesses'>,
+  arms: readonly ArmRequirement[],
+): Issue[] {
+  return arms.flatMap(({ name, workflowRunner: tool }) => {
+    if (tool === undefined) return [];
+    const runs = `the arm ${name} runs the workflow runner '${tool}'`;
+    const pin = Object.hasOwn(campaign.harnesses, tool) ? campaign.harnesses[tool] : undefined;
+    if (pin === undefined)
+      return [{ path: formatPath(['harnesses', tool]), message: `is required: ${runs}` }];
+    if (pin.tool === tool) return [];
+    return [{ path: formatPath(['harnesses', tool, 'tool']), message: `is '${pin.tool}', but ${runs}` }];
+  });
+}
+
 /**
  * Harness coverage (REQ-FMT-01, dl-003): an arm whose definition requires a tool pins that tool's
  * harness, and an arm that requires none pins nothing. Read from each arm's `requires`, so that a new
@@ -381,13 +399,14 @@ export function harnessCoverage(
   campaign: Pick<CampaignFile, 'harnesses'>,
   arms: readonly ArmRequirement[],
 ): Issue[] {
-  const issues: Issue[] = [];
+  const issues: Issue[] = workflowRunnerIssues(campaign, arms);
   for (const arm of arms) {
     const { name, requires } = arm;
     const key = baseArmOf(arm);
     // A configured or step-of arm pins its harness under its base arm's entry, which it shares, and has none of its
     // own (REQ-FMT-01).
-    if (key !== name && Object.hasOwn(campaign.harnesses, name)) {
+    // But the entry of its workflow runner, which may be named as it is (task-185).
+    if (key !== name && name !== arm.workflowRunner && Object.hasOwn(campaign.harnesses, name)) {
       const kind = arm.stepOf === undefined ? 'configured' : 'step-of';
       issues.push({
         path: formatPath(['harnesses', name]),

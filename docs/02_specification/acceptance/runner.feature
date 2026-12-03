@@ -1,7 +1,8 @@
 # Acceptance — Runner (v0.1)
-# Traces to: F2.1–F2.7 · J2 steps 3–4 · experiment design §2 (arms, parity), §3 (run protocol) · is/is-not 1.1
+# Traces to: F2.1–F2.8 · J2 steps 3–4 · experiment design §2 (arms, parity), §3 (run protocol) · is/is-not 1.1
 # · dl-021 (v0.3)
-# Version: 1.2 · Status: Approved (1.0, 2026-09-22); 1.1 (v0.3, task-114) and 1.2 (v0.3, task-149) for review
+# Version: 1.3 · Status: Approved (1.0, 2026-09-22); 1.1 (v0.3, task-114), 1.2 (v0.3, task-149) and 1.3 (v0.4,
+# task-185) for review
 
 Feature: Isolated, multi-step runs of a scenario in an arm
   As the WingFoil maintainer
@@ -127,6 +128,18 @@ Feature: Isolated, multi-step runs of a scenario in an arm
     When a run of "speckit-configured" on S8 1.1 is set up
     Then the workspace holds the configured constitution, and "setup/diff.patch" holds it
     And a run whose generated rules differ from the record's is refused before step 1
+
+  # Added in 1.3 (v0.4, task-185): the arm whose steps an external workflow runner launches (REQ-RUN-22)
+  @F2.8
+  Scenario: The external workflow runner serves the scenario's requests, its gates ruled and its launches recorded
+    Given a campaign that pins the wingfoil-runner arm's WingFoil and its workflow runner
+    And the runner in the container is a double that stops once for a gate and then serves every request
+    When a run of S1 in the wingfoil-runner arm is executed
+    Then the scenario's step prompts reach the runner as its requests, in order
+    And the gate it stops for is ruled by the arm's gate wrapper and recorded as an approval of that request
+    And each request is recorded as a step, with its launches, usage, transcript, patch and commits
+    And the benchmark starts no agent session of its own in the run
+    And "run.json" records the workflow runner's commit and digests, and the transcripts pack publishes its files
 
   # task-149, F4.9 (requirements 1.58): the review loop in the runner
   @F4.9

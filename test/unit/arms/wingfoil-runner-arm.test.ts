@@ -52,7 +52,9 @@ describe('the wingfoil-runner arm (task-173)', () => {
     expect(config.requests).toEqual({ workflow: 'sw-life-cycle' });
     expect(config['push']).toBe(false);
     expect(new Set(Object.values(config.lines.trunk.tiers)).size).toBe(1);
-    expect(config['launch']).toEqual({ allow: ['kanban-delivery'] });
+    // task-185's dry run: a request's instance starts at sw-life-cycle.inception, so the runner launches it too, or it
+    // waits there with nothing launched.
+    expect(config['launch']).toEqual({ allow: ['sw-life-cycle', 'kanban-delivery'] });
   });
 
   it("reuses the wingfoil arm's verdict hook, MCP file and setup prelude, and copies none of them (review F2)", () => {

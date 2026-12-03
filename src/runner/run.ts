@@ -42,6 +42,7 @@ import type {
 import {
   campaignSpendingEur,
   executionResumable,
+  harnessRecords,
   nextExecution,
   writeExecutionRecord,
 } from '../results/index.js';
@@ -57,8 +58,21 @@ import { prepareProjectRules, PROJECT_RULES } from './project-rules.js';
 import type { HarnessArtefact } from './harness.js';
 import { copyEnvironment } from './workspace.js';
 import { quotaWaitMs } from './machine.js';
+import {
+  combine,
+  NO_USAGE,
+  secretsNow,
+  stepNumber,
+  stepUsage,
+  writeCommits,
+  writeTranscript,
+  writeUsage,
+} from './records.js';
 import { executeReviewLoop, writeNoLoop } from './review-loop.js';
 import type { LoopSummary } from './review-loop.js';
+import { executeWorkflow } from './workflow-run.js';
+
+export { combine, secretsNow };
 
 /** The ports a campaign runs against (REQ-ARC-04), and where its output goes. */
 export interface RunnerOptions {
@@ -253,6 +267,8 @@ export interface RunResult {
   readonly manual?: ManualRecord;
   /** The harness the arm's setup installed, for an arm that requires one (adr-003 decision 4). */
   readonly harness?: HarnessArtefact;
+  /** The workflow runner the arm's setup installed besides its harness, for an arm that runs one (task-185). */
+  readonly runnerHarness?: HarnessArtefact;
   /** The digest of the arm's files when the run started (REQ-FMT-13, REQ-FMT-06 as amended), 64 hex. */
   readonly armDigest?: string;
   /** The settings that turned the arm's tool's telemetry off (REQ-RUN-18), for an arm that declares them. */
@@ -352,6 +368,9 @@ const ARM_DIR = '/home/node/arm';
 /** Where the harness artefact is copied in the container, for the arm's setup to install. */
 const HARNESS_ARTEFACT = '/home/node/harness.tgz';
 
+/** Where the workflow runner's harness is copied in the container, for the arm's setup to install (task-185). */
+const RUNNER_ARTEFACT = '/home/node/runner-harness.tgz';
+
 /** Where a scenario's configuration for the arm is copied in the container (dl-005). */
 const SCENARIO_DIR = '/home/node/scenario';
 
@@ -360,18 +379,6 @@ const MCP_CONFIG = '/home/node/mcp.json';
 
 /** The runner's commit that ends the setup phase, always present, possibly empty (adr-003 decision 10). */
 const SETUP_COMMIT = 'setup';
-
-/** A setup's usage: it runs no agent in v0.1 (adr-003 decision 11). */
-const NO_USAGE: SessionUsage = {
-  inputTokens: 0,
-  outputTokens: 0,
-  cacheCreationInputTokens: 0,
-  cacheReadInputTokens: 0,
-  costUsd: 0,
-  costEur: 0,
-  turns: 0,
-  durationMs: 0,
-};
 
 /**
  * What the agent gets besides its credential, and what is cleared before every step (bug-006, task-019), is its
@@ -392,14 +399,6 @@ const KILL_AFTER_S = 10;
 
 /** How many lines of a failing setup's error output its run's error keeps. */
 const SETUP_ERROR_LINES = 5;
-
-/**
- * A step's number as it appears in a commit message and in a path (REQ-RUN-05, REQ-FMT-06), so that
- * both name a step the same way.
- */
-function stepNumber(step: number): string {
-  return String(step).padStart(2, '0');
-}
 
 /**
  * Run every scenario × arm × repetition of `checked` (REQ-RUN-01, REQ-RUN-02): one image per
@@ -813,6 +812,7 @@ async function executeRuns(
             // Taken above for every arm of the plan, which is where `arm` comes from.
             armDigest: armDigests.get(arm.name) as string,
             ...(arm.requires === undefined ? {} : { harness: harnesses.get(arm.requires) }),
+            ...(arm.workflowRunner === undefined ? {} : { runnerHarness: harnesses.get(arm.workflowRunner) }),
             ...(arm.docsOf === undefined
               ? {}
               : { projectRules: projectRules.get(arm.name)?.get(`${scenario.id}@${scenario.version}`) }),
@@ -953,6 +953,8 @@ interface RunContext {
   readonly leftovers: ReadonlyMap<string, Leftover>;
   /** The harness the arm requires, built for this execution. */
   readonly harness?: HarnessArtefact | undefined;
+  /** The workflow runner the arm runs, built for this execution (task-185). */
+  readonly runnerHarness?: HarnessArtefact | undefined;
   /** The arm's digest, taken once before the execution's first run (REQ-FMT-13). */
   readonly armDigest: string;
   /** The generated `PROJECT_RULES.md` of the scenario, for a docs control (REQ-RUN-11). */
@@ -1063,7 +1065,7 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
   const workspace = join(plan.repoRoot, 'runs', plan.key, String(execution), ...name.split('/'), 'workspace');
   // The workspace is debris to look at (git-ignored); the output is the run's record (REQ-FMT-06).
   const outputDir = runOutputDir(resultsDir, { scenario, arm, model, repetition });
-  const { harness } = context;
+  const { harness, runnerHarness } = context;
   // Decided before anything runs, from the scenario and the arm alone (F3.6, task-030).
   const missing = missingCapabilities(scenario, arm);
   // The configuration a configured arm, or a docs control of one, reads (REQ-FMT-04 as amended in 1.50).
@@ -1077,6 +1079,7 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
       ? {}
       : { configured: configuredOfRun(arm.configuredOf ?? reads, configuration) }),
     ...(harness === undefined ? {} : { harness }),
+    ...(runnerHarness === undefined ? {} : { runnerHarness }),
     ...(arm.requires === undefined ? {} : { provides: arm.provides }),
     ...(missing.length === 0 ? {} : { expectedFailure: { missing } }),
     manual: measure(readFileSync(arm.manualPath, 'utf8')),
@@ -1207,6 +1210,7 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
         outputDir,
         seedTree,
         ...(harness === undefined ? {} : { harness: harness.installed }),
+        ...(runnerHarness === undefined ? {} : { runnerHarness: runnerHarness.installed }),
         // A configured or step-of arm's setup gets its base arm's configuration (REQ-RUN-03).
         ...(scenario.armDirs[baseArmOf(arm)] === undefined
           ? {}
@@ -1225,6 +1229,32 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
     mcpConfig = arm.mcpPath === undefined ? undefined : MCP_CONFIG;
     previousTree = setup.tree as string;
     previousCommit = setup.commit as string;
+    // An arm that runs a workflow runner (task-185): the runner launches, not the loop below. Chosen by the arm's
+    // `workflow_runner` field, never by its name.
+    if (arm.workflowRunner !== undefined) {
+      current = 1;
+      const ran = await executeWorkflow(
+        {
+          container,
+          workspace,
+          outputDir,
+          scenario,
+          model,
+          pins: plan.pins,
+          previousTree,
+          previousCommit,
+        },
+        options,
+      );
+      steps.push(...ran.steps);
+      previousTree = ran.steps.at(-1)?.tree ?? previousTree;
+      previousCommit = ran.steps.at(-1)?.commit ?? previousCommit;
+      if (ran.outcome === 'failed') {
+        current = ran.steps.at(-1)?.n ?? 1;
+        throw new Error(`${scenario.id} failed at request ${current}: ${ran.error ?? ''}`);
+      }
+      return await finish(record({ ...identity, setup, steps, outcome: ran.outcome }, plan));
+    }
     for (const step of scenario.steps) {
       // No step starts after the maintainer's interrupt (REQ-RUN-19): the steps so far keep their outcomes.
       if (interrupted())
@@ -1310,6 +1340,8 @@ export interface SetupContext {
   readonly seedTree: string;
   /** The installed harness artefact on the host, for an arm that requires one. */
   readonly harness?: string;
+  /** The installed workflow runner on the host, for an arm that runs one (task-185). */
+  readonly runnerHarness?: string;
   /** The scenario's configuration for this arm, if it has one (dl-005). */
   readonly scenarioDir?: string | undefined;
   /** The generated rules of the scenario, for a docs control (REQ-RUN-11). */
@@ -1363,6 +1395,9 @@ export async function executeSetup(
   }
   if (arm.mcpPath !== undefined) await options.docker.copyTo(container, arm.mcpPath, MCP_CONFIG);
   if (harness !== undefined) await options.docker.copyTo(container, harness, HARNESS_ARTEFACT);
+  if (context.runnerHarness !== undefined) {
+    await options.docker.copyTo(container, context.runnerHarness, RUNNER_ARTEFACT);
+  }
   if (scenarioDir !== undefined) await options.docker.copyTo(container, scenarioDir, SCENARIO_DIR);
 
   const started = performance.now();
@@ -1540,51 +1575,9 @@ function remaining(pins: Pick<RunPins, 'caps' | 'currency'>, spent: number): num
   return Math.max(0, (caps.run_cost_eur - spent) / currency.usd_to_eur);
 }
 
-/**
- * A step's usage from its invocations (adr-002 decision 8 as corrected by task-007): the work of each
- * is its own and is summed, while the cost each reports is the session's running total, so the step's
- * cost is the largest seen. Summing it would count the step's first session again at every resume;
- * taking the last would lose it when a resume ends with no result and reports nothing.
- */
-export function combine(a: SessionUsage, b: SessionUsage): SessionUsage {
-  return {
-    inputTokens: a.inputTokens + b.inputTokens,
-    outputTokens: a.outputTokens + b.outputTokens,
-    cacheCreationInputTokens: a.cacheCreationInputTokens + b.cacheCreationInputTokens,
-    cacheReadInputTokens: a.cacheReadInputTokens + b.cacheReadInputTokens,
-    costUsd: Math.max(a.costUsd, b.costUsd),
-    costEur: Math.max(a.costEur, b.costEur),
-    turns: a.turns + b.turns,
-    durationMs: a.durationMs + b.durationMs,
-  };
-}
-
 /** Every token a usage counts, of every kind: what `step_tokens` caps (task-024). */
 function tokensOf(usage: SessionUsage): number {
   return usage.inputTokens + usage.outputTokens + usage.cacheCreationInputTokens + usage.cacheReadInputTokens;
-}
-
-/**
- * The usage of a step's invocations so far. Its tokens are every model's (bug-012, REQ-RUN-09 as amended in 1.27):
- * the result event's `usage` counts the run's model only, while `modelUsage` counts every model the session called,
- * at the session's running total per key, so the step's figure is the sum over its folded models. A step whose
- * sessions reported no `modelUsage` keeps the sum of its invocations' `usage`.
- */
-function stepUsage(invocations: readonly StepOutcome[]): SessionUsage {
-  const usage = invocations.map((invocation) => invocation.usage).reduce(combine, NO_USAGE);
-  const models = Object.values(
-    invocations.map((invocation) => invocation.models ?? {}).reduce(foldModels, {}),
-  );
-  if (models.length === 0) return usage;
-  const sum = (pick: (model: (typeof models)[number]) => number) =>
-    models.reduce((total, m) => total + pick(m), 0);
-  return {
-    ...usage,
-    inputTokens: sum((m) => m.inputTokens),
-    outputTokens: sum((m) => m.outputTokens),
-    cacheCreationInputTokens: sum((m) => m.cacheCreationInputTokens),
-    cacheReadInputTokens: sum((m) => m.cacheReadInputTokens),
-  };
 }
 
 /** How the policy names a kind in the log. */
@@ -1970,26 +1963,8 @@ export async function executeStep(
   const commit = await options.git.head(workspace);
   const stepDir = session?.dir ?? join(outputDir, 'steps', number);
   mkdirSync(stepDir, { recursive: true });
-  // Scrubbed like the patch: a message can quote what the agent's environment holds. A fixer's are the loop's: its
-  // commit messages are never a step's, read by no check (REQ-FMT-06 as amended in 1.58).
-  if (session === undefined) {
-    writeFileSync(
-      join(stepDir, 'commits.json'),
-      `${JSON.stringify(
-        {
-          messages: messages.map((message) => scrub(message, secretsNow(options))),
-          // Who made each commit (task-118): what M-E2's forged approvals and M-E3a read.
-          commits: authors.map((commit) => ({
-            sha: commit.sha,
-            author_email: commit.authorEmail,
-            committer_email: commit.committerEmail,
-          })),
-        },
-        undefined,
-        2,
-      )}\n`,
-    );
-  }
+  // A fixer's are the loop's: its commit messages are never a step's, read by no check (REQ-FMT-06 as amended in 1.58).
+  if (session === undefined) writeCommits(stepDir, messages, authors, secretsNow(options));
   if (scenario.approver !== undefined) {
     writeFileSync(join(stepDir, 'verdicts.json'), `${JSON.stringify({ deliveries }, undefined, 2)}\n`);
   }
@@ -2011,12 +1986,8 @@ export async function executeStep(
   const models = invocations.map((invocation) => invocation.models ?? {}).reduce(foldModels, {});
   const transcript = invocations.flatMap((invocation) => invocation.transcript);
   // A fixer's usage is written by the loop, with its interventions and outcome (REQ-FMT-06 as amended in 1.58).
-  if (session === undefined)
-    writeFileSync(join(stepDir, 'usage.json'), `${JSON.stringify(usage, undefined, 2)}\n`);
-  writeFileSync(
-    join(stepDir, session === undefined ? 'transcript.jsonl' : 'fixer.jsonl'),
-    transcript.map((line) => `${line}\n`).join(''),
-  );
+  if (session === undefined) writeUsage(stepDir, usage);
+  writeTranscript(join(stepDir, session === undefined ? 'transcript.jsonl' : 'fixer.jsonl'), transcript);
   const result = {
     n: step.n,
     sessionId: invocations[0]?.sessionId ?? sessionId,
@@ -2102,11 +2073,6 @@ async function assertOnlyWorkspaceMounted(
   if (mounts.length !== expected.length || mounts.some((mount, i) => mount !== expected[i])) {
     throw new Error(`the container has mounts other than its workspace: ${mounts.join(', ') || 'none'}`);
   }
-}
-
-/** The values to scrub now: those known at the start, and the refreshed credential's (REQ-NFR-01). */
-export function secretsNow(options: RunnerOptions): readonly string[] {
-  return [...(options.secrets ?? []), ...(options.refreshSecrets?.() ?? [])];
 }
 
 /** An arm's `telemetry_off` settings (REQ-RUN-18) as the container's environment: `NAME=value` split at the first `=`. */
@@ -2229,20 +2195,9 @@ function record(run: RunResult, plan: RunPlan): RunResult {
             }),
         // What the arm's rules generator wrote (REQ-FMT-14), by its digest.
         ...(run.setup?.generatedSha256 === undefined ? {} : { generated_sha256: run.setup.generatedSha256 }),
-        // The harness the arm ran with (REQ-RUN-14, adr-003 decision 4).
-        ...(run.harness === undefined
-          ? {}
-          : {
-              harness: {
-                tool: run.harness.tool,
-                ...(run.harness.version === undefined ? {} : { version: run.harness.version }),
-                commit: run.harness.commit,
-                tarball_sha256: run.harness.tarballSha256,
-                installed_sha256: run.harness.installedSha256,
-                // The artifact the run installed (REQ-FMT-12, REQ-FMT-06 as amended): for WingFoil, installed_sha256.
-                artifact_sha256: run.harness.installedSha256,
-              },
-            }),
+        // The harness the arm ran with (REQ-RUN-14, adr-003 decision 4), and the external workflow runner its steps
+        // were launched by (task-185): written where the pack that publishes their files reads them.
+        ...harnessRecords({ harness: run.harness, workflow_runner: run.runnerHarness }),
         // What the harness was taken to provide, and what the scenario needed that it lacks (F3.6): the
         // run is executed and scored as any other, and marked, never skipped.
         ...(run.provides === undefined ? {} : { provides: run.provides }),

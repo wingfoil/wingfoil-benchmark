@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
-import { baseArmOf, REGISTRY_PACKAGES, RELEASED_VERSION } from '../core/index.js';
+import { baseArmOf, REGISTRY_PACKAGES, RELEASED_VERSION, WORKFLOW_RUNNER } from '../core/index.js';
 import type { Arm, CampaignFile, DockerPort, GitPort } from '../core/index.js';
 
 import { hostUser } from './identity.js';
@@ -133,10 +133,43 @@ function registryBuild(tool: string, spec: string): string {
   ].join('\n');
 }
 
-/** The harness tools this runner can build, by the name an arm `requires`. */
+/**
+ * The harness of the external workflow runner (task-185, T12), laid out as task-172's pack:
+ * `wingfoil-runner/<version>/{common,adapters}`. `common/` holds the files the commit's MANIFEST.sha256 lists, at their
+ * paths (a machine file the repository leaves out stays out), checked by the runner's own manifest.mjs, and js-yaml,
+ * which run.mjs imports, at the version the commit's package.json states. The package is the runner's files without
+ * js-yaml. The arm's setup checks the manifest's digest against the one it pins.
+ */
+function workflowRunnerBuild(): string {
+  return [
+    'set -euo pipefail',
+    `export HOME=${BUILD}/home`,
+    `mkdir -p ${BUILD}/home ${BUILD}/src ${BUILD}/out ${BUILD}/install`,
+    `tar -xf ${BUILD}/src.tar -C ${BUILD}/src`,
+    `cd ${BUILD}/src`,
+    `root=${BUILD}/install/wingfoil-runner/$(cat scripts/runner/VERSION)`,
+    'mkdir -p "$root/common/scripts/runner" "$root/adapters"',
+    'while read -r _sum path kind; do',
+    '  if [ ! -e "$path" ] && [ "${kind:-}" = machine ]; then continue; fi',
+    '  mkdir -p "$root/common/$(dirname "$path")"',
+    '  cp "$path" "$root/common/$path"',
+    'done < scripts/runner/MANIFEST.sha256',
+    'cp scripts/runner/MANIFEST.sha256 "$root/common/scripts/runner/"',
+    'cp .wingfoil/agents/custom/*.yaml "$root/adapters/"',
+    'node "$root/common/scripts/runner/manifest.mjs" --digest',
+    `tar -czf ${BUILD}/out/wingfoil-runner.tgz -C ${BUILD}/install wingfoil-runner`,
+    `yaml="$(node -p 'require("./package.json").devDependencies["js-yaml"]')"`,
+    'cd "$root/common"',
+    'npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "js-yaml@$yaml"',
+    `tar -czf ${BUILD}/out/installed.tgz -C ${BUILD}/install wingfoil-runner`,
+  ].join('\n');
+}
+
+/** The harness tools this runner can build, by the name an arm `requires` or runs as its workflow runner. */
 const BUILDERS: Readonly<Record<string, (sha: string) => string>> = {
   wingfoil: wingfoilBuild,
   speckit: speckitBuild,
+  [WORKFLOW_RUNNER]: workflowRunnerBuild,
 };
 
 /**
@@ -150,9 +183,15 @@ export async function prepareHarnesses(
 ): Promise<ReadonlyMap<string, HarnessArtefact>> {
   const artefacts = new Map<string, HarnessArtefact>();
   for (const arm of target.arms) {
-    const tool = arm.requires;
-    if (tool === undefined || artefacts.has(tool)) continue;
-    artefacts.set(tool, await prepare(arm, tool, target, options));
+    // A configured or step-of arm's pin is its base arm's entry (REQ-FMT-01); a workflow runner's is its own.
+    const wanted = [
+      [arm.requires, baseArmOf(arm)],
+      [arm.workflowRunner, arm.workflowRunner],
+    ] as const;
+    for (const [tool, key] of wanted) {
+      if (tool === undefined || key === undefined || artefacts.has(tool)) continue;
+      artefacts.set(tool, await prepare(arm, tool, key, target, options));
+    }
   }
   return artefacts;
 }
@@ -160,12 +199,12 @@ export async function prepareHarnesses(
 async function prepare(
   arm: Arm,
   tool: string,
+  key: string,
   target: HarnessTarget,
   options: HarnessOptions,
 ): Promise<HarnessArtefact> {
   // Checked by the campaign or dry-run check (harness coverage); the guard keeps the type honest.
-  // A configured or step-of arm's pin is its base arm's entry (REQ-FMT-01).
-  const harness = target.harnesses[baseArmOf(arm)];
+  const harness = target.harnesses[key];
   if (harness === undefined) throw new Error(`arm ${arm.name} requires '${tool}' and pins no harness`);
   if (Object.hasOwn(REGISTRY_PACKAGES, harness.tool))
     return prepareFromRegistry(tool, harness, target, options);
@@ -173,7 +212,8 @@ async function prepare(
   if (builder === undefined) {
     throw new Error(`the harness '${harness.tool}' of arm ${arm.name} has no builder in this runner`);
   }
-  const clone = options.harnessSources?.[tool];
+  // The workflow runner is this repository's own: its clone is the repository unless another is configured.
+  const clone = options.harnessSources?.[tool] ?? (tool === WORKFLOW_RUNNER ? target.repoRoot : undefined);
   if (clone === undefined) {
     throw new Error(
       `the ${tool} harness of arm ${arm.name} needs a local clone of ${tool}, and none is configured`,

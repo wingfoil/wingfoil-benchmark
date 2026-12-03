@@ -71,10 +71,22 @@ export function checkCampaign(file: string): Result<CheckedCampaign> {
       issues.push(...own.map((message) => ({ path: `arms[${index}]`, message: `${name}: ${message}` })));
     else arms.push(arm.value);
   });
+  // task-185: a workflow runner's gates are ruled by the arm's wrapper, as the Benchmark's fixed approver; a scenario
+  // with a separate approver delivers its verdicts through that approver, whom the wrapper is not.
+  for (const arm of arms.filter((candidate) => candidate.workflowRunner !== undefined)) {
+    for (const scenario of scenarios.filter((candidate) => candidate.approver !== undefined)) {
+      issues.push({
+        path: 'arms',
+        message:
+          `includes ${arm.name}, whose steps a workflow runner launches, and ${scenario.id}@${scenario.version}, ` +
+          "which has a separate approver: the runner's gates are ruled by the Benchmark's fixed approver alone",
+      });
+    }
+  }
   if (arms.length === campaign.spec.arms.length) {
     // A `harnesses` entry no arm reads, by its name or as its base (REQ-FMT-01).
     for (const key of Object.keys(campaign.spec.harnesses).sort()) {
-      if (!arms.some((arm) => arm.name === key || baseArmOf(arm) === key)) {
+      if (!arms.some((arm) => arm.name === key || baseArmOf(arm) === key || arm.workflowRunner === key)) {
         issues.push({
           path: `harnesses.${key}`,
           message: "is not one of the campaign's arms, nor the base of a configured one",

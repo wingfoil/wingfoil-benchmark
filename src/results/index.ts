@@ -37,6 +37,9 @@ export { JUDGEMENTS_FILE, readJudgements } from './judgements.js';
 export type { Judgement } from './judgements.js';
 export { executionRate, executionRuns, readStepCommits, readStepUsage, readStoredRun } from './runs.js';
 export type { StepUsage, StoredRun, StoredStep } from './runs.js';
+export { harnessRecords } from './harness-records.js';
+export { readStepLaunches, writeStepLaunches } from './launches.js';
+export type { LaunchEntry } from './launches.js';
 export {
   AGGREGATE_FILE,
   AGGREGATE_VERSION,

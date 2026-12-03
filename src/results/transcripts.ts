@@ -19,6 +19,8 @@ import type { Issue, ProcessPort, Result } from '../core/index.js';
 
 import { AGGREGATE_FILE } from './aggregate.js';
 import type { AggregateFile } from './aggregate.js';
+import { recordedHarnesses } from './harness-records.js';
+import type { RecordedHarness } from './harness-records.js';
 
 /**
  * An execution's transcripts as one release asset (REQ-RES-06 as amended in 1.22, task-047): transcripts
@@ -480,15 +482,6 @@ function configurationRead(
   return ok({ of, records: records as number });
 }
 
-/** What a run records of the harness it installed (REQ-FMT-06 as amended). */
-interface RecordedHarness {
-  readonly tool?: unknown;
-  readonly commit?: unknown;
-  readonly version?: unknown;
-  readonly installed_sha256?: unknown;
-  readonly tarball_sha256?: unknown;
-}
-
 /**
  * The harness artifacts the runs recorded, packed from the cache into `partial` as `<tool>/<commit>/<file>` (or
  * `<tool>/<version>/<file>` for a registry tool, cached by its version, task-071),
@@ -508,9 +501,8 @@ async function packHarnesses(
   const recordedBy = new Map<string, Set<string>>();
   // A registry tool (task-071) is cached by its version, its commit being its tarball's digest: where to look too.
   const versionDir = new Map<string, string>();
-  for (const record of records) {
-    const harness = record.harness as RecordedHarness | undefined;
-    if (typeof harness?.tool !== 'string' || typeof harness.commit !== 'string') continue;
+  for (const harness of records.flatMap(recordedHarnesses)) {
+    if (typeof harness.tool !== 'string' || typeof harness.commit !== 'string') continue;
     const dir = `${harness.tool}/${harness.commit}`;
     const pair = `${String(harness.installed_sha256)} ${String(harness.tarball_sha256)}`;
     recordedBy.set(dir, (recordedBy.get(dir) ?? new Set()).add(pair));

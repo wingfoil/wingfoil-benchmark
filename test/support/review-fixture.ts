@@ -43,6 +43,8 @@ export function loopCampaign(
     repetitions?: number;
     loop?: Record<string, unknown> | null;
     yaml?: (yaml: Record<string, unknown>) => void;
+    /** Adds to the repository before the campaign is checked, such as an arm of another kind (task-185). */
+    arrange?: (root: string) => void;
   } = {},
 ): { checked: CheckedCampaign; root: string } {
   const yaml = completeCampaignYaml();
@@ -62,6 +64,7 @@ export function loopCampaign(
     join(root, 'scenarios', 'leak-scan.yaml'),
     'harness_names: [WingFoil, Spec Kit, OpenSpec]\noracle_literal_min_length: 8\n',
   );
+  options.arrange?.(root);
   const checked = checkCampaign(file);
   if (!checked.ok) throw new Error(JSON.stringify(checked.issues));
   return { checked: checked.value, root };
