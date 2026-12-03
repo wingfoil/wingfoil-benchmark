@@ -69,9 +69,7 @@ describe('the campaign’s run of an arm that runs a workflow runner (task-185, 
   });
 
   it('records a failed run at the request the runner stopped in, its steps kept', async () => {
-    const { run, read } = await runArm(
-      afterOneCall({ code: 11, launches: 3, waiting: waiting(false, 2) }),
-    );
+    const { run, read } = await runArm(afterOneCall({ code: 11, launches: 3, waiting: waiting(false, 2) }));
 
     expect([run.outcome, run.failedStep]).toEqual(['failed', 2]);
     expect(run.error).toBe('S1 failed at request 2: run.mjs halted the line (exit 11)');

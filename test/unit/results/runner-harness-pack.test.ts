@@ -41,7 +41,8 @@ async function executed() {
       slices: [],
     }),
   );
-  const pack = () => packTranscripts(root, `${id}/${summary.execution}`, { process: systemProcess, secrets: [] });
+  const pack = () =>
+    packTranscripts(root, `${id}/${summary.execution}`, { process: systemProcess, secrets: [] });
   return { root, summary, pack };
 }
 
@@ -61,9 +62,11 @@ describe('the harness archive of an execution with a workflow runner arm (task-1
       [
         ['wingfoil-runner', RUNNER_COMMIT],
         ['wingfoil', WINGFOIL_COMMIT],
-      ].flatMap(([tool, commit]) =>
-        ['harness.json', 'installed.tgz', `${tool}.tgz`].map((file) => `${tool}/${commit}/${file}`),
-      ).sort(),
+      ]
+        .flatMap(([tool, commit]) =>
+          ['harness.json', 'installed.tgz', `${tool}.tgz`].map((file) => `${tool}/${commit}/${file}`),
+        )
+        .sort(),
     );
   });
 
