@@ -2,7 +2,7 @@
 id: task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
 type: task
 title: "The wingfoil-runner arm in the campaign: the runner's harness archive, the wrapper loop over run.mjs --container --requests, the records through the writers, and the dry run of its setup"
-status: in-progress
+status: in-review
 release: v0.4
 wave: W21
 features: [F2.8]
@@ -254,3 +254,7 @@ moves the task to in-progress.
     tests, the F2.8 acceptance test, the docker rename).
   - The four drafts filed by round 1 (bug-059, bug-060, task-187, dl-042) are triaged by the approver apart from
     this task.
+- **R2-F2 closed by the approver's ruling on N-088, 2026-12-03:** `scripts/full-suites.sh` ran on the task's branch at
+  `a9c794ff`, every stage 0 (LINT TEST BUILD BIN DOCKER RUNNER; log `task_task-185-…-a9c794ff-153909.txt`), and
+  `full-suites-gate.sh` is green there. With round 3 clean on `e9689c8f..a9c794ff`, the review accepts: the worktree
+  is clean at `a9c794ff`, and the runner's `memory submit` moves the task to in-review.
