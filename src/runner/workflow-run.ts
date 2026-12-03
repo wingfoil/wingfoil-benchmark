@@ -304,7 +304,8 @@ export async function executeWorkflow(
           interventions.push({ step: asked ?? requests?.current?.index ?? 1, kind: 'approval', reply });
         }
         if (wrapper.code !== 0) {
-          return failed(`gate-wrapper.mjs ended with exit ${wrapper.code}: ${wrapper.stderr.trim()}`);
+          const why = scrub(wrapper.stderr.trim(), secretsNow(options));
+          return failed(`gate-wrapper.mjs ended with exit ${wrapper.code}: ${why}`);
         }
       } else if (result.code === ACTED || result.code === IDLE) {
         // The runner's idle. With --until-idle a call exits 0, not 10, when it said or did anything, "all requests
