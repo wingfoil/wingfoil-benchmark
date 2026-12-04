@@ -218,3 +218,23 @@ Built on 2026-12-03 in the approver's session, on branch `task/task-189-runner-1
   Left as they are: `scripts/full-suites-gate.sh`'s header, "the gate before a task's move to in-review", is still
   true of when it runs; and task-185's notes are a closed task's record.
 
+- **The full suites, first run, 2026-12-04, at `e82052e0`.** Run with the live check's own command from the task's
+  worktree, so the run was also the check's probe: `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 1 RUNNER 0` (log
+  `task_task-189-runner-1.2.13-e82052e0-122741.txt`). The gate then exited 1, so the check reported the red as it
+  should.
+  - **The red.** `test/docker/wingfoil-runner.test.ts` (task-185) built the wingfoil-runner arm's runner harness from
+    this repository at HEAD, which item 5 moved to 1.2.13. The arm still pins runner-1.2.11 (`setup.sh`, `arm.yaml`),
+    so its setup failed: `cp: cannot stat '/home/node/wingfoil-runner/1.2.11/common/.'`.
+  - **Fixed (`fa49f280`).** The test builds the harness at the newest commit whose `scripts/runner/VERSION` is the
+    arm's 1.2.11, the parent of the move (`01c41c6d`), and asserts that `setup.sh` still pins `runner-1.2.11`. Alone:
+    `nice -n 19 npx vitest run --config vitest.docker.config.ts test/docker/wingfoil-runner.test.ts`, 1 passed.
+  - **Quick check of `fa49f280`.** A fresh read-only subagent, in a new clone: clean. It extracted `01c41c6d`'s
+    `scripts/` and ran `manifest.mjs --digest`: `ac88e8c1…18be`, the digest `setup.sh` pins. Three cosmetic nits are
+    left, since fixing them would need the suites again: "newest" is by commit date, git's stderr shows on a probe
+    that misses, and the variable is still named `head`.
+  - **For task-187.** The campaign profile that pins the arm's harness commit must name a commit with
+    runner-1.2.11, or the arm moves to 1.2.13 by a decision of its own.
+- **The full suites, at the final HEAD `fa49f280`, 2026-12-04 12:54–13:09.** The same command:
+  `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0` (log `task_task-189-runner-1.2.13-fa49f280-125454.txt`), and
+  `full-suites-gate: green for task/task-189-runner-1.2.13 at fa49f280a291`. The commit adding these notes changes this
+  file only. The gate was run before it, at `fa49f280` (rule 5).
