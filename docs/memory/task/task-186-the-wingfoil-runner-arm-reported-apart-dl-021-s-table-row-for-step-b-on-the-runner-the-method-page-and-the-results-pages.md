@@ -82,3 +82,11 @@ were checked again at `60269d62`. `npm test -- --maxWorkers=2`: 190 files, 2968 
 `npm run lint` clean; `typecheck` not run again. dl-021's table still has no row for step B on the runner, so
 criterion 1 is open and the step stops on a question to the approver. `.wingfoil/memory.yaml` declares `decision-log`
 `amendable: true`; `memory amend` was not run. `wingfoil workflow next` as declared.
+
+**Build step, 2026-12-04 (developer). Criterion 1 is done.** The approver approved the row (N-091), and commit
+`159a62a5` on main (`wf(decision-log): amend dl-021-…`, `Approver: Roberto Pompermaier`) adds it to dl-021's table:
+`git show 159a62a5` shows one added line, the row proposed above. Its tag and manifest digest are those of the comment
+in `arms/wingfoil-runner/arm.yaml` on the branch. This session did not run `memory amend` and did not edit dl-021. No
+code changed: at `60269d62`, `npm test -- --maxWorkers=2`: 190 files, 2968 tests passed, 10 skipped (654 s);
+`npm run lint` clean; `typecheck` not run again. `wingfoil workflow next` as declared (it lists this task's build
+among its ready steps).
