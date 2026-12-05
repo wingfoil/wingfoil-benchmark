@@ -131,3 +131,43 @@ after task-189 on runner-1.2.13: the Design was read again against `main` after 
 the Plan's step 2 changed in its reason only. The four classes are unchanged. No test, build or run, no code changed,
 nothing spent. Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared (this step, `memory.submit`,
 evidence `state`); this note committed on its own (W-01), then `memory submit`.
+
+**Build step, 2026-12-05 (headless developer session): AC1 done; stopped for AC2. Nothing spent, no real agent run.**
+
+- The task branch was fast-forwarded to `main` (`e929276f`) before the red test.
+- Red, `d0244be8`: `test/unit/campaign/wingfoil-runner-dry-run.test.ts`, 5 of 5 failing, the profile missing.
+- Green, `0653bc27`: `campaigns/wingfoil-runner.dry-run.yaml`, 5 of 5 passing. Its `run_cost_eur: 8` is the ceiling
+  **proposed**, not consented; the test pins it, so another ceiling changes both.
+- Beyond the Design's step 1, the test also checks that the manifest at `54ec82bf` has the digest `setup.sh` pins, and
+  that `checkDryRun` takes a profile given by a path outside the repository's root (refused there for the missing
+  runner pin). `54ec82bf` is on `main` (`git merge-base --is-ancestor`), and the harness build's inputs there equal
+  those at `01c41c6d` (`git diff --stat`, empty).
+- Checks on `0653bc27`: `npm test -- --maxWorkers=2`, 192 files, 2981 passed, 10 skipped, coverage 96.94 % statements
+  and 98.36 % lines; `npm run lint` clean; `npm run typecheck` fails with 4 errors, all in `scripts/exec-bits.mjs`,
+  filed already as bug-058. `test:docker` not run: the harness was not built from `54ec82bf` in a container.
+- Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared (this step, `agent.execute`, evidence
+  `record`). No `memory` transition.
+
+**Consent asked (AC2), not given yet.** One real-agent dry run of `S1@1.1` in `wingfoil-runner` on the profile above:
+Claude Code 2.1.300, `claude-sonnet-5-5` at effort `medium`, no review loop, ceiling 8 EUR (the estimate and what the
+ceiling does not hold are under "Proposed for the consent"). The answer is to cover also:
+
+- dl-044 item 6: plan-006 does not name this run in W21;
+- AC4: a dry run gets no harness archive (by the code, not run), so AC4 is met by
+  `test/unit/results/runner-harness-pack.test.ts` and, on the real run, by `run.json`'s `workflow_runner` digests
+  matching the cached artefact, whose files are listed and noted;
+- who runs it: the approver's session, since a headless one runs only `npm run` scripts and none runs `bench`.
+
+**The run, once consented** (not run), from the main checkout:
+
+```bash
+cd <main checkout>
+npm ci
+npm run build
+BENCH_AGENT_TOKEN_FILE=<token file> BENCH_WINGFOIL_REPO=<WingFoil clone> \
+  node dist/cli/main.js scenario dry-run S1@1.1 --arm wingfoil-runner \
+  --profile <worktree>/campaigns/wingfoil-runner.dry-run.yaml --allow-spending
+```
+
+**Left for the build after the run:** the consent recorded with the approver's name, date and words; AC3's records read
+and noted; AC4's listing; the line in `docs/calibration/v0.4-ledger.md` (the file is still to be created).
