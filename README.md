@@ -218,7 +218,9 @@ the reset the agent's message states (an epoch after a `|`, an ISO time, or `in 
 `quota_reset_hours` after the stop, then runs the run again, its earlier attempt kept under `attempts/<k>/`; the log
 records the wait's start and end, and a wait that would take the campaign past `quota_wait_max_hours` (24 when not
 set) stops it as without `quota_wait`. The agent's time is unchanged by a wait; the wall time shows it. The approver
-is told (`notify-send` when present, else a `notice:` log line) when a campaign waits, stops, fails a run or ends. A
+is told (`notify-send` when present, else a `notice:` log line) when a campaign waits, stops, fails a run or ends.
+With `WINGFOIL_BENCHMARK_NOTIFY=off` in the environment no `notify-send` runs and each notice is the log line, which is
+how the test suites run. A
 `machine: {sleep_inhibited, min_free_memory_mb, min_free_disk_gb}` field refuses to start the campaign, with the
 reason, on a machine below it; `--dry-run` prints the same checks. Sleep counts as inhibited when the process runs
 with `WINGFOIL_SLEEP_INHIBITED=1`, e.g. under `systemd-inhibit --what=sleep env WINGFOIL_SLEEP_INHIBITED=1 …`.

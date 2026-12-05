@@ -11,6 +11,13 @@ const MINUTE_MS = 60_000;
 export const SLEEP_INHIBITED_VARIABLE = 'WINGFOIL_SLEEP_INHIBITED';
 
 /**
+ * The environment variable that turns the desktop notices off: at exactly `off`, {@link desktopNotice}'s default
+ * spawner runs no `notify-send` and the notice is a log line. The three vitest configurations set it, so that no test
+ * sends one (bug-061); a campaign run with it unset notifies the approver as before (REQ-NFR-08).
+ */
+export const NOTIFY_VARIABLE = 'WINGFOIL_BENCHMARK_NOTIFY';
+
+/**
  * How long a campaign at the quota waits (REQ-RUN-13, dl-037 F), in milliseconds: until the reset the agent's `message`
  * states — an epoch in seconds after a bar (`…limit reached|1764151200`), an ISO time, or a duration (`in 3 hours`) —
  * else `fallbackHours` from now, the campaign file's. A reset already past is no reset. Undefined when neither exists.
@@ -49,13 +56,17 @@ export type Spawner = (command: string, args: readonly string[]) => boolean;
 
 const spawnReal: Spawner = (command, args) => spawnSync(command, [...args], { stdio: 'ignore' }).status === 0;
 
+/** {@link desktopNotice}'s default: {@link spawnReal}, unless {@link NOTIFY_VARIABLE}, read at each call, is `off`. */
+const spawnNotice: Spawner = (command, args) =>
+  process.env[NOTIFY_VARIABLE] !== 'off' && spawnReal(command, args);
+
 /**
  * Tell the approver `text`: `notify-send` when it is present and succeeds, else a log line (dl-037 F). Never throws:
  * a notice that cannot be shown must not stop a campaign.
  */
 export function desktopNotice(
   text: string,
-  spawn: Spawner = spawnReal,
+  spawn: Spawner = spawnNotice,
   log: (line: string) => void = () => {},
 ): void {
   let shown: boolean;
