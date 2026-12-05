@@ -2,7 +2,7 @@
 id: task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
 type: task
 title: "The wingfoil-runner arm run end to end in a campaign: the profile that pins harnesses.wingfoil-runner and a real-agent dry run with the approver's consent"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
