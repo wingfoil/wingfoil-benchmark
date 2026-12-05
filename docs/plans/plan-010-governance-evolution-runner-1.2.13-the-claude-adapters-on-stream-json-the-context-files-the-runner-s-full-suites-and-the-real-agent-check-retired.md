@@ -70,7 +70,7 @@ and this repository, 2 and 3 December. The approver chose on the same day what t
 
 **3. The full suites run by the runner (`live_checks`).**
 - **Today.** Four of the fourteen decisions in the journal exist only to say "run `scripts/full-suites.sh`" (N-088 is
-  the latest). The review phase cannot pass without a green line for the branch's HEAD
+  the latest). Rule 5 of the code-review directive wants a green line at the commit the suites ran on
   (`scripts/full-suites-gate.sh`), and no runner role may run the suites.
 - **What runner-1.2.11 offers.** `live_checks` in `config/runner.yaml` names commands the runner runs outside every
   sandbox, in the task's worktree, just before the steps named:
@@ -82,7 +82,8 @@ and this repository, 2 and 3 December. The approver chose on the same day what t
     2 workers, idle I/O priority);
   - the reviewer reads the outcome in its prompt and names the log in the Review notes;
   - a red stage is a finding;
-  - `full-suites-gate.sh` then finds the branch's line, since a review round commits no code.
+  - `full-suites-gate.sh`, run by the check after the suites, is green on the commit the review reads; the round's
+    notes commit comes after it and changes no code.
 - **What it needs on the machine.** `scripts/full-suites.sh` takes the WingFoil clone from `BENCH_WINGFOIL_REPO` or
   from the git-ignored `config/siblings.local.yaml` of the main checkout. For a runner worktree, that is the trunk
   checkout, which has none today. The apply writes it there. It is git-ignored and names a machine path, so it is

@@ -60,8 +60,10 @@ find their keys: `start`, `build`, `review`, `approve`, `done`. Each step carrie
 in `review`, `scripts/pre-review.sh main`, an independent read-only review with severities and a re-review (dl-020),
 the post-fix checklist and the diff under about 1 200 lines; in `approve`, the full suites at the commit offered for
 approval (dl-016) and the approver's gate, with `build` as its fallback; in `done`, the `--no-ff` merge, the fixed
-bugs moved to `fixed` and the wave's "Ends with" recorded. The real-agent check is a manual, optional step with the
-approver's approval (dl-006); its `produces` (the release's ledger) is dropped, for the reason of D5. A task's
+bugs moved to `fixed` and the wave's "Ends with" recorded. The real-agent check was a manual, optional step with the
+approver's approval (dl-006), its `produces` (the release's ledger) dropped for the reason of D5. dl-044 retired it: it
+stays declared, optional and without an approval, only because plan-006 holds records for it, and nothing launches
+it; a real-agent run during delivery is a dl-022 campaign that the release's plan decides. A task's
 pending → backlog gate stays outside the flow, as in the pack. The review step also writes the practice since v0.3
 that is not v6's (a reviewer in a temporary directory, the reflog after each round checked by
 `scripts/review-guard.sh`, figures from a script, a final review of the last diff, the full suites before
@@ -75,7 +77,7 @@ in-review), task-167; the brief of every round is `review/round-brief.md`.
 | `review` | `review` |
 | the approval | `approve` |
 | `deliver` | `done` |
-| `real-agent-check` | `real-agent-check` (manual) |
+| `real-agent-check` | `real-agent-check` (retired, dl-044) |
 
 ## D4 — the slots are filled by this repository's workflows
 
@@ -120,14 +122,15 @@ record stays in git. The composed versions add the approver's gate to the three 
 
 ## D8 — the external workflow runner runs the governance (task-177)
 
-The runner's common files at `runner-1.2.11` (task-183, through dl-041; before it `runner-1.2.6`, task-180 through
-dl-038, `runner-1.2.4`, task-178, and `runner-1.2.2`, task-177) are copied unchanged into `scripts/runner/`,
-`scripts/checks/` and `scripts/lib/` (manifest digest `sha256:ac88e8c1…18be`, checked with
+The runner's common files at `runner-1.2.13` (task-189, through dl-044; before it `runner-1.2.11`, task-183 through
+dl-041, `runner-1.2.6`, task-180 through dl-038, `runner-1.2.4`, task-178, and `runner-1.2.2`, task-177) are copied
+unchanged into `scripts/runner/`, `scripts/checks/` and `scripts/lib/` (manifest digest `sha256:b0b14038…90ec`, checked
+with
 `node scripts/runner/manifest.mjs --check --digest`); the machine file
 `scripts/setup/codex-apparmor.sh` and the Codex adapters are left out, as no line runs Codex. Prettier and ESLint ignore
 the copied folders: the manifest is their check, and an update is the runner's patch. `config/runner.yaml` launches only
-`work-item`, never `campaign-cycle` or the release slot; the real-agent check waits for the approver as an optional
-step, and the manual entry guards it a second time (`test/unit/docs/runner-config.test.ts`). The copied
+`work-item`, never `campaign-cycle` or the release slot; the retired real-agent check is an optional step that no
+`launch.optional` names, so the runner passes it over (dl-044, `test/unit/docs/runner-config.test.ts`). The copied
 `scripts/checks/` run only when a step binds them (`.wingfoil/workflows/bindings.yaml`, which this repository does not
 have yet). The runner signs as its own `team.agents` identity, which cannot approve; gates stay the approver's, through
 `gate.mjs`. Only the developer and the reviewer get tools beyond the shared list (`permissions.extra_by_role`: the

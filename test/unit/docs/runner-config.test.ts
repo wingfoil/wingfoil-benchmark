@@ -1,7 +1,9 @@
 // task-177 — the external workflow runner runs this repository's governance (dl-037, the approver's rulings of
 // 2026-11-22 and 2026-11-23). Its configuration may launch only work that spends nothing and that the release does
-// not own: never campaign-cycle, never the release slot (and no step that includes it), never `*`, and the
-// real-agent check only as a manual step. The runner signs as its own identity, which can never approve.
+// not own: never campaign-cycle, never the release slot (and no step that includes it), and never `*`. The real-agent
+// check is retired (dl-044): declared, so that plan-006's records stay evidence, and never launched. The runner signs
+// as its own identity, which can never approve.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
@@ -9,7 +11,14 @@ import { parse } from 'yaml';
 
 import { repoPath } from '../../support/paths.js';
 
-type Phase = { name: string; include?: string };
+type Phase = {
+  name: string;
+  include?: string;
+  role?: string;
+  optional?: boolean;
+  approval?: unknown;
+  description?: string;
+};
 type Workflow = { name: string; phases: Phase[] };
 type Line = {
   branch?: string;
@@ -23,7 +32,8 @@ type Line = {
 type RunnerConfig = {
   push?: boolean;
   weekly_mains?: string[];
-  live_checks?: unknown;
+  live_checks?: { name?: string; steps?: string[]; run?: string[]; env?: unknown }[];
+  limits?: { step_timeout_minutes?: number };
   life_cycle_start?: unknown;
   integration?: { setup_command?: unknown; install_scripts?: boolean };
   roles?: Record<string, string>;
@@ -65,8 +75,8 @@ const workflows = new Map(
 
 /** The workflows the runner must never launch: those that spend (campaign-cycle) or that the release owns. */
 const OWNED = new Set(['campaign-cycle', 'release']);
-/** Steps that spend, which the runner may run only as manual steps the approver starts. */
-const MANUAL_ONLY = ['work-item.real-agent-check'];
+/** runner-1.2.13's manifest digest, as dl-044 approved it and its tag publishes it. */
+const RUNNER_DIGEST = 'sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec';
 
 /** Whether a workflow is owned or includes, at any depth, one that is. */
 function reachesOwned(name: string, seen = new Set<string>()): boolean {
@@ -136,9 +146,8 @@ describe('the runner launches only what spends nothing and the release does not 
     }
   });
 
-  it('starts no workflow by itself and runs no command outside the sandbox', () => {
+  it('starts no workflow by itself and runs no command outside the sandbox but its live check', () => {
     expect(config.weekly_mains ?? []).toEqual([]);
-    expect(config.live_checks, 'live_checks').toBeUndefined();
     expect(config.life_cycle_start, 'life_cycle_start').toBeUndefined();
     // runner-1.2.4 installs the dependencies outside the sandbox in the done step too (task-178): npm ci only.
     expect(config.integration?.setup_command, 'integration.setup_command').toBeUndefined();
@@ -172,7 +181,8 @@ describe('the runner launches only what spends nothing and the release does not 
     // --watch (1.2.10) stops on a notice that holds the line, never on a gate. ignore_notices matters only under
     // stop_on: open, which would stop on every gate (1.2.11 matches anywhere in a key; an ASCII @).
     expect(config.loop?.stop_on, 'loop.stop_on').toBe('line');
-    expect(config.loop?.ignore_notices, 'loop.ignore_notices').toEqual(['failure-', 'real-agent-check@']);
+    // The real-agent check opens no gate any more (dl-044), so only the failures are kept out of a stop.
+    expect(config.loop?.ignore_notices, 'loop.ignore_notices').toEqual(['failure-']);
     expect(config.loop?.max_parallel, 'loop.max_parallel: one line').toBeUndefined();
     // max_hours 0 removes the loop's 12-hour bound (dl-041's Consequences).
     expect(config.loop?.max_hours, 'loop.max_hours').toBeUndefined();
@@ -186,10 +196,55 @@ describe('the runner launches only what spends nothing and the release does not 
     expect(config.gate_windows, 'gate_windows').toBeUndefined();
   });
 
+  it("runs the full suites on the worktree's branch before every review round, outside the sandbox (task-189, dl-044)", () => {
+    // No runner role may run scripts/full-suites.sh, and code-review rule 5 wants a green line at the commit the suites
+    // ran on (full-suites-gate.sh): four of fourteen decisions only asked for it (N-088). The runner runs it
+    // in the task's worktree before each review step and writes the outcome in the step's prompt. The script is niced and
+    // takes the WingFoil clone from the main checkout's git-ignored config/siblings.local.yaml: no machine path here.
+    // full-suites.sh exits 0 whatever its stages gave, and when another run holds its lock: the gate after it is what
+    // makes the live check fail on a red stage, a held lock or a missing worktree (round 1, blocker). `timeout`
+    // signals the whole process group, so a run past 40 minutes leaves no niced npm or vitest behind, under the
+    // runner's own limit of limits.step_timeout_minutes (45).
+    expect(config.live_checks, 'live_checks').toEqual([
+      {
+        name: 'full-suites',
+        steps: ['work-item.review'],
+        run: [
+          'bash',
+          '-c',
+          'b="$(git branch --show-current)"; timeout --kill-after=2m 40m scripts/full-suites.sh "$b"; exec scripts/full-suites-gate.sh "$b"',
+        ],
+      },
+    ]);
+    expect(
+      config.limits?.step_timeout_minutes,
+      'limits.step_timeout_minutes, above the 40 minutes',
+    ).toBeGreaterThan(42);
+    expect(
+      steps.some((step) => matches('work-item.review', step)),
+      'work-item.review names a step',
+    ).toBe(true);
+  });
+
   it("bounds the line's weekly spend at the approver's budget (task-188, dl-043)", () => {
     // The runner launches nothing on a line once its weighted tokens of the ISO week reach this (N-086, 2026-W49).
     // 20000000 was task-177's provisional value; a change of the budget is a reviewed change, through dl-043's route.
     expect(config.lines?.trunk?.weekly_token_budget, 'lines.trunk.weekly_token_budget').toBe(30000000);
+  });
+
+  it("runs runner-1.2.13, whose common files match dl-044's digest (task-189)", () => {
+    // The runner's tag and patch are checked once, at the update; this pins what was checked, so that a file changed
+    // under scripts/runner/ without a new update is a red test. A later version goes through governance-evolution.
+    expect(
+      readFileSync(repoPath('scripts', 'runner', 'VERSION'), 'utf8').trim(),
+      'scripts/runner/VERSION',
+    ).toBe('1.2.13');
+    const check = execFileSync(
+      process.execPath,
+      [repoPath('scripts', 'runner', 'manifest.mjs'), '--check', '--digest', RUNNER_DIGEST],
+      { cwd: repoPath(''), encoding: 'utf8' },
+    );
+    expect(check).toContain(`ok: manifest sha256 ${RUNNER_DIGEST.slice('sha256:'.length)}`);
   });
 
   it('keeps only machine paths in the local file and its committed example, which the drift check does not read', () => {
@@ -250,8 +305,42 @@ describe('the runner launches only what spends nothing and the release does not 
     }
   });
 
-  it('runs a step that spends only as a manual step', () => {
-    for (const step of MANUAL_ONLY) expect(config.launch?.manual ?? [], step).toContain(step);
+  it('launches every Claude adapter headless on stream-json, whose events the journal counts (task-189, dl-044)', () => {
+    // --output-format json carries only the final result, so the run journal had no tools, MCP calls or commands for
+    // a Claude step. stream-json ends with the same result event, which the runner reads for RESULT and the tokens;
+    // WingFoil 0.3.2 cannot read a stream, so the adapter says output: none and usage.from: none.
+    const checked: string[] = [];
+    for (const adapter of new Set(
+      Object.values(config.lines ?? {}).flatMap((line) => Object.values(line.tiers ?? {})),
+    )) {
+      const manifest = load(repoPath('.wingfoil', 'agents', 'custom', `${adapter}.yaml`)) as {
+        command?: string;
+        launch?: { headless?: { args?: string[]; output?: string } };
+        usage?: { from?: string };
+      };
+      if (manifest.command !== 'claude') continue;
+      checked.push(adapter);
+      const args = manifest.launch?.headless?.args ?? [];
+      expect(args[args.indexOf('--output-format') + 1], `${adapter}: --output-format`).toBe('stream-json');
+      expect(args, `${adapter}: --verbose, which stream-json needs with -p`).toContain('--verbose');
+      expect(manifest.launch?.headless?.output, `${adapter}: launch.headless.output`).toBe('none');
+      expect(manifest.usage?.from, `${adapter}: usage.from`).toBe('none');
+    }
+    expect(checked.sort(), 'the Claude adapters the line maps').toEqual(['claude-opus', 'claude-sonnet']);
+  });
+
+  it('keeps the retired real-agent check declared, optional, without a gate and never launched (dl-044)', () => {
+    // Deleting the phase would leave plan-006's records for it naming no step (W_PROVENANCE_ORPHAN), which
+    // governance-valid refuses. Without an approval it waits for nobody, and an optional step that launch.optional
+    // does not name is passed over: the runner neither launches it nor opens a gate for it.
+    const phase = workflows.get('work-item')?.phases.find((p) => p.name === 'real-agent-check');
+    expect(phase, 'work-item.real-agent-check').toBeDefined();
+    expect(phase?.role, 'role').toBe('developer');
+    expect(phase?.optional, 'optional').toBe(true);
+    expect(phase?.approval, 'approval').toBeUndefined();
+    expect(phase?.description ?? '', 'description').toMatch(/retired by dl-044/);
+    expect(config.launch?.manual, 'launch.manual').toBeUndefined();
+    expect(config.launch?.optional, 'launch.optional').toBeUndefined();
   });
 
   it('signs as its own identity, which cannot approve', () => {

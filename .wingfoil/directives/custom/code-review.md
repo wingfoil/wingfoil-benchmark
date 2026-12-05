@@ -53,9 +53,14 @@ Five rules, in force for every round of every task; `work-item`'s review step st
 4. **A final review.** After the last fix, a short final review reads the final diff (the last commit's, or the
    task's whole diff when nothing else was read since), even when the last round had nits only.
 5. **The full suites before in-review.** `scripts/full-suites.sh` runs on the task's branch before every move to
-   in-review, and its log is named in the Review notes. `bash scripts/full-suites-gate.sh` checks it: it exits 1
-   unless the summary has a line for the branch's HEAD commit, tree clean, with every stage 0, so a commit made after
-   the suites ran needs them again.
+   in-review, and its log is named in the Review notes. `bash scripts/full-suites-gate.sh` checks the commit they ran
+   on: it exits 1 unless the summary has a line for the branch's HEAD commit, tree clean, with every stage 0 (a line
+   from an earlier run at the same commit counts). So a change of code, tests or configuration after the suites ran
+   needs them again; the commit that only records the round's notes, the log's name among them, does not, and the
+   gate is run before it. On the runner's line the runner runs the suites and then the gate before every review step
+   (`live_checks` in `config/runner.yaml`, dl-044) and writes the outcome in the step's prompt: passed means the gate
+   was green there; a failed check is a finding, and the reviewer names the log the summary line gives. In a session
+   the author runs both, before the notes commit.
 
 ## The reviewer's brief
 

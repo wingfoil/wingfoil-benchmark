@@ -39,14 +39,30 @@ adapter_extra_args:
       - --add-dir
       - '{checkout}'
   claude-sonnet: *claude
-# Only work-item runs by itself; its real-agent check spends and is started by the approver. campaign-cycle and the
-# release slot are never launched (test/unit/docs/runner-config.test.ts). The real-agent check is also held as an
-# optional step that awaits the approver; the manual entry is the second guard.
+# Only work-item runs by itself; campaign-cycle and the release slot are never launched
+# (test/unit/docs/runner-config.test.ts). work-item's real-agent check is retired (dl-044): an optional step that no
+# launch.optional names, so the runner passes it over and opens no gate for it.
 launch:
   allow:
     - work-item
-  manual:
-    - work-item.real-agent-check
+# The full suites before every review round (dl-044, task-189): no runner role may run scripts/full-suites.sh, and
+# rule 5 of the code-review directive wants a green line at the commit the suites ran on. The runner runs this outside
+# the sandbox, in the task's worktree, before each work-item.review step, and writes the outcome (passed, or failed
+# with its last 20 lines) in the step's prompt; it does not hold the step. The suites exit 0 whatever their stages
+# gave, and when another run holds their lock, so the check's exit is scripts/full-suites-gate.sh's: green only with a
+# line for the branch's HEAD, every stage 0, from this run or an earlier one at the same commit. The round's notes are
+# committed after the check, so the gate is red at the moved HEAD and the runner's submit after the review does not
+# run it again: the check, at the commit the review read, is rule 5's proof. `timeout` signals the whole process group
+# at 40 minutes, under limits.step_timeout_minutes, so no niced npm or vitest outlives the check (docker's containers
+# are dockerd's). The script is niced, at idle I/O priority, vitest with 2 workers, and reads the WingFoil clone from
+# the main checkout's git-ignored config/siblings.local.yaml (task-179), so nothing here names this machine.
+live_checks:
+  - name: full-suites
+    steps: [work-item.review]
+    run:
+      - bash
+      - -c
+      - 'b="$(git branch --show-current)"; timeout --kill-after=2m 40m scripts/full-suites.sh "$b"; exec scripts/full-suites-gate.sh "$b"'
 phases:
   integrate:
     - work-item.done
@@ -83,12 +99,11 @@ permissions:
       - WebFetch
 # The runner's own loop (runner-1.2.10/1.2.11, `run.mjs --line trunk --watch`, replacing the console loop): it stops
 # only on a notice that holds the line, a halt or no work left, never on a gate. ignore_notices matters only if stop_on
-# becomes open: the real-agent-check gates wait for the wave's end, and failures for their own fix.
+# becomes open: failures wait for their own fix.
 loop:
   stop_on: line
   ignore_notices:
     - failure-
-    - real-agent-check@
 # What a role may write (the package's setting at runner-1.2.2): a reviewer only the task's notes and docs, its other
 # changes failing the step; a qa outside its paths reported.
 role_scope:

@@ -50,9 +50,13 @@ phases:
       checked after every round (the author repairs only a move the round caused and reports any other); figures
       in notes come from a script whose command is quoted; after the last fix a short final review reads the final
       diff; the full suites run before every move to in-review, with `scripts/full-suites.sh` on the task's
-      branch, their log named in the Review notes, and `bash scripts/full-suites-gate.sh` refuses the move when
-      the summary has no line for the branch's HEAD with every stage 0. Every round's brief is
-      `review/round-brief.md`.
+      branch, and `bash scripts/full-suites-gate.sh` is green on the commit they ran on: a line for that HEAD with
+      every stage 0 (a line from an earlier run at the same commit counts). The commit that then records the round's
+      notes, the log's name among them, changes the task's notes only and does not need the suites again. On the
+      runner's line the runner runs both before every review step (`live_checks` in config/runner.yaml, dl-044) and
+      writes the outcome in the step's prompt: passed means the gate was green there, and a failed check is a
+      finding; in a session the author runs them before the notes commit. Their log is named in the Review notes. Every
+      round's brief is `review/round-brief.md`.
     role: reviewer
     actions:
       - memory.submit
@@ -76,20 +80,18 @@ phases:
       <task>`), then submit the bug approved → fixed; between the task's `done` and the bug's `fixed` the
       traceability test is red by design; it is green again once every bug is fixed. When the last task of a wave
       is done, check the wave's "Ends with" from the sequencer and record it in the release element. This check,
-      with the fake agent, is the one every wave makes; a real-agent half is real-agent-check's, and optional.
+      with the fake agent, is the one every wave makes. A real-agent run during delivery is a campaign (dl-022)
+      that the release's plan decides, with the approver's consent and ceiling first and a line in the release's
+      ledger, docs/calibration/<version>-ledger.md (dl-044, keeping dl-006's gaps closed).
     role: developer
     actions:
       - memory.submit
   - name: real-agent-check
     description: >-
-      Once per wave, after its last task is done, and only when the release's plan (plan-006 for v0.4) decided it
-      for that wave because the wave's "Ends with" names behaviour the fake agent cannot show (a real session, a
-      model, a live tool): the real-agent half of the wave check. The approver consents first, with the model and
-      a spending ceiling; the campaign then runs outside the repository; its outcome is recorded in the release
-      element's wave section (consent date, model, ceiling, campaign id, cost per arm, outcome) and as a line of
-      the release's spending ledger, docs/calibration/<version>-ledger.md (dl-006). Never launched by a runner: a
-      manual step. It declares no `produces`, since WingFoil 0.3 would read an earlier release's ledger as its
-      evidence (D5).
+      This step is retired by dl-044: never launched, and no gate waits on it. It stays declared only because plan-006
+      holds records for it, which must keep naming a declared step. It was dl-006's once-per-wave real-agent half of the
+      wave check; a real-agent run during delivery is now a campaign (dl-022) decided in the release's plan, with
+      the approver's consent and ceiling and a line of the release's ledger. Optional and named by no
+      launch.optional, so a runner passes it over.
     role: developer
     optional: true
-    approval: { by_role: approver }

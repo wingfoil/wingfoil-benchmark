@@ -1,6 +1,7 @@
 // task-185 (AC2 to AC4): the wingfoil-runner arm's setup and the external runner in the run's image, offline once built,
 // with task-172's scripted fake as `claude`. No model is called and nothing is spent. WingFoil comes from the registry at
-// the arm's version, so that no clone is needed; the runner's harness is built from this repository.
+// the arm's version, so that no clone is needed; the runner's harness is built from this repository, at the last commit
+// whose scripts/runner/ is the version the arm pins (task-189: the repository's own runner moved past it).
 import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -31,6 +32,30 @@ const options = {
   agent: undefined as never,
   containerEnv: { FAKE_CLAUDE_SCRIPT: '/home/node/fake-script.json' },
 };
+
+/** The runner version the arm pins (arms/wingfoil-runner/setup.sh RUNNER_TAG). */
+const ARM_RUNNER = 'runner-1.2.11';
+
+/**
+ * The newest commit of this repository whose scripts/runner/VERSION is `version`: HEAD while the repository's own
+ * runner is the arm's, else the parent of the commit that moved it on (task-189 moved it to 1.2.13).
+ */
+function lastCommitAtRunner(version: string): string {
+  const run = (args: string[]): string =>
+    execFileSync('git', ['-C', repoPath('.'), ...args], { encoding: 'utf8' }).trim();
+  const at = (commit: string): string => {
+    try {
+      return run(['show', `${commit}:scripts/runner/VERSION`]);
+    } catch {
+      return '';
+    }
+  };
+  if (at('HEAD') === version) return run(['rev-parse', 'HEAD']);
+  for (const commit of run(['log', '--format=%H', '--', 'scripts/runner/VERSION']).split('\n')) {
+    if (at(commit) !== version && at(`${commit}^`) === version) return run(['rev-parse', `${commit}^`]);
+  }
+  throw new Error(`no commit of this repository has scripts/runner/VERSION ${version}`);
+}
 
 /** WingFoil 0.3.2 from the registry in the layout the base arm's prelude unpacks. */
 async function wingfoilArtefact(): Promise<string> {
@@ -69,7 +94,9 @@ describe('the wingfoil-runner arm in a real container (task-185)', () => {
     if (!arm.ok) throw new Error(JSON.stringify(arm.issues));
     const scenario = loadScenario(repoPath('scenarios'), 'S1', '1.1');
     if (!scenario.ok) throw new Error(JSON.stringify(scenario.issues));
-    const head = execFileSync('git', ['-C', repoPath('.'), 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    const setupPin = readFileSync(repoPath('arms', 'wingfoil-runner', 'setup.sh'), 'utf8');
+    expect(setupPin, 'the arm still pins the runner this test builds').toContain(`RUNNER_TAG=${ARM_RUNNER}`);
+    const head = lastCommitAtRunner(ARM_RUNNER.slice('runner-'.length));
     const harnesses = await prepareHarnesses(
       {
         id: IMAGE,
