@@ -85,3 +85,51 @@ in the Context's "Done").
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**Build** (2026-12-05, developer), on the task's branch:
+
+- `4c35c2d4`: the red tests, `test/unit/runner/notify.test.ts`.
+- `83cbe673`: the change in `src/runner/machine.ts`, the three vitest configurations and `README.md`.
+
+**The variable** is `WINGFOIL_BENCHMARK_NOTIFY`, exported as `NOTIFY_VARIABLE` by `src/runner/machine.ts`; only the
+exact value `off` turns `notify-send` off.
+
+**Deviation from the Design:** `spawnReal` is unchanged. A second function, `spawnNotice`, reads the variable and calls
+it, and is `desktopNotice`'s default. The behaviour is the Design's.
+
+**Red, then green** (`npm run test -- test/unit/runner/notify.test.ts`):
+
+- At `4c35c2d4`: `Tests 5 failed | 4 passed (9)`. The campaign case recorded one call of the fake `notify-send`,
+  titled "wingfoil benchmark", with `7e5258490b34 ended: completed, 1 run`. The four that passed are the
+  characterization cases of AC3.
+- With the change, together with `test/acceptance/quota-wait.test.ts`: `Test Files 2 passed (2)`,
+  `Tests 25 passed (25)`. The command exits 1 there on the coverage thresholds only, as a run of two files does.
+
+**Checks at `83cbe673`:**
+
+- `npm run lint`: `All matched files use Prettier code style!`, no eslint finding.
+- `npm run pre-review -- main`: markdown, prettier and eslint pass; `tsc` is **red** with errors in
+  `scripts/exec-bits.mjs` only. `npm run -s typecheck` gives errors in the same file on `main` at `8f2dae47`, and the
+  branch does not change it: this is bug-058. The script stops there, so its `doc-versions`, `exec-bits`, tests and
+  `tests-related` stages did **not** run.
+- In place of the test stages:
+  `npm run test -- test/unit/runner test/unit/cli test/unit/docs test/unit/architecture test/acceptance
+  --maxWorkers=2 --coverage.enabled=false --reporter=dot`: `Test Files 58 passed (58)`, `Tests 959 passed (959)`.
+  The docs and traceability tests are among them. This is a choice of folders, not `vitest related`.
+- `npm run test:bin -- --maxWorkers=2 --reporter=dot`: `Test Files 4 passed (4)`, `Tests 22 passed (22)`.
+
+**Not checked here:**
+
+- `test:docker` was not run: its configuration is covered only by the guard that reads `test.env`.
+- The full suites were not run (AGENTS.md: the runner runs them before the review), so no count of `notify-send` calls
+  over a whole run of the suite was taken.
+- The independent review (AC4, dl-020) is the review step's.
+- No real desktop notice was sent to check a real campaign; AC3's cases use the fake `notify-send`.
+
+**Commands:**
+
+- `npx prettier --write` was refused by the headless run's permissions. `npm run -s format` was run instead, after
+  `npm run lint` listed the new test file as the only one to format; `git status` then showed that file only.
+- `wingfoil workflow next plan-006-release-v0.4` was first run in the worktree, not in the trunk checkout as the step
+  asks. It only reads, and showed the branch's older state (this task in `backlog`). Run again in the trunk checkout,
+  it showed `work-item.build` for this task, as expected.
