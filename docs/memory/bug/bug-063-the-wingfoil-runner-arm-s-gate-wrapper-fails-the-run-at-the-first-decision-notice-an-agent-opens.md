@@ -2,7 +2,7 @@
 id: bug-063-the-wingfoil-runner-arm-s-gate-wrapper-fails-the-run-at-the-first-decision-notice-an-agent-opens
 type: bug
 title: "The wingfoil-runner arm's gate wrapper fails the run at the first decision notice an agent opens"
-status: draft
+status: pending
 # fixed_by: task-…   # set by hand, with the fixing task's id, just before `approved → fixed`
 tags: ["runner","wingfoil-runner-arm","v0.4"]
 ---
