@@ -8,136 +8,14 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup -->
-### N-090 · 2026-12-03 · trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
+## Closed
 
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-03T15:12:41Z
-- **Line:** trunk
-- **Element:** trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
-- **Reason:** work-item.real-agent-check@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup waits for the approver
-- **Ready:** yes
-- **Head:** f76ae9a9
-- **Evidence:** run task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup/done/1 completed, checks integrated:pass
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-090 --reason 'Approved work-item.real-agent-check@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup at f76ae9a9: run task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup/done/1 completed, checks integrated:pass'`
-
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard -->
-### N-087 · 2026-12-03 · trunk:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-03T14:30:15Z
-- **Line:** trunk
-- **Element:** trunk:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard
-- **Reason:** work-item.real-agent-check@task:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard waits for the approver
-- **Ready:** yes
-- **Head:** 3788b9d7
-- **Evidence:** no run recorded on this element
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-087 --reason 'Approved work-item.real-agent-check@task:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard at 3788b9d7: no run recorded on this element'`
-
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first -->
-### N-084 · 2026-12-03 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-03T08:32:09Z
-- **Line:** trunk
-- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
-- **Reason:** work-item.real-agent-check@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first waits for the approver
-- **Ready:** yes
-- **Head:** 96825f14
-- **Evidence:** run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/done/1 completed, checks integrated:pass
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-084 --reason 'Approved work-item.real-agent-check@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first at 96825f14: run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/done/1 completed, checks integrated:pass'`
-
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
-### N-078 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-02T14:14:44Z
-- **Line:** trunk
-- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
-- **Reason:** work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link waits for the approver
-- **Ready:** yes
-- **Head:** fa9cea66
-- **Evidence:** run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/3 completed, checks integrated:pass
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-078 --reason 'Approved work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link at fa9cea66: run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/3 completed, checks integrated:pass'`
-
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for -->
-### N-077 · 2026-12-02 · trunk:task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-12-02T14:14:44Z
-- **Line:** trunk
-- **Element:** trunk:task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for
-- **Reason:** work-item.real-agent-check@task:task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for waits for the approver
-- **Ready:** yes
-- **Head:** a6c8687d
-- **Evidence:** no run recorded on this element
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-077 --reason 'Approved work-item.real-agent-check@task:task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for at a6c8687d: no run recorded on this element'`
-
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release -->
-### N-060 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-11-30T19:12:56Z
-- **Line:** trunk
-- **Element:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
-- **Reason:** work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release waits for the approver
-- **Ready:** yes
-- **Head:** e0b3ed6b
-- **Evidence:** run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/done/1 completed, checks integrated:pass
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-060 --reason 'Approved work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release at e0b3ed6b: run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/done/1 completed, checks integrated:pass'`
-
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
-### N-056 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-11-30T17:02:07Z
-- **Line:** trunk
-- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
-- **Reason:** work-item.real-agent-check@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component waits for the approver
-- **Ready:** yes
-- **Head:** 0d26f999
-- **Evidence:** run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/2 completed, checks integrated:pass
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-056 --reason 'Approved work-item.real-agent-check@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component at 0d26f999: run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/2 completed, checks integrated:pass'`
-
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
-### N-051 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-11-30T11:21:20Z
-- **Line:** trunk
-- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
-- **Reason:** work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
-- **Ready:** yes
-- **Head:** 5370c4da
-- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/done/1 completed, checks integrated:pass
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-051 --reason 'Approved work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at 5370c4da: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/done/1 completed, checks integrated:pass'`
-
-<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
-### N-046 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
-
-- **Status:** open
-- **Kind:** gate
-- **Opened:** 2026-11-28T10:53:21Z
-- **Line:** trunk
-- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
-- **Reason:** work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container waits for the approver
-- **Ready:** yes
-- **Head:** 6d0009a5
-- **Evidence:** run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/done/1 completed, checks integrated:pass
-- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-046 --reason 'Approved work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container at 6d0009a5: run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/done/1 completed, checks integrated:pass'`
+<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
 ### N-042 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
 
-- **Status:** open
+- **Status:** closed 2026-12-05T13:03:01Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-11-28T07:54:27Z
 - **Line:** trunk
@@ -148,9 +26,131 @@ runner's home; a notice is never edited by hand.
 - **Evidence:** run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/2 completed, checks integrated:pass
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-042 --reason 'Approved work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release at 985502e3: run task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release/done/2 completed, checks integrated:pass'`
 
-## Closed
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container -->
+### N-046 · 2026-11-28 · trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
 
-<!-- runner:closed -->
+- **Status:** closed 2026-12-05T13:03:01Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-28T10:53:21Z
+- **Line:** trunk
+- **Element:** trunk:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container
+- **Reason:** work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container waits for the approver
+- **Ready:** yes
+- **Head:** 6d0009a5
+- **Evidence:** run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-046 --reason 'Approved work-item.real-agent-check@task:task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container at 6d0009a5: run task-172-step-b-spike-the-external-runner-runner-1.2.0-drives-s1-in-the-run-s-container/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them -->
+### N-051 · 2026-11-30 · trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+
+- **Status:** closed 2026-12-05T13:03:01Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T11:21:20Z
+- **Line:** trunk
+- **Element:** trunk:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them
+- **Reason:** work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them waits for the approver
+- **Ready:** yes
+- **Head:** 5370c4da
+- **Evidence:** run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-051 --reason 'Approved work-item.real-agent-check@task:task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them at 5370c4da: run task-174-dl-023-s-repetitions-at-n-3-for-the-next-campaign-the-decision-and-the-preset-that-runs-them/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component -->
+### N-056 · 2026-11-30 · trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+
+- **Status:** closed 2026-12-05T13:03:01Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T17:02:07Z
+- **Line:** trunk
+- **Element:** trunk:task-175-dl-033-cost-differences-between-arms-decomposed-by-component
+- **Reason:** work-item.real-agent-check@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component waits for the approver
+- **Ready:** yes
+- **Head:** 0d26f999
+- **Evidence:** run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/2 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-056 --reason 'Approved work-item.real-agent-check@task:task-175-dl-033-cost-differences-between-arms-decomposed-by-component at 0d26f999: run task-175-dl-033-cost-differences-between-arms-decomposed-by-component/done/2 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release -->
+### N-060 · 2026-11-30 · trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+
+- **Status:** closed 2026-12-05T13:03:01Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-11-30T19:12:56Z
+- **Line:** trunk
+- **Element:** trunk:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release
+- **Reason:** work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release waits for the approver
+- **Ready:** yes
+- **Head:** e0b3ed6b
+- **Evidence:** run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-060 --reason 'Approved work-item.real-agent-check@task:task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release at e0b3ed6b: run task-176-dl-034-a-release-watch-that-prepares-the-pins-and-the-campaign-of-each-wingfoil-and-agent-release/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for -->
+### N-077 · 2026-12-02 · trunk:task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for
+
+- **Status:** closed 2026-12-05T13:03:01Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-02T14:14:44Z
+- **Line:** trunk
+- **Element:** trunk:task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for
+- **Reason:** work-item.real-agent-check@task:task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for waits for the approver
+- **Ready:** yes
+- **Head:** a6c8687d
+- **Evidence:** no run recorded on this element
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-077 --reason 'Approved work-item.real-agent-check@task:task-183-the-external-workflow-runner-moved-to-runner-1.2.9-the-patch-its-digest-and-the-requests-input-the-wingfoil-runner-arm-waits-for at a6c8687d: no run recorded on this element'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link -->
+### N-078 · 2026-12-02 · trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+
+- **Status:** closed 2026-12-05T13:03:01Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-02T14:14:44Z
+- **Line:** trunk
+- **Element:** trunk:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link
+- **Reason:** work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link waits for the approver
+- **Ready:** yes
+- **Head:** fa9cea66
+- **Evidence:** run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/3 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-078 --reason 'Approved work-item.real-agent-check@task:task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link at fa9cea66: run task-184-dl-033-s-cost-by-component-on-the-site-the-results-page-the-method-page-and-the-landing-link/done/3 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first -->
+### N-084 · 2026-12-03 · trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+
+- **Status:** closed 2026-12-05T13:03:01Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-03T08:32:09Z
+- **Line:** trunk
+- **Element:** trunk:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first
+- **Reason:** work-item.real-agent-check@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first waits for the approver
+- **Ready:** yes
+- **Head:** 96825f14
+- **Evidence:** run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-084 --reason 'Approved work-item.real-agent-check@task:task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first at 96825f14: run task-173-the-wingfoil-runner-arm-the-wingfoil-arm-s-step-b-on-the-external-runner-its-hypothesis-written-first/done/1 completed, checks integrated:pass'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard -->
+### N-087 · 2026-12-03 · trunk:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard
+
+- **Status:** closed 2026-12-05T13:03:01Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-03T14:30:15Z
+- **Line:** trunk
+- **Element:** trunk:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard
+- **Reason:** work-item.real-agent-check@task:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard waits for the approver
+- **Ready:** yes
+- **Head:** 3788b9d7
+- **Evidence:** no run recorded on this element
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-087 --reason 'Approved work-item.real-agent-check@task:task-188-the-runner-s-weekly-token-budget-at-30m-dl-043-its-comment-and-its-guard at 3788b9d7: no run recorded on this element'`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup -->
+### N-090 · 2026-12-03 · trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
+
+- **Status:** closed 2026-12-05T13:03:01Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-03T15:12:41Z
+- **Line:** trunk
+- **Element:** trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
+- **Reason:** work-item.real-agent-check@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup waits for the approver
+- **Ready:** yes
+- **Head:** f76ae9a9
+- **Evidence:** run task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup/done/1 completed, checks integrated:pass
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-090 --reason 'Approved work-item.real-agent-check@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup at f76ae9a9: run task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup/done/1 completed, checks integrated:pass'`
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages -->
 ### N-092 · 2026-12-04 · trunk:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages
