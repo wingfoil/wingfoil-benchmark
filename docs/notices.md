@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/3 -->
+### N-095 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-05T14:46:05Z
+- **Line:** trunk
+- **Element:** trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+- **Reason:** blocked (run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/3): the records of dry run 264 are in <main checkout>, which a headless step cannot read: run the copy commands in the task's note "Build step resumed again" (into <worktree>/.cache/task-187/, git-ignored), then relaunch this step for AC3, AC4's listing and the ledger line
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-095 --how "<what solved it>"`
+
 ## Closed
 
 <!-- runner:closed -->
