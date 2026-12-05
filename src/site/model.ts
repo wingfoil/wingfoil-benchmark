@@ -47,6 +47,8 @@ export interface RunRecord {
   readonly version: string;
   readonly manual?: { readonly sha256: string; readonly tokens: number };
   readonly harness?: RecordedHarness;
+  /** The external workflow runner that launched the run's steps (REQ-FMT-06, task-185), as the run recorded it. */
+  readonly workflowRunner?: RecordedHarness;
   /** What the arm declared of its harness (REQ-FMT-10), as the run recorded it. */
   readonly provides?: Readonly<Record<string, boolean>>;
   /** The arm's digest (REQ-FMT-13), as the run recorded it. */
@@ -122,6 +124,11 @@ export interface SiteModel {
   readonly records: readonly RunRecord[];
   /** Each harness arm's label, shown beside its values (T15, task-082): `harnessLabel` of its runs' records. */
   readonly harnesses?: Readonly<Record<string, string>>;
+  /**
+   * The arms reported apart (REQ-RES-03 as amended in 1.68, dl-037 B, task-186): those whose runs an external workflow
+   * runner launched, each with that runner's label. Absent when there is none.
+   */
+  readonly apart?: Readonly<Record<string, string>>;
   /** The planned runs that never started, of an execution declared final (REQ-CLI-06 as amended, task-080). */
   readonly notRun?: readonly string[];
   /**
@@ -135,10 +142,13 @@ export interface SiteModel {
   readonly reviewLoops?: readonly ReviewLoopEntry[];
 }
 
+const recordedHarness = z.object({ tool: z.string(), version: z.string().optional(), commit: z.string() });
+
 const runRecord = z.object({
   scenario_hash: z.string(),
   manual: z.object({ sha256: z.string(), tokens: z.number() }).optional(),
-  harness: z.object({ tool: z.string(), version: z.string().optional(), commit: z.string() }).optional(),
+  harness: recordedHarness.optional(),
+  workflow_runner: recordedHarness.optional(),
   provides: z.record(z.string(), z.boolean()).optional(),
   arm_digest: z.string().optional(),
   attempts: z.number().int().optional(),
@@ -430,6 +440,9 @@ export function siteModel(root: string, execution: string): Result<SiteModel> {
           version: group.version,
           ...(record.value.manual === undefined ? {} : { manual: record.value.manual }),
           ...(record.value.harness === undefined ? {} : { harness: record.value.harness }),
+          ...(record.value.workflow_runner === undefined
+            ? {}
+            : { workflowRunner: record.value.workflow_runner }),
           ...(record.value.provides === undefined ? {} : { provides: record.value.provides }),
           ...(record.value.arm_digest === undefined ? {} : { armDigest: record.value.arm_digest }),
           ...(record.value.attempts === undefined ? {} : { attempts: record.value.attempts }),
@@ -510,6 +523,7 @@ export function siteModel(root: string, execution: string): Result<SiteModel> {
   });
 
   const count = (list: readonly Group[]) => list.reduce((sum, group) => sum + group.runs.length, 0);
+  const apart = runnerLabels(all, records);
   return ok({
     campaign: aggregate.campaign,
     execution: aggregate.execution,
@@ -522,6 +536,7 @@ export function siteModel(root: string, execution: string): Result<SiteModel> {
     slices: aggregate.slices,
     records: all.flatMap((group) => group.runs.flatMap((run) => records.get(run) ?? [])),
     harnesses: harnessLabels(all, records, pinnedVersions(executionDir)),
+    ...(Object.keys(apart).length === 0 ? {} : { apart }),
     ...(aggregate.not_run === undefined ? {} : { notRun: aggregate.not_run }),
     primaryOf: primaryOf.value,
     ...(aggregate.parity === undefined ? {} : { parity: aggregate.parity }),
@@ -625,6 +640,23 @@ function harnessLabels(
           return harness.version === undefined && pin !== undefined ? { ...harness, version: pin } : harness;
         });
       const label = harnessLabel(harnesses);
+      return label === undefined ? [] : [[arm, label]];
+    }),
+  );
+}
+
+/** The external workflow runner's label of each arm whose runs recorded one, in the arms' order by name. */
+function runnerLabels(
+  groups: readonly Group[],
+  records: ReadonlyMap<string, RunRecord>,
+): Record<string, string> {
+  const arms = [...new Set(groups.map((group) => group.arm))].sort(byCodeUnit);
+  return Object.fromEntries(
+    arms.flatMap((arm) => {
+      const runners = groups
+        .filter((group) => group.arm === arm)
+        .flatMap((group) => group.runs.flatMap((run) => records.get(run)?.workflowRunner ?? []));
+      const label = harnessLabel(runners);
       return label === undefined ? [] : [[arm, label]];
     }),
   );
