@@ -2,7 +2,7 @@
 id: task-190-fix-bug-061-no-test-reaches-the-real-notify-send
 type: task
 title: "Fix bug-061: no test reaches the real notify-send"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
