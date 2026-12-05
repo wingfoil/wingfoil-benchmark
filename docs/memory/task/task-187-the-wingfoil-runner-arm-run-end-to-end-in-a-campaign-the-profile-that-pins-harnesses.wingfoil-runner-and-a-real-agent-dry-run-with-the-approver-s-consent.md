@@ -53,10 +53,8 @@ and its ledger line.
 2. **Profile, green.** `campaigns/wingfoil-runner.dry-run.yaml`:
    - `harnesses.wingfoil: { tool: wingfoil, version: v0.3.2 }` (task-171's pin);
    - `harnesses.wingfoil-runner: { tool: wingfoil-runner, version: 1.2.11, commit:
-     54ec82bfc6507f035e28c027bed5d1402288d1a8 }`. It is the commit that brought the runner's files to 1.2.11;
-     `git log 54ec82bf..HEAD` shows no later change under `scripts/{runner,checks,lib,setup}`,
-     `.wingfoil/agents/custom` or `package.json`, which is what the harness build reads. A full SHA keeps the pin when
-     the repository's runner moves on (task-189);
+     54ec82bfc6507f035e28c027bed5d1402288d1a8 }`. It is the commit that brought the runner's files to 1.2.11. A full
+     SHA keeps the pin now that the repository's runner is 1.2.13 ("After task-189", below);
    - agent `claude-code` 2.1.300, `claude-sonnet-5-5` at effort `medium`, approver policy `v5`, `currency` as
      `campaigns/claude-step-a.dry-run.yaml`;
    - `caps: { step_time_s: 1800, step_tokens: 10000000, run_cost_eur: <the consented ceiling> }`.
@@ -91,6 +89,33 @@ and its ledger line.
   reading them. If they cannot show it, the note says so.
 - `features` and `acceptance` are empty in the frontmatter, left as filed.
 
+### After task-189 (read again on 2026-12-05)
+
+The park of 2026-12-04 put task-189 first. What it changes here:
+
+- **The arm stays on runner-1.2.11.** task-189 moved this repository's runner to 1.2.13 and left the arm's pin
+  (`arms/wingfoil-runner/setup.sh`, `RUNNER_TAG=runner-1.2.11`). Its Review notes say, for this task, that the profile
+  names a commit with 1.2.11, or the arm moves to 1.2.13 by a decision of its own. AC1 says 1.2.11, and no
+  decision-log's title (dl-001 to dl-044) is such a decision. This task does not move the arm.
+- **The pin of the Plan's step 2 holds.** Since `54ec82bf`, the harness build's inputs changed in two commits,
+  `6f050ae4` (the runner's files) and `b6e8053a` (the Claude adapters), both task-189's
+  (`git log 54ec82bf..HEAD -- scripts/{runner,checks,lib,setup} .wingfoil/agents/custom package.json`). At `54ec82bf`
+  those paths equal those at `01c41c6d`, the parent of `6f050ae4` (`git diff --stat 54ec82bf 6f050ae4~1 -- …` is
+  empty), which task-189's docker test builds from.
+- **So a newer commit must not be pinned.** `workflowRunnerBuild` (`src/runner/harness.ts`) takes the runner's files
+  and the adapters from the pinned commit, and `setup.sh` checks 1.2.11's manifest digest.
+- **The task branch is behind `main`** (it is at `0b803882`, with no commit of its own). The build brings `main` in
+  before its red test.
+- **No real-agent-check gate follows** (dl-044 item 6): the run and its records (AC3) are done before the review.
+- **To say when the consent is asked.** dl-044 item 6 calls a real-agent run during delivery a dl-022 campaign that
+  the release's plan decides. plan-006 names the spike's dry run in W21 and not this one; its Constraints ask for the
+  approver's consent and a ledger line, as AC2 does. The consent question names this, so that the approver's answer
+  covers it.
+- **Where the run is made** (directive `multi-session`): from the main checkout, so that the records and transcripts
+  outlive the task's worktree. Before the merge, `--profile` takes the profile's path in the worktree (`checkDryRun`
+  resolves it from the root; not run).
+- `docs/calibration/v0.4-ledger.md` does not exist yet: the Plan's step 5 creates it.
+
 ## Execution notes
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
@@ -100,3 +125,9 @@ and its ledger line.
 repository; no test, build or run, no code changed, nothing spent. Branch and worktree existed already. Commands:
 `wingfoil workflow next plan-006-release-v0.4`, as declared (it listed this step with `memory.submit`, evidence
 `state`); `memory submit`, run after this note to move the task to in-progress.
+
+**Start step resumed, 2026-12-05 (headless developer session), after the park of 2026-12-04.** The park's point, resume
+after task-189 on runner-1.2.13: the Design was read again against `main` after task-189, and "After task-189" added;
+the Plan's step 2 changed in its reason only. The four classes are unchanged. No test, build or run, no code changed,
+nothing spent. Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared (this step, `memory.submit`,
+evidence `state`); this note committed on its own (W-01), then `memory submit`.
