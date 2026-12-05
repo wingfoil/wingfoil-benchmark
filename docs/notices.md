@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:decision-trunk-task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/1 -->
 ### N-093 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
 
-- **Status:** open
+- **Status:** closed 2026-12-05T13:22:44Z — approved by the approver: Consent: one real-agent dry run of S1@1.1 in the wingfoil-runner arm from campaigns/wingfoil-runner.dry-run.yaml, ceiling 8 EUR, run by the approver from the main checkout. A dl-022 campaign under dl-044 item 6, so not named in W21. AC4 accepted as met by task-185's characterization test and run.json's runner digests.
 - **Kind:** decision
 - **Opened:** 2026-12-05T13:20:05Z
 - **Line:** trunk
 - **Element:** trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
 - **Reason:** decision (run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/1): Do you consent to one real-agent dry run of S1@1.1 in the wingfoil-runner arm (campaigns/wingfoil-runner.dry-run.yaml: Claude Code 2.1.300, claude-sonnet-5-5 at effort medium, no review loop, ceiling 8 EUR), run by you from the main checkout, although plan-006 does not name it in W21 (dl-044 item 6), with AC4 met by the pack's characterization test and run.json's runner digests instead of a harness archive?
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-093 --reason "<ruling>" [--reject]`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
 ### N-042 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
