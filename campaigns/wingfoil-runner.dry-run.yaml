@@ -1,0 +1,20 @@
+# The dry-run profile of the wingfoil-runner arm (task-187; REQ-RUN-22, REQ-FMT-01; dl-037 B): the wingfoil arm's
+# WingFoil v0.3.2 (task-171) with its steps launched by the external workflow runner at 1.2.11, the release the arm's
+# setup pins (arms/wingfoil-runner/setup.sh). The runner's pin is the commit of this repository that brought its files
+# to 1.2.11, in full, since the repository's own runner has moved on (task-189). Claude Code 2.1.300 on Sonnet 5.5 (the
+# only model the runner's adapter launches, task-185) at effort medium, approver policy v5, no review loop (untried on
+# this arm, bug-059). Written whole (task-101: profiles do not extend presets).
+# Spending: run_cost_eur is the ceiling proposed to the approver, 8 EUR for one run; it is no consent to run
+# (task-187 records the approver's answer). It is checked between the runner's calls, so one call can pass it.
+harnesses:
+  wingfoil: { tool: wingfoil, version: v0.3.2 }
+  wingfoil-runner:
+    { tool: wingfoil-runner, version: 1.2.11, commit: 54ec82bfc6507f035e28c027bed5d1402288d1a8 }
+agent:
+  name: claude-code
+  version: 2.1.300
+  effort: { claude-sonnet-5-5: medium }
+models: { default: claude-sonnet-5-5 }
+approver_policy: v5
+caps: { step_time_s: 1800, step_tokens: 10000000, run_cost_eur: 8 }
+currency: { usd_to_eur: 0.8917 }
