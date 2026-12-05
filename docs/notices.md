@@ -152,6 +152,31 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages -->
+### N-092 · 2026-12-04 · trunk:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages
+
+- **Status:** closed 2026-12-05T11:02:34Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-04T16:51:29Z
+- **Line:** trunk
+- **Element:** trunk:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages
+- **Reason:** work-item.approve@task:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages waits for the approver
+- **Ready:** yes
+- **Head:** e95283ac
+- **Evidence:** run task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-092 --reason 'Approved work-item.approve@task:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages at e95283ac: run task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages/review/1 completed'`
+
+<!-- key:decision-trunk-task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages/build/1 -->
+### N-091 · 2026-12-03 · trunk:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages
+
+- **Status:** closed 2026-12-04T11:26:34Z — approved by the approver: Approved: dl-021's table gains the 'B on the runner' row as proposed in task-186's notes (runner-1.2.11 and its digest, as arms/wingfoil-runner/arm.yaml pins them; reported apart, read against D on 0.4); the approver's session adds it with memory amend.
+- **Kind:** decision
+- **Opened:** 2026-12-03T15:55:32Z
+- **Line:** trunk
+- **Element:** trunk:task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages
+- **Reason:** decision (run task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages/build/1): Do you approve adding the proposed "B on the runner" row (in task-186's Execution notes) to dl-021's table, edited and recorded with `memory amend` by your session, before task-186's build is recorded and goes to review?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-091 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup -->
 ### N-089 · 2026-12-03 · trunk:task-185-the-wingfoil-runner-arm-in-the-campaign-the-runner-s-harness-archive-the-wrapper-loop-over-run.mjs-container-requests-the-records-through-the-writers-and-the-dry-run-of-its-setup
 
