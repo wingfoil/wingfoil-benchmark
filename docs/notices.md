@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/2 -->
+### N-094 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-05T13:27:52Z
+- **Line:** trunk
+- **Element:** trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+- **Reason:** blocked (run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/2): the consented dry run (N-093) is the approver's to make and no wingfoil-runner records exist yet; run it from the trunk checkout, then relaunch this step for AC3, AC4's listing and the ledger line
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-094 --how "<what solved it>"`
+
 ## Closed
 
 <!-- runner:closed -->
