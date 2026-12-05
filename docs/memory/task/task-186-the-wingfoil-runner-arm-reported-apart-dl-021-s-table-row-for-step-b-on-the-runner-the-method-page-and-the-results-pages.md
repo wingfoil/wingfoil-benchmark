@@ -2,7 +2,7 @@
 id: task-186-the-wingfoil-runner-arm-reported-apart-dl-021-s-table-row-for-step-b-on-the-runner-the-method-page-and-the-results-pages
 type: task
 title: "The wingfoil-runner arm reported apart: dl-021's table row for step B on the runner, the method page and the results pages"
-status: approved
+status: done
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
