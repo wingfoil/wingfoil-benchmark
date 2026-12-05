@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:blocked-trunk-task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/2 -->
 ### N-094 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
 
-- **Status:** open
+- **Status:** closed 2026-12-05T14:39:54Z — The consented dry run of S1@1.1 in the wingfoil-runner arm (N-093) was run by the approver from the main checkout: results/dry-runs/264 there, outcome failed at request 1 (build ran as a checkpoint on the plan instance, deliver opened decision N-002 that the fixed approver does not rule), cost 0.40 EUR within the 8 EUR ceiling; the records (run.json with the runner's digests, transcript, launches) are there for AC3 and the ledger line.
 - **Kind:** blocked
 - **Opened:** 2026-12-05T13:27:52Z
 - **Line:** trunk
 - **Element:** trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
 - **Reason:** blocked (run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/2): the consented dry run (N-093) is the approver's to make and no wingfoil-runner records exist yet; run it from the trunk checkout, then relaunch this step for AC3, AC4's listing and the ledger line
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-094 --how "<what solved it>"`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:decision-trunk-task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/1 -->
 ### N-093 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
