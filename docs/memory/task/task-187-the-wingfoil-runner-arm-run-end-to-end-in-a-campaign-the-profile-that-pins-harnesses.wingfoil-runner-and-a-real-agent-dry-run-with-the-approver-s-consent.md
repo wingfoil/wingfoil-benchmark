@@ -229,3 +229,62 @@ node scripts/ledger-lines.mjs dry-runs . --after 263 --token-file <token file> \
   note.
 - Commands: `wingfoil workflow next plan-006-release-v0.4`, which showed this step as `agent.execute`, evidence
   `record`, as declared (listed among the other ready steps). No `memory` transition. Nothing spent.
+
+**Build step resumed a third time, 2026-12-05 (headless developer session): dry run 264's records read and committed.**
+Source: the approver's copy under `<worktree>/.cache/task-187/` (N-095). This session ran no agent and spent nothing.
+
+- Task branch, `bfc7be86`: the 8 record files of `results/dry-runs/264/` that git does not ignore (the ledger line
+  says the secret scan is clean; this session did not run the scan, and a search of those files for home paths, an
+  e-mail domain and a key prefix found only the container's `/home/node`), and `docs/calibration/v0.4-ledger.md`,
+  new, with the approver's line unchanged. `transcript.jsonl` stays git-ignored.
+- The run: `S1@1.1`, `wingfoil-runner`, outcome `failed` at request 1 of 5 ("a decision notice: the fixed approver
+  rules gates only"), 1 intervention, 60 turns, 168957 ms, 0.4489 USD (0.4002 €) of the 8 EUR ceiling. Five launches:
+  inception, specification, plan and build `completed`, deliver `blocked`. `run.json` pins runner 1.2.11 at
+  `54ec82bf` and WingFoil v0.3.2 at `6de2e13c`; the setup log reports the 17 common files matching the manifest,
+  digest `ac88e8c1…`.
+
+**AC3, the four observations** (read from `run.json`, `usage.json`, `launches.json`, `transcript.jsonl`):
+
+1. **Transcripts from Claude Code's session files: observed.** `transcript.jsonl` (495 lines) holds the session-file
+   records of all five launches' sessions (`bacdae60`, `eab119c7`, `2e1303e6`, `e530f217`, `e8cf46c3`), in launch
+   order, each followed by its launch's result line.
+2. **Usage with real subagents: not observed.** No subagent started: each of the five result lines says
+   `subagent_stats.spawned: 0`, no record is a sidechain and no `Agent` tool call appears. So the reading of
+   subagents' session files and their usage is still untried with a real agent. The totals without them agree: the
+   five launches sum to `usage.json` and to `run.json`'s step (96 input, 14781 output, 78217 cache-write, 1053118
+   cache-read tokens, 0.4488563 USD).
+3. **Auto-memory off between launches: nothing of it seen; not shown directly.** The transcript records the sessions'
+   system prompts, and a search of the whole file for a memory directory, `MEMORY.md`, `.claude/projects` or an
+   auto-memory instruction finds nothing. The container gets `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`
+   (`src/agents/profile.ts`, `src/runner/run.ts`). The records do not hold the container's `~/.claude`, and no run
+   with memory on was made to compare.
+4. **Observed model: `claude-sonnet-5-5` only**, in the session records and in the results' `modelUsage`; effort
+   `medium`, Claude Code 2.1.300, as pinned.
+
+Not exercised, the run having ended at request 1: requests 2 to 5, the cut of the workspace's history between two
+requests' steps, and a run that completes. Defects the run showed are filed: bug-062 (the build phase prompted as a
+checkpoint, nothing implemented), bug-063 (the wrapper fails the run at a decision notice) and bug-064 (`wingfoil
+memory show` not allowed), all `approved` when read. No other fix is made here.
+
+**AC4** (as the approver accepted it, N-093):
+
+- `test/unit/results/runner-harness-pack.test.ts` passes, run with the profile's test: 2 files, 8 tests.
+- `run.json`'s `workflow_runner` digests match the copied artefact, hashed by this session: `wingfoil-runner.tgz`
+  `d9f28f4b…a4eb` (`tarball_sha256`), `installed.tgz` `9c542cd3…b146` (`installed_sha256`, `artifact_sha256`); the
+  artefact's `harness.json` names `54ec82bf…`.
+- Listing of `installed.tgz` (the approver's, `node_modules` left out), under `wingfoil-runner/1.2.11/`: 20 files.
+  `common/scripts/`: `checks/` (5), `lib/` (2), `runner/` (11, with `run.mjs`, `gate.mjs`, `VERSION`,
+  `MANIFEST.sha256`, two under `systemd/`); `adapters/`: `claude-sonnet.yaml`, `claude-opus.yaml`. The names are those
+  of `git ls-tree 54ec82bf -- scripts/{runner,checks,lib} .wingfoil/agents/custom`; contents were not compared.
+- No harness archive of an execution exists: a dry run gets none.
+
+**Checks on `bfc7be86`'s files:** `test/unit/docs`, `test/unit/results` and the profile's test, 26 files, 329 passed
+(coverage off). `npm run -s typecheck` fails with the 4 errors of `scripts/exec-bits.mjs` (bug-058). The full suites
+were not run here.
+
+**For the merge.** <main checkout> holds the same `results/dry-runs/264/` as untracked files, as far as the reports
+say (not read here). Git can refuse a merge or pull there that would overwrite untracked files: if it does, move that
+folder aside first, and keep its `transcript.jsonl`, which exists in no commit.
+
+Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared (this step, `agent.execute`, evidence
+`record`). No `memory` transition.
