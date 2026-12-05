@@ -171,3 +171,26 @@ BENCH_AGENT_TOKEN_FILE=<token file> BENCH_WINGFOIL_REPO=<WingFoil clone> \
 
 **Left for the build after the run:** the consent recorded with the approver's name, date and words; AC3's records read
 and noted; AC4's listing; the line in `docs/calibration/v0.4-ledger.md` (the file is still to be created).
+
+**Consent given (AC2), 2026-12-05T13:22:44Z.** Approver: Roberto Pompermaier, answering notice N-093
+(`docs/notices.md`), before any run. The words:
+
+> Consent: one real-agent dry run of S1@1.1 in the wingfoil-runner arm from campaigns/wingfoil-runner.dry-run.yaml,
+> ceiling 8 EUR, run by the approver from the main checkout. A dl-022 campaign under dl-044 item 6, so not named in W21.
+> AC4 accepted as met by task-185's characterization test and run.json's runner digests.
+
+It settles the three points above and the ceiling "Proposed for the consent" (the Design's heading there still says not
+given: this note is later). AC4 needs no harness archive.
+
+**Build step resumed, 2026-12-05 (headless developer session): consent recorded; the run is not recorded yet.**
+
+- No `results/dry-runs/*/runs/*/wingfoil-runner/` in <trunk checkout> or in the other checkout of this repository on
+  this machine (file search); the highest dry run seen in both is 263. This session ran no agent and spent nothing: the
+  consent names the approver as the one who runs it. AC3, AC4's listing and the ledger line wait for the records.
+- **Which checkout.** Run it in <trunk checkout>, this clone's main worktree (`git worktree list`), which holds
+  `arms/wingfoil-runner/`. The other checkout has no `arms/wingfoil-runner/` (file search), so as it stands it cannot
+  run this arm.
+- The command is the one under "The run, once consented", with <trunk checkout> as `<main checkout>`.
+- The profile's comment now says the ceiling is consented, for that one run (it said proposed).
+- Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared (this step, `agent.execute`, evidence
+  `record`). No `memory` transition.
