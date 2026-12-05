@@ -194,3 +194,38 @@ given: this note is later). AC4 needs no harness archive.
 - The profile's comment now says the ceiling is consented, for that one run (it said proposed).
 - Commands: `wingfoil workflow next plan-006-release-v0.4`, as declared (this step, `agent.execute`, evidence
   `record`). No `memory` transition.
+
+**Build step resumed again, 2026-12-05 (headless developer session): the run is made, its records are out of reach.**
+
+- **Reported, not read here.** N-094 (the approver): the consented run is `results/dry-runs/264` in <main checkout>,
+  outcome `failed` at request 1, 0.40 EUR within the 8 EUR ceiling. bug-062, bug-063 and bug-064 are filed from it.
+  This session read none of its records.
+- **Why.** No `results/dry-runs/264` in <trunk checkout> or <worktree> (file search). A headless session reads only
+  those two folders; a listing of a folder outside them was refused. So the earlier note's "Which checkout" did not
+  hold for the run, and AC3, AC4's listing and the ledger line are still to do.
+- **What brings them into reach.** A copy under `<worktree>/.cache/task-187/`, which git ignores (`.gitignore`,
+  `.cache/`): the checkout stays clean, and the runner's start of a step has nothing uncommitted to stash. Run by the
+  approver (not run):
+
+```bash
+cd <main checkout>
+H=.cache/harnesses/wingfoil-runner/54ec82bfc6507f035e28c027bed5d1402288d1a8
+OUT=<worktree>/.cache/task-187
+mkdir -p "$OUT/root/results/dry-runs" "$OUT/harness"
+cp -r results/dry-runs/264 "$OUT/root/results/dry-runs/"
+cp -r "$H/." "$OUT/harness/"
+tar -tzf "$H/installed.tgz" | grep -v node_modules > "$OUT/harness-files.txt"
+sha256sum "$H"/*.tgz > "$OUT/harness-sha256.txt"
+node scripts/ledger-lines.mjs dry-runs . --after 263 --token-file <token file> \
+  --element "[task-187](../memory/task/task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent.md)" \
+  --consent "the approver, N-093, 2026-12-05" --ceiling "8 EUR (\`run_cost_eur\`)" > "$OUT/ledger-line.md"
+```
+
+- **Then, in the next build step:** read the copy and note AC3's four observations and AC4's listing; commit the
+  records git does not ignore under `results/dry-runs/264/`, as earlier dry runs are tracked, only if the ledger line
+  says the secret scan is clean; create `docs/calibration/v0.4-ledger.md` with that line.
+- **For the review.** The Context's "Done" asks for the run recorded, not for a passing run. The failure's causes are
+  bug-062 and bug-063 (pending); what the run could not exercise because it ended at request 1 is to be said in AC3's
+  note.
+- Commands: `wingfoil workflow next plan-006-release-v0.4`, which showed this step as `agent.execute`, evidence
+  `record`, as declared (listed among the other ready steps). No `memory` transition. Nothing spent.
