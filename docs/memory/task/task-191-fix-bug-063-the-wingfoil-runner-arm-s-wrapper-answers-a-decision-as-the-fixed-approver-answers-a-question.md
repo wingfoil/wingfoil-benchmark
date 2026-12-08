@@ -3,26 +3,64 @@ id: task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as
 type: task
 title: "Fix bug-063: the wingfoil-runner arm's wrapper answers a decision as the fixed approver answers a question"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+release: v0.4
+wave: W21
+features: [F2.8]
+acceptance: []
+requirements: [REQ-RUN-22, REQ-FMT-06]
+fixes: [bug-063-the-wingfoil-runner-arm-s-gate-wrapper-fails-the-run-at-the-first-decision-notice-an-agent-opens]
+tags: ["bug","wingfoil-runner-arm","v0.4"]
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+[bug-063](../bug/bug-063-the-wingfoil-runner-arm-s-gate-wrapper-fails-the-run-at-the-first-decision-notice-an-agent-opens.md):
+in task-187's dry run (`results/dry-runs/264`), `kanban-delivery.deliver` asked a decision (N-002 of the run's
+notices) and `arms/wingfoil-runner/gate-wrapper.mjs`, which rules gates only, left it to the caller and exited 3, so
+the run failed at request 1. In the wingfoil arm (step A) the fixed approver answers a session that asks a question
+with its policy's fixed reply (`src/core/approver.ts`, `REPLIES.question`: "No further input is available. Make the
+most reasonable choice, record it, and proceed."), within the policy's cap. The two arms are not measured under the
+same approver. The runner already offers what is needed: `waitingItems` gives a decision the runner opened and signed
+(`verified: true`) a `gate.mjs --container … --reason` command, and `gate.mjs` rules decisions (runner 1.2.11, the
+arm's pin). W21, after task-187; approved by the approver on 2026-12-08. bug-062 (the build phase prompted as a
+checkpoint) is the runner's, not this task's: a run of S1 may still fail at build until it is fixed.
+
+**Done** means: a step-B run's verified decision is answered by the fixed approver's question reply of the pinned
+policy and recorded as an intervention, so a decision no longer ends the run by itself; what the wrapper still leaves
+to the caller is named and tested.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+1. Red first: `planRulings` on a waiting.json with a verified `decision` item rules it with its own argv and cwd, the
+   ruling being the pinned policy's question reply, and leaves nothing to the caller for it.
+2. Red first: a decision that is not verified, and a `blocked` (or any other kind of) notice, are still left to the
+   caller with why, and the wrapper still exits 3 for them (characterization of today's behaviour for those kinds).
+3. Red first: the Benchmark's campaign runner records each decision the wrapper ruled as an intervention of kind
+   `question` with its reply, beside the gates' `approval` interventions (REQ-FMT-06, as amended in 1.67), and counts
+   it against the policy's `maxInterventions` per step as step A does; past the cap the wrapper leaves the decision to
+   the caller (exit 3), so a run cannot loop on questions.
+4. The wrapper's policy is the campaign's pinned `approver_policy` (v5 today), passed to the wrapper rather than
+   copied into it, so a change of policy text cannot drift between the arms (a test proves both arms read the same
+   reply).
+5. Docs: REQ-RUN-22's frame and the method page say the step-B arm's wrapper answers gates and verified decisions
+   (each with its reply) and leaves the rest to the caller; the arm's digest changes, which the notes record.
+6. Checks: `scripts/pre-review.sh main`, the docs and traceability tests, the full suites (the runner's live check
+   before the review); an independent review (dl-020). No real-agent run: a new dry run is a separate consent
+   (dl-022).
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+`planRulings` gains one branch: an item with `kind === 'decision'`, `verified === true` and an `argv` is ruled like a
+gate, with the reply of the pinned policy as its last argument (approve, never `--reject`). The reply comes from
+`approverPolicy(version).replies.question` through the arm's existing hand-off from the campaign runner to the
+container (an argument or environment variable of the wrapper, named in the notes), not from a string in the wrapper.
+The wrapper reports what it ruled (gates and decisions, with their kinds) so the campaign runner can record each as an
+intervention (`approval` for a gate, `question` for a decision) and apply the per-step cap. Everything else keeps
+today's path: an unverified notice, a block, an element notice, or a decision past the cap is left to the caller,
+and the run stops with exit 3.
+
+Out of scope: bug-062 (the runner's prompt for a phase without actions) and bug-064 (`memory show` in the runner's
+allowlist), both in the runner's files; scoring rules for a run that stops at a block.
 
 ## Execution notes
 
