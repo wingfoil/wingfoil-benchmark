@@ -12,6 +12,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as-the-fixed-approver-answers-a-question -->
+### N-098 · 2026-12-08 · trunk:task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as-the-fixed-approver-answers-a-question
+
+- **Status:** closed 2026-12-08T16:02:38Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-08T15:57:13Z
+- **Line:** trunk
+- **Element:** trunk:task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as-the-fixed-approver-answers-a-question
+- **Reason:** work-item.approve@task:task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as-the-fixed-approver-answers-a-question waits for the approver
+- **Ready:** yes
+- **Head:** 4ac004a6
+- **Evidence:** run task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as-the-fixed-approver-answers-a-question/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-098 --reason 'Approved work-item.approve@task:task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as-the-fixed-approver-answers-a-question at 4ac004a6: run task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as-the-fixed-approver-answers-a-question/review/1 completed'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-190-fix-bug-061-no-test-reaches-the-real-notify-send -->
 ### N-097 · 2026-12-08 · trunk:task-190-fix-bug-061-no-test-reaches-the-real-notify-send
 
