@@ -2,7 +2,7 @@
 id: task-190-fix-bug-061-no-test-reaches-the-real-notify-send
 type: task
 title: "Fix bug-061: no test reaches the real notify-send"
-status: in-progress
+status: in-review
 release: v0.4
 wave: W21
 features: []          # e.g. [F1.1, F3.1]
@@ -133,3 +133,20 @@ it, and is `desktopNotice`'s default. The behaviour is the Design's.
 - `wingfoil workflow next plan-006-release-v0.4` was first run in the worktree, not in the trunk checkout as the step
   asks. It only reads, and showed the branch's older state (this task in `backlog`). Run again in the trunk checkout,
   it showed `work-item.build` for this task, as expected.
+
+**Review** (2026-12-08, reviewer, independent review for AC4 and dl-020), of `main...83cbe673`: **accepted**.
+
+- The diff follows the Design. Only `desktopNotice`'s default spawner (`spawnNotice`) reads `NOTIFY_VARIABLE`, at
+  each call, and only the exact value `off` turns `notify-send` off. Injected spawners and `ports.notify` are not
+  affected, and `quota-wait.test.ts` is unchanged (AC3).
+- Other cases of the class (a test reaching a real desktop side effect through a default port): a search of `src/`
+  for `notify-send` and `desktopNotice(` finds one real spawner (`machine.ts`), reached only through
+  `src/cli/run.ts:454`'s fallback. Both go through the guarded default, so the code has no other path.
+- The child processes: the `npx bench` calls in `test/bin/bench.test.ts` pass `{ ...process.env, … }`, and the direct
+  calls inherit the environment, so the `test.env` of `vitest.bin.config.ts` reaches them.
+- The guards are real: the campaign case was red at `4c35c2d4` with one recorded call (Execution notes). The
+  configuration case checks all three configs, and the default suite runs none of the other two.
+- The runner's live check `full-suites` passed before this review. The `tsc` red in `pre-review` is bug-058's
+  (`scripts/exec-bits.mjs`), which was already there on `main`.
+- The changed files do not overlap the 16 commits `main` has gained since the branch point.
+- Left out on purpose and accepted: `test:runner` and the notices of `scripts/runner/run.mjs` (Design, Out of scope).
