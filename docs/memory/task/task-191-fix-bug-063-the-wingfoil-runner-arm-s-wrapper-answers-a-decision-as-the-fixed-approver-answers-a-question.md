@@ -141,3 +141,33 @@ Checks, in this step:
 task-171's `real-agent-check` (retired by dl-044) first and lists this task's `build` under "also ready", with one
 diagnostic. It was also run once, by mistake, from the task's worktree (read-only, nothing written), where it listed
 this task's `start` instead, the branch being behind `main`'s record.
+
+### Review (2026-12-08, reviewer)
+
+Read: the whole diff `main...e61afba8` (three commits, about 400 lines with the tests, under the 1 200-line bound).
+Accepted, with no blocker and no should-fix.
+
+- **AC 1–4:** `planRulings` rules a verified decision with its own argv and cwd plus the given reply, never
+  `--reject`; an unverified decision, a block, an element notice and a decision past the allowance are left, with why,
+  and the wrapper exits 3; `workflow-run.ts` records `question` beside `approval`, passes `policy.replies.question` and
+  `maxInterventions` less the request's interventions; the reply comes from `run.ts`'s resolved policy, and a test runs
+  the arm's own `gate-wrapper.mjs` with v5 and with a changed reply, checking that the wrapper holds no reply text.
+- **AC 5:** REQ-RUN-22 (1.69, amendment section) and the method page's `{#wingfoil-runner-arm}` say what is answered,
+  the cap and what is left; the docs test checks it. The digest change is in the build notes.
+- **AC 6:** the full suites passed (the runner's live check before this step). Run here:
+  `npm run test -- test/unit/arms test/unit/runner/workflow-run.test.ts test/unit/runner/workflow-arm-run.test.ts
+  test/unit/site/method-wingfoil-runner.test.ts test/unit/site/method-statements.test.ts --coverage.enabled=false
+  --maxWorkers=2`: 19 files, 221 tests passed. `npm run -s typecheck`: red only on the four errors of
+  `scripts/exec-bits.mjs` (bug-058), a file this branch does not change.
+- **nit (not fixed, no behaviour today):** the allowance is computed for `requests.current` and shared by every item
+  of one waiting.json, while each ruling is recorded at the request its element belongs to (`asked ?? current`). If
+  one waiting.json ever held items of two requests, the cap would be counted against the wrong request. The runner
+  serves one request at a time, so this does not happen in S1 today.
+- **nit (not fixed, outside AC 5):** experiment design §2 (its arm row and the step-B paragraph) still says the wrapper
+  answers the runner's gates. Nothing there is false, but it no longer says everything the wrapper answers. The build
+  notes already record this.
+- Not run by this review: `test:docker`, a real-agent run (dl-022).
+
+`wingfoil` commands (0.3.2): `workflow next plan-006-release-v0.4`: declared, the next step. Observed: it names
+task-171's `real-agent-check` first, as the build notes say, and other tasks' retired `real-agent-check` steps under
+"also ready".
