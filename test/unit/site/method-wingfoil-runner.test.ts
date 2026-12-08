@@ -50,6 +50,13 @@ describe('the method page on the wingfoil-runner arm (task-186, dl-037 B)', () =
     expect(arm).toMatch(/gates[^.]*fixed approver/);
   });
 
+  it('says which of the runner’s notices its wrapper answers, with what, and where the run stops (task-191)', () => {
+    const arm = paragraph('wingfoil-runner-arm');
+    expect(arm).toMatch(/decision[^.]*fixed reply to a question/);
+    expect(arm).toMatch(/intervention cap/);
+    expect(arm).toMatch(/leaves[^.]*block/);
+  });
+
   it('points to the paragraph from the list of arms and from the headline', () => {
     expect(paragraph('arms')).toContain('(#wingfoil-runner-arm)');
     expect(paragraph('headline')).toMatch(/reported apart[^{]*\(#wingfoil-runner-arm\)/);

@@ -5,9 +5,11 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { approverPolicy } from '../../../src/core/approver.js';
 import { runCampaign } from '../../../src/runner/index.js';
 import { findingsMessage, reviewerDouble, reviewLoopYaml } from '../../support/review-fixture.js';
 import {
+  decision,
   RUNNER_COMMIT,
   runnerCampaign,
   runnerDoubles,
@@ -19,10 +21,18 @@ import type { Round } from '../../support/workflow-runner-fixture.js';
 /** The campaign run in the baseline arm, then in the wingfoil-runner arm, whose run is returned. */
 async function runArm(
   rounds: readonly Round[],
-  options: { onCall?: (n: number) => void; loop?: Record<string, unknown>; signal?: AbortSignal } = {},
+  options: {
+    onCall?: (n: number) => void;
+    loop?: Record<string, unknown>;
+    signal?: AbortSignal;
+    wrapper?: 'arm';
+  } = {},
 ) {
   const { checked, root } = runnerCampaign(options.loop === undefined ? {} : { loop: options.loop });
-  const ports = runnerDoubles(rounds, options.onCall === undefined ? {} : { onCall: options.onCall });
+  const ports = runnerDoubles(rounds, {
+    ...(options.onCall === undefined ? {} : { onCall: options.onCall }),
+    ...(options.wrapper === undefined ? {} : { wrapper: options.wrapper }),
+  });
   const reviewer = reviewerDouble(() => findingsMessage());
   const summary = await runCampaign(checked, {
     ...ports,
@@ -66,6 +76,22 @@ describe('the campaign’s run of an arm that runs a workflow runner (task-185, 
       { n: 1, session: 's-1', outcome: 'completed', interventions: 1 },
       { n: 2, session: 's-3', outcome: 'completed', interventions: 0 },
     ]);
+  });
+
+  it('answers a decision with the question reply of the campaign’s pinned policy (task-191)', async () => {
+    const rounds = [
+      { code: 12, launches: 2, waiting: waiting(false, 1, [decision('N-002')]) },
+      { code: 0, launches: 3, waiting: waiting(true, null) },
+    ];
+
+    const { run, ports, read } = await runArm(rounds, { wrapper: 'arm' });
+
+    expect(run.outcome).toBe('completed');
+    const record = read('run.json') as { approver_policy: string };
+    const reply = approverPolicy(record.approver_policy)?.replies.question;
+    expect(run.steps[0]?.interventions).toEqual([{ step: 1, kind: 'question', reply }]);
+    const wrapper = ports.recorded.execs.find((exec) => exec.command.join(' ').includes('gate-wrapper.mjs'));
+    expect(wrapper?.command).toContain(reply);
   });
 
   it('records a failed run at the request the runner stopped in, its steps kept', async () => {

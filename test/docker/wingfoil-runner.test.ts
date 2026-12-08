@@ -9,7 +9,8 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { loadArm } from '../../src/arms/index.js';
-import { dockerCli, gitCli, systemProcess } from '../../src/core/index.js';
+import { approverPolicy, dockerCli, gitCli, systemProcess } from '../../src/core/index.js';
+import type { ApproverPolicy } from '../../src/core/index.js';
 import { readStepLaunches } from '../../src/results/index.js';
 import { prepareHarnesses } from '../../src/runner/harness.js';
 import { hostUser } from '../../src/runner/identity.js';
@@ -165,6 +166,7 @@ describe('the wingfoil-runner arm in a real container (task-185)', () => {
           caps: { step_time_s: 600, step_tokens: 10_000_000, run_cost_eur: 5 },
           currency: { usd_to_eur: 1 },
         },
+        policy: approverPolicy('v5') as ApproverPolicy,
         previousTree: setup.tree as string,
         previousCommit: setup.commit as string,
       },

@@ -1241,6 +1241,7 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
           scenario,
           model,
           pins: plan.pins,
+          policy,
           previousTree,
           previousCommit,
         },

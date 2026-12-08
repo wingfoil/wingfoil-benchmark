@@ -1,13 +1,13 @@
 // task-185 (REQ-FMT-05 and REQ-FMT-06 as amended in 1.67; REQ-RUN-17 applied): the run of an arm whose steps an
-// external workflow runner launches, step B. The Benchmark writes the scenario's prompts as the runner's requests, calls `run.mjs --container --until-idle`, answers
-// each stop for a gate with the arm's gate-wrapper.mjs, and records what was launched. It selects no step and writes no
-// prompt (dl-021 option A stays rejected).
+// external workflow runner launches, step B. The Benchmark writes the scenario's prompts as the runner's requests, calls
+// `run.mjs --container --until-idle`, answers each stop for a gate or a decision with the arm's gate-wrapper.mjs
+// (task-191), and records what was launched. It selects no step and writes no prompt (dl-021 option A stays rejected).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { agentProfile, foldModels, readSession, scrub } from '../agents/index.js';
 import type { ModelsUsage, SessionUsage } from '../agents/index.js';
-import type { ProcessResult, Scenario } from '../core/index.js';
+import type { ApproverPolicy, InterventionKind, ProcessResult, Scenario } from '../core/index.js';
 import { writeStepLaunches } from '../results/index.js';
 import type { LaunchEntry } from '../results/index.js';
 
@@ -71,6 +71,8 @@ export interface WorkflowContext {
   readonly scenario: Scenario;
   readonly model: string;
   readonly pins: Pick<RunPins, 'agent' | 'caps' | 'currency'>;
+  /** The campaign's pinned approver policy: the reply to a decision, and the cap on a request's interventions. */
+  readonly policy: Pick<ApproverPolicy, 'replies' | 'maxInterventions'>;
   /** The setup's snapshot, which the first request's patch and commits start from. */
   readonly previousTree: string;
   readonly previousCommit: string;
@@ -178,14 +180,17 @@ function totals(sessions: readonly Session[]): { usage: SessionUsage; models: Mo
   return { usage, models: Object.fromEntries(sorted) };
 }
 
-/** The approval of each gate the wrapper ruled: the ruling is the last argument of the command it printed. */
-function rulings(output: ProcessResult): { id: string; reply: string }[] {
+/**
+ * Each item the wrapper ruled, a gate as an approval and a decision as a question: the reply is the last argument of
+ * the command it printed.
+ */
+function rulings(output: ProcessResult): { id: string; kind: InterventionKind; reply: string }[] {
   const ruled = output.stdout.split('\n').flatMap((line) => {
-    const found = /^wrapper: ruling (\S+): (.*)$/.exec(line);
-    const last = found?.[2]?.match(/"(?:[^"\\]|\\.)*"/g)?.at(-1);
-    return found?.[1] === undefined || last === undefined
-      ? []
-      : [{ id: found[1], reply: JSON.parse(last) as string }];
+    const found = /^wrapper: ruling (\S+) \((gate|decision)\): (.*)$/.exec(line);
+    const last = found?.[3]?.match(/"(?:[^"\\]|\\.)*"/g)?.at(-1);
+    if (found?.[1] === undefined || last === undefined) return [];
+    const kind: InterventionKind = found[2] === 'decision' ? 'question' : 'approval';
+    return [{ id: found[1], kind, reply: JSON.parse(last) as string }];
   });
   // Exit 1: gate.mjs refused the last one it printed.
   return output.code === 1 ? ruled.slice(0, -1) : ruled;
@@ -297,11 +302,21 @@ export async function executeWorkflow(
       }
       const requests = waiting.requests;
       if (result.code === WAITING_FOR_CALLER) {
-        const wrapper = await exec([...RUNNER_ENV, 'node', GATE_WRAPPER, WAITING]);
-        for (const { id, reply } of rulings(wrapper)) {
+        const current = requests?.current?.index ?? 1;
+        // What the policy's cap leaves the request, its approvals and questions counted together as a step's are.
+        const given = interventions.filter((intervention) => intervention.step === current).length;
+        const wrapper = await exec([
+          ...RUNNER_ENV,
+          'node',
+          GATE_WRAPPER,
+          WAITING,
+          context.policy.replies.question,
+          String(Math.max(0, context.policy.maxInterventions - given)),
+        ]);
+        for (const { id, kind, reply } of rulings(wrapper)) {
           const element = waiting.items?.find((item) => item.id === id)?.element ?? '';
           const asked = [...instances].find(([, instance]) => element.endsWith(`:${instance}`))?.[0];
-          interventions.push({ step: asked ?? requests?.current?.index ?? 1, kind: 'approval', reply });
+          interventions.push({ step: asked ?? current, kind, reply });
         }
         if (wrapper.code !== 0) {
           const why = scrub(wrapper.stderr.trim(), secretsNow(options));

@@ -78,7 +78,7 @@ const STATEMENTS: readonly (readonly [string, string])[] = [
   ],
   [
     'wingfoil-runner-arm',
-    'dl-037 B (amending dl-021’s step B: one step per role, reported apart, read against D on 0.4, the hypothesis); experiment design 1.14 §2 “The wingfoil arm, step B” (the failure rule); arms/wingfoil-runner/arm.yaml, runner.yaml and gate-wrapper.mjs (one adapter, the sw-life-cycle steps launched, every gate approved); REQ-RUN-17 as amended in 1.67 (no effort, cost budget or step_tokens cap passed; the run’s time and cost bounds); task-186',
+    'dl-037 B (amending dl-021’s step B: one step per role, reported apart, read against D on 0.4, the hypothesis); experiment design 1.14 §2 “The wingfoil arm, step B” (the failure rule); arms/wingfoil-runner/arm.yaml, runner.yaml and gate-wrapper.mjs (one adapter, the sw-life-cycle steps launched, every gate approved); REQ-RUN-17 as amended in 1.67 (no effort, cost budget or step_tokens cap passed; the run’s time and cost bounds); task-186; REQ-RUN-22 as amended in 1.69 and src/runner/workflow-run.ts (a verified decision answered with the policy’s question reply, the per-request cap, what is left to the caller); task-191',
   ],
   [
     'wingfoil-step-a',
