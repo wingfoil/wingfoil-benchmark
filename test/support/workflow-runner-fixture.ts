@@ -1,14 +1,17 @@
 // task-185 (REQ-RUN-22): what the tests of an arm run by an external workflow runner share. The container is a double
 // that answers as the runner does: an exit code, waiting.json and the launch records.
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
 import type { ProcessResult, RunOnceRequest } from '../../src/core/index.js';
 import type { CheckedCampaign } from '../../src/runner/index.js';
 import { writeArmsNamed } from './arm-fixture.js';
+import { repoPath } from './paths.js';
 import { loopCampaign } from './review-fixture.js';
 import { doubles } from './runner-doubles.js';
 import type { Doubles } from './runner-doubles.js';
+import { tempDir } from './scenario-fixture.js';
 
 /** The instance the runner opens for each of the two requests. */
 export const OPEN = ['sw-life-cycle-1-plan', 'sw-life-cycle-1-2-plan'] as const;
@@ -65,6 +68,44 @@ export const waiting = (done: boolean, current: number | null, items: unknown[] 
 
 export const GATE = { id: 'N-001', kind: 'gate', verified: true, element: `trunk:${OPEN[0]}` };
 
+/** A decision notice as the runner lists it: verified, with the command that rules it (task-191). */
+export const decision = (id: string, request = 1) => ({
+  id,
+  kind: 'decision',
+  verified: true,
+  element: `trunk:${OPEN[request - 1] as string}`,
+  reason: 'decision (run x): which way?',
+  cwd: '/home/node/runner-home',
+  argv: ['node', 'scripts/runner/gate.mjs', '--container', '--line', 'trunk', id, '--reason'],
+});
+
+/** A gate notice with the command that rules it. */
+export const gate = (id: string, request = 1) => ({
+  ...decision(id, request),
+  kind: 'gate',
+  reason: 'a gate waits',
+});
+
+/**
+ * The arm's own gate-wrapper.mjs, run as the container would run it, with the arguments the campaign's runner gave it:
+ * only gate.mjs, the external runner's, is a stub that accepts every ruling (task-191).
+ */
+export function armWrapper(command: readonly string[], said: { items: unknown[] }): ProcessResult {
+  const home = tempDir('bench-wrapper-');
+  mkdirSync(join(home, 'scripts', 'runner'), { recursive: true });
+  writeFileSync(join(home, 'scripts', 'runner', 'gate.mjs'), '');
+  const file = join(home, 'waiting.json');
+  const items = said.items.map((item) => ({ ...(item as object), cwd: home }));
+  writeFileSync(file, JSON.stringify({ ...said, items }));
+  const at = command.findIndex((word) => word.endsWith('/gate-wrapper.mjs'));
+  const ran = spawnSync(
+    process.execPath,
+    [repoPath('arms/wingfoil-runner/gate-wrapper.mjs'), file, ...command.slice(at + 2)],
+    { encoding: 'utf8' },
+  );
+  return { code: ran.status ?? -1, stdout: ran.stdout, stderr: ran.stderr };
+}
+
 /** Each call of run.mjs: its exit code, the launches it leaves, and what it says waits. */
 export interface Round {
   readonly code: number;
@@ -87,7 +128,7 @@ const ok = (stdout: string): ProcessResult => ({ code: 0, stdout, stderr: '' });
  */
 export function runnerDoubles(
   rounds: readonly Round[],
-  extra: { wrapper?: ProcessResult; onCall?: (n: number) => void } = {},
+  extra: { wrapper?: ProcessResult | 'arm'; onCall?: (n: number) => void } = {},
 ): Doubles {
   let round = -1;
   const ran = () => rounds[Math.min(round, rounds.length - 1)] as Round;
@@ -101,10 +142,9 @@ export function runnerDoubles(
         return { code: ran().code, stdout: '', stderr: '' };
       }
       if (text.includes('gate-wrapper.mjs')) {
-        return (
-          extra.wrapper ??
-          ok('wrapper: ruling N-001: "node" "gate.mjs" "N-001" "--reason" "Approved by the fixed approver"\n')
-        );
+        if (extra.wrapper === 'arm') return armWrapper(command, ran().waiting);
+        const ruled = '"node" "gate.mjs" "N-001" "--reason" "Approved by the fixed approver"';
+        return extra.wrapper ?? ok(`wrapper: ruling N-001 (gate): ${ruled}\n`);
       }
       if (command[0] === 'cat') return ok(JSON.stringify(ran().waiting));
       if (command[0] === 'node') return ok(JSON.stringify(LAUNCHES.slice(0, ran().launches)));

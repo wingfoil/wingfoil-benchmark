@@ -5,14 +5,30 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { approverPolicy, replyFor } from '../../../src/core/approver.js';
+import type { ApproverPolicy } from '../../../src/core/approver.js';
 import type { ProcessResult, Scenario } from '../../../src/core/index.js';
 import { readStepLaunches, writeStepLaunches } from '../../../src/results/index.js';
 import { executeWorkflow } from '../../../src/runner/workflow-run.js';
+import { repoPath } from '../../support/paths.js';
 import { tempDir } from '../../support/scenario-fixture.js';
-import { GATE, OPEN, runnerDoubles, SERVED, waiting } from '../../support/workflow-runner-fixture.js';
+import {
+  decision,
+  gate,
+  GATE,
+  OPEN,
+  runnerDoubles,
+  SERVED,
+  waiting,
+} from '../../support/workflow-runner-fixture.js';
 import type { Round } from '../../support/workflow-runner-fixture.js';
 
-function setting(rounds: readonly Round[], extra: { wrapper?: ProcessResult; cap?: number } = {}) {
+const V5 = approverPolicy('v5') as ApproverPolicy;
+
+function setting(
+  rounds: readonly Round[],
+  extra: { wrapper?: ProcessResult | 'arm'; cap?: number; policy?: ApproverPolicy } = {},
+) {
   const out = tempDir('bench-workflow-');
   const prompts = join(out, 'prompts');
   mkdirSync(prompts);
@@ -32,6 +48,7 @@ function setting(rounds: readonly Round[], extra: { wrapper?: ProcessResult; cap
       caps: { step_time_s: 600, step_tokens: 1_000_000, run_cost_eur: extra.cap ?? 100 },
       currency: { usd_to_eur: 1 },
     },
+    policy: extra.policy ?? V5,
     previousTree: 'tree-setup',
     previousCommit: 'commit-setup',
   };
@@ -133,6 +150,81 @@ describe('the run of an arm whose steps a workflow runner launches (task-185 AC2
       "the workflow runner's adapter launches claude-sonnet-5-5 with claude-code, not claude-opus-5",
     );
     expect(s.p.recorded.execs).toEqual([]);
+  });
+});
+
+describe('the decisions of a run, answered as step A’s questions are (task-191, bug-063)', () => {
+  const asks = (item: unknown, request = 1): Round => ({
+    code: 12,
+    launches: request === 1 ? 2 : 3,
+    waiting: waiting(false, request, [item]),
+  });
+  const served: Round = { code: 0, launches: 3, waiting: waiting(true, null) };
+  const given = (ran: { steps: readonly { interventions: readonly { kind: string }[] }[] }) =>
+    ran.steps.map((step) => step.interventions.map((one) => one.kind));
+
+  it('records each decision the wrapper ruled as a question with its reply, beside the approvals', async () => {
+    const s = setting([asks(gate('N-001')), asks(decision('N-002')), served], { wrapper: 'arm' });
+
+    const ran = await s.run();
+
+    expect(ran.outcome).toBe('completed');
+    expect(ran.steps[0]?.interventions).toEqual([
+      {
+        step: 1,
+        kind: 'approval',
+        reply: "Approved by the Benchmark's fixed approver (container run): a gate waits",
+      },
+      { step: 1, kind: 'question', reply: V5.replies.question },
+    ]);
+  });
+
+  it('answers with the question reply of the pinned policy, the one step A sends', async () => {
+    const stepA = replyFor(V5, 'question', undefined, 0);
+    const other = 'Another "fixed" reply.';
+    const changed = { ...V5, replies: { ...V5.replies, question: other } };
+
+    for (const [policy, reply] of [
+      [V5, stepA],
+      [changed, other],
+    ] as const) {
+      const ran = await setting([asks(decision('N-001')), served], { wrapper: 'arm', policy }).run();
+      expect(ran.steps[0]?.interventions).toEqual([{ step: 1, kind: 'question', reply }]);
+    }
+    expect(readFileSync(repoPath('arms/wingfoil-runner/gate-wrapper.mjs'), 'utf8')).not.toContain(stepA);
+  });
+
+  it('leaves the decision past the policy’s cap to the caller, so questions cannot loop', async () => {
+    const s = setting([asks(decision('N-001'))], { wrapper: 'arm' });
+
+    const ran = await s.run();
+
+    expect(ran.outcome).toBe('failed');
+    expect(ran.error).toContain('ended with exit 3');
+    expect(ran.error).toContain('left to the caller: N-001 (decision)');
+    expect(given(ran)).toEqual([['question', 'question', 'question']]);
+    const calls = s.commands().filter((command) => command.includes('run.mjs'));
+    expect(calls).toHaveLength(V5.maxInterventions + 1);
+  });
+
+  it('counts a request’s approvals against the cap too, and still rules a gate past it', async () => {
+    const policy = { ...V5, maxInterventions: 2 };
+    const rounds = [asks(gate('N-001')), asks(gate('N-002')), asks(gate('N-003')), asks(decision('N-004'))];
+
+    const ran = await setting(rounds, { wrapper: 'arm', policy }).run();
+
+    expect(ran.error).toContain('left to the caller: N-004 (decision)');
+    expect(given(ran)).toEqual([['approval', 'approval', 'approval']]);
+  });
+
+  it('counts the cap per request', async () => {
+    const policy = { ...V5, maxInterventions: 1 };
+    const rounds = [asks(decision('N-001')), asks(decision('N-002', 2), 2), served];
+
+    const ran = await setting(rounds, { wrapper: 'arm', policy }).run();
+
+    expect(ran.outcome).toBe('completed');
+    expect(given(ran)).toEqual([['question'], ['question']]);
   });
 });
 
