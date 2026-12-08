@@ -1,0 +1,107 @@
+{
+  "dry_run": true,
+  "scenario": "S1",
+  "version": "1.1",
+  "scenario_hash": "sha256:8dbc664cdfd76541a38b5b504c62123b1fe5a04440e88eeebadd60ba6b77e180",
+  "arm": "wingfoil-runner",
+  "arm_digest": "8a984dfd0c0b8fb5b582cb4bce9fdf508249f7f781173c4b334c5f9c43613450",
+  "arm_source": {
+    "tree": true
+  },
+  "telemetry_off": [],
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "repetition": 1,
+  "attempts": 1,
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.300",
+    "effort": {
+      "claude-sonnet-5-5": "medium"
+    }
+  },
+  "approver_policy": "v5",
+  "manual": {
+    "file": "CLAUDE.md",
+    "sha256": "737af423b7a465d8aa16d583e7b136593112e785d47e889b9a499c1df6cb3da6",
+    "bytes": 2125,
+    "tokens": 532,
+    "method": "bytes-div-4",
+    "method_version": 1
+  },
+  "harness": {
+    "tool": "wingfoil",
+    "version": "v0.3.2",
+    "commit": "6de2e13c004bbf419acfa7dc4d98d5a7468cd693",
+    "tarball_sha256": "5194248b9ab971973bb6f344b5a492ec86872469be9f358a32faf5b6386ee62d",
+    "installed_sha256": "12f677a19599495be4d639cbf1ca06443cacd06a6e4c6b07580fe44bc3ab5235",
+    "artifact_sha256": "12f677a19599495be4d639cbf1ca06443cacd06a6e4c6b07580fe44bc3ab5235"
+  },
+  "workflow_runner": {
+    "tool": "wingfoil-runner",
+    "version": "1.2.11",
+    "commit": "54ec82bfc6507f035e28c027bed5d1402288d1a8",
+    "tarball_sha256": "d9f28f4b96ef7dca74e906e3499b0a37077ab8a8e54148faa757ab0221a6a4eb",
+    "installed_sha256": "9c542cd3dcbbef5bca11d884554f5d24d8258e7d1781e1941ae1fefaf7f3b146",
+    "artifact_sha256": "9c542cd3dcbbef5bca11d884554f5d24d8258e7d1781e1941ae1fefaf7f3b146"
+  },
+  "provides": {
+    "directive-delivery": true,
+    "memory-lifecycle": true,
+    "workflow-engine": true,
+    "mcp-tools": false
+  },
+  "setup": {
+    "duration_ms": 3557,
+    "usage": {
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "costUsd": 0,
+      "costEur": 0,
+      "turns": 0,
+      "durationMs": 0
+    },
+    "commit": "6d73822ffdb0894fe40d2312a53cea1f3682ed61",
+    "tree": "35263a9d2d7e4f4af93b9b1d91578dacb592d159"
+  },
+  "outcome": "failed",
+  "error": "S1 failed at request 1: gate-wrapper.mjs ended with exit 3: wrapper: left to the caller: N-002 (decision): a decision notice: the fixed approver rules gates only",
+  "steps": [
+    {
+      "n": 1,
+      "session": "bacdae60-89de-4ec6-bcef-fff400dfac9e",
+      "outcome": "failed",
+      "interventions": 1,
+      "usage": {
+        "inputTokens": 96,
+        "outputTokens": 14781,
+        "cacheCreationInputTokens": 78217,
+        "cacheReadInputTokens": 1053118,
+        "costUsd": 0.44885630000000004,
+        "costEur": 0.4002451627100001,
+        "turns": 60,
+        "durationMs": 168957
+      },
+      "models": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 96,
+          "outputTokens": 14781,
+          "cacheCreationInputTokens": 78217,
+          "cacheReadInputTokens": 1053118,
+          "costUsd": 0.44885630000000004,
+          "costBasis": "list"
+        }
+      },
+      "tree": "ca84085e23bb1a40f91be6526bb66f630782d859"
+    }
+  ],
+  "interventions": [
+    {
+      "step": 1,
+      "kind": "approval",
+      "reply": "Approved by the Benchmark's fixed approver (container run): kanban-delivery.review waits for the approver"
+    }
+  ]
+}

@@ -8,10 +8,28 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-190-fix-bug-061-no-test-reaches-the-real-notify-send -->
+### N-097 · 2026-12-08 · trunk:task-190-fix-bug-061-no-test-reaches-the-real-notify-send
+
+- **Status:** closed 2026-12-08T14:34:41Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-08T14:29:20Z
+- **Line:** trunk
+- **Element:** trunk:task-190-fix-bug-061-no-test-reaches-the-real-notify-send
+- **Reason:** work-item.approve@task:task-190-fix-bug-061-no-test-reaches-the-real-notify-send waits for the approver
+- **Ready:** yes
+- **Head:** cdd736ad
+- **Evidence:** run task-190-fix-bug-061-no-test-reaches-the-real-notify-send/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-097 --reason 'Approved work-item.approve@task:task-190-fix-bug-061-no-test-reaches-the-real-notify-send at cdd736ad: run task-190-fix-bug-061-no-test-reaches-the-real-notify-send/review/1 completed'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent -->
 ### N-096 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
 
-- **Status:** open
+- **Status:** closed 2026-12-08T13:51:22Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-05T15:55:19Z
 - **Line:** trunk
@@ -21,10 +39,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** eaf9ebe9
 - **Evidence:** run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/review/1 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-096 --reason 'Approved work-item.approve@task:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent at eaf9ebe9: run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/review/1 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:blocked-trunk-task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/3 -->
 ### N-095 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent

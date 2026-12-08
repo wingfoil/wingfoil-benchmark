@@ -1,0 +1,212 @@
+diff --git a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-plan.md b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-plan.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..c16b0079495075abdf5996d7324571f48af93ab1
+--- /dev/null
++++ b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-plan.md
+@@ -0,0 +1,59 @@
++---
++id: sw-life-cycle-1-plan
++type: plan
++title: "sw-life-cycle — trunk request 1 of 5"
++status: active
++workflow: "sw-life-cycle"
++phase: "1"
++element: ""
++parent: ""
++format: 1
++---
++
++# Plan: JSON Pointer (RFC 6901)
++
++## Request
++
++Implement JSON Pointer as specified in RFC 6901 and export `resolvePointer(document, pointer)` from
++`src/index.ts`. It returns the value the pointer refers to, and throws an error when the pointer is not a
++valid JSON Pointer or does not resolve to a value of the document. Later features build on it, so it is a
++reusable, dependency-free building block.
++
++## Feature -> story -> acceptance -> requirement -> task
++
++- Feature F1: reference a value inside a JSON document with a JSON Pointer.
++- Story S1: as a service developer, I resolve a pointer string against a document and get the value, so that
++  all services refer to values the same way.
++- Acceptance criteria (each is a requirement R and is checked by a test task):
++  - A1 (R1): the empty string `""` refers to the whole document.
++  - A2 (R2): a pointer is `""` or a sequence of `/`-prefixed reference tokens; any other string (for example
++    `"a"`, no leading slash) is invalid and throws.
++  - A3 (R3): `~1` decodes to `/` and `~0` to `~`, in that order (`~01` is `~1`, not `/`); a `~` followed by
++    anything else, or at the end of a token, is invalid and throws.
++  - A4 (R4): on an object, a token selects the member of that exact name (an empty token, as in `/`, selects
++    the member named `""`); a missing member throws. Only own members count: `/__proto__`, `/constructor`
++    and `/toString` do not resolve through the prototype chain.
++  - A5 (R5): on an array, a token must be `0` or a decimal number without leading zeros or sign, an index
++    in range; a leading zero (`01`), a sign, a non-digit, `-` (the past-the-end element, which refers to no
++    value) and an out-of-range index throw.
++  - A6 (R6): a token applied to a primitive (string, number, boolean, null) throws.
++  - A7 (R7): a member whose value is `null` resolves to `null` (a value), distinct from a missing member,
++    which throws; likewise for `false`, `0` and `""`.
++  - A8 (R8): the document is never modified, and the returned value is the document's own value.
++  - A9 (R9): errors are `Error` instances whose message says whether the pointer is invalid or does not
++    resolve; a non-string pointer throws.
++  - A10 (R10): the RFC 6901 section 5 examples all pass, including keys `foo`, `""`, `a/b`, `c%d`, `e^f`,
++    `g|h`, `i\\j`, `k"l`, ` ` and `m~n`.
++  - A11 (R11): URI fragment representation (section 6) is out of scope; only the string representation is
++    handled.
++- Tasks:
++  - T1: implement `resolvePointer` in `src/` with a doc comment, and export it from `src/index.ts`.
++  - T2: tests for A1-A10 including the RFC examples.
++  - T3: document the function in `README.md` (usage, errors, scope), in the same change.
++
++## Decisions and constraints
++
++- No runtime dependency; deterministic, with no clock or randomness.
++- The error type is a plain `Error`: the request does not name a class, and later features may refine it.
++- Own-property lookup only (A4), as a safety rule against prototype access through untrusted pointers.
++- No secrets or machine paths are committed.
+diff --git a/docs/memory/task/task-001-t1-implement-resolvepointer-rfc-6901-and-export-it.md b/docs/memory/task/task-001-t1-implement-resolvepointer-rfc-6901-and-export-it.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..93a99d489c7b40cc36f54e5ca5dca305693126a7
+--- /dev/null
++++ b/docs/memory/task/task-001-t1-implement-resolvepointer-rfc-6901-and-export-it.md
+@@ -0,0 +1,31 @@
++---
++id: task-001-t1-implement-resolvepointer-rfc-6901-and-export-it
++type: task
++title: "T1: implement resolvePointer (RFC 6901) and export it"
++status: approved
++format: 1
++plan: sw-life-cycle-1-plan
++trace: "F1 > S1 > A1-A9, A11 > R1-R9, R11"
++---
++
++# T1: implement resolvePointer
++
++## Description
++
++Implement `resolvePointer(document, pointer)` in `src/` with a doc comment and export it from `src/index.ts`.
++No runtime dependency; deterministic (no clock, no randomness).
++
++## Traceability
++
++Plan trunk:sw-life-cycle-1-plan; chain F1 > S1 > A1-A9, A11 > R1-R9, R11 > T1.
++
++## Acceptance
++
++- Empty pointer returns the whole document; a pointer that is not `""` or `/`-prefixed throws (A1, A2).
++- Decode `~1` then `~0`; any other use of `~` throws (A3).
++- Objects: own members only (`__proto__`, `constructor`, `toString` do not resolve); an empty token selects the member `""`; a missing member throws (A4).
++- Arrays: index `0` or digits without leading zero or sign, in range; `-`, `01`, signs, non-digits and out-of-range indexes throw (A5).
++- A token on a primitive throws (A6); values `null`, `false`, `0`, `""` resolve (A7).
++- The document is never modified; the returned value is the document's own value (A8).
++- Plain `Error` whose message says invalid pointer vs. does not resolve; a non-string pointer throws (A9).
++- URI fragment form is not handled (A11).
+diff --git a/docs/memory/task/task-002-t2-tests-for-rfc-6901-acceptance-a1-a10.md b/docs/memory/task/task-002-t2-tests-for-rfc-6901-acceptance-a1-a10.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..d4b72dd307b71cb3b06b33ce2f90de991b90a7cd
+--- /dev/null
++++ b/docs/memory/task/task-002-t2-tests-for-rfc-6901-acceptance-a1-a10.md
+@@ -0,0 +1,26 @@
++---
++id: task-002-t2-tests-for-rfc-6901-acceptance-a1-a10
++type: task
++title: "T2: tests for RFC 6901 acceptance A1-A10"
++status: approved
++format: 1
++plan: sw-life-cycle-1-plan
++trace: "F1 > S1 > A1-A10 > R1-R10"
++---
++
++# T2: tests for A1-A10
++
++## Description
++
++Write tests for every acceptance criterion A1-A10, including all RFC 6901 section 5 examples (keys `foo`, the
++empty key, `a/b`, `c%d`, `e^f`, `g|h`, `i\\j`, `k"l`, a space, `m~n`). Written test-first, before T1's code.
++
++## Traceability
++
++Plan trunk:sw-life-cycle-1-plan; chain F1 > S1 > A1-A10 > R1-R10 > T2.
++
++## Acceptance
++
++- At least one test per criterion A1-A10, named after the criterion.
++- Edge cases covered: `~01`, `~2`, trailing `~`, `/` (empty key), prototype names, `-`, `01`, `+1`, out-of-range index, `null`/`false`/`0`/`""` values, non-string pointer, no mutation, identity of the returned value.
++- All tests pass against T1.
+diff --git a/docs/memory/task/task-003-t3-document-resolvepointer-in-readme.md b/docs/memory/task/task-003-t3-document-resolvepointer-in-readme.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2f50d7f282375dda28ba1fbd6142d6a31bca7011
+--- /dev/null
++++ b/docs/memory/task/task-003-t3-document-resolvepointer-in-readme.md
+@@ -0,0 +1,25 @@
++---
++id: task-003-t3-document-resolvepointer-in-readme
++type: task
++title: "T3: document resolvePointer in README"
++status: approved
++format: 1
++plan: sw-life-cycle-1-plan
++trace: "F1 > S1 > R1-R11"
++---
++
++# T3: document resolvePointer
++
++## Description
++
++Document `resolvePointer` in `README.md`, in the same change as T1: usage, errors thrown, and scope (string
++representation only; URI fragment out of scope).
++
++## Traceability
++
++Plan trunk:sw-life-cycle-1-plan; chain F1 > S1 > R1-R11 > T3.
++
++## Acceptance
++
++- README has a usage example, the error behaviour (invalid vs. does not resolve), the own-property rule and the A11 scope note.
++- The doc comment on the exported function agrees with the README.
+diff --git a/docs/notices.md b/docs/notices.md
+index 5b285e2f9fbb7468625f37ce2d23bccdd29b4c35..384308a595cc245252a134a8b0a1588ca9637b10 100644
+--- a/docs/notices.md
++++ b/docs/notices.md
+@@ -6,6 +6,31 @@ The external workflow runner's notices for this run.
+ 
+ <!-- runner:open -->
+ 
++<!-- key:decision-trunk-sw-life-cycle-1-plan/deliver/1 -->
++### N-002 · 2026-12-05 · trunk:sw-life-cycle-1-plan
++
++- **Status:** open
++- **Kind:** decision
++- **Opened:** 2026-12-05T13:37:31Z
++- **Line:** trunk
++- **Element:** trunk:sw-life-cycle-1-plan
++- **Reason:** decision (run sw-life-cycle-1-plan/deliver/1): Tasks T1–T3 are approved, but no `src/` implementation, tests or README section exist in the repository. Do you rule that the build step is redone, or that I implement T1–T3 in this step?
++- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-002 --reason "<ruling>" [--reject]`
++
+ ## Closed
+ 
+ <!-- runner:closed -->
++
++<!-- key:gate-trunk-sw-life-cycle-1-plan-kanban-delivery.review -->
++### N-001 · 2026-12-05 · trunk:sw-life-cycle-1-plan
++
++- **Status:** closed 2026-12-05T13:37:07Z — the approver ruled the gate
++- **Kind:** gate
++- **Opened:** 2026-12-05T13:37:04Z
++- **Line:** trunk
++- **Element:** trunk:sw-life-cycle-1-plan
++- **Reason:** kanban-delivery.review waits for the approver
++- **Ready:** yes
++- **Head:** d6a42554
++- **Evidence:** run sw-life-cycle-1-plan/build/1 completed
++- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-001 --reason 'Approved kanban-delivery.review at d6a42554: run sw-life-cycle-1-plan/build/1 completed'`
+diff --git a/docs/runs/sw-life-cycle-1-plan.jsonl b/docs/runs/sw-life-cycle-1-plan.jsonl
+new file mode 100644
+index 0000000000000000000000000000000000000000..c4d96bb001bca2ad35394680e687cbebb98ae722
+--- /dev/null
++++ b/docs/runs/sw-life-cycle-1-plan.jsonl
+@@ -0,0 +1,5 @@
++{"id":"sw-life-cycle-1-plan/inception/1","element":"plan:sw-life-cycle-1-plan","workflow":"sw-life-cycle","phase":"inception","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"bacdae60-89de-4ec6-bcef-fff400dfac9e","tokens":{"input":22,"output":4393,"cache_read":224905,"cache_write":26719},"wingfoil":"0.3.2 (unknown)","state_ref":"8dca7a85ec89476dfe37b664e0dd7cbe1a73dec4","duration_ms":47049,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W49 at=2026-12-05T13:35:01.819Z started=2026-12-05T13:34:12.604Z check_ms=0 changed=1-,-47-,-5- step=sw-life-cycle.inception instance=sw-life-cycle-1-plan request=1/5 head=e44814538395a491cf77398bd5e6b0a9cd237320"}
++{"id":"sw-life-cycle-1-plan/specification/1","element":"plan:sw-life-cycle-1-plan","workflow":"sw-life-cycle","phase":"specification","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"eab119c7-cc1d-4448-be71-53dd2b464078","tokens":{"input":20,"output":1754,"cache_read":204017,"cache_write":10918},"wingfoil":"0.3.2 (unknown)","state_ref":"85fd987cd8b5afaec173e817435aab11b76d22d7","duration_ms":28914,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W49 at=2026-12-05T13:35:35.301Z started=2026-12-05T13:35:03.749Z check_ms=0 step=sw-life-cycle.specification instance=sw-life-cycle-1-plan request=1/5 head=85fd987cd8b5afaec173e817435aab11b76d22d7"}
++{"id":"sw-life-cycle-1-plan/plan/1","element":"plan:sw-life-cycle-1-plan","workflow":"kanban-delivery","phase":"plan","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"2e1303e6-1be1-470f-a855-29e60607e109","tokens":{"input":32,"output":6739,"cache_read":406085,"cache_write":20456},"wingfoil":"0.3.2 (unknown)","state_ref":"a679251389c5dbe93c8341870a7abb0261edead5","duration_ms":66764,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W49 at=2026-12-05T13:36:45.777Z started=2026-12-05T13:35:37.379Z check_ms=0 changed=3-,-82- step=kanban-delivery.plan instance=sw-life-cycle-1-plan request=1/5 head=0837d135f6fc85f43e3563411fc560320de62e66"}
++{"id":"sw-life-cycle-1-plan/build/1","element":"plan:sw-life-cycle-1-plan","workflow":"kanban-delivery","phase":"build","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"e530f217-25b4-4587-9cc0-17a6038d98c1","tokens":{"input":8,"output":512,"cache_read":73519,"cache_write":7617},"wingfoil":"0.3.2 (unknown)","state_ref":"42e1278ae6e51ba4b0d2cc9ea5bcfca8d6cf46ed","duration_ms":13503,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W49 at=2026-12-05T13:37:03.327Z started=2026-12-05T13:36:48.056Z check_ms=0 step=kanban-delivery.build instance=sw-life-cycle-1-plan request=1/5 head=42e1278ae6e51ba4b0d2cc9ea5bcfca8d6cf46ed"}
++{"id":"sw-life-cycle-1-plan/deliver/1","element":"plan:sw-life-cycle-1-plan","workflow":"kanban-delivery","phase":"deliver","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"e8cf46c3-43fb-4af1-a4c5-d2b796d82a28","tokens":{"input":14,"output":1383,"cache_read":144592,"cache_write":12507},"wingfoil":"0.3.2 (unknown)","state_ref":"a0f076e08930cfde8dafe6cfe952894e87e12dc6","duration_ms":22914,"exit_status":0,"result":"blocked","notes":"line=trunk week=2026-W49 at=2026-12-05T13:37:31.209Z started=2026-12-05T13:37:08.011Z check_ms=0 step=kanban-delivery.deliver instance=sw-life-cycle-1-plan request=1/5 head=a0f076e08930cfde8dafe6cfe952894e87e12dc6 reason=decision_Tasks_T1–T3_are_approved,_but_no_`src/`_implementation,_tests_or_README_section_exist_in_the_repository._Do_you_rule_that_the_build_step_is_redone,_or_that_I_implement_T1–T3_in_this_step?"}

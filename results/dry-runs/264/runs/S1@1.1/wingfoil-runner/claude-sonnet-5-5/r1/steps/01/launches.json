@@ -1,0 +1,99 @@
+{
+  "launches": [
+    {
+      "request": 1,
+      "instance": "sw-life-cycle-1-plan",
+      "step": "sw-life-cycle.inception",
+      "role": "product-owner",
+      "session": "bacdae60-89de-4ec6-bcef-fff400dfac9e",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 22,
+        "outputTokens": 4393,
+        "cacheCreationInputTokens": 26719,
+        "cacheReadInputTokens": 224905,
+        "costUsd": 0.13326200000000002
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "request": 1,
+      "instance": "sw-life-cycle-1-plan",
+      "step": "sw-life-cycle.specification",
+      "role": "product-owner",
+      "session": "eab119c7-cc1d-4448-be71-53dd2b464078",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 20,
+        "outputTokens": 1754,
+        "cacheCreationInputTokens": 10918,
+        "cacheReadInputTokens": 204017,
+        "costUsd": 0.06527670000000001
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "request": 1,
+      "instance": "sw-life-cycle-1-plan",
+      "step": "kanban-delivery.plan",
+      "role": "product-owner",
+      "session": "2e1303e6-1be1-470f-a855-29e60607e109",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 32,
+        "outputTokens": 6739,
+        "cacheCreationInputTokens": 20456,
+        "cacheReadInputTokens": 406085,
+        "costUsd": 0.15920250000000002
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "request": 1,
+      "instance": "sw-life-cycle-1-plan",
+      "step": "kanban-delivery.build",
+      "role": "developer",
+      "session": "e530f217-25b4-4587-9cc0-17a6038d98c1",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 8,
+        "outputTokens": 512,
+        "cacheCreationInputTokens": 7617,
+        "cacheReadInputTokens": 73519,
+        "costUsd": 0.0315304
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "request": 1,
+      "instance": "sw-life-cycle-1-plan",
+      "step": "kanban-delivery.deliver",
+      "role": "developer",
+      "session": "e8cf46c3-43fb-4af1-a4c5-d2b796d82a28",
+      "exit_status": 0,
+      "result": "blocked",
+      "usage": {
+        "inputTokens": 14,
+        "outputTokens": 1383,
+        "cacheCreationInputTokens": 12507,
+        "cacheReadInputTokens": 144592,
+        "costUsd": 0.05958469999999999
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    }
+  ]
+}
