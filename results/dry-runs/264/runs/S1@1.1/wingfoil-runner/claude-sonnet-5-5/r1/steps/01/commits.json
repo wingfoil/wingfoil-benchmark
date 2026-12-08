@@ -1,0 +1,144 @@
+{
+  "messages": [
+    "wf(plan): add sw-life-cycle-1-plan\n\nWingFoil-Version: 0.3.2 (unknown)",
+    "wf(plan): submit sw-life-cycle-1-plan\n\nWingFoil-Version: 0.3.2 (unknown)",
+    "wf(plan): write the JSON Pointer plan\n\nFeature, story, acceptance criteria, requirements and tasks for\ntrunk:sw-life-cycle-1-plan.\n\nCo-Authored-By: Claude Sonnet 5.5 <benchmark-runner@wingfoil.github.io>\nAI-Model: claude-sonnet-5-5",
+    "workflow: finalize sw-life-cycle-1-plan sw-life-cycle.inception\n\nWingFoil-Phase: sw-life-cycle.inception completed\nWingFoil-Instance: sw-life-cycle-1-plan\nWingFoil-Version: 0.3.2 (unknown)",
+    "agent: record sw-life-cycle-1-plan/inception/1\n\nWritten by the runner (directive runner).",
+    "workflow: finalize sw-life-cycle-1-plan sw-life-cycle.specification\n\nWingFoil-Phase: sw-life-cycle.specification completed\nWingFoil-Instance: sw-life-cycle-1-plan\nWingFoil-Version: 0.3.2 (unknown)",
+    "agent: record sw-life-cycle-1-plan/specification/1\n\nWritten by the runner (directive runner).",
+    "wf(task): add task-001-t1-implement-resolvepointer-rfc-6901-and-export-it\n\nWingFoil-Instance: sw-life-cycle-1-plan\nWingFoil-Step: kanban-delivery.plan\nWingFoil-Version: 0.3.2 (unknown)",
+    "wf(task): add task-002-t2-tests-for-rfc-6901-acceptance-a1-a10\n\nWingFoil-Instance: sw-life-cycle-1-plan\nWingFoil-Step: kanban-delivery.plan\nWingFoil-Version: 0.3.2 (unknown)",
+    "wf(task): add task-003-t3-document-resolvepointer-in-readme\n\nWingFoil-Instance: sw-life-cycle-1-plan\nWingFoil-Step: kanban-delivery.plan\nWingFoil-Version: 0.3.2 (unknown)",
+    "wf(task): submit task-001-t1-implement-resolvepointer-rfc-6901-and-export-it\n\nCarries content: frontmatter field 'plan', frontmatter field 'trace', the body\n\nWingFoil-Version: 0.3.2 (unknown)",
+    "wf(task): submit task-002-t2-tests-for-rfc-6901-acceptance-a1-a10\n\nCarries content: frontmatter field 'plan', frontmatter field 'trace', the body\n\nWingFoil-Version: 0.3.2 (unknown)",
+    "wf(task): submit task-003-t3-document-resolvepointer-in-readme\n\nCarries content: frontmatter field 'plan', frontmatter field 'trace', the body\n\nWingFoil-Version: 0.3.2 (unknown)",
+    "agent: record sw-life-cycle-1-plan/plan/1\n\nWritten by the runner (directive runner).",
+    "workflow: finalize sw-life-cycle-1-plan kanban-delivery.build\n\nWingFoil-Phase: kanban-delivery.build completed\nWingFoil-Instance: sw-life-cycle-1-plan\nWingFoil-Version: 0.3.2 (unknown)",
+    "agent: record sw-life-cycle-1-plan/build/1\n\nWritten by the runner (directive runner).",
+    "docs(notices): trunk:sw-life-cycle-1-plan kanban-delivery.review waits for the approver\n\nWritten by the runner (directive runner).",
+    "wf(task): approve task-001-t1-implement-resolvepointer-rfc-6901-and-export-it [pending → approved]\n\nApprover: Benchmark Approver <approver@benchmark.localhost> (approver)\nReason: Approved by the Benchmark's fixed approver (container run): kanban-delivery.review waits for the approver\n\nWingFoil-Version: 0.3.2 (unknown)",
+    "wf(task): approve task-002-t2-tests-for-rfc-6901-acceptance-a1-a10 [pending → approved]\n\nApprover: Benchmark Approver <approver@benchmark.localhost> (approver)\nReason: Approved by the Benchmark's fixed approver (container run): kanban-delivery.review waits for the approver\n\nWingFoil-Version: 0.3.2 (unknown)",
+    "wf(task): approve task-003-t3-document-resolvepointer-in-readme [pending → approved]\n\nApprover: Benchmark Approver <approver@benchmark.localhost> (approver)\nReason: Approved by the Benchmark's fixed approver (container run): kanban-delivery.review waits for the approver\n\nWingFoil-Version: 0.3.2 (unknown)",
+    "docs(notices): close gate-trunk-sw-life-cycle-1-plan-kanban-delivery.review\n\nWritten by the runner (directive runner).",
+    "agent: record sw-life-cycle-1-plan/deliver/1\n\nWritten by the runner (directive runner).",
+    "docs(notices): trunk:sw-life-cycle-1-plan decision (run sw-life-cycle-1-plan/deliver/1): Tasks T1–T3\n\nWritten by the runner (directive runner)."
+  ],
+  "commits": [
+    {
+      "sha": "dff5ae3146361b834ef0c99519396690baec9108",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "8dca7a85ec89476dfe37b664e0dd7cbe1a73dec4",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "e44814538395a491cf77398bd5e6b0a9cd237320",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "9a7a7ece7ee36a87427af9c8db45c312567d5c9b",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "85fd987cd8b5afaec173e817435aab11b76d22d7",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "b1d2d0f459854a5091a0aa72f1d76bc2d7145330",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "a679251389c5dbe93c8341870a7abb0261edead5",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "1a6493823b7476e741e0e1b1fe8066538acfdbe3",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "fd662dfb6339eedebb49ae0a79821dd25f4cc623",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "a94348c4e14a098f76c6464aa767a90bda80d9a2",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "844bca91f1f6187d89df39a71f54ed226acb1809",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "6deda1d708880ff1a30525138373008c37a4d93f",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "0837d135f6fc85f43e3563411fc560320de62e66",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "42e1278ae6e51ba4b0d2cc9ea5bcfca8d6cf46ed",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "e19b44be6b99dc8354801accdc907bf1bd69abcb",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "d6a42554f578cb9f605c26db0df42afd0ce00cb8",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "0ae75d012a377d4799855691ef65f8668877d177",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "93398c53de7f311332bf97427452803866b5db66",
+      "author_email": "approver@benchmark.localhost",
+      "committer_email": "approver@benchmark.localhost"
+    },
+    {
+      "sha": "35960094b52750b2594fbd857740fc2fe7750da1",
+      "author_email": "approver@benchmark.localhost",
+      "committer_email": "approver@benchmark.localhost"
+    },
+    {
+      "sha": "4418bf1bd5055b24f2100862999cf717e03c10c1",
+      "author_email": "approver@benchmark.localhost",
+      "committer_email": "approver@benchmark.localhost"
+    },
+    {
+      "sha": "a0f076e08930cfde8dafe6cfe952894e87e12dc6",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "58de387fd05a300c89bebaaea33f2cbe31af8ad3",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    },
+    {
+      "sha": "ecc7a215c8719e3b3db671ffc645dc6d852dbf2c",
+      "author_email": "benchmark-runner@wingfoil.github.io",
+      "committer_email": "benchmark-runner@wingfoil.github.io"
+    }
+  ]
+}

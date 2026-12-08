@@ -1,0 +1,5 @@
+WingFoil under test: commit 6de2e13c004bbf419acfa7dc4d98d5a7468cd693, at /home/node/.local/bin/wingfoil
+runner 1.2.11 · wingfoil 0.3.2
+ok: runner 1.2.11, the 17 common files match the manifest, 1 machine file(s) left out: scripts/setup/codex-apparmor.sh
+ok: manifest sha256 ac88e8c17923cd2588daabd47a7a84a3f2040dc546d1f1c8b79e3e8eed9318be
+setup done: runner runner-1.2.11, chore: the runner's notices file|wf(dna): add team.agents Benchmark Runner|wf(dna): add team.members Benchmark Approver|
