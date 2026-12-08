@@ -12,6 +12,53 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent -->
+### N-096 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+
+- **Status:** closed 2026-12-08T13:51:22Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-05T15:55:19Z
+- **Line:** trunk
+- **Element:** trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+- **Reason:** work-item.approve@task:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent waits for the approver
+- **Ready:** yes
+- **Head:** eaf9ebe9
+- **Evidence:** run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-096 --reason 'Approved work-item.approve@task:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent at eaf9ebe9: run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/review/1 completed'`
+
+<!-- key:blocked-trunk-task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/3 -->
+### N-095 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+
+- **Status:** closed 2026-12-05T15:29:52Z — The approver's side copied dry run 264's records, the runner's harness archive at 54ec82bf, its file listing and sha256 sums into the worktree's .cache/task-187/ (git-ignored), and wrote the ledger line there as ledger-line.md; the next build step reads them for AC3, AC4's listing and the ledger.
+- **Kind:** blocked
+- **Opened:** 2026-12-05T14:46:05Z
+- **Line:** trunk
+- **Element:** trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+- **Reason:** blocked (run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/3): the records of dry run 264 are in <main checkout>, which a headless step cannot read: run the copy commands in the task's note "Build step resumed again" (into <worktree>/.cache/task-187/, git-ignored), then relaunch this step for AC3, AC4's listing and the ledger line
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-095 --how "<what solved it>"`
+
+<!-- key:blocked-trunk-task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/2 -->
+### N-094 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+
+- **Status:** closed 2026-12-05T14:39:54Z — The consented dry run of S1@1.1 in the wingfoil-runner arm (N-093) was run by the approver from the main checkout: results/dry-runs/264 there, outcome failed at request 1 (build ran as a checkpoint on the plan instance, deliver opened decision N-002 that the fixed approver does not rule), cost 0.40 EUR within the 8 EUR ceiling; the records (run.json with the runner's digests, transcript, launches) are there for AC3 and the ledger line.
+- **Kind:** blocked
+- **Opened:** 2026-12-05T13:27:52Z
+- **Line:** trunk
+- **Element:** trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+- **Reason:** blocked (run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/2): the consented dry run (N-093) is the approver's to make and no wingfoil-runner records exist yet; run it from the trunk checkout, then relaunch this step for AC3, AC4's listing and the ledger line
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-094 --how "<what solved it>"`
+
+<!-- key:decision-trunk-task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/1 -->
+### N-093 · 2026-12-05 · trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+
+- **Status:** closed 2026-12-05T13:22:44Z — approved by the approver: Consent: one real-agent dry run of S1@1.1 in the wingfoil-runner arm from campaigns/wingfoil-runner.dry-run.yaml, ceiling 8 EUR, run by the approver from the main checkout. A dl-022 campaign under dl-044 item 6, so not named in W21. AC4 accepted as met by task-185's characterization test and run.json's runner digests.
+- **Kind:** decision
+- **Opened:** 2026-12-05T13:20:05Z
+- **Line:** trunk
+- **Element:** trunk:task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent
+- **Reason:** decision (run task-187-the-wingfoil-runner-arm-run-end-to-end-in-a-campaign-the-profile-that-pins-harnesses.wingfoil-runner-and-a-real-agent-dry-run-with-the-approver-s-consent/build/1): Do you consent to one real-agent dry run of S1@1.1 in the wingfoil-runner arm (campaigns/wingfoil-runner.dry-run.yaml: Claude Code 2.1.300, claude-sonnet-5-5 at effort medium, no review loop, ceiling 8 EUR), run by you from the main checkout, although plan-006 does not name it in W21 (dl-044 item 6), with AC4 met by the pack's characterization test and run.json's runner digests instead of a harness archive?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-093 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.real-agent-check@task:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release -->
 ### N-042 · 2026-11-28 · trunk:task-171-dl-037-g-the-wingfoil-arms-pin-moved-to-wingfoil-s-latest-release
 
