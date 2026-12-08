@@ -25,3 +25,12 @@ The denials did not cause bug-062 (the agent had already read the step as a chec
 `memory show` is a read verb of every role in the runner's allowlist, beside `memory search` and `memory history`, with
 a test of `permissionArgs`. The fix is in the runner's files (its maintainer's); the Benchmark's pinned runner takes it
 at its next adoption.
+
+## Notes
+
+- 2026-12-08, the runner's maintainer: `wingfoil memory show` exists only from WingFoil 0.4. WingFoil 0.3.2, the
+  Benchmark's pin and the dry run's, has no such command: the agent wrote it on its own. With the allowlist fixed, a
+  step on 0.3.2 gets "unknown command" instead of a permission refusal that stopped the whole compound command. The
+  fix (`memory show` in `WF_READ` for every role, with a `permissionArgs` test that accepts its absence only for a CLI
+  older than 0.4.0) goes into runner 1.2.15, not tagged when this note was written. The Benchmark takes it when it
+  adopts 1.2.15.
