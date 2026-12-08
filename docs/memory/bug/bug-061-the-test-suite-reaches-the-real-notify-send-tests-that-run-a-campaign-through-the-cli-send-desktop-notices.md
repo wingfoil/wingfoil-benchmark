@@ -3,7 +3,7 @@ id: bug-061-the-test-suite-reaches-the-real-notify-send-tests-that-run-a-campaig
 type: bug
 title: "The test suite reaches the real notify-send: tests that run a campaign through the CLI send desktop notices"
 status: approved
-# fixed_by: task-…   # set by hand, with the fixing task's id, just before `approved → fixed`
+fixed_by: task-190-fix-bug-061-no-test-reaches-the-real-notify-send
 tags: ["tests","runner","v0.4"]
 ---
 
