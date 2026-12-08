@@ -66,3 +66,31 @@ allowlist), both in the runner's files; scoring rules for a run that stops at a 
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+### Start (2026-12-08, developer)
+
+Classification of the acceptance criteria (directive `testing`), from the code on `main` at `3d239a6d`:
+
+| AC | Class | What establishes it |
+|----|-------|---------------------|
+| 1 | red-first | `planRulings` leaves every item that is not a `gate` (`arms/wingfoil-runner/gate-wrapper.mjs`). |
+| 2 | characterization | An unverified decision and a `block` are left, and the wrapper exits 3, today. Only a new `why` text for an unverified decision would be red first. |
+| 3 | red-first | `src/runner/workflow-run.ts` records every ruling as `approval` and applies no per-step cap. The gates' `approval` records are characterization. |
+| 4 | red-first | Neither `gate-wrapper.mjs` nor `workflow-run.ts` reads the approver policy. |
+| 5 | documentation | No behaviour of its own; no red test is made up for it. The docs tests check it. |
+| 6 | checks | No behaviour of its own. |
+
+The Design stands as approved, and `fixes` already names bug-063. Branch `task/<id>` and its worktree were already
+open when this step began.
+
+For the build, from reading the code (nothing was run):
+
+- **The cap's count.** Step A compares all of a step's interventions, approvals and questions alike, with
+  `maxInterventions` (`src/runner/run.ts`, the approver's loop; 3 in `src/core/approver.ts`). AC 3's "as step A does"
+  is read the same way: a request's gate approvals count too, and past the cap only a decision is left to the caller,
+  a gate being ruled as today. So a request that has already had three gates approved gets no decision answered. How
+  many gates a request of S1 has was not checked.
+- **The hand-off.** `workflow-run.ts` calls the wrapper with `waiting.json` as its only argument, and
+  `WorkflowContext.pins` does not carry `approver_policy`; `run.ts` has already resolved the policy when it calls
+  `executeWorkflow`.
+- **The report.** `rulings()` in `workflow-run.ts` reads the `wrapper: ruling <id>: …` lines, which name no kind.
