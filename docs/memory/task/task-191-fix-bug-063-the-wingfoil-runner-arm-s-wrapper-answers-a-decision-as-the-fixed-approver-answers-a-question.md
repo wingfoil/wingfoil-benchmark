@@ -100,3 +100,44 @@ For the build, from reading the code (nothing was run):
 - `workflow next plan-006-release-v0.4`: declared, the next step. Observed: it names task-171's `real-agent-check`
   (optional, retired by dl-044) as the next step, and lists this task's `start` under "also ready".
 - `memory submit <this task>`: declared, backlog → in-progress. Observed: the same, in commit `e5804f3c`.
+
+### Build (2026-12-08, developer)
+
+On the task's branch: the red tests, then the fix, then REQ-RUN-22 (requirements 1.69) and the method page.
+
+- **The hand-off.** Two more arguments of the wrapper: `node gate-wrapper.mjs <waiting.json> [<question reply>
+  <interventions left>]`. `run.ts` gives `executeWorkflow` the resolved policy; `workflow-run.ts` passes
+  `replies.question` and `maxInterventions` less the current request's interventions. Without the two arguments a
+  decision is left to the caller; one without the other, or an empty reply, is refused (exit 2).
+- **The report.** The wrapper's line now names the kind, `wrapper: ruling <id> (gate|decision): …`.
+- **The cap**, read as the start note says: approvals and questions count together per request; a gate is ruled past
+  it, a decision is not. In `results/dry-runs/264` request 1 had one intervention before its decision (`run.json`).
+  How many gates a full request of S1 has is still not checked; with three or more before a decision, that decision
+  is not answered.
+- **A difference from step A that stays**, per the Design: past the cap the run stops as failed (exit 3), while step
+  A records the step as `intervention cap reached`. The method page says the run stops there, recorded as failed.
+- **The arm's digest** (REQ-FMT-13) changes: `8a984dfd0c0b8fb5b582cb4bce9fdf508249f7f781173c4b334c5f9c43613450` on
+  `main` (the one dry run 264 recorded) to `73c9e62acbadcdd59253e0c3a2e63fba64f014977111ce29338a33d416581bc8`.
+  Printed by a temporary, uncommitted test calling `armDigestOf` over `git show main:<path>` and `armDigest`, run with
+  `npm run test -- test/unit/arms/zz-tmp-digest.test.ts --coverage.enabled=false`.
+- **Not changed:** experiment design §2's row still says the wrapper answers the arm's gates; AC 5 names REQ-RUN-22
+  and the method page only. The arm's manual, `arm.yaml` and `setup.sh` are as they were.
+- **AC 2:** that those kinds are left with exit 3 is characterization. The `why` of a kind the wrapper does not rule
+  changed ("rules gates and decisions only"). The test of gates counting toward the cap in `workflow-run.test.ts`
+  passed before the fix too; the `planRulings` allowance test was red.
+
+Checks, in this step:
+
+- `npm run test -- test/unit/runner test/unit/arms test/unit/site test/unit/results test/unit/campaign
+  test/unit/docs test/unit/scripts test/acceptance --coverage.enabled=false`: 125 files, 1695 tests passed.
+- `npm run pre-review -- main`: markdown, Prettier and ESLint pass; `tsc` is red only on the four errors of
+  `scripts/exec-bits.mjs` (bug-058, a file this branch does not change), so the script stopped there.
+- The stages after `tsc` were therefore not run by the script. `node scripts/doc-versions.mjs main` and
+  `node scripts/exec-bits.mjs` are refused to a headless step, so neither ran.
+- Not run: the full suites and `test:docker` (the runner's, before the review; `test/docker/wingfoil-runner.test.ts`
+  gained the `policy` field and has only been type-checked), the independent review, any real-agent run.
+
+`wingfoil` commands (0.3.2): `workflow next plan-006-release-v0.4`: declared, the next step. Observed: it names
+task-171's `real-agent-check` (retired by dl-044) first and lists this task's `build` under "also ready", with one
+diagnostic. It was also run once, by mistake, from the task's worktree (read-only, nothing written), where it listed
+this task's `start` instead, the branch being behind `main`'s record.
