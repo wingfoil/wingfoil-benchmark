@@ -94,3 +94,9 @@ For the build, from reading the code (nothing was run):
   `WorkflowContext.pins` does not carry `approver_policy`; `run.ts` has already resolved the policy when it calls
   `executeWorkflow`.
 - **The report.** `rulings()` in `workflow-run.ts` reads the `wrapper: ruling <id>: …` lines, which name no kind.
+
+`wingfoil` commands (0.3.2, `6de2e13c`):
+
+- `workflow next plan-006-release-v0.4`: declared, the next step. Observed: it names task-171's `real-agent-check`
+  (optional, retired by dl-044) as the next step, and lists this task's `start` under "also ready".
+- `memory submit <this task>`: declared, backlog → in-progress. Observed: the same, in commit `e5804f3c`.
