@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-190-fix-bug-061-no-test-reaches-the-real-notify-send -->
+### N-097 · 2026-12-08 · trunk:task-190-fix-bug-061-no-test-reaches-the-real-notify-send
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-08T14:29:20Z
+- **Line:** trunk
+- **Element:** trunk:task-190-fix-bug-061-no-test-reaches-the-real-notify-send
+- **Reason:** work-item.approve@task:task-190-fix-bug-061-no-test-reaches-the-real-notify-send waits for the approver
+- **Ready:** yes
+- **Head:** cdd736ad
+- **Evidence:** run task-190-fix-bug-061-no-test-reaches-the-real-notify-send/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-097 --reason 'Approved work-item.approve@task:task-190-fix-bug-061-no-test-reaches-the-real-notify-send at cdd736ad: run task-190-fix-bug-061-no-test-reaches-the-real-notify-send/review/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
