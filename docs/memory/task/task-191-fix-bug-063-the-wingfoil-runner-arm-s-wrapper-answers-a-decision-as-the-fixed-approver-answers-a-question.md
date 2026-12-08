@@ -2,7 +2,7 @@
 id: task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as-the-fixed-approver-answers-a-question
 type: task
 title: "Fix bug-063: the wingfoil-runner arm's wrapper answers a decision as the fixed approver answers a question"
-status: draft
+status: pending
 release: v0.4
 wave: W21
 features: [F2.8]
