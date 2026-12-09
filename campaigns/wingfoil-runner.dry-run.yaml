@@ -1,16 +1,16 @@
-# The dry-run profile of the wingfoil-runner arm (task-187; REQ-RUN-22, REQ-FMT-01; dl-037 B): the wingfoil arm's
-# WingFoil v0.3.2 (task-171) with its steps launched by the external workflow runner at 1.2.11, the release the arm's
-# setup pins (arms/wingfoil-runner/setup.sh). The runner's pin is the commit of this repository that brought its files
-# to 1.2.11, in full, since the repository's own runner has moved on (task-189). Claude Code 2.1.300 on Sonnet 5.5 (the
+# The dry-run profile of the wingfoil-runner arm (task-187, again in task-193; REQ-RUN-22, REQ-FMT-01; dl-037 B): the
+# wingfoil arm's WingFoil v0.3.2 (task-171) with its steps launched by the external workflow runner at 1.2.16, the
+# release the arm's setup pins (arms/wingfoil-runner/setup.sh). The runner's pin is the commit of this repository that
+# brought its files to 1.2.16 (task-192's patch commit), in full. Claude Code 2.1.300 on Sonnet 5.5 (the
 # only model the runner's adapter launches, task-185) at effort medium, approver policy v5, no review loop (untried on
 # this arm, bug-059). Written whole (task-101: profiles do not extend presets).
-# Spending: run_cost_eur is the ceiling the approver consented to on 2026-12-05, 8 EUR for one dry run of S1@1.1
-# (N-093; task-187 records the words). The consent covers that run only, not a later one on this profile. The ceiling
-# is checked between the runner's calls, so one call can pass it.
+# Spending: run_cost_eur is the ceiling of the consent task-193 records in its Execution notes (the approver's, with
+# its model, before the run; task-187's consent of 2026-12-05 covered run 264 only). The consent covers one dry run of
+# S1@1.1, not a later one on this profile. The ceiling is checked between the runner's calls, so one call can pass it.
 harnesses:
   wingfoil: { tool: wingfoil, version: v0.3.2 }
   wingfoil-runner:
-    { tool: wingfoil-runner, version: 1.2.11, commit: 54ec82bfc6507f035e28c027bed5d1402288d1a8 }
+    { tool: wingfoil-runner, version: 1.2.16, commit: e4545ea0b7ccc77c824f341026c3cc6bd15c3e00 }
 agent:
   name: claude-code
   version: 2.1.300

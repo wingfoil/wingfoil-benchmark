@@ -34,8 +34,8 @@ describe('the wingfoil-runner dry-run profile (task-187)', () => {
       wingfoil: { tool: 'wingfoil', version: 'v0.3.2' },
       'wingfoil-runner': {
         tool: 'wingfoil-runner',
-        version: '1.2.11',
-        commit: expect.stringMatching(/^[0-9a-f]{40}$/),
+        version: '1.2.16',
+        commit: 'e4545ea0b7ccc77c824f341026c3cc6bd15c3e00',
       },
     });
   });

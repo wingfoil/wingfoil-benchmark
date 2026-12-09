@@ -17,9 +17,9 @@ WORKSPACE="${WORKSPACE:-/workspace}"
 export PATH="$HOME/.local/bin:$PATH"
 cd "$WORKSPACE"
 
-# The external runner's pin: tag runner-1.2.11 (task-183) and its manifest digest.
-RUNNER_TAG=runner-1.2.11
-RUNNER_DIGEST=sha256:ac88e8c17923cd2588daabd47a7a84a3f2040dc546d1f1c8b79e3e8eed9318be
+# The external runner's pin: tag runner-1.2.16 (task-193, dl-045) and its manifest digest.
+RUNNER_TAG=runner-1.2.16
+RUNNER_DIGEST=sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7
 
 # Steps 1 to 4 of the wingfoil arm: WingFoil under test, the project, the scenario's configuration, the approver.
 # shellcheck source=../wingfoil/prelude.sh

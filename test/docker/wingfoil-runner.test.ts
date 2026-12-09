@@ -35,11 +35,12 @@ const options = {
 };
 
 /** The runner version the arm pins (arms/wingfoil-runner/setup.sh RUNNER_TAG). */
-const ARM_RUNNER = 'runner-1.2.11';
+const ARM_RUNNER = 'runner-1.2.16';
 
 /**
  * The newest commit of this repository whose scripts/runner/VERSION is `version`: HEAD while the repository's own
- * runner is the arm's, else the parent of the commit that moved it on (task-189 moved it to 1.2.13).
+ * runner is the arm's (at 1.2.16 it is: task-192 brought the repository's runner to the arm's version), else the
+ * parent of the commit that moved it on.
  */
 function lastCommitAtRunner(version: string): string {
   const run = (args: string[]): string =>
@@ -103,7 +104,7 @@ describe('the wingfoil-runner arm in a real container (task-185)', () => {
         id: IMAGE,
         repoRoot: root,
         arms: [{ ...arm.value, requires: undefined } as never],
-        harnesses: { 'wingfoil-runner': { tool: 'wingfoil-runner', version: '1.2.11', commit: head } },
+        harnesses: { 'wingfoil-runner': { tool: 'wingfoil-runner', version: '1.2.16', commit: head } },
       },
       { docker, git, harnessSources: { 'wingfoil-runner': repoPath('.') } },
     );
