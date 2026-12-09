@@ -107,6 +107,7 @@ stays `needs-info` until the next sync reads them.
 | [F-050](F-050-a-task-moved-to-done-by-memory-verbs-stays-on-the-frontier-at-its-build-step.md) | A task moved to done by Memory verbs stays on the frontier at its build step | gap | open | |
 | [F-051](F-051-workflow-start-adds-a-plan-it-cannot-submit.md) | workflow start adds a plan it cannot submit | defect | open | |
 | [F-052](F-052-workflow-start-set-phase-is-refused-for-a-plan.md) | workflow start --set phase is refused for a plan, as its help offers it | defect | open | |
+| [F-053](F-053-no-verb-steps-a-bug-back-from-fixed-when-the-submit-was-wrong.md) | No verb steps a bug back from fixed when the submit was wrong | gap | open | |
 
 ## Context
 

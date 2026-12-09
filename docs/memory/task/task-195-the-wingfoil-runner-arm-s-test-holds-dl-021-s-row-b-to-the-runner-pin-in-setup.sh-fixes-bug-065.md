@@ -37,7 +37,7 @@ A follow-up of W21, after its last task: W21 stays verified (rel-v0.4), and this
 
 - **Where:** `test/unit/arms/wingfoil-runner-arm.test.ts`, next to "pins the runner's tag and manifest digest in
   arm.yaml and in the setup". It finds dl-021 by its id prefix under `docs/memory/decision-log/`, takes the table row
-  whose first cell is `**B on the runner**`, and parses `setup.sh`'s two assignments.
+  whose first cell starts with `**B on the runner**`, and parses `setup.sh`'s two assignments.
 - **Red:** the failing case runs the same check on a fixture string with the old row, inside the test, so no
   approved element is edited to make it fail.
 - **Not here:** dl-021 itself (approved, amended by the approver), the arm's files, the campaign profile.
