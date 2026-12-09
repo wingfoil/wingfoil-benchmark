@@ -7,5 +7,22 @@ status: draft
 tags: ["wingfoil-runner-arm","runner","v0.4"]
 ---
 
-<!-- bug body. `wingfoil memory add` copies this scaffold verbatim; `memory submit` replaces
-     these placeholder comments with real content and fills the required frontmatter fields. -->
+## Observed
+
+Found by task-193's review (2026-12-09). task-193 moves the wingfoil-runner arm's pin from runner-1.2.11 to
+runner-1.2.16 (`arms/wingfoil-runner/{setup.sh,arm.yaml,runner.yaml}`, digest
+`sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7`). dl-021's step table, row "B on the runner
+(dl-037 B)", still reads "tag runner-1.2.11, manifest digest
+`sha256:ac88e8c17923cd2588daabd47a7a84a3f2040dc546d1f1c8b79e3e8eed9318be`". The row was written to match the arm's pin
+("as arms/wingfoil-runner/arm.yaml pins them", docs/notices.md), so once task-193 merges the decision-log names a pin
+the arm no longer has. task-193's Design lists "only the pin and what names it" and does not list dl-021.
+
+dl-021 is approved: an agent does not amend it, so the change is the approver's.
+
+## Expected
+
+dl-021's row names the arm's pin as `arm.yaml` does (runner-1.2.16 and its digest), amended when task-193 merges.
+
+Class: a decision-log that copies a version pin goes stale whenever the pin moves. The structural fix is for the row
+to cite where the pin lives (`arms/wingfoil-runner/arm.yaml`, `setup.sh` `RUNNER_TAG`) instead of copying its value,
+or for the arm's test to check that dl-021's row matches `setup.sh`.
