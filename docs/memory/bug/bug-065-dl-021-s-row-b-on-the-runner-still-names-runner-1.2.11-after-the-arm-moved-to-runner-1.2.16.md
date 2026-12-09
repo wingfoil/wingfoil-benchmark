@@ -26,3 +26,10 @@ dl-021's row names the arm's pin as `arm.yaml` does (runner-1.2.16 and its diges
 Class: a decision-log that copies a version pin goes stale whenever the pin moves. The structural fix is for the row
 to cite where the pin lives (`arms/wingfoil-runner/arm.yaml`, `setup.sh` `RUNNER_TAG`) instead of copying its value,
 or for the arm's test to check that dl-021's row matches `setup.sh`.
+
+## Resolution
+
+Fixed by the approver's amend of dl-021 (2026-12-09, commit `6205c866`), not by a task, so `fixed_by` stays unset.
+Row "B on the runner" now names where the pin lives (`arms/wingfoil-runner/setup.sh` and `arm.yaml`) and its value
+since task-193: runner-1.2.16, `sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7`. The test that
+would hold the row and `setup.sh` together (the class's other fix) is not written.
