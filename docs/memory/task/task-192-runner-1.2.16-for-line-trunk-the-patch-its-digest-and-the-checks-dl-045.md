@@ -2,7 +2,7 @@
 id: task-192-runner-1.2.16-for-line-trunk-the-patch-its-digest-and-the-checks-dl-045
 type: task
 title: "Runner-1.2.16 for line trunk: the patch, its digest and the checks (dl-045)"
-status: draft
+status: pending
 release: v0.4
 wave: W21
 features: []
