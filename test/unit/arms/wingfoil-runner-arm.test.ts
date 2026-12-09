@@ -11,9 +11,9 @@ import { repoPath } from '../../support/paths.js';
 const read = (path: string) => readFileSync(repoPath(path), 'utf8');
 const flat = (text: string) => text.replace(/\s+/g, ' ');
 
-/** The runner release the arm pins: runner-1.2.11 (task-183), its manifest digest. */
-const RUNNER_TAG = 'runner-1.2.11';
-const RUNNER_DIGEST = 'sha256:ac88e8c17923cd2588daabd47a7a84a3f2040dc546d1f1c8b79e3e8eed9318be';
+/** The runner release the arm pins: runner-1.2.16 (task-193, dl-045), its manifest digest. */
+const RUNNER_TAG = 'runner-1.2.16';
+const RUNNER_DIGEST = 'sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7';
 
 const HYPOTHESIS =
   "per-role launches with a distinct reviewer catch more of the scenario's checks than step A's single session, at a cost not above step A's by more than the variance";
