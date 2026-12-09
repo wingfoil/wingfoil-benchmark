@@ -4,9 +4,10 @@
 # brought its files to 1.2.16 (task-192's patch commit), in full. Claude Code 2.1.300 on Sonnet 5.5 (the
 # only model the runner's adapter launches, task-185) at effort medium, approver policy v5, no review loop (untried on
 # this arm, bug-059). Written whole (task-101: profiles do not extend presets).
-# Spending: run_cost_eur is the ceiling of the consent task-193 records in its Execution notes (the approver's, with
-# its model, before the run; task-187's consent of 2026-12-05 covered run 264 only). The consent covers one dry run of
-# S1@1.1, not a later one on this profile. The ceiling is checked between the runner's calls, so one call can pass it.
+# Spending: run_cost_eur is the ceiling of the approver's consent N-099 (2026-12-09, recorded in task-193's Execution
+# notes): one dry run of S1@1.1 on this profile, Sonnet 5.5, ceiling 8 EUR (task-187's consent N-093 of 2026-12-05
+# covered run 264 only). The consent covers one dry run of S1@1.1, not a later one on this profile. The ceiling is
+# checked between the runner's calls, so one call can pass it.
 harnesses:
   wingfoil: { tool: wingfoil, version: v0.3.2 }
   wingfoil-runner:

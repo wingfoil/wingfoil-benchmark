@@ -39,7 +39,7 @@ const ARM_RUNNER = 'runner-1.2.16';
 
 /**
  * The newest commit of this repository whose scripts/runner/VERSION is `version`: HEAD while the repository's own
- * runner is the arm's (at 1.2.16 it is: task-192 brought the repository's runner to the arm's version), else the
+ * runner is the arm's (at 1.2.16 it is: task-192 brought the repository's runner to the arm's version; HEAD and e4545ea0 hold the same runner files), else the
  * parent of the commit that moved it on.
  */
 function lastCommitAtRunner(version: string): string {

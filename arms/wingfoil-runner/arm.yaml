@@ -11,7 +11,7 @@
 #
 # The runner: tag runner-1.2.16, manifest digest
 # sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7 (task-193, dl-045; it carries the fixes of
-# bug-062 and bug-064; the spike, task-172, drove 1.2.6).
+# bug-062 and bug-064, items 5 and 6 of runner-1.2.15; the spike, task-172, drove 1.2.6).
 # Its files at the tag are published in the campaign's harness archive (T12); setup.sh checks them against that digest
 # with the runner's own manifest.mjs. Its S1 configuration is runner.yaml, its gate wrapper gate-wrapper.mjs.
 #
