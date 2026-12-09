@@ -2,7 +2,7 @@
 id: plan-011-governance-evolution-runner-1.2.16-the-fixes-the-wingfoil-runner-arm-waits-for
 type: plan
 title: "governance-evolution — runner-1.2.16, the fixes the wingfoil-runner arm waits for"
-status: draft
+status: active
 workflow: governance-evolution
 phase: assess
 tags: ["governance","runner","v0.4"]
