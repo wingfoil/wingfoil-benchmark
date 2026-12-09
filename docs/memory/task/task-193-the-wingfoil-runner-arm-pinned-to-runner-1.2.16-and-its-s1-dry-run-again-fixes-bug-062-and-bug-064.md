@@ -2,7 +2,7 @@
 id: task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
 type: task
 title: "The wingfoil-runner arm pinned to runner-1.2.16, and its S1 dry run again (fixes bug-062 and bug-064)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: [F2.8]
@@ -126,6 +126,31 @@ from `grep` over those transcripts (command quoted):
   is in `run.json`, absent here.
 - Observation for review: the developer's compound-command refusals cost it retries (steps 01-03); not a failure of
   this task's criteria, and not filed as a bug by this step.
+
+Review round 1 follow-up (third build step, 2026-12-09), one point at a time:
+
+- AC2: the ceiling line of `campaigns/wingfoil-runner.dry-run.yaml` now names N-099, 2026-12-09 and 8 EUR, as the old
+  line named N-093 (commit `cf85bbb5`). Nits: `arm.yaml` cites items 5 and 6 of runner-1.2.15 for bug-062/bug-064;
+  `test/docker/wingfoil-runner.test.ts` says HEAD and `e4545ea0` hold the same runner files. The 16 arm/campaign test
+  files (194 tests) pass after it.
+- AC3, the `--add-dir '{checkout}'` decision: **kept**. Reason, from `scripts/runner/lib.mjs` (`runnerDenies`,
+  `addedDirsEnv`) at 1.2.16: 1.2.15 item 14 makes every `--add-dir` root get the same Edit/Write/Read deny rules by
+  absolute path as the worktree, and sets `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` so the added folder's
+  CLAUDE.md is read. The arm adds the line's checkout so a step reaches the S1 project's checkout; the rules now
+  covering it are the intended ones, and nothing in the arm's `runner.yaml` needs another value. Task-192's review
+  reached the same reading for the repository's own `config/runner.yaml`.
+- AC3, the `--check-config` warnings: the session that ran it reported "ok" (above) but kept no output, and this
+  headless step may not run `node scripts/runner/run.mjs` (no npm script wraps it). **The warnings are therefore not
+  recorded**: the approver, or a session allowed `node`, must paste them here. This is the one open item of AC3.
+- AC5, diff stat, wrapper exit and cost from `usage.json`: the worktree holds only the five `transcript.jsonl` of run
+  265 (`find results/dry-runs/265`); `run.json`, `usage.json`, `launches.json` and `diff.patch` are not in it, nor in
+  the trunk checkout. Only the approver can produce them: **to the approver:** paste the diff stat, the wrapper's
+  exit and `usage.json`'s cost for run 265; the 2.70 EUR above stays the approver's figure until then.
+- AC6: the ledger line comes from `node scripts/ledger-lines.mjs dry-runs`, refused to this step; the approver adds it
+  with N-099 and the 8 EUR ceiling.
+- AC8: the full suites run on the runner before the review step (AGENTS.md); an agent does not start them. Their log is
+  named in the Review notes by the reviewer, who has it (round 1: passed). Typecheck red is bug-058 (scripts/exec-bits.mjs,
+  on `main`, not this change). Finding 4 (dl-021 row B still names runner-1.2.11) is bug-065, an amend for the approver.
 
 AC6 (the ledger line) is not done here: `scripts/ledger-lines.mjs dry-runs` has no npm script and `node` is refused to
 this headless run; the approver runs it (it may need the token file) with the consent above. AC7 follows the task's done.
