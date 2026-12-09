@@ -2,7 +2,7 @@
 id: bug-066-the-wingfoil-runner-arm-s-steps-lose-turns-to-refused-compound-commands-and-to-guessed-directive-paths
 type: bug
 title: "The wingfoil-runner arm's steps lose turns to refused compound commands and to guessed directive paths"
-status: draft
+status: pending
 # fixed_by: task-…   # set by hand, with the fixing task's id, just before `approved → fixed`
 tags: ["wingfoil-runner-arm","runner","v0.4"]
 ---
