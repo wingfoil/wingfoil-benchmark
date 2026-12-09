@@ -74,3 +74,15 @@ A follow-up of W21, after its last task: W21 stays verified (rel-v0.4), and this
   no one can give it). The checks it bundles were run one by one through `npm run`: lint (green), typecheck (red only
   on `scripts/exec-bits.mjs`, the known bug-058 red, none in the test), the targeted test (7 passed). The runner's
   full suites remain the judge before the next review.
+- Review round 2 (re-review of the fix's diff only, `b85c5b2e..7e6c9250`, by a fresh reviewer session): no blocker,
+  no should-fix. The seven `!` assertions are gone and each value is narrowed by a guard that throws with a clear
+  message; the assertions themselves did not change (the stale fixture still expects both values missing, the
+  amended row expects none). `RUNNER_TAG=runner-1.2.16` and `RUNNER_DIGEST=sha256:8d5f…` in `setup.sh` are unquoted,
+  so the regexes take the bare values that dl-021's row holds. Checks, at `nice -n 19`: `npm run -s lint` green;
+  `npm run test -- test/unit/arms/wingfoil-runner-arm.test.ts --maxWorkers=2` 7 passed (the exit 1 is the global
+  coverage threshold on a one-file run, not a test); `npm run -s typecheck` red only in `scripts/exec-bits.mjs`
+  (bug-058). The runner's full suites: passed. Traceability: F2.8, REQ-RUN-22 and `fixes` bug-065 in the front
+  matter; `acceptance: []` holds (a unit test, no scenario). No `wingfoil` command ran in this task's build, so no
+  declared-vs-observed note is owed.
+  - Nit (fixed here, notes only): the typecheck note above names only `scripts/exec-bits.mjs(38,33)`; the run also
+    reports (29,9), (29,29) and (33,22), all in the same file and all bug-058's.
