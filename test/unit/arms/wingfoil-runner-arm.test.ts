@@ -37,6 +37,29 @@ describe('the wingfoil-runner arm (task-173)', () => {
     }
   });
 
+  it("holds dl-021's row B on the runner to the pin in setup.sh (task-195, bug-065)", () => {
+    const setup = read('arms/wingfoil-runner/setup.sh');
+    const tag = /^RUNNER_TAG=(\S+)$/m.exec(setup)?.[1];
+    const digest = /^RUNNER_DIGEST=(\S+)$/m.exec(setup)?.[1];
+    expect(tag).toBeDefined();
+    expect(digest).toBeDefined();
+    const missing = (row: string) => [tag!, digest!].filter((value) => !row.includes(value));
+
+    const dir = repoPath('docs/memory/decision-log');
+    const file = readdirSync(dir).find((name) => name.startsWith('dl-021-'));
+    expect(file).toBeDefined();
+    const row = readFileSync(join(dir, file!), 'utf8')
+      .split('\n')
+      .find((line) => line.startsWith('| **B on the runner**'));
+    expect(row).toBeDefined();
+
+    // The row as it stood with the pin of runner-1.2.11: the check notices it (the red case, on a fixture).
+    const stale = row!.replaceAll(tag!, 'runner-1.2.11').replaceAll(digest!, 'sha256:stale');
+    expect(missing(stale)).toEqual([tag, digest]);
+    // The amended row holds today's pin.
+    expect(missing(row!)).toEqual([]);
+  });
+
   it('states the hypothesis and its failure rule in the manual, before any run', () => {
     const manual = flat(read('arms/wingfoil-runner/manual.md'));
     expect(manual).toContain(HYPOTHESIS);
