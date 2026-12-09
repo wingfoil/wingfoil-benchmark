@@ -29,7 +29,9 @@ or for the arm's test to check that dl-021's row matches `setup.sh`.
 
 ## Resolution
 
-Fixed by the approver's amend of dl-021 (2026-12-09, commit `6205c866`), not by a task, so `fixed_by` stays unset.
-Row "B on the runner" now names where the pin lives (`arms/wingfoil-runner/setup.sh` and `arm.yaml`) and its value
-since task-193: runner-1.2.16, `sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7`. The test that
-would hold the row and `setup.sh` together (the class's other fix) is not written.
+The row was corrected by the approver's amend of dl-021 (2026-12-09, commit `6205c866`): row "B on the runner" now
+names where the pin lives (`arms/wingfoil-runner/setup.sh` and `arm.yaml`) and its value since task-193,
+runner-1.2.16, `sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7`. The bug stays approved
+until task-195 adds the class's other fix (the arm's test holds the row to `setup.sh`'s pin) and is done; then
+`fixed_by: task-195` and `approved → fixed`. A first submit to fixed without a task was reverted (`c03cdb2f`), since
+the traceability test refuses a fixed bug with no `fixed_by` task.
