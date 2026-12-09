@@ -2,7 +2,7 @@
 id: task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 type: task
 title: "W22's specification: S4 and S7, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposals 3 and 4 weighed"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -91,13 +91,41 @@ tests) is described by its role, never published in this repository (T5). No rea
   rel-v0.4's W22 row (this checkout).
 - **Proposals 3 and 4, re-read at the primary sources on 2026-12-09** (arXiv abstract and HTML text): SWE-CI (grade B)
   adopted for the regression rate per step, its EvoScore described and not computed; DreamBench-SWE (grade B) adopted
-  for injected facts; MemTrace (grade B−) adopted for the idea only. Corrections to the first reading, kept out of the
-  documents: MemTrace never says "stale" (task-state drift); SWE-CI's "below 0.25" is read from a plot; DreamBench's
-  section numbers for its injection design were not verifiable in the text read, so none is cited.
+  for injected facts; MemTrace (grade B−) adopted for the idea only.
+- **Review round 1 (2026-12-09), answered in the second build.** B1 (a held-out seed that cannot run or stay
+  unpublished): requirements 1.70 now amends, in each row, REQ-CLI-10, RUN-02, FMT-04, FMT-08, SCO-06, SCO-09, SCO-12,
+  RES-02, RES-03 and RES-06 (a `holdout: full` scenario: seed and prompts read by `campaign run` and nothing else;
+  facts only in the stating step's held-out prompt; counts-only scores and pages; patch, commits and transcripts of
+  such a run not committed or published). All of it narrows what is published or read, so no decision-log was filed;
+  if the approver reads it as a change of the publication rules, that is theirs to say at the review. Should-fix 1 to 6:
+  SCO-12's M-F1 and M-D3 read the hold-out suites; REQ-SCO-19 computes S7's M-D1 and M-D2, and RES-03 reports them;
+  FMT-04 gains `decisions[].kind`, `stated_at`, `defects[]`, `non_defects[]`, `shipped`, `holdout: full`; the
+  regression rate counts hidden and shipped apart, the shipped tests running from the seed's copy (REQ-SCO-17,
+  experiment design §4.1); traceability rows F6.4 and F6.7 list every touched requirement; T5 and T13 rows say they
+  are answered for S4 and S7. Criterion 6: `npm run pre-review -- main` is green at markdown and prettier; its tsc stage
+  is red only in `scripts/exec-bits.mjs` (bug-058, on main).
+- **Quotes behind every cited figure (claim-sources), read 2026-12-09 at arxiv.org (abstract and HTML).**
+  DreamBench-SWE (2608.20664 v1), abstract: "the primary DF-hybrid–B5 contrast was null (95/180 versus 89/180; clustered
+  p=.518, Holm p=1)"; "the typed-plus-raw reference probe 83/180"; "deterministic verbatim event memory 82/180"; "no
+  external memory achieved 21/180". §5.2, Table 5: B5 is "one deterministic verbatim injected-event memory per
+  trajectory". App. C.3 ("CSPRNG Secret Injection and Validity Gates"): "The harness generates all secret tokens with a
+  cryptographic random source"; "no normalized decisive oracle literal is a substring of any single injected event
+  except for C1". App. C.6 is "Primary Analysis". The 82/180 figure was in no earlier note; this is its place. Not
+  cited: the 97/180 Mem0 figure (§6.6, read only in a summary).
+  MemTrace (2610.04838 v3): Figure 1 caption "but may lose task progress or reuse stale evidence"; §2 "stored
+  observations and test results may become stale as the repository changes"; §3.3 Eq. (2) "A trace is applicable
+  when"; §3.3 "temporal order alone is insufficient". Table 2 (§4.2), Codex CLI, DeepSWE pass@1: Native 35.4, MemTrace
+  56.6. (The first reading's "never says stale" was wrong.)
+  SWE-CI (2603.03823 v4): §2.3 Eq. (3) EvoScore; "When γ=1, EvoScore reduces to the average normalized change"; §4.3
+  "A regression occurs when a code change causes a previously passing test to fail"; Observation 3 (text, not only a
+  plot) "most models achieve a zero-regression rate below 0.25, with only the two Claude-opus models exceeding 0.5";
+  abstract "The benchmark comprises 100 tasks"; §3.1 "100 samples drawn from 68 distinct repositories"; §4.1 "the maximum
+  number of iterations ... is set to 20"; §4.2 "20 models from 8 providers".
+- **Amendment numbering:** experiment design's list has no entry for 1.15 (task-175 bumped to it without one); entry 20
+  says so.
 - **Checks run:** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
   test/unit/scripts/markdown-gate.test.ts test/unit/docs test/unit/site/site-spec.test.ts --maxWorkers=2`: 12 files,
   126 tests passed. `npm run format` is `prettier --write .` and reported every file unchanged (the markdown is not
   formatted by it). `typecheck` not run: no code changed.
-- **Not done here:** `bash scripts/pre-review.sh main` was refused as a command in this headless run (it asks for
-  approval); it is left to the review round. The two scenario tasks (S4, S7) are named as the wave's next tasks and
+- **Not done here:** the full suites (the runner's). The two scenario tasks (S4, S7) are named as the wave's next tasks and
   are filed after this task is done, as criterion 5 says.
