@@ -54,3 +54,15 @@ A follow-up of W21, after its last task: W21 stays verified (rel-v0.4), and this
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+- Built: one test in `test/unit/arms/wingfoil-runner-arm.test.ts` ("holds dl-021's row B on the runner to the pin in
+  setup.sh"). It parses `RUNNER_TAG` and `RUNNER_DIGEST` from `setup.sh` (no new constants), finds dl-021's row
+  `**B on the runner**`, and checks the row holds both. It also runs the same check on an in-test copy of the row with
+  the pin replaced by runner-1.2.11, and expects both values missing.
+- Red first: with the fixture's expectation inverted (stale row expected to hold the pin), the run failed:
+  `expected [ 'runner-1.2.16', …(1) ] to deeply equal []`, 1 failed | 6 passed. The assertion restored, the same file
+  gives 7 passed. Command: `nice -n 19 npm run test -- test/unit/arms/wingfoil-runner-arm.test.ts --maxWorkers=2`.
+- Typecheck: `npm run -s typecheck` is red on `scripts/exec-bits.mjs(38,33)` TS2345, a file this task did not touch
+  (bug-058's known red).
+- Prettier: `npm run -s format -- <file>` ran on the whole repo (the script appends `.`); every file unchanged.
+- Criterion 3 (bug-065 `fixed_by`, `approved → fixed`) stays a Memory step after done.
