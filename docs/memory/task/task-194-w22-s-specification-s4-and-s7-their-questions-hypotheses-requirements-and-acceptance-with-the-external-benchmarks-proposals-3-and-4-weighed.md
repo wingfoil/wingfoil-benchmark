@@ -2,7 +2,7 @@
 id: task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 type: task
 title: "W22's specification: S4 and S7, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposals 3 and 4 weighed"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -65,6 +65,13 @@ oracle before any run.
    specification; the two scenario tasks are named as the wave's next tasks (filed after this task's done).
 6. Checks: `scripts/pre-review.sh main`, the docs and traceability tests at low priority; an independent review
    (dl-020).
+
+## Classification of the acceptance criteria
+
+All six are **characterization**, none red-first: the task changes documents and no behaviour, so there is no failing
+test to write first. Criteria 1 to 5 are held by the existing docs and traceability tests (the requirement ids, the
+version entries, the plan and release tables) which must stay green; criterion 6 is the pre-review script and the
+independent review. `fixes` stays empty: no bug is fixed here.
 
 ## Design
 
