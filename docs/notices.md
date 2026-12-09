@@ -12,6 +12,42 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064 -->
+### N-101 · 2026-12-09 · trunk:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
+
+- **Status:** closed 2026-12-09T12:52:36Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-09T12:42:09Z
+- **Line:** trunk
+- **Element:** trunk:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
+- **Reason:** work-item.approve@task:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064 waits for the approver
+- **Ready:** yes
+- **Head:** ab553560
+- **Evidence:** run task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-101 --reason 'Approved work-item.approve@task:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064 at ab553560: run task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064/review/3 completed'`
+
+<!-- key:halt-trunk-rejected-task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064 -->
+### N-100 · 2026-12-09 · trunk:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
+
+- **Status:** closed 2026-12-09T12:22:41Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-09T11:52:10Z
+- **Line:** trunk
+- **Element:** trunk:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
+- **Reason:** trunk:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064 rejected 2 times in review: rule it first (npx wingfoil memory history task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:decision-trunk-task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064/build/1 -->
+### N-099 · 2026-12-09 · trunk:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
+
+- **Status:** closed 2026-12-09T11:21:20Z — approved by the approver: Consent given and used: the approver ran one real-agent dry run of S1@1.1 on campaigns/wingfoil-runner.dry-run.yaml (Sonnet 5.5, effort medium, runner-1.2.16 pin e4545ea0, ceiling 8 EUR) from the task-193 worktree on 2026-12-09; it is results/dry-runs/265: 5/5 steps completed, about 2.70 EUR. The consent covers that run only, no other. AC3 (--check-config on arms/wingfoil-runner/runner.yaml: ok) and prettier on the changed non-shell files were run by the session; AC4's docker test is left to the full suites at review. Write the AC5 observations from the records of run 265 and go on to AC6.
+- **Kind:** decision
+- **Opened:** 2026-12-09T08:50:20Z
+- **Line:** trunk
+- **Element:** trunk:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
+- **Reason:** decision (run task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064/build/1): Do you consent to one real-agent dry run of S1@1.1 on the wingfoil-runner profile (Sonnet 5.5, effort medium, runner-1.2.16 pin e4545ea0) with a ceiling of 8 EUR (task-187's), and may someone with approval for `node scripts/runner/run.mjs --check-config` and `npx prettier` run AC3, AC4 and the formatting checks?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-099 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as-the-fixed-approver-answers-a-question -->
 ### N-098 · 2026-12-08 · trunk:task-191-fix-bug-063-the-wingfoil-runner-arm-s-wrapper-answers-a-decision-as-the-fixed-approver-answers-a-question
 
