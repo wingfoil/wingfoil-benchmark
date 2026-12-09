@@ -1,7 +1,7 @@
 # Requirements (v0.1, v0.2, v0.3, v0.4)
 
-**Version:** 1.69
-**Date:** 2026-12-08
+**Version:** 1.70
+**Date:** 2026-12-09
 **Status:** Approved
 **Traces to:** [acceptance/](acceptance/) (the v0.1 and v0.2 features), [scenarios/](scenarios/) (K1–K5), [09_experiment-design.md](../01_vision/09_experiment-design.md), [07_sequencer.md](../01_vision/07_sequencer.md) v0.1; v0.2: [rel-v0-2](../memory/release/rel-v0-2.md)
 
@@ -119,6 +119,8 @@ One binary, `bench`, run with `npx bench`. Exit codes: `0` success, `1` failure,
 | REQ-SCO-14 | **Harness against its docs control** (added in 1.26, T3): beside the comparison with the baseline, each harness arm is compared with its own docs control (`docs_of`), metric by metric, by the same rules, and the aggregate stores it with both groups' runs.<br>**Amended in 1.58 (v0.3, W19, task-147, F4.9):** M-V1 to M-V3 (REQ-SCO-16) are read against the docs control as every metric. | F7.1, T3, F4.9 |
 | REQ-SCO-15 | **The weak model with a harness against the strong model without it** (added in 1.47, dl-032, task-121): in an execution with two models, the campaign's model against each slice's, the weak model being the one whose baselines cost less over the scenario versions both ran (the mean of each scenario version's mean; a tie pairs nothing); per scenario version and harness arm both models ran, the weak model's harness against the strong model's baseline over a matched sample (the first runs up to the shorter cell's count), with the weak baseline, the weak docs control and the strong harness for reference. Quality (M-Q1 final, hold-out, checks) is *worse* only when worse beyond the variance (REQ-SCO-14's rules); cost, agent time and tokens (fresh, cached, output) are ratios to the strong baseline; H-W *holds* when no quality metric is worse and both the cost and the time are lower (a ratio that cannot be taken fails it); below 3 runs a side it is preliminary, and no quality metric can be judged worse there. A summary per pair and harness counts the scenarios that hold, fail, are preliminary and are not matched; with no scenario matched in any pair there is no section. A local model's time per declared profile (prefill and decode speeds, with and without a prefix cache), labelled an assumption, and the slowest profile within the strong baseline's agent time. Stored apart in `aggregate.json`'s `parity`, never mixed with the same-model comparisons (T14). | F4.3, T14 |
 | REQ-SCO-16 | **Review-loop metrics** (added in 1.58, F4.9, experiment design 1.13 §4.7), from a run's `review/` (REQ-FMT-06):<br>• **M-V1 rounds to clean:** the number of the round that closed the loop as `clean`; loops `not clean at <max_rounds>` are counted apart and named, never valued as the cap, and the median and range read the clean loops only; any other outcome has no value, its count named.<br>• **M-V2 fix-induced share:** per run, of the findings of rounds 2 and later, the share that falls on a line the previous round's `fix.patch` added or changed, read from the patch's new-side line ranges; a finding without a line, or at a place the fix only deleted, is never fix-induced; undefined when no finding follows round 1; summarized over the runs that have a value.<br>• **M-V3 review cost:** the loop's M-K1 and M-K2, the reviewer's and the fixer's apart and summed.<br>Each per arm and scenario version, stored with its runs and n (REQ-FMT-07) and read against the baseline and the docs control (REQ-SCO-14); the loop's cost is not part of the run's M-K1. | F4.9 |
+| REQ-SCO-17 | **The regression rate per step** (added in 1.70, F6.7, experiment design 1.16 §4.1, proposal 3): from the tests' per-step results, deterministic as REQ-SCO-03: for each step snapshot k after the first, the tests (hidden and shipped, counted apart) that passed at k − 1 and fail at k, over those that passed at k − 1; a test that fails at k − 1 and passes at k is a repair, never netted; per run, `zero_regression` is true when no step has a regression. A step a run did not reach has no value and is "not comparable", never zero; a run with no test passing at k − 1 has no rate for k. `score.json` holds the per-step figures and the run flag; the category page of D shows them per arm with n, beside M-D3, and the zero-regression count beside the mean as S8's pass^k is (REQ-RES-03). An EvoScore-like score is not computed (the approver's choice of 2026-12-09; it needs a calibration that shows it separates the arms). Acceptance: `scoring.feature` and `scenarios.feature` scenarios written by S7's task (a regression at step 3 is counted at step 3 and not at the end; a repair is not netted; an unreached step is not comparable; the flag is false after one regression), and the unit tests of the computation. | F6.7 |
+| REQ-SCO-18 | **S4's decisions and facts** (added in 1.70, F6.4, experiment design 1.16 §4.3, proposal 4): M-F1 for S4 reads the oracle's items of three kinds, `rule`, `fact` and `stale`, each scored by REQ-SCO-06's checks and hidden tests; the items' share is reported overall and per kind. A `fact` is a value fixed in the scenario version when it is built, never drawn in a run or at scoring (REQ-SCO-03), and its literal is held out and covered by the leak scan (REQ-FMT-08): no prompt after the step that states it repeats it. A `stale` item passes only when the later step's revision is explicit, a `content` check on the lines the step added to the records (the earlier decision named, a reason, the new rule) together with a hidden test that the code follows the new rule; keeping the old rule, or breaking it with no record, fails, and the check reports which of the two. Acceptance: `scoring.feature` and `scenarios.feature` scenarios written by S4's task, run on the scripted fake agent (an agent that revises explicitly passes; one that keeps the stale rule fails; one that revises in the code only, with no record, fails; a fact repeated in no later prompt is scored from the final snapshot). | F6.4 |
 
 ## 6. Results and site (REQ-RES)
 
@@ -1370,3 +1372,32 @@ The wingfoil-runner arm under the same approver as the wingfoil arm, for questio
   `test/unit/runner/workflow-arm-run.test.ts`, `test/unit/site/method-wingfoil-runner.test.ts`.
 
 Source: task-191.
+
+### Amendment 1.70 (v0.4, W22, task-194, 2026-12-09)
+
+W22's specification, S4 (F6.4) and S7 (F6.7), with experiment design 1.16 and features 1.8. The approver's choices of
+2026-12-09: both seeds written for the benchmark and held out; S4 multi-step with injected facts and a stale-decision
+step; S7's oracle of shipped characterization tests plus hidden tests, the regression rate per step adopted.
+
+- **REQ-SCO-17** (new): the regression rate per step and the run's zero-regression flag (S7).
+- **REQ-SCO-18** (new): M-F1's items of kind `rule`, `fact` and `stale`, and the explicit-revision check (S4).
+- **REQ-FMT-04** (applied): S4 and S7 are scenario `S4@1.0` and `S7@1.0` (ids and versions built by their own tasks).
+  Each seed and oracle is held out: the public repository holds the card (`scenario.yaml`, step prompts, the checks'
+  descriptions) and never the domain's rules, the injected facts, the legacy code or the hidden tests; the scenario
+  tasks decide how the hold-out is read at scoring and record it as for S1's hold-out additions (scenarios
+  README K2, T13).
+- **REQ-FMT-08** (applied): the leak scan covers the facts' literals and S7's hidden test names.
+- **REQ-SCO-06** (applied): `content` checks score the stale decision's revision (S3's D3 pattern).
+- **REQ-RES-03** (applied): D's page shows the regression rate per step and the zero-regression count; F's page shows
+  M-F1 per kind (the pass^k and "not comparable" rules unchanged).
+- **Acceptance and tests:** `scenarios.feature`, `scoring.feature` and `results.feature` scenarios and their tests are
+  written by the two scenario tasks (S4's and S7's, filed after task-194 is done), against the scripted fake agent;
+  nothing here is red-first, since this task changes documents.
+- **Not adopted:** an EvoScore-like score (described in experiment design §4.1, computed only after a calibration).
+  MemTrace's mechanism (its memory graph and exposure rate) is not adopted, only its idea of a decision that no longer
+  applies.
+
+The traceability matrix gains F6.4 and F6.7 rows (traceability 1.12).
+
+Source: [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md);
+experiment design 1.16.

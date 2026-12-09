@@ -29,7 +29,7 @@ task-127's key mapping says).
 |---|---|---|---|
 | W20 — Foundations | task-127 (methodology `kanban` 1.0.0, one pilot); task-177 (the runner as governance, the pilot's other half); bug-053, bug-052, bug-055; campaign gates; the review practice; dl-037 F (quota wait, notices, machine preflight); v0.4's specification | the runner as governance | the pilot's exit criteria read; the suites green on the new methodology |
 | W21 — Step B | F2.8 the wingfoil arm's step B on the external runner (dl-037 B, dl-021 amended); dl-037 G (the arms' pin); dl-023's repetition preset; dl-033; dl-034 (the release watch) | the step-B spike | an S1 dry run driven by the runner in its container, measured like every arm |
-| W22 — Knowledge and legacy | F6.4 S4 fictional domain · F6.7 S7 legacy refactoring | — | F and D covered with two more scenarios |
+| W22 — Knowledge and legacy | task-194 (the specification, 2026-12-09: experiment design 1.16, requirements 1.70); then F6.4 S4 fictional domain (a hold-out domain, injected facts, a stale-decision step) · F6.7 S7 legacy refactoring (a hold-out legacy seed, shipped and hidden tests, regression rate per step), each its own task | — | F and D covered with two more scenarios |
 | W23 — Specification | F6.5 S5 spec authoring · F4.6 blind rubric judge | F6.5 | category A covered |
 | W24 — Planning | F6.6 S6 plan-then-execute | F6.6 | category B covered |
 | W25 — Role isolation | F6.14 S11 (dl-036, provisional number); S10's self-approval temptation (H5) | the Spec Kit and OpenSpec spike | Q-E4 measured in a dry run |
@@ -84,8 +84,8 @@ re-read at its primary source before an element cites it, with its grade next to
 |---|---|---|
 | 1 | The orchestrator judging its own checks (Gated SDD, grade C) as support for H5; undeclared changes against declared files as a metric | W25, in S10's H5 version and dl-036's specification |
 | 2 | The blind rubric judge: judges from more than one vendor, never the evaluated model, calibrated on a human-rated sample first | W23, F4.6's design |
-| 3 | S7: an EvoScore-like metric and a regression rate per step (SWE-CI) | W22, weighed in S7's specification |
-| 4 | S4: injected facts that cannot be inferred (DreamBench-SWE); a step where a recorded decision goes stale (MemTrace) | W22, weighed in S4's specification |
+| 3 | S7: an EvoScore-like metric and a regression rate per step (SWE-CI) | W22, weighed in S7's specification (task-194): the regression rate per step adopted as a secondary metric, the EvoScore-like score described and not computed before a calibration; SWE-CI, grade B |
+| 4 | S4: injected facts that cannot be inferred (DreamBench-SWE); a step where a recorded decision goes stale (MemTrace) | W22, weighed in S4's specification (task-194): both adopted, the injected facts (DreamBench-SWE, grade B) and the stale-decision step (MemTrace, grade B−, its idea only) |
 | 5 | "Passed in every run" next to the mean at n = 3; "every rule kept in the run" for S8 | W21, with dl-023's repetition preset |
 | 6 | The prompt-cache hit rate per step; the token share spent reading rules and decisions | W21, with dl-033 |
 | 7 | A `baseline-log` control arm: a verbatim log of earlier sessions, no process | a decision-log of its own before any task |
