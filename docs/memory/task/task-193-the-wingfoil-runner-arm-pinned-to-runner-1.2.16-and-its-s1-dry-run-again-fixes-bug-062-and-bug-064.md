@@ -21,9 +21,7 @@ implemented nothing ([bug-062](../bug/bug-062-the-wingfoil-runner-arm-s-build-st
 ([bug-064](../bug/bug-064-the-runner-s-read-allowlist-lacks-wingfoil-memory-show-a-step-cannot-read-the-element-it-works-on.md)). Both are the runner's, fixed in runner-1.2.15 (items 5 and 6) and carried by 1.2.16.
 
 This task moves the arm's pin from runner-1.2.11 to runner-1.2.16 and runs S1's dry run again. It is benchmark work,
-apart from line `trunk`'s own runner ([dl-045](../decision-log/dl-045-runner-1.2.16-for-line-trunk-through-one-task-once-it-is-tagged.md), task-192), but it needs task-192's merge: the arm's
-pin is the commit of this repository that brings the runner's files to its version, as task-187's profile pins the
-1.2.11 commit.
+apart from line `trunk`'s own runner ([dl-045](../decision-log/dl-045-runner-1.2.16-for-line-trunk-through-one-task-once-it-is-tagged.md), task-192), and builds on task-192 (done 2026-12-09): the arm's pin is the commit of this repository that brought the runner's files to its version, `e4545ea0` (task-192's patch commit), as task-187's profile pins `54ec82bf` (task-183's patch commit, 1.2.11).
 
 W21 ends with "an S1 dry run driven by the runner in its container, measured like every arm". Run 264 was driven and
 measured but implemented nothing; this task's run is the one W21's closing cites. Prepared on 2026-12-09; `runner-1.2.16` was tagged the same day (runner commit `816a970`, digest `sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7`).
@@ -37,7 +35,7 @@ before the run. This task's backlog approval is not that consent (dl-022, as tas
    digest; then `arms/wingfoil-runner/setup.sh` (`RUNNER_TAG`, `RUNNER_DIGEST`), `arm.yaml` and `runner.yaml`'s header
    follow. The comments that say why 1.2.11 (task-183, task-189) are rewritten, not stacked.
 2. **The campaign profile** (characterization). `campaigns/wingfoil-runner.dry-run.yaml` pins
-   `harnesses.wingfoil-runner` at `{ tool: wingfoil-runner, version: 1.2.16, commit: <task-192's merge commit> }`, and
+   `harnesses.wingfoil-runner` at `{ tool: wingfoil-runner, version: 1.2.16, commit: e4545ea0… }` (the full 40-character id from `git rev-parse e4545ea0`), and
    its header comment says so. The ceiling line names the new consent, not task-187's.
 3. **The arm's configuration under 1.2.16** (characterization). `node scripts/runner/run.mjs --check-config` from
    task-192's runner, run against a copy of `arms/wingfoil-runner/runner.yaml` as a home's `config/runner.yaml`,
@@ -64,7 +62,9 @@ before the run. This task's backlog approval is not that consent (dl-022, as tas
 - **What changes.** Only the pin and what names it: `arms/wingfoil-runner/{setup.sh,arm.yaml,runner.yaml}`, the
   campaign profile and the arm's test. The runner tests' fixtures that use `1.2.11` as an example version
   (`test/unit/runner/runner-harness.test.ts`, `workflow-arm-run.test.ts`, `test/unit/arms/step-arm-keys.test.ts`)
-  stay: they test the pin's shape, not the arm's pin.
+  stay: they test the pin's shape, not the arm's pin. `test/docker/wingfoil-runner.test.ts` follows the arm: its
+  `ARM_RUNNER` becomes `runner-1.2.16`, and its comment on `lastCommitAtRunner` names task-192 (task-192's review,
+  finding 4); at 1.2.16 that function answers HEAD while the repository's own runner is the arm's.
 - **The arm's digest changes** with its directory. No published campaign has this arm yet (it is reported apart, dl-021
   step B), so no comparison breaks.
 - **The run.** Same scenario, model, effort, policy and no review loop as task-187's, so that the only difference is the
