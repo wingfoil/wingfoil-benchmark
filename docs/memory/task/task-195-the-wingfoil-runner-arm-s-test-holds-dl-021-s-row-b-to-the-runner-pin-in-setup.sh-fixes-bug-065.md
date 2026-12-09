@@ -3,27 +3,44 @@ id: task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-p
 type: task
 title: "The wingfoil-runner arm's test holds dl-021's row B to the runner pin in setup.sh (fixes bug-065)"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
+release: v0.4
+wave: W21
+features: [F2.8]
 acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+requirements: [REQ-RUN-22]
+fixes: [bug-065-dl-021-s-row-b-on-the-runner-still-names-runner-1.2.11-after-the-arm-moved-to-runner-1.2.16]
 tags: ["wingfoil-runner-arm","runner","v0.4"]
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+bug-065: dl-021's row "B on the runner" copied the wingfoil-runner arm's runner pin, and went stale when task-193
+moved the pin to runner-1.2.16. The approver's amend of dl-021 (`6205c866`, 2026-12-09) corrected the row; it now
+names where the pin lives (`arms/wingfoil-runner/setup.sh`, `arm.yaml`) and its current value. The bug's class remains:
+the next pin move leaves the row stale again unless a test notices. This task adds that test, so bug-065 can close
+through a done task (the traceability test needs a `fixed_by` task).
+
+A follow-up of W21, after its last task: W21 stays verified (rel-v0.4), and this task does not change the arm.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+1. **Red first.** `test/unit/arms/wingfoil-runner-arm.test.ts` gets one test that reads `RUNNER_TAG` and
+   `RUNNER_DIGEST` from `arms/wingfoil-runner/setup.sh` and expects dl-021's row "B on the runner" to contain both.
+   It is first shown failing on a copy of the row with the old pin (runner-1.2.11), then green on the amended dl-021.
+2. **One source.** The test's expected values come from `setup.sh`, not from new constants, so a later pin move
+   breaks it until dl-021's row is amended with the move.
+3. **The bug.** bug-065 gets `fixed_by` this task after its done, then `approved → fixed`.
+4. **Checks.** Prettier on the changed file, `npm run -s typecheck` (bug-058's known red aside), the arm's tests at low
+   priority, the full suites run by the runner before review.
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+- **Where:** `test/unit/arms/wingfoil-runner-arm.test.ts`, next to "pins the runner's tag and manifest digest in
+  arm.yaml and in the setup". It finds dl-021 by its id prefix under `docs/memory/decision-log/`, takes the table row
+  whose first cell is `**B on the runner**`, and parses `setup.sh`'s two assignments.
+- **Red:** the failing case runs the same check on a fixture string with the old row, inside the test, so no
+  approved element is edited to make it fail.
+- **Not here:** dl-021 itself (approved, amended by the approver), the arm's files, the campaign profile.
 
 ## Execution notes
 
