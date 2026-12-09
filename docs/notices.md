@@ -12,6 +12,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065 -->
+### N-102 · 2026-12-09 · trunk:task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065
+
+- **Status:** closed 2026-12-09T17:41:17Z — no longer waiting: the step is not on the frontier as a gate any more (re-run, or the workflow moved on), and no ruling of the approver is recorded for it
+- **Kind:** gate
+- **Opened:** 2026-12-09T14:37:34Z
+- **Line:** trunk
+- **Element:** trunk:task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065
+- **Reason:** work-item.approve@task:task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065 waits for the approver
+- **Ready:** yes
+- **Head:** f87346ea
+- **Evidence:** run task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-102 --reason 'Approved work-item.approve@task:task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065 at f87346ea: run task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065/review/2 completed'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064 -->
 ### N-101 · 2026-12-09 · trunk:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
 
