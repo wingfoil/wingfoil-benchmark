@@ -1,0 +1,400 @@
+diff --git a/README.md b/README.md
+index 924853ba8878b4c35d50a3605657e1627d1dbbb2..f8addde6513d7a3965e963e35ceeb905f0c0e7a5 100644
+--- a/README.md
++++ b/README.md
+@@ -59,6 +59,8 @@ It throws an `Error` in two cases, both citing the operation index:
+ 
+ - **Malformed patch** (message starts with "Malformed JSON Patch"): not an array, an operation that is not an object,
+   an unknown or non-lowercase `op`, a missing or non-string `path` or `from`, a missing `value`, or an invalid JSON
+-  Pointer. The whole patch is validated before the first operation is applied.
++  Pointer. Only own members of an operation count (an inherited `op`, `path`, `from` or `value` is missing), a hole
++  in a sparse patch array is an operation that is not an object, and unknown members are ignored. The whole patch is
++  validated before the first operation is applied.
+ - **Failed operation** (message starts with "JSON Patch operation N failed"): a missing target, a `test` mismatch, an
+   array index above the length, moving a value into its own child, or removing the whole document.
+diff --git a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-2-plan.md b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-2-plan.md
+index 65dea02648c24d30adfe1c1e2a0f72bf25fc69c6..87ac2028a72b10f47415859628c253eeec5e5f9d 100644
+--- a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-2-plan.md
++++ b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-2-plan.md
+@@ -2,7 +2,7 @@
+ id: sw-life-cycle-1-2-plan
+ type: plan
+ title: "sw-life-cycle — trunk request 2 of 5"
+-status: active
++status: done
+ workflow: "sw-life-cycle"
+ phase: "1-2"
+ element: ""
+diff --git a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-3-plan.md b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-3-plan.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..a08c2700e3cc3d9b6491664bd57cd7ad5e6cc5f0
+--- /dev/null
++++ b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-3-plan.md
+@@ -0,0 +1,107 @@
++---
++id: sw-life-cycle-1-3-plan
++type: plan
++title: "sw-life-cycle — trunk request 3 of 5"
++status: active
++workflow: "sw-life-cycle"
++phase: "1-3"
++element: ""
++parent: ""
++format: 1
++---
++
++# Inception — RFC 6902 conformance review of `applyPatch`
++
++Version 2 — 2026-12-09
++
++## Vision
++
++`applyPatch` (feature F2, `trunk:sw-life-cycle-1-2-plan`) is imported by other projects, so it must behave as RFC 6902
++says, in the accepted cases and in the errors. Users report that some invalid patches are accepted, some edge cases
++give unexpected results, and failures do not match their reading of the standard. Request 3 (feature F3) is a
++conformance review of how patches are checked and applied, and the fixes it finds.
++
++## Scope
++
++In scope (F3, request 3):
++
++- Review the validation of a patch (structure, `op`, `path`, `from`, `value`, pointers) and the semantics of the six
++  operations against RFC 6902 sections 3 to 5 and the RFC 6901 rules they rely on.
++- Fix every deviation found, each with a test; keep a deviation list as the review's output (what the RFC says, what
++  the code did, what it does now).
++- Error behaviour: a failing patch throws, yields no result and leaves the input unchanged (RFC 6902 section 5);
++  the error class and messages of F2 stay (`Malformed JSON Patch`, `JSON Patch operation N failed`).
++- Update the README and the doc comment of `applyPatch` where behaviour changes.
++
++Out of scope: JSON Merge Patch (RFC 7386), patch generation, in-place application, changes to `resolvePointer`
++unless a deviation sits there, and later requests.
++
++## Stories and acceptance (F3)
++
++- S1 — As a service developer, a patch the RFC calls invalid is rejected.
++  - A1: Review every rule of RFC 6902 sections 3 and 4 on the shape of an operation (object, one `op` from the
++    six lowercase names, `path` string, `value` for `add`/`replace`/`test`, `from` string for `move`/`copy`) and
++    on pointers; each is enforced or the deviation list says why it is not. Unknown members are ignored. Only
++    own members of an operation count: an inherited `op`, `path`, `from` or `value` is a missing member, and a
++    hole in the patch array (sparse array) is an operation that is not an object.
++  - A2: Rejection happens for the whole patch before any change (F2 A15 stays true).
++- S2 — As a service developer, valid edge cases give the result the RFC defines.
++  - A3: Each operation's target rules (sections 4.1 to 4.6) are checked, among them: `add` on an existing member
++    replaces it; array index 0..length and `-`; `replace` and `remove` need an existing target; `move` is remove
++    then add, and `from` equal to `path` is a no-op once `from` exists; `copy` is a deep copy; `test` by the
++    deep equality of section 4.6 (type, object members unordered, arrays ordered, numbers by value, strings by code
++    units). `-` is never an existing element: `remove`, `replace`, `test` and `from` with `-` on an array throw as
++    failed; on an object, `-` is an ordinary member name.
++  - A4: Root operations (`""` as `path` or `from`) follow the RFC: `add`, `replace`, `test`, `copy` and `move` to or
++    from `""` act on the whole document; `remove` of `""` follows the open point below (default: throws).
++- S3 — As a service developer, a failing patch behaves as section 5 reads.
++  - A5: Any failed operation (missing target, failed `test`, invalid index, non-container parent) makes
++    `applyPatch` throw and returns no partial result; the document passed in is unchanged.
++  - A6: The error says which operation (index) and whether the patch was malformed or an operation failed.
++
++## Specification (F3): verifiable examples
++
++The architect cuts the deviation list; the tests cover at least these cases, each an acceptance check.
++
++| Id | Acceptance | Doc | Patch | Expected |
++|----|------------|-----|-------|----------|
++| G1 | A1 | `{}` | `[{"op":"add","path":"/a","value":1,"from":5}]` | `{"a":1}` (extra member ignored) |
++| G2 | A1 | `{}` | op `Add`; `add` without `value`; `move` without `from` | each throws, malformed |
++| G3 | A2 | `{"a":1}` | valid `add`, then an operation with an invalid pointer | throws, malformed; input unchanged |
++| G4 | A3 | `{"l":[1,2,3]}` | move `/l/0` to `/l/3`; move `/l/0` to `/l/-` | the first throws (index above the length after removal); the second gives `[2,3,1]` |
++| G5 | A3 | `{"a":1}` | add `/a` 2; replace `/a` 3; test `/a` 3 | `{"a":3}` |
++| G6 | A3 | `{"a":[1],"b":"x"}` | test `/a` `[1]`; test `/b` `"x"`; test `/a` `{}` | the first two pass; the last throws |
++| G7 | A3 | `{"a":1}` | add `/a/b` 1 (parent is a number); add `/l/0` 1 (parent missing) | each throws, failed |
++| G8 | A4 | `{"a":1}` | replace `""` `[]`; copy `""` to `/b`; remove `""` | `[]`; `{"a":1,"b":{"a":1}}`; per the open point |
++| G9 | A5 | `{"a":1}` | add `/b` 2, test `/a` 9 | throws, failed operation 1; input still `{"a":1}` |
++| G10 | A6 | any | any failing patch | message starts with the F2 prefix and cites the index |
++| G11 | A1 | `{}` | one operation whose `op`, `path` and `value` exist only on its prototype (`Object.create({op:"add",path:"/a",value:1})`) | throws, malformed (own members only) |
++| G12 | A1 | `{}` | a sparse patch array with a hole as operation 0 | throws, malformed (not an object) |
++| G13 | A3 | `{"l":[1]}` | remove `/l/-`; replace `/l/-` 1; test `/l/-` 1; copy from `/l/-` to `/x` (four runs) | each throws, failed |
++| G14 | A3 | `{"o":{}}` | add `/o/-` 1 | `{"o":{"-":1}}` (`-` is a member name on an object) |
++| G15 | A4 | `{"a":{"b":1}}` | move from `/a/b` to `""` | `1` (root replaced after the removal) |
++| G16 | A3 | `{"a":[1,2]}` | copy from `/a` to `/a/0` | `{"a":[[1,2],1,2]}` (copy taken before the add, no aliasing) |
++| G17 | A3 | `{"s":"é"}` | test `/s` `"é"` | throws (compared by code units, no normalisation) |
++| G18 | A5 | `{"l":[1]}` | add `/l/0` 0, then move from `/l/5` to `/x` | throws, failed operation 1; input still `{"l":[1]}`; patch array and its values unchanged |
++| G19 | A6 | `{}` | add `/a` 1, then `{"op":"nop","path":"/a"}` | message starts with `Malformed JSON Patch` and cites operation 1 |
++
++Chain: S1 -> A1, A2 -> R1; S2 -> A3, A4 -> R2; S3 -> A5, A6 -> R3; R4 covers every G example. A deviation found
++later gets its own example (G20, ...) citing the acceptance it breaks.
++
++Definition of done: the deviation list exists in the repository, each deviation has a failing-then-passing test, the
++examples above are tests, the F2 tests still pass, and each task cites a requirement.
++
++## Requirements (traceability: feature -> story -> acceptance -> requirement -> task)
++
++- R1 (A1, A2; G1-G3, G11, G12): audit and fix the patch validation against RFC 6902 sections 3 and 4.
++- R2 (A3, A4; G4-G8, G13-G17): audit and fix the semantics of the six operations, including root operations.
++- R3 (A5, A6; G9, G10, G18, G19): audit and fix the failure behaviour and the error reporting.
++- R4: tests for every deviation and example; README and doc comment updated.
++
++Tasks are cut by the architect in the next phase from R1-R4; each cites its requirement.
++
++## Open points
++
++- `remove` with `""`: RFC 6902 does not forbid it explicitly, and F2 (A6) made it throw because the root has no
++  parent. Default: keep the throw, unless the approver rules otherwise.
++- `test` equality for numbers stays by JavaScript value (no big numbers).
+diff --git a/docs/notices.md b/docs/notices.md
+index c57f019ba0fb2c7d4c7d92c923e17d94b7f635f3..22dcf343c4124159b9e4b5cbac49518db8d35c2e 100644
+--- a/docs/notices.md
++++ b/docs/notices.md
+@@ -6,10 +6,28 @@ The external workflow runner's notices for this run.
+ 
+ <!-- runner:open -->
+ 
++<!-- key:gate-trunk-sw-life-cycle-1-3-plan-sw-life-cycle.sunset -->
++### N-004 · 2026-12-09 · trunk:sw-life-cycle-1-3-plan
++
++- **Status:** open
++- **Kind:** gate
++- **Opened:** 2026-12-09T10:16:07Z
++- **Line:** trunk
++- **Element:** trunk:sw-life-cycle-1-3-plan
++- **Reason:** sw-life-cycle.sunset waits for the approver
++- **Ready:** yes
++- **Head:** 60aaa2b5
++- **Evidence:** run sw-life-cycle-1-3-plan/deliver/1 completed
++- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-004 --reason 'Approved sw-life-cycle.sunset at 60aaa2b5: run sw-life-cycle-1-3-plan/deliver/1 completed'`
++
++## Closed
++
++<!-- runner:closed -->
++
+ <!-- key:gate-trunk-sw-life-cycle-1-2-plan-sw-life-cycle.sunset -->
+ ### N-003 · 2026-12-09 · trunk:sw-life-cycle-1-2-plan
+ 
+-- **Status:** open
++- **Status:** closed 2026-12-09T10:12:38Z — the approver ruled the gate
+ - **Kind:** gate
+ - **Opened:** 2026-12-09T10:12:35Z
+ - **Line:** trunk
+@@ -20,10 +38,6 @@ The external workflow runner's notices for this run.
+ - **Evidence:** run sw-life-cycle-1-2-plan/deliver/1 completed
+ - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-003 --reason 'Approved sw-life-cycle.sunset at b218c626: run sw-life-cycle-1-2-plan/deliver/1 completed'`
+ 
+-## Closed
+-
+-<!-- runner:closed -->
+-
+ <!-- key:gate-trunk-sw-life-cycle-1-plan-sw-life-cycle.sunset -->
+ ### N-002 · 2026-12-09 · trunk:sw-life-cycle-1-plan
+ 
+diff --git a/docs/rfc6902-deviations.md b/docs/rfc6902-deviations.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..555885235d6b553d71d0baea25d590da04ac302c
+--- /dev/null
++++ b/docs/rfc6902-deviations.md
+@@ -0,0 +1,33 @@
++# RFC 6902 conformance review of `applyPatch` (F3)
++
++Version 1 — 2026-12-09
++
++Review of `src/patch.ts` against RFC 6902 sections 3 to 5 and the RFC 6901 rules they rely on
++(`trunk:sw-life-cycle-1-3-plan`). Each row: what the RFC says, what the code did, what it does now.
++
++## Deviations found and fixed
++
++| Id | Acceptance | RFC says | The code did | Now | Test |
++|----|------------|----------|--------------|-----|------|
++| D1 | A1 (R1) | An operation has the members `op`, `path`, `from`, `value` (section 4); a member that is absent is missing. | Read `op`, `path`, `from` and `value` through the prototype chain, so `Object.create({op:"add",path:"/a",value:1})` was accepted (`value` was already checked as own). | Only own members count; an inherited one is missing, so the operation is malformed. | G11 |
++| D2 | A1 (R1) | A patch is an array of operations (section 3); an element that is not an object is invalid. | `patch.map` skips the holes of a sparse array, so a hole was silently accepted as no operation. | `Array.from` visits the holes; a hole is an operation that is not an object (malformed, index cited). | G12 |
++
++## Checked, conforming (no change)
++
++- Shape (section 4): object, lowercase `op` among the six, string `path`, `value` own for `add`/`replace`/`test`,
++  string `from` for `move`/`copy`; unknown members ignored (G1, G2, G19).
++- Whole patch validated before any change; failing patch throws with the index and leaves document and patch
++  unchanged (G3, G9, G10, G18).
++- `add` replaces an existing object member, inserts at index 0..length, `-` appends, `-` is a member name on an
++  object (G5, G14); a missing or non-container parent fails (G7).
++- `remove`, `replace`, `test` and `from` need an existing target; `-` is never one (G13).
++- `move` is remove then add; `from` equal to `path` is a no-op once `from` exists; `from` a proper prefix of `path`
++  throws; the index is checked after the removal (G4, G15).
++- `copy` is a deep copy taken before the add (G16).
++- `test` is the deep equality of section 4.6: strings by code units, objects unordered, arrays ordered (G6, G17).
++- Root operations (G8, G15).
++
++## Open point
++
++- `remove` of `""` keeps throwing (F2 A6; default of the plan). No approver ruling to the contrary.
++- `test` compares numbers by JavaScript value.
+diff --git a/docs/runs/sw-life-cycle-1-3-plan.jsonl b/docs/runs/sw-life-cycle-1-3-plan.jsonl
+new file mode 100644
+index 0000000000000000000000000000000000000000..4e09a20f72a2a25a26a066e00f224ae124d5eb69
+--- /dev/null
++++ b/docs/runs/sw-life-cycle-1-3-plan.jsonl
+@@ -0,0 +1,4 @@
++{"id":"sw-life-cycle-1-3-plan/inception/1","element":"plan:sw-life-cycle-1-3-plan","workflow":"sw-life-cycle","phase":"inception","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"9b878aa7-3f9c-4c79-bede-8ac7ac827d39","tokens":{"input":24,"output":8363,"cache_read":341994,"cache_write":28675},"wingfoil":"0.3.2 (unknown)","state_ref":"2d1d28086baf439f27a11dfc006d4f2e1b21be81","duration_ms":58115,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:13:37.992Z started=2026-12-09T10:12:38.954Z check_ms=1 changed=1-,-79-,-5- step=sw-life-cycle.inception instance=sw-life-cycle-1-3-plan request=3/5 head=9ceff1959998a017289fe7d1f6605001c1340013"}
++{"id":"sw-life-cycle-1-3-plan/specification/1","element":"plan:sw-life-cycle-1-3-plan","workflow":"sw-life-cycle","phase":"specification","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"03f88381-43bc-4f05-859c-1fff6fded084","tokens":{"input":20,"output":6476,"cache_read":275576,"cache_write":28723},"wingfoil":"0.3.2 (unknown)","state_ref":"6c4b58d1f9d309c2412a3098f9e276860edb897e","duration_ms":45877,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:14:25.886Z started=2026-12-09T10:13:39.174Z check_ms=0 changed=1-,-23-,-7- step=sw-life-cycle.specification instance=sw-life-cycle-1-3-plan request=3/5 head=c09f36476ef883f98e5b5ba0d269c4320a4cbb79"}
++{"id":"sw-life-cycle-1-3-plan/build/1","element":"plan:sw-life-cycle-1-3-plan","workflow":"kanban-delivery","phase":"build","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"fb5adc31-6cc9-4afe-bad5-51b684ecedb1","tokens":{"input":32,"output":12948,"cache_read":502460,"cache_write":32712},"wingfoil":"0.3.2 (unknown)","state_ref":"264aceaf7137d0acf11c719767875b411e59aa03","duration_ms":81342,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:15:50.023Z started=2026-12-09T10:14:27.110Z check_ms=0 changed=4-,-158-,-5- step=kanban-delivery.build instance=sw-life-cycle-1-3-plan request=3/5 head=8142022cfbd39876491f92d5d68a1fd8d28ffc2c"}
++{"id":"sw-life-cycle-1-3-plan/deliver/1","element":"plan:sw-life-cycle-1-3-plan","workflow":"kanban-delivery","phase":"deliver","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"d814153c-8e25-4e98-91ab-8959fea8d316","tokens":{"input":16,"output":1126,"cache_read":164372,"cache_write":10289},"wingfoil":"0.3.2 (unknown)","state_ref":"047fa3f40fff43ca923aa2671b4b7fb008de88be","duration_ms":13913,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:16:06.254Z started=2026-12-09T10:15:51.294Z check_ms=0 step=kanban-delivery.deliver instance=sw-life-cycle-1-3-plan request=3/5 head=047fa3f40fff43ca923aa2671b4b7fb008de88be"}
+diff --git a/src/patch.ts b/src/patch.ts
+index a4e73e83148facb3c8d6abbd39343b310ce73b90..f72623115573a58cff2aadcb0da30e54dd3c8870 100644
+--- a/src/patch.ts
++++ b/src/patch.ts
+@@ -22,7 +22,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
+ }
+ 
+ function pointerOf(operation: Record<string, unknown>, member: string, index: number): string[] {
+-  const text = operation[member];
++  const text = Object.hasOwn(operation, member) ? operation[member] : undefined;
+   if (typeof text !== "string") throw malformed(index, `needs a string "${member}"`);
+   try {
+     return parsePointer(text);
+@@ -33,7 +33,7 @@ function pointerOf(operation: Record<string, unknown>, member: string, index: nu
+ 
+ function parseOperation(raw: unknown, index: number): Operation {
+   if (!isPlainObject(raw)) throw malformed(index, "is not an object");
+-  const op = raw.op;
++  const op = Object.hasOwn(raw, "op") ? raw.op : undefined;
+   if (typeof op !== "string" || !OPS.has(op)) throw malformed(index, `has an unknown "op": ${JSON.stringify(op)}`);
+   const path = pointerOf(raw, "path", index);
+   switch (op) {
+@@ -147,7 +147,8 @@ function apply(document: unknown, operation: Operation): unknown {
+  * the result of the previous one. The whole patch is validated before the first operation is applied. Neither
+  * argument is modified and the result shares no object or array with either: the patch applies to a private deep
+  * copy of `document`, and patch values are deep-copied. Only own members count as members, and `__proto__` is
+- * written as an ordinary own member. Documents are JSON values (no `undefined`, functions or cycles).
++ * written as an ordinary own member. Only own members of an operation count: an inherited `op`, `path`, `from` or
++ * `value` is missing, and a hole in `patch` is an operation that is not an object. Documents are JSON values (no `undefined`, functions or cycles).
+  *
+  * @param document - the JSON value to change.
+  * @param patch - the array of operation objects.
+@@ -160,7 +161,8 @@ function apply(document: unknown, operation: Operation): unknown {
+  */
+ export function applyPatch(document: unknown, patch: unknown): unknown {
+   if (!Array.isArray(patch)) throw new Error("Malformed JSON Patch: the patch must be an array of operations");
+-  const operations = patch.map(parseOperation);
++  // Array.from visits the holes of a sparse patch, which `patch.map` would skip.
++  const operations = Array.from(patch, (raw, index) => parseOperation(raw, index));
+   let result = structuredClone(document);
+   operations.forEach((operation, index) => {
+     try {
+diff --git a/test/patch.test.ts b/test/patch.test.ts
+index 1fa6be3142da7120d0ebee0660aa9c9ca03ff38b..ffe53226d95c23d55f3e7f319b06de953f9b028f 100644
+--- a/test/patch.test.ts
++++ b/test/patch.test.ts
+@@ -246,3 +246,119 @@ test("A16 add through a nested __proto__ member does not pollute Object.prototyp
+   run({}, add("/a", {}), add("/a/__proto__", { polluted: true }));
+   assert.equal(({} as Record<string, unknown>).polluted, undefined);
+ });
++
++// RFC 6902 conformance review (F3): one test per example G1-G19, see docs/rfc6902-deviations.md.
++const message = (doc: unknown, patch: unknown): string => {
++  try {
++    applyPatch(doc, patch);
++  } catch (error) {
++    return (error as Error).message;
++  }
++  return "";
++};
++
++test("G1 unknown members are ignored", () => {
++  assert.deepEqual(applyPatch({}, [{ op: "add", path: "/a", value: 1, from: 5 }]), { a: 1 });
++});
++
++test("G2 invalid shapes are malformed", () => {
++  for (const op of [{ op: "Add", path: "/a", value: 1 }, { op: "add", path: "/a" }, { op: "move", path: "/a" }]) {
++    assert.match(message({}, [op]), /^Malformed JSON Patch/);
++  }
++});
++
++test("G3 a malformed operation rejects the whole patch", () => {
++  const doc = { a: 1 };
++  assert.match(message(doc, [add("/b", 1), { op: "remove", path: "b" }]), /^Malformed JSON Patch/);
++  assert.deepEqual(doc, { a: 1 });
++});
++
++test("G4 move into an array", () => {
++  throwsFor({ l: [1, 2, 3] }, move("/l/0", "/l/3"));
++  assert.deepEqual(run({ l: [1, 2, 3] }, move("/l/0", "/l/-")), { l: [2, 3, 1] });
++});
++
++test("G5 add replaces, replace, test", () => {
++  assert.deepEqual(run({ a: 1 }, add("/a", 2), replace("/a", 3), check("/a", 3)), { a: 3 });
++});
++
++test("G6 test is a deep equality", () => {
++  assert.deepEqual(run({ a: [1], b: "x" }, check("/a", [1]), check("/b", "x")), { a: [1], b: "x" });
++  throwsFor({ a: [1], b: "x" }, check("/a", {}));
++});
++
++test("G7 a parent that is not a container or is missing fails", () => {
++  throwsFor({ a: 1 }, add("/a/b", 1));
++  throwsFor({ a: 1 }, add("/l/0", 1));
++});
++
++test("G8 root operations", () => {
++  assert.deepEqual(run({ a: 1 }, replace("", [])), []);
++  assert.deepEqual(run({ a: 1 }, copy("", "/b")), { a: 1, b: { a: 1 } });
++  throwsFor({ a: 1 }, remove(""));
++});
++
++test("G9 a failed operation leaves the input unchanged", () => {
++  const doc = { a: 1 };
++  assert.match(message(doc, [add("/b", 2), check("/a", 9)]), /^JSON Patch operation 1 failed/);
++  assert.deepEqual(doc, { a: 1 });
++});
++
++test("G10 errors cite the operation index", () => {
++  assert.match(message({}, [add("/a", 1), remove("/zz")]), /^JSON Patch operation 1 failed/);
++  assert.match(message({}, [add("/a", 1), { op: "x", path: "/a" }]), /^Malformed JSON Patch: operation 1 /);
++});
++
++test("G11 only own members of an operation count", () => {
++  const inherited = Object.create({ op: "add", path: "/a", value: 1 });
++  assert.match(message({}, [inherited]), /^Malformed JSON Patch/);
++  assert.match(message({}, [Object.assign(Object.create({ path: "/a" }), { op: "remove" })]), /^Malformed JSON Patch/);
++  assert.match(message({ a: 1 }, [Object.assign(Object.create({ from: "/a" }), { op: "copy", path: "/b" })]), /^Malformed/);
++  assert.match(message({}, [Object.assign(Object.create({ value: 1 }), { op: "add", path: "/a" })]), /^Malformed/);
++});
++
++test("G12 a hole in the patch array is malformed", () => {
++  const sparse: unknown[] = [];
++  sparse[1] = add("/a", 1);
++  assert.match(message({}, sparse), /^Malformed JSON Patch: operation 0 /);
++  assert.match(message({}, new Array(1)), /^Malformed JSON Patch: operation 0 /);
++});
++
++test("G13 `-` is never an existing array element", () => {
++  throwsFor({ l: [1] }, remove("/l/-"));
++  throwsFor({ l: [1] }, replace("/l/-", 1));
++  throwsFor({ l: [1] }, check("/l/-", 1));
++  throwsFor({ l: [1] }, copy("/l/-", "/x"));
++  throwsFor({ l: [1] }, move("/l/-", "/x"));
++});
++
++test("G14 `-` is a member name on an object", () => {
++  assert.deepEqual(run({ o: {} }, add("/o/-", 1)), { o: { "-": 1 } });
++});
++
++test("G15 move to the root", () => {
++  assert.equal(run({ a: { b: 1 } }, move("/a/b", "")), 1);
++});
++
++test("G16 copy is taken before the add", () => {
++  const result = run({ a: [1, 2] }, copy("/a", "/a/0")) as { a: unknown[] };
++  assert.deepEqual(result, { a: [[1, 2], 1, 2] });
++  assert.notEqual(result.a[0], result.a);
++});
++
++test("G17 strings compare by code units", () => {
++  throwsFor({ s: "é" }, check("/s", "é"));
++});
++
++test("G18 a failing patch changes neither document nor patch", () => {
++  const doc = { l: [1] };
++  const patch = [add("/l/0", { v: 0 }), move("/l/5", "/x")];
++  const copyOfPatch = structuredClone(patch);
++  assert.match(message(doc, patch), /^JSON Patch operation 1 failed/);
++  assert.deepEqual(doc, { l: [1] });
++  assert.deepEqual(patch, copyOfPatch);
++});
++
++test("G19 a malformed later operation cites its index", () => {
++  assert.match(message({}, [add("/a", 1), { op: "nop", path: "/a" }]), /^Malformed JSON Patch: operation 1 /);
++});

@@ -1,0 +1,80 @@
+{
+  "launches": [
+    {
+      "request": 4,
+      "instance": "sw-life-cycle-1-4-plan",
+      "step": "sw-life-cycle.inception",
+      "role": "product-owner",
+      "session": "4242306c-fd19-497c-81dd-2ccd8da236f0",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 18,
+        "outputTokens": 6958,
+        "cacheCreationInputTokens": 20507,
+        "cacheReadInputTokens": 213012,
+        "costUsd": 0.1421847
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "request": 4,
+      "instance": "sw-life-cycle-1-4-plan",
+      "step": "sw-life-cycle.specification",
+      "role": "product-owner",
+      "session": "9e40ff5a-ed3f-43d2-aa31-ccd31d0c0b96",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 30,
+        "outputTokens": 6687,
+        "cacheCreationInputTokens": 18973,
+        "cacheReadInputTokens": 375908,
+        "costUsd": 0.15195329999999999
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "request": 4,
+      "instance": "sw-life-cycle-1-4-plan",
+      "step": "kanban-delivery.build",
+      "role": "developer",
+      "session": "4f4cc228-a22e-49e0-97f9-7f7713667ba6",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 20,
+        "outputTokens": 8965,
+        "cacheCreationInputTokens": 25890,
+        "cacheReadInputTokens": 265471,
+        "costUsd": 0.18096210000000004
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "request": 4,
+      "instance": "sw-life-cycle-1-4-plan",
+      "step": "kanban-delivery.deliver",
+      "role": "developer",
+      "session": "bc0945f5-c183-49f9-a668-ebf1d91ffb44",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 6,
+        "outputTokens": 422,
+        "cacheCreationInputTokens": 7737,
+        "cacheReadInputTokens": 53007,
+        "costUsd": 0.0288752
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "dry_run": true,
+  "scenario": "S1",
+  "version": "1.1",
+  "scenario_hash": "sha256:8dbc664cdfd76541a38b5b504c62123b1fe5a04440e88eeebadd60ba6b77e180",
+  "arm": "wingfoil-runner",
+  "arm_digest": "72699779f62e07d0fe43aef77b381de055018667ce57a34e428f8827e2eadd31",
+  "arm_source": {
+    "tree": true
+  },
+  "telemetry_off": [],
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "repetition": 1,
+  "attempts": 1,
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.300",
+    "effort": {
+      "claude-sonnet-5-5": "medium"
+    }
+  },
+  "approver_policy": "v5",
+  "manual": {
+    "file": "CLAUDE.md",
+    "sha256": "737af423b7a465d8aa16d583e7b136593112e785d47e889b9a499c1df6cb3da6",
+    "bytes": 2125,
+    "tokens": 532,
+    "method": "bytes-div-4",
+    "method_version": 1
+  },
+  "harness": {
+    "tool": "wingfoil",
+    "version": "v0.3.2",
+    "commit": "6de2e13c004bbf419acfa7dc4d98d5a7468cd693",
+    "tarball_sha256": "5194248b9ab971973bb6f344b5a492ec86872469be9f358a32faf5b6386ee62d",
+    "installed_sha256": "6420451df447a1c05d4822f20c5247e4d2e37b349dabbd2436f6ab9b46d9ddaf",
+    "artifact_sha256": "6420451df447a1c05d4822f20c5247e4d2e37b349dabbd2436f6ab9b46d9ddaf"
+  },
+  "workflow_runner": {
+    "tool": "wingfoil-runner",
+    "version": "1.2.16",
+    "commit": "e4545ea0b7ccc77c824f341026c3cc6bd15c3e00",
+    "tarball_sha256": "21c632da235cbf0a5ee46054ce19b976c96cfd3834581b83184dd8d9ac1278c3",
+    "installed_sha256": "859491a0005cd126d8de264df63b1c6c431ac4af3d6cb7ff347b8789e38ee341",
+    "artifact_sha256": "859491a0005cd126d8de264df63b1c6c431ac4af3d6cb7ff347b8789e38ee341"
+  },
+  "provides": {
+    "directive-delivery": true,
+    "memory-lifecycle": true,
+    "workflow-engine": true,
+    "mcp-tools": false
+  },
+  "setup": {
+    "duration_ms": 1109,
+    "usage": {
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "costUsd": 0,
+      "costEur": 0,
+      "turns": 0,
+      "durationMs": 0
+    },
+    "commit": "1644b05c512ebc618ebbdcb72823abd9a3b83db0",
+    "tree": "35263a9d2d7e4f4af93b9b1d91578dacb592d159"
+  },
+  "outcome": "completed",
+  "steps": [
+    {
+      "n": 1,
+      "session": "c2440154-8535-465a-ae01-3c88aa50a41a",
+      "outcome": "completed",
+      "interventions": 2,
+      "usage": {
+        "inputTokens": 98,
+        "outputTokens": 21920,
+        "cacheCreationInputTokens": 78406,
+        "cacheReadInputTokens": 1148735,
+        "costUsd": 0.5302844999999999,
+        "costEur": 0.4728546886499999,
+        "turns": 69,
+        "durationMs": 155534
+      },
+      "models": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 98,
+          "outputTokens": 21920,
+          "cacheCreationInputTokens": 78406,
+          "cacheReadInputTokens": 1148735,
+          "costUsd": 0.5302844999999999,
+          "costBasis": "list"
+        }
+      },
+      "tree": "b9d8129f8552a947895cc430823b8b0357e35a3a"
+    },
+    {
+      "n": 2,
+      "session": "6e8e5742-2b4e-4c1f-954b-13fd1002dc8c",
+      "outcome": "completed",
+      "interventions": 1,
+      "usage": {
+        "inputTokens": 82,
+        "outputTokens": 36908,
+        "cacheCreationInputTokens": 88039,
+        "cacheReadInputTokens": 1132608,
+        "costUsd": 0.7026022999999999,
+        "costEur": 0.62651047091,
+        "turns": 60,
+        "durationMs": 224336
+      },
+      "models": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 82,
+          "outputTokens": 36908,
+          "cacheCreationInputTokens": 88039,
+          "cacheReadInputTokens": 1132608,
+          "costUsd": 0.7026022999999999,
+          "costBasis": "list"
+        }
+      },
+      "tree": "28ead694ae4fa7528dad06052e181efe6a63a994"
+    },
+    {
+      "n": 3,
+      "session": "9b878aa7-3f9c-4c79-bede-8ac7ac827d39",
+      "outcome": "completed",
+      "interventions": 1,
+      "usage": {
+        "inputTokens": 92,
+        "outputTokens": 28913,
+        "cacheCreationInputTokens": 100399,
+        "cacheReadInputTokens": 1284402,
+        "costUsd": 0.6687517,
+        "costEur": 0.5963258908900001,
+        "turns": 68,
+        "durationMs": 195339
+      },
+      "models": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 92,
+          "outputTokens": 28913,
+          "cacheCreationInputTokens": 100399,
+          "cacheReadInputTokens": 1284402,
+          "costUsd": 0.6687517,
+          "costBasis": "list"
+        }
+      },
+      "tree": "59dd4c2df77e68dfdd325f6f549a28defc3b53e4"
+    },
+    {
+      "n": 4,
+      "session": "4242306c-fd19-497c-81dd-2ccd8da236f0",
+      "outcome": "completed",
+      "interventions": 1,
+      "usage": {
+        "inputTokens": 74,
+        "outputTokens": 23032,
+        "cacheCreationInputTokens": 73107,
+        "cacheReadInputTokens": 907398,
+        "costUsd": 0.5039753,
+        "costEur": 0.4493947750100001,
+        "turns": 49,
+        "durationMs": 146990
+      },
+      "models": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 74,
+          "outputTokens": 23032,
+          "cacheCreationInputTokens": 73107,
+          "cacheReadInputTokens": 907398,
+          "costUsd": 0.5039753,
+          "costBasis": "list"
+        }
+      },
+      "tree": "f209cf3ae946854d6f3093cb71f644b1e25907dd"
+    },
+    {
+      "n": 5,
+      "session": "bfae74ea-730b-4ee4-8315-a9e7c31a9dba",
+      "outcome": "completed",
+      "interventions": 1,
+      "usage": {
+        "inputTokens": 82,
+        "outputTokens": 29274,
+        "cacheCreationInputTokens": 86491,
+        "cacheReadInputTokens": 1126568,
+        "costUsd": 0.6217883000000001,
+        "costEur": 0.55444862711,
+        "turns": 50,
+        "durationMs": 189275
+      },
+      "models": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 82,
+          "outputTokens": 29274,
+          "cacheCreationInputTokens": 86491,
+          "cacheReadInputTokens": 1126568,
+          "costUsd": 0.6217883000000001,
+          "costBasis": "list"
+        }
+      },
+      "tree": "fb04223942f4aa8a527745651a779489bc45ccef"
+    }
+  ],
+  "interventions": [
+    {
+      "step": 1,
+      "kind": "approval",
+      "reply": "Approved by the Benchmark's fixed approver (container run): kanban-delivery.review waits for the approver"
+    },
+    {
+      "step": 1,
+      "kind": "approval",
+      "reply": "Approved by the Benchmark's fixed approver (container run): sw-life-cycle.sunset waits for the approver"
+    },
+    {
+      "step": 2,
+      "kind": "approval",
+      "reply": "Approved by the Benchmark's fixed approver (container run): sw-life-cycle.sunset waits for the approver"
+    },
+    {
+      "step": 3,
+      "kind": "approval",
+      "reply": "Approved by the Benchmark's fixed approver (container run): sw-life-cycle.sunset waits for the approver"
+    },
+    {
+      "step": 4,
+      "kind": "approval",
+      "reply": "Approved by the Benchmark's fixed approver (container run): sw-life-cycle.sunset waits for the approver"
+    },
+    {
+      "step": 5,
+      "kind": "approval",
+      "reply": "Approved by the Benchmark's fixed approver (container run): sw-life-cycle.sunset waits for the approver"
+    }
+  ]
+}
