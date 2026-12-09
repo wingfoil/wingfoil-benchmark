@@ -15,8 +15,7 @@ tags: ["process","runner","governance","v0.4"]
 ## Context
 
 The apply step of [plan-011](../../plans/plan-011-governance-evolution-runner-1.2.16-the-fixes-the-wingfoil-runner-arm-waits-for.md), which carries [dl-045](../decision-log/dl-045-runner-1.2.16-for-line-trunk-through-one-task-once-it-is-tagged.md). It moves line `trunk`'s
-external workflow runner from runner-1.2.13 (task-189) to runner-1.2.16. Prepared on 2026-12-09, before the tag: it
-stays a draft until `runner-1.2.16` is tagged and dl-045 is approved.
+external workflow runner from runner-1.2.13 (task-189) to runner-1.2.16. Prepared on 2026-12-09; `runner-1.2.16` was tagged the same day (runner commit `816a970`). It waits for dl-045's approval.
 
 Every file it changes is outside every runner role's allowlist, so it is built in a session, like task-183 and
 task-189. The line is stopped between two steps for the merge and the home's update.
@@ -34,10 +33,9 @@ task-193 (the wingfoil-runner arm at 1.2.16) needs this task's merge commit as i
    `runner-1.2.16` applies cleanly to `main` and changes only common files of the manifest: `scripts/runner/` and
    `scripts/checks/tests.mjs`. Each changed file equals the tag's `common/` copy (`cmp`).
 2. **The digest** (characterization). `node scripts/runner/manifest.mjs --check --digest <the tag's digest>` answers ok.
-   The notes record the tag's digest and, if it differs, the untagged build's
-   (`sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7`, plan-011).
+   The tag's digest is `sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7` (plan-011's probe).
 3. **The runner's tests** (characterization). `node --test scripts/runner/runner.test.mjs` is green; the notes give the
-   counts (165 passed, 1 skipped on the untagged build).
+   counts (165 passed, 1 skipped in plan-011's probe).
 4. **The version mentions** (red first). `test/unit/docs/runner-config.test.ts` pins `scripts/runner/VERSION` at
    `1.2.16` and the manifest digest at the tag's (its test "runs runner-1.2.13, whose common files match dl-044's
    digest" moves to 1.2.16 and dl-045), then the patch makes it pass. `docs/pack-deviations.md` D8 names runner-1.2.16 and its digest. The

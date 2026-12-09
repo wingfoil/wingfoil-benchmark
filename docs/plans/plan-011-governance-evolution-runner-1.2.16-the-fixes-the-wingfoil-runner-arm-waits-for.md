@@ -66,8 +66,7 @@ line. Moving the arm is benchmark work, not governance: a separate W21 task, out
 - `node --test scripts/runner/runner.test.mjs`: 165 passed, 0 failed, 1 skipped.
 - `node scripts/runner/run.mjs --check-config`: ok, with two warnings for `checkout` and `worktrees`, which live in the
   git-ignored `config/runner.local.yaml` that a clone does not have.
-- **Not yet true:** 1.2.16 has no tag. Its changelog gives the digest above for the untagged build. The apply waits for
-  the tag and takes the tag's digest; if it differs, the task records both.
+- **The tag.** `runner-1.2.16` was tagged later on 2026-12-09 (runner commit `816a970`) with the same digest, and the patch is unchanged since the probe.
 
 **3. What it does not change.** The runner's roles, permissions and live check (`full-suites`, plan-010) stay as they
 are. `scripts/checks/tests.mjs` is a common file of the manifest: its change (item 5 of 1.2.16) is the runner's.
@@ -82,13 +81,13 @@ separate task above.
 | --- | --- | --- | --- |
 | 1 | assess | facilitator | this assessment |
 | 2 | propose | facilitator | a decision-log carrying the move to runner-1.2.16 through one task |
-| 3 | approve | approver | the ruling on the decision-log, once 1.2.16 is tagged; a reject goes back to step 2 |
+| 3 | approve | approver | the ruling on the decision-log; a reject goes back to step 2 |
 | 4 | apply | facilitator | the task, built in a session: the patch, the digest, the runner's tests, the config test's version mentions, the full suites |
 
 ## Handoff
 
 - **The approver:**
-  - the decision-log's ruling, after the tag;
+  - the decision-log's ruling;
   - the task's triage, review and approve gates;
   - stopping the line between two steps for the apply;
   - the push, and the home's update after the merge;

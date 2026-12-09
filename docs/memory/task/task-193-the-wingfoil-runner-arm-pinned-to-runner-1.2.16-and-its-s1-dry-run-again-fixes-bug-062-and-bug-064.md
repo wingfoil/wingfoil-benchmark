@@ -26,8 +26,7 @@ pin is the commit of this repository that brings the runner's files to its versi
 1.2.11 commit.
 
 W21 ends with "an S1 dry run driven by the runner in its container, measured like every arm". Run 264 was driven and
-measured but implemented nothing; this task's run is the one W21's closing cites. Prepared on 2026-12-09, before the
-runner's tag: it stays a draft until `runner-1.2.16` is tagged.
+measured but implemented nothing; this task's run is the one W21's closing cites. Prepared on 2026-12-09; `runner-1.2.16` was tagged the same day (runner commit `816a970`, digest `sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7`).
 
 **The dry run spends.** It needs the approver's consent, with its model and its ceiling, written in the Execution notes
 before the run. This task's backlog approval is not that consent (dl-022, as task-187's AC2).
