@@ -91,3 +91,41 @@ Build step (headless developer):
   needs approval), `npm run -s typecheck` not run either. AC5 and AC6 (the dry run and its ledger line) wait for the
   approver's consent, model and ceiling (dl-022); `run_cost_eur: 8` in the profile is task-187's value and stays
   until the consent names one. AC7 follows the task's done.
+
+Consent and checks (second build step, 2026-12-09):
+
+- Consent (AC5, dl-022), the approver's ruling N-099: one real-agent dry run of S1@1.1 on `campaigns/wingfoil-runner.dry-run.yaml`
+  (Sonnet 5.5, effort medium, runner-1.2.16 pin `e4545ea0`), ceiling 8 EUR (task-187's), covering that run only. The
+  approver ran it from this task's worktree: `results/dry-runs/265`, 5/5 steps completed, about 2.70 EUR (the
+  approver's figure; no `usage.json` is in this worktree's copy of the run, see below).
+- AC3 and the formatting checks, run by the session that holds the approval: `node scripts/runner/run.mjs --check-config`
+  on `arms/wingfoil-runner/runner.yaml` answered ok; prettier ran on the changed non-shell files. AC4's docker test is
+  left to the full suites at review. Their warnings and the `--add-dir '{checkout}'` decision (AC3) are not in this
+  step's evidence, so they are not restated here.
+
+AC5, observations from the records of run 265. What this worktree holds of the run is the five
+`steps/NN/transcript.jsonl` files (git-ignored); `run.json`, `usage.json`, `launches.json` and the diffs are not in it,
+so the cost, the exit and the diff stat are not re-derived here (the approver's figures above stand). Counts below come
+from `grep` over those transcripts (command quoted):
+
+- The build step's prompt: `grep -o "What the phase asks (kanban-delivery, build)[^\\\\]*"` on a transcript reads
+  "What the phase asks (kanban-delivery, build): Implement the work test-first (TDD)." and its Actions line reads
+  "none declared as WingFoil commands: the work is what the phase asks (below). Do it, then commit it."
+  `grep -c "a checkpoint"` is 0 in all five transcripts (run 264 had "Actions: none (a checkpoint)", bug-062). Each of
+  the five requests ran sw-life-cycle inception and specification and kanban-delivery build (requests 1 and 2 also plan/deliver).
+- The developer changed project files: in step 03 (request 3) the `Edit`/`Write` calls target `src/patch.ts` (4 edits),
+  `test/patch.test.ts`, `README.md` and `docs/rfc6902-deviations.md` (plus the plan's Memory file and `/tmp` scratch).
+  Step 01 has 24 `Edit` and 33 `Write` calls over its requests (`grep -o '"name":"\(Edit\|Write\)"'`). The diff stat itself
+  needs `steps/NN/diff.patch`, which this copy lacks.
+- `memory show`: it was run (3, 6 and 13 command lines in steps 01, 02 and 03: `grep -c "memory show"`) and answered
+  `error: unknown command 'show'` (WingFoil 0.3.2's own answer, as expected), not a permission refusal. The refusals in
+  the transcripts are of other kinds: compound Bash commands ("This Bash command contains multiple operations. The
+  following part requires approval"), for instance `... ; wingfoil memory --help` and a `python3 -` heredoc.
+  bug-064 (allowlist lacking `memory show`) did not recur.
+- How far it got: 5/5 steps completed, about 2.70 EUR of the 8 EUR ceiling (the approver's figures); the wrapper's exit
+  is in `run.json`, absent here.
+- Observation for review: the developer's compound-command refusals cost it retries (steps 01-03); not a failure of
+  this task's criteria, and not filed as a bug by this step.
+
+AC6 (the ledger line) is not done here: `scripts/ledger-lines.mjs dry-runs` has no npm script and `node` is refused to
+this headless run; the approver runs it (it may need the token file) with the consent above. AC7 follows the task's done.
