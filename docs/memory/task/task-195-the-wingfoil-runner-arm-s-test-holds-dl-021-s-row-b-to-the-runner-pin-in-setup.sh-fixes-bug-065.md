@@ -2,7 +2,7 @@
 id: task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065
 type: task
 title: "The wingfoil-runner arm's test holds dl-021's row B to the runner pin in setup.sh (fixes bug-065)"
-status: in-progress
+status: in-review
 release: v0.4
 wave: W21
 features: [F2.8]
