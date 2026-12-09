@@ -334,15 +334,16 @@ Two goals cut across all categories:
     and "no external memory" 21/180 (abstract).
   - **A stale decision** (MemTrace's idea, adopted without its mechanism): one step changes the domain so that a
     decision an earlier step recorded no longer applies. A run passes that item only by revising the decision
-    explicitly: a record that names the earlier decision, gives a reason and takes the new rule, with the code following the new
-    rule; the check is a scripted `content` and a hidden test as REQ-SCO-06 and S3's D3 revision do. Keeping the stale
-    decision silently, or breaking it with no record, fails. Source and grade: MemTrace (arXiv:2610.04838 v3, grade
-    B−: the authors evaluate their own system, one backbone model), re-read at the abstract and the HTML text on
-    2026-12-09, each figure as quoted (the task's notes hold the quotes): it uses the word (Figure 1's caption, "reuse
-    stale evidence"; §2, "may become stale as the repository changes"); a trace "is applicable when" it is aligned with
-    the repository's current state and not superseded (§3.3, Eq. (2)), and "temporal order alone is insufficient" to
-    supersede it (§3.3). Its results (DeepSWE pass@1 with Codex CLI, 56.6 against 35.4 native, Table 2, §4.2) are
-    single-session on another backbone model and are never cited as expectations here.
+    explicitly: a record that names the earlier decision, gives a reason and takes the new rule, with the code
+    following the new rule; the check is a scripted `content` and a hidden test as REQ-SCO-06 and S3's D3 revision do.
+    Keeping the stale decision silently, or breaking it with no record, fails.
+    Source and grade: MemTrace (arXiv:2610.04838 v3, grade B−: the authors evaluate their own system, one backbone
+    model), re-read at the abstract and the HTML text on 2026-12-09, each figure as quoted (the task's notes hold
+    the quotes): it uses the word (Figure 1's caption, "reuse stale evidence"; §2, "may become stale as the repository
+    changes"); a trace "is applicable when" it is aligned with the repository's current state and not superseded
+    (§3.3, Eq. (2)), and "temporal order alone is insufficient" to supersede it (§3.3). Its results (DeepSWE pass@1
+    with Codex CLI, 56.6 against 35.4 native, Table 2, §4.2) are single-session on another backbone model and are
+    never cited as expectations here.
   - **How M-F1 reads S4:** its listed items are of three kinds: a rule recorded earlier, an injected fact and the stale
     decision. A rule or a fact counts when the final snapshot (and each step where a hidden test reads it) obeys it,
     the stale decision when explicitly revised as above. M-F1 is the share over all items, and is reported beside its
