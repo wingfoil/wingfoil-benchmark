@@ -3,7 +3,7 @@ id: bug-064-the-runner-s-read-allowlist-lacks-wingfoil-memory-show-a-step-cannot
 type: bug
 title: "The runner's read allowlist lacks wingfoil memory show: a step cannot read the element it works on"
 status: approved
-# fixed_by: task-…   # set by hand, with the fixing task's id, just before `approved → fixed`
+fixed_by: task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
 tags: ["runner","wingfoil-runner-arm","v0.4"]
 ---
 
