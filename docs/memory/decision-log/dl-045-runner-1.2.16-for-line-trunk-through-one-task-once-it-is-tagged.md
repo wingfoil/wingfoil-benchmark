@@ -2,7 +2,7 @@
 id: dl-045-runner-1.2.16-for-line-trunk-through-one-task-once-it-is-tagged
 type: decision-log
 title: "Runner-1.2.16 for line trunk, through one task, once it is tagged"
-status: draft
+status: pending
 tags: ["governance","runner","v0.4"]
 ---
 
