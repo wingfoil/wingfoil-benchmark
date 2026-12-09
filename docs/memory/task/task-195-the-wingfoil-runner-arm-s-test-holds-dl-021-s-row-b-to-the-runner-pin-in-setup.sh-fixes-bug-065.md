@@ -2,7 +2,7 @@
 id: task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065
 type: task
 title: "The wingfoil-runner arm's test holds dl-021's row B to the runner pin in setup.sh (fixes bug-065)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: [F2.8]
@@ -40,6 +40,14 @@ A follow-up of W21, after its last task: W21 stays verified (rel-v0.4), and this
   whose first cell starts with `**B on the runner**`, and parses `setup.sh`'s two assignments.
 - **Red:** the failing case runs the same check on a fixture string with the old row, inside the test, so no
   approved element is edited to make it fail.
+- **Classification of the criteria:**
+  1. Red-first: the new test fails on the fixture with the old pin (runner-1.2.11) before it is green on the amended
+     dl-021.
+  2. Characterization: the test reads its expected values from `setup.sh` (no new constants); it holds today's
+     behaviour and breaks on a later pin move.
+  3. Not a test criterion: the bug's `fixed_by` and `approved → fixed` are Memory steps after done.
+  4. Not a test criterion: the checks listed.
+- **Fixes:** `fixes` declares bug-065 (already in the front matter).
 - **Not here:** dl-021 itself (approved, amended by the approver), the arm's files, the campaign profile.
 
 ## Execution notes
