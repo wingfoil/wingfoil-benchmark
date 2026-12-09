@@ -2,7 +2,7 @@
 id: task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
 type: task
 title: "The wingfoil-runner arm pinned to runner-1.2.16, and its S1 dry run again (fixes bug-062 and bug-064)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: [F2.8]
