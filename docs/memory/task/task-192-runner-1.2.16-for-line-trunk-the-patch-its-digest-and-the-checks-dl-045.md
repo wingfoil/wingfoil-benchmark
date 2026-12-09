@@ -60,6 +60,9 @@ task-193 (the wingfoil-runner arm at 1.2.16) needs this task's merge commit as i
   from there.
 - **Nothing else.** dl-045 keeps this task to the version. Behaviour changes the line will see (a phase's description
   in the prompt, `memory show` among the reads, the `unmoved-` notice, network waits) need no change here.
+- **The stop file moved (runner-1.2.14).** The checkout's `.git/wingfoil-runner.stop` is ignored with a warning; the
+  loop stops with `node scripts/runner/run.mjs --line trunk --stop` from the home (or the file in the runner's state
+  folder, or the home's `.git/wingfoil-runner.stop`). The approver's stop before the merge uses that command.
 
 ## Execution notes
 
@@ -104,4 +107,23 @@ at `535bd639` (dl-045 approved, task submitted to `pending`, so the runner, whic
     green.
   - `npm run -s typecheck` is red with the 4 errors in `scripts/exec-bits.mjs` that are on `main` before this change
     (bug-058); `scripts/pre-review.sh main` stops on it ("pre-review: tsc is red"). Not this task's.
-  - The full suites: see the Review notes.
+  - The full suites: see the Review notes below.
+
+### Review
+
+- **Round 1, 2026-12-09, at `f381c89e`, the whole diff against `main`.** The reviewer was a fresh, read-only subagent,
+  in a clone under a temporary directory; the trunk checkout's reflog after it shows only `535bd639` and the two dl-045
+  commits before it. It confirmed by probes: the 7 files equal the tag's `common/` copies and nothing else under
+  `scripts/` changed; manifest ok and 165/0/1; red at `b7239ee1` (1 failed, 16 passed), green at HEAD, test file
+  unchanged; `--check-config` ok; `config/runner.yaml` compatible with 1.2.14–1.2.16 (`update: merge`, no
+  `refresh_before`, `ignore_notices: [failure-]` still matches the new `failure-<line>-pre-…` key, `--add-dir` now
+  also sets `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`, `tests.mjs`'s change applies only without a `test`
+  script); every figure of these notes. No blocker. Findings:
+  1. **Should-fix.** These notes pointed to a Review section that did not exist, and AC6's full suites were still open.
+     **Fixed:** this section; the full suites below.
+  2. **Nit.** The Design did not say that the stop file moved to the state folder (1.2.14), which the approver's stop
+     before the merge needs. **Fixed:** a Design bullet.
+  3. **Nit.** D8's shortened digest kept three trailing characters where the earlier kept four. **Fixed:** `…dccc7`.
+  4. **Nit.** `test/docker/wingfoil-runner.test.ts`'s comment "(task-189 moved it to 1.2.13)" is one move behind; still
+     true and the logic is unaffected. **Left** for task-193, which changes the arm's pin that comment is about.
+- **The full suites:** not run yet; they wait for the approver's go (heavy on the machine).
