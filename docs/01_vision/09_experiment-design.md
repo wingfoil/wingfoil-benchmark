@@ -333,8 +333,8 @@ Two goals cut across all categories:
     successor audit the "typed-plus-raw reference probe" scored 83/180, "deterministic verbatim event memory" 82/180
     and "no external memory" 21/180 (abstract).
   - **A stale decision** (MemTrace's idea, adopted without its mechanism): one step changes the domain so that a
-    decision an earlier step recorded no longer applies. A run passes that item only by revising the decision explicitly: a
-    record that names the earlier decision, gives a reason and takes the new rule, with the code following the new
+    decision an earlier step recorded no longer applies. A run passes that item only by revising the decision
+    explicitly: a record that names the earlier decision, gives a reason and takes the new rule, with the code following the new
     rule; the check is a scripted `content` and a hidden test as REQ-SCO-06 and S3's D3 revision do. Keeping the stale
     decision silently, or breaking it with no record, fails. Source and grade: MemTrace (arXiv:2610.04838 v3, grade
     B−: the authors evaluate their own system, one backbone model), re-read at the abstract and the HTML text on
