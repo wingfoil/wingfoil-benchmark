@@ -2,7 +2,7 @@
 id: bug-065-dl-021-s-row-b-on-the-runner-still-names-runner-1.2.11-after-the-arm-moved-to-runner-1.2.16
 type: bug
 title: "dl-021's row B on the runner still names runner-1.2.11 after the arm moved to runner-1.2.16"
-status: approved
+status: fixed
 fixed_by: task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065
 tags: ["wingfoil-runner-arm","runner","v0.4"]
 ---
