@@ -2,7 +2,7 @@
 id: task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065
 type: task
 title: "The wingfoil-runner arm's test holds dl-021's row B to the runner pin in setup.sh (fixes bug-065)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W21
 features: [F2.8]
@@ -66,3 +66,11 @@ A follow-up of W21, after its last task: W21 stays verified (rel-v0.4), and this
   (bug-058's known red).
 - Prettier: `npm run -s format -- <file>` ran on the whole repo (the script appends `.`); every file unchanged.
 - Criterion 3 (bug-065 `fixed_by`, `approved → fixed`) stays a Memory step after done.
+- Review round 1 (park): the full suites were red on LINT only, 7 `@typescript-eslint/no-non-null-assertion` errors
+  (`tag!`, `digest!`, `file!`, `row!`) in the test this task added. Fixed for the whole class: the values are narrowed
+  with guards that throw (`if (!tag || !digest) throw …`, the same for the dl-021 file and the row), no `!` is left in
+  the test. `npm run -s lint` is green (eslint plus prettier check); the targeted test gives 7 passed.
+- `bash scripts/pre-review.sh main` could not run in this headless step: the shell refused it (it needs approval, and
+  no one can give it). The checks it bundles were run one by one through `npm run`: lint (green), typecheck (red only
+  on `scripts/exec-bits.mjs`, the known bug-058 red, none in the test), the targeted test (7 passed). The runner's
+  full suites remain the judge before the next review.
