@@ -40,6 +40,8 @@ weigh, each re-read at its primary source with its grade before an element cites
    shipped ones miss (M-D3). Proposal 3's regression rate per step is adopted as a secondary metric; an EvoScore-like
    score is described, but not computed until a calibration shows it separates the arms. Default: as written.
 
+The approver chose the default for all four decisions (2026-12-09): 1 (a), 2 yes to both, 3 (a), 4 as written.
+
 **Done** means: the vision and the specification describe S4 and S7 well enough that each scenario's own task (one
 per scenario, after this one) can build it, cite its feature, its requirements and its acceptance, and write its
 oracle before any run.
