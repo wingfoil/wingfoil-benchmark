@@ -2,7 +2,7 @@
 id: bug-065-dl-021-s-row-b-on-the-runner-still-names-runner-1.2.11-after-the-arm-moved-to-runner-1.2.16
 type: bug
 title: "dl-021's row B on the runner still names runner-1.2.11 after the arm moved to runner-1.2.16"
-status: fixed
+status: approved
 # fixed_by: task-…   # set by hand, with the fixing task's id, just before `approved → fixed`
 tags: ["wingfoil-runner-arm","runner","v0.4"]
 ---
