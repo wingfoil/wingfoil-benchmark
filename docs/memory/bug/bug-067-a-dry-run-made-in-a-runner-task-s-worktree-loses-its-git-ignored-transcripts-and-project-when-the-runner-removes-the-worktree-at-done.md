@@ -2,7 +2,7 @@
 id: bug-067-a-dry-run-made-in-a-runner-task-s-worktree-loses-its-git-ignored-transcripts-and-project-when-the-runner-removes-the-worktree-at-done
 type: bug
 title: "A dry run made in a runner task's worktree loses its git-ignored transcripts and project when the runner removes the worktree at done"
-status: draft
+status: pending
 # fixed_by: task-…   # set by hand, with the fixing task's id, just before `approved → fixed`
 tags: ["wingfoil-runner-arm","runner","dry-run","v0.4"]
 ---
