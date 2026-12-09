@@ -188,3 +188,29 @@ Review round 2 follow-up (fourth build step, 2026-12-09), one point at a time:
   warning, and the ledger line is in `docs/calibration/v0.4-ledger.md` (line for `dry-runs/265`, N-099, 8 EUR ceiling,
   3.0274 USD / 2.6995 EUR). Neither is open any more.
 - Nits (a) and (b) fixed in the branch's commit "reflow the lastCommitAtRunner comment; state the consent's scope once".
+
+Review round 3 (reviewer, 2026-12-09): a re-review of round 2's fix diff only (`1b255fc9`, `41c26f65` and the two notes
+sections above), by an independent read-only agent, plus the reviewer's checks.
+
+- Checks: lint green (Prettier: all matched files formatted). `nice -n 19 npm run test -- test/unit/arms
+  test/unit/campaign/wingfoil-runner-dry-run.test.ts --maxWorkers=2`: 16 files, 194 tests passed (the coverage error
+  comes from running a subset). `npm run -s typecheck`: 4 errors, all in `scripts/exec-bits.mjs` (bug-058, on `main`,
+  not this change). The runner's full suites passed before this step (AC8's log for every round). Traceability: F2.8,
+  REQ-RUN-22 and REQ-FMT-01 are in `docs/02_specification` (requirements, traceability, `acceptance/runner.feature`).
+- Round 2's finding 1 (AC5) is resolved. The agent checked the committed records of run 265: `run.json` outcome
+  `completed`, 5/5 steps, 6 interventions; 21 launches, every `exit_status` 0; the five `usage.json` add up to 3.0274021
+  USD, which is 2.6995 EUR at 0.8917. Rebuilt from the steps' `diff.patch` hunks, the diff stat is 26 files, 2084
+  insertions, and `src/` with `test/` is 9 files, 1131 insertions. The author's figures are right, and round 2's
+  "10 files, 1241" was not (it counted lines that later steps replaced).
+- Round 2's finding 2 (AC3, AC6) is resolved. `--check-config` answers ok with no warning (the approver's session). The
+  ledger line for `dry-runs/265` matches the records and has the 264 line's shape.
+- Secrets: the committed records are clean. The only `/home/` hit is the container's `/home/node/.local/bin/wingfoil`
+  in `setup/log.txt`, the same line as in 264's committed log. The transcripts are not committed, as for 264.
+  `results/dry-runs/265/dry-run.yaml` is the profile as it was when the run ran (its spending comment predates
+  `cf85bbb5`), and 264 stores its profile the same way.
+- One nit, recorded with no change: `test/docker/wingfoil-runner.test.ts:42` and `campaigns/wingfoil-runner.dry-run.yaml:9`
+  are about 115 characters, over `printWidth` 110. Prettier does not rewrap comments, and both files' comment blocks
+  already run to about 120 on lines this branch does not touch. Rewrapping only these two lines would make each block
+  inconsistent, and rewrapping the whole blocks is outside this task's scope. Class: comment width is not enforced by a
+  tool, and the structural fix (a lint rule for comment width) belongs to a separate decision.
+- Nits only, so the review closes with this round.
