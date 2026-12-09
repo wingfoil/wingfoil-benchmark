@@ -126,4 +126,8 @@ at `535bd639` (dl-045 approved, task submitted to `pending`, so the runner, whic
   3. **Nit.** D8's shortened digest kept three trailing characters where the earlier kept four. **Fixed:** `…dccc7`.
   4. **Nit.** `test/docker/wingfoil-runner.test.ts`'s comment "(task-189 moved it to 1.2.13)" is one move behind; still
      true and the logic is unaffected. **Left** for task-193, which changes the arm's pin that comment is about.
-- **The full suites:** not run yet; they wait for the approver's go (heavy on the machine).
+- **The full suites, 2026-12-09, at `1e331504`** (the approver's go): `bash scripts/full-suites.sh
+  task/task-192-runner-1.2.16` from the worktree, 09:15:09 to 09:24:42. `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0`,
+  log `task_task-192-runner-1.2.16-1e331504-091509.txt` under the trunk checkout's `.cache/full-suites/2026-12-09/`.
+  `bash scripts/full-suites-gate.sh task/task-192-runner-1.2.16` exits 0 ("green … at 1e3315046685"). The commit after
+  it adds only these notes.
