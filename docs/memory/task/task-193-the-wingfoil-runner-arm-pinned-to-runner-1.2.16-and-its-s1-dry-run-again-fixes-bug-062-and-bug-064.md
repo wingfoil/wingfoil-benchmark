@@ -74,3 +74,20 @@ before the run. This task's backlog approval is not that consent (dl-022, as tas
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Build step (headless developer):
+
+- AC1 done, red first: `test/unit/arms/wingfoil-runner-arm.test.ts` pinned `runner-1.2.16` and digest `sha256:8d5f579b…ccc7`
+  and failed on `arm.yaml` (`nice -n 19 npm run test -- test/unit/arms/wingfoil-runner-arm.test.ts --maxWorkers=2`: 1
+  failed, 5 passed); then `setup.sh`, `arm.yaml` and `runner.yaml`'s header were changed and the test passed.
+- AC2 done: `campaigns/wingfoil-runner.dry-run.yaml` pins `{ tool: wingfoil-runner, version: 1.2.16, commit: e4545ea0b7ccc77c824f341026c3cc6bd15c3e00 }`
+  (from `git rev-parse e4545ea0`); header and ceiling comment rewritten (the ceiling line names task-193's consent, whose
+  words are not yet written). `test/unit/campaign/wingfoil-runner-dry-run.test.ts` now expects the 1.2.16 pin.
+  `test/docker/wingfoil-runner.test.ts` follows (`ARM_RUNNER`, version, comment on `lastCommitAtRunner`); not run (docker).
+- `nice -n 19 npm run test -- test/unit/arms test/unit/campaign/wingfoil-runner-dry-run.test.ts --maxWorkers=2`: 16 files,
+  194 tests passed (the coverage threshold error comes from running a subset).
+- Not done, for what the headless run may not run: AC3 (`node scripts/runner/run.mjs --check-config` is refused here and
+  `package.json` has no npm script for it), AC4's setup dry run, `npx prettier --write` on the changed files (npx
+  needs approval), `npm run -s typecheck` not run either. AC5 and AC6 (the dry run and its ledger line) wait for the
+  approver's consent, model and ceiling (dl-022); `run_cost_eur: 8` in the profile is task-187's value and stays
+  until the consent names one. AC7 follows the task's done.
