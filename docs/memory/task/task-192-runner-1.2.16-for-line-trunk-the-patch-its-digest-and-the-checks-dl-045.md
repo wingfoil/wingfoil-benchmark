@@ -74,7 +74,7 @@ at `535bd639` (dl-045 approved, task submitted to `pending`, so the runner, whic
 | --- | --- |
 | Red: VERSION `1.2.16` and dl-045's digest in the config test | `b7239ee1` (1 failed, 16 passed) |
 | The patch | `e4545ea0` |
-| D8 in `docs/pack-deviations.md` | the docs commit after it |
+| D8 in `docs/pack-deviations.md` | `319e8460` |
 
 - **AC1, the patch.** `patches/from-1.2.13-to-1.2.16.patch` is in runner commit `1074880` ("Patches to 1.2.16"), one
   commit after the tag `runner-1.2.16` (`816a970`), whose tree does not hold it, as for task-189 (57a4c1d after
