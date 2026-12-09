@@ -41,23 +41,22 @@ describe('the wingfoil-runner arm (task-173)', () => {
     const setup = read('arms/wingfoil-runner/setup.sh');
     const tag = /^RUNNER_TAG=(\S+)$/m.exec(setup)?.[1];
     const digest = /^RUNNER_DIGEST=(\S+)$/m.exec(setup)?.[1];
-    expect(tag).toBeDefined();
-    expect(digest).toBeDefined();
-    const missing = (row: string) => [tag!, digest!].filter((value) => !row.includes(value));
+    if (!tag || !digest) throw new Error('RUNNER_TAG or RUNNER_DIGEST is missing from setup.sh');
+    const missing = (row: string) => [tag, digest].filter((value) => !row.includes(value));
 
     const dir = repoPath('docs/memory/decision-log');
     const file = readdirSync(dir).find((name) => name.startsWith('dl-021-'));
-    expect(file).toBeDefined();
-    const row = readFileSync(join(dir, file!), 'utf8')
+    if (!file) throw new Error('the dl-021 file is missing');
+    const row = readFileSync(join(dir, file), 'utf8')
       .split('\n')
       .find((line) => line.startsWith('| **B on the runner**'));
-    expect(row).toBeDefined();
+    if (!row) throw new Error("dl-021's row B on the runner is missing");
 
     // The row as it stood with the pin of runner-1.2.11: the check notices it (the red case, on a fixture).
-    const stale = row!.replaceAll(tag!, 'runner-1.2.11').replaceAll(digest!, 'sha256:stale');
+    const stale = row.replaceAll(tag, 'runner-1.2.11').replaceAll(digest, 'sha256:stale');
     expect(missing(stale)).toEqual([tag, digest]);
     // The amended row holds today's pin.
-    expect(missing(row!)).toEqual([]);
+    expect(missing(row)).toEqual([]);
   });
 
   it('states the hypothesis and its failure rule in the manual, before any run', () => {
