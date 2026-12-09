@@ -1,5 +1,5 @@
 # task-173 (dl-037 B, REQ-RUN-17): the external runner's configuration for one S1 run in the run's container, at
-# runner-1.2.11 (sha256:ac88e8c17923cd2588daabd47a7a84a3f2040dc546d1f1c8b79e3e8eed9318be). It replaces the
+# runner-1.2.16 (sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7). It replaces the
 # Benchmark's own config/runner.yaml (this repository's governance), written from task-172's stage-2 config and
 # published with the arm (T12). It selects no step and writes no prompt: the runner does, from the workflow.
 format: 1

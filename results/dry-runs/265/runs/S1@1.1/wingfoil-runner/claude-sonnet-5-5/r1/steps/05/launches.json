@@ -1,0 +1,80 @@
+{
+  "launches": [
+    {
+      "request": 5,
+      "instance": "sw-life-cycle-1-5-plan",
+      "step": "sw-life-cycle.inception",
+      "role": "product-owner",
+      "session": "bfae74ea-730b-4ee4-8315-a9e7c31a9dba",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 26,
+        "outputTokens": 9816,
+        "cacheCreationInputTokens": 24244,
+        "cacheReadInputTokens": 326261,
+        "costUsd": 0.1914481
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "request": 5,
+      "instance": "sw-life-cycle-1-5-plan",
+      "step": "sw-life-cycle.specification",
+      "role": "product-owner",
+      "session": "f84ace50-b798-4d43-8f89-299bf98f027e",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 24,
+        "outputTokens": 3034,
+        "cacheCreationInputTokens": 16720,
+        "cacheReadInputTokens": 297628,
+        "costUsd": 0.1019508
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "request": 5,
+      "instance": "sw-life-cycle-1-5-plan",
+      "step": "kanban-delivery.build",
+      "role": "developer",
+      "session": "83ab2c06-64f3-4982-b331-59b039a982b9",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 26,
+        "outputTokens": 16028,
+        "cacheCreationInputTokens": 37821,
+        "cacheReadInputTokens": 449717,
+        "costUsd": 0.2998562
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    },
+    {
+      "request": 5,
+      "instance": "sw-life-cycle-1-5-plan",
+      "step": "kanban-delivery.deliver",
+      "role": "developer",
+      "session": "8f81f050-98d3-4bec-bf3e-73709112dd5f",
+      "exit_status": 0,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 6,
+        "outputTokens": 396,
+        "cacheCreationInputTokens": 7706,
+        "cacheReadInputTokens": 52962,
+        "costUsd": 0.028533199999999998
+      },
+      "models": [
+        "claude-sonnet-5-5"
+      ]
+    }
+  ]
+}

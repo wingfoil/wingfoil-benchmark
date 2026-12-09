@@ -1,0 +1,752 @@
+diff --git a/README.md b/README.md
+index 2b10ddbbc48041601361e2b5909482746e79d824..924853ba8878b4c35d50a3605657e1627d1dbbb2 100644
+--- a/README.md
++++ b/README.md
+@@ -28,3 +28,37 @@ It throws an `Error` in two cases:
+   members resolve, so `/__proto__` or `/constructor` throw on an ordinary object.
+ 
+ Run the tests with `npm test`.
++
++## JSON Patch
++
++`applyPatch(document, patch)` applies a JSON Patch ([RFC 6902](https://www.rfc-editor.org/rfc/rfc6902)) and returns
++the patched document as a new value. `patch` is an array of operations (`add`, `remove`, `replace`, `move`, `copy`,
++`test`), applied in order. Neither argument is modified and the result shares no object or array with either, so a
++patch applies completely or throws, leaving your document unchanged.
++
++```ts
++import { applyPatch } from "./src/index.ts";
++
++applyPatch({ a: 1, l: [1, 2] }, [
++  { op: "add", path: "/b", value: 2 },
++  { op: "add", path: "/l/-", value: 3 },   // `-` appends
++  { op: "test", path: "/a", value: 1 },
++  { op: "move", from: "/a", path: "/c" },
++]);
++// { l: [1, 2, 3], b: 2, c: 1 }
++```
++
++- `add` into an array inserts before the index (`-` appends); `add` with `""` replaces the whole document.
++- `remove` and `replace` need an existing target; `remove` with `""` throws.
++- `move` throws when `from` is a proper prefix of `path`, compared token by token (`/a` to `/a/c` throws, `/a` to
++  `/ab` does not). `copy` adds a deep copy.
++- `test` compares by deep equality: object member order is irrelevant, `1` equals `1.0`, `1` differs from `"1"`.
++- Only own members are members, and `__proto__` is written as an ordinary own member, never touching a prototype.
++
++It throws an `Error` in two cases, both citing the operation index:
++
++- **Malformed patch** (message starts with "Malformed JSON Patch"): not an array, an operation that is not an object,
++  an unknown or non-lowercase `op`, a missing or non-string `path` or `from`, a missing `value`, or an invalid JSON
++  Pointer. The whole patch is validated before the first operation is applied.
++- **Failed operation** (message starts with "JSON Patch operation N failed"): a missing target, a `test` mismatch, an
++  array index above the length, moving a value into its own child, or removing the whole document.
+diff --git a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-2-plan.md b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-2-plan.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..65dea02648c24d30adfe1c1e2a0f72bf25fc69c6
+--- /dev/null
++++ b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-2-plan.md
+@@ -0,0 +1,154 @@
++---
++id: sw-life-cycle-1-2-plan
++type: plan
++title: "sw-life-cycle — trunk request 2 of 5"
++status: active
++workflow: "sw-life-cycle"
++phase: "1-2"
++element: ""
++parent: ""
++format: 1
++---
++
++# Inception — JSON Patch (RFC 6902)
++
++Version 2 — 2026-12-09
++
++## Vision
++
++Our services change stored and exchanged JSON documents. JSON Patch (RFC 6902) is the standard way to describe such
++a change as data. json-toolkit applies it faithfully and safely: the caller's document is never modified, and a
++patch either applies completely or throws. It builds on JSON Pointer (feature F1, `trunk:sw-life-cycle-1-plan`).
++
++## Scope
++
++In scope (feature F2, request 2):
++
++- `applyPatch(document, patch)` exported from `src/index.ts`. `patch` is an array of operations; the six operations
++  `add`, `remove`, `replace`, `move`, `copy` and `test` are applied in order.
++- It returns the resulting document as a new value and throws an `Error` when the patch is invalid or an operation
++  fails. No runtime dependency.
++
++Out of scope for F2: JSON Merge Patch (RFC 7386), generating a patch from two documents, in-place application,
++and the features of later requests.
++
++## Stories and acceptance (F2)
++
++- S1 — As a service developer, I apply a patch and get the patched document without my input changed.
++  - A1: Operations apply in order, each to the result of the previous one; an empty patch returns an equal copy.
++  - A2: Neither `document` nor `patch` is mutated, and the result shares no object or array with either (changing
++    the result later cannot change them).
++  - A3: If any operation throws, `applyPatch` throws and the caller's document is unchanged (all or nothing).
++- S2 — As a service developer, I add, remove and replace values.
++  - A4: `add` on an object sets the member (replacing an existing one); on an array it inserts before the index,
++    index 0..length allowed, `-` appends; an index above the length throws. The parent of the target must exist.
++  - A5: `add` with the path `""` replaces the whole document.
++  - A6: `remove` deletes an existing member or array element (later elements shift down); a missing target throws. `remove` with the path `""` throws (the whole
++    document has no parent to remove it from).
++  - A7: `replace` sets an existing target; a missing target throws (an array index equal to the length is missing;
++    `-` is never an existing target). `replace` with `""` replaces the whole document.
++- S3 — As a service developer, I move and copy values.
++  - A8: `move` removes the value at `from` and adds it at `path`; a missing `from` throws; `from` equal to `path`
++    leaves the document unchanged; `from` being a proper prefix of `path`, compared token by token and not as text (moving into its own child),
++    throws: `/a` to `/a/c` throws, `/a` to `/ab` does not, `""` to any non-empty path throws.
++  - A9: `copy` adds a deep copy of the value at `from` at `path`; later changes to one copy do not affect the
++    other; a missing `from` throws; `from` may be `""` (a deep copy of the whole document).
++- S4 — As a service developer, I guard a patch with `test`.
++  - A10: `test` succeeds when the value at `path` is deeply equal to `value`, otherwise it throws.
++  - A11: Equality: same JSON type and value; object members compared regardless of order; arrays by position and
++    length; numbers by value (`1` equals `1.0`); `1` does not equal `"1"`, `null` does not equal `0`, `false`
++    does not equal `0`. A missing target throws. `value` may be `null` or `false`.
++- S5 — As a service developer, I get an error for a malformed patch.
++  - A12: `patch` that is not an array throws; each operation must be a plain object (not `null`, array or
++    primitive) with a string `op` that is one of the six lowercase names, otherwise throws; a string `path` is
++    required.
++  - A13: `add`, `replace` and `test` require a `value` member (present, even when `null`); `move` and `copy`
++    require a string `from`; a missing one throws. Unknown extra members are ignored.
++  - A14: An invalid JSON Pointer in `path` or `from` throws, as does one whose parent does not resolve. Array
++    indexes follow RFC 6901: `0` or digits without leading zero; `01`, `-1`, `1.0` throw; `-` is accepted only
++    as the target of `add` (and as the `path` of the add part of `move` and `copy`).
++  - A15: A patch is validated before its first operation is applied, so a malformed operation after valid ones
++    still throws (A3 holds in any case).
++- S6 — As a service developer, I am safe from prototype pollution.
++  - A16: `add`/`replace` of the member `__proto__` (or `constructor`) creates an own data member and never
++    changes `Object.prototype` or the prototype of the result; `remove`, `replace`, `move`, `copy` and `test` of
++    an inherited name that is not an own member throw as a missing target.
++
++## Specification (F2): verifiable examples
++
++Each example is a testable case of the acceptance it cites. "Doc" is the starting document.
++
++| Id | Acceptance | Doc | Patch | Expected |
++|----|------------|-----|-------|----------|
++| E1 | A1 | `{"a":1}` | `[]` | `{"a":1}`, a new object |
++| E2 | A1 | `{}` | add `/a` 1, add `/b` 2, remove `/a` | `{"b":2}` |
++| E3 | A2 | `{"a":{"b":1}}` | add `/c` 2 | result `.a` is not the input's `.a`; input still `{"a":{"b":1}}` |
++| E4 | A2 | `{}` | add `/x` `{"k":1}`, then change result `.x.k` | patch value still `{"k":1}` |
++| E5 | A3 | `{"a":1}` | add `/b` 2, remove `/zz` | throws; input still `{"a":1}` |
++| E6 | A4 | `{"a":1}` | add `/a` 2; add `/b` 3 (two runs) | `{"a":2}`; `{"a":1,"b":3}` |
++| E7 | A4 | `{"l":[1,2]}` | add `/l/0` 9; add `/l/2` 9; add `/l/-` 9 (three runs) | `[9,1,2]`; `[1,2,9]`; `[1,2,9]` |
++| E8 | A4 | `{"l":[1,2]}` | add `/l/3` 9; add `/l/01` 9; add `/l/-1` 9 | each throws |
++| E9 | A4 | `{"a":1}` | add `/x/y` 1 (parent missing) | throws |
++| E10 | A5 | `{"a":1}` | add `""` `[1]` | `[1]` |
++| E11 | A6 | `{"a":1,"b":2}`; `{"l":[1,2,3]}` | remove `/a`; remove `/l/1` | `{"b":2}`; `{"l":[1,3]}` |
++| E12 | A6 | `{"l":[1]}` | remove `/zz`; remove `/l/1`; remove `/l/-` | each throws |
++| E13 | A7 | `{"a":1}`; `{"l":[1,2]}`; any | replace `/a` 5; replace `/l/1` 5; replace `""` `null` | `{"a":5}`; `{"l":[1,5]}`; `null` |
++| E14 | A7 | `{"a":1}`; `{"l":[1]}` | replace `/b` 1; replace `/l/1` 1; replace `/l/-` 1 | each throws |
++| E15 | A8 | `{"a":{"b":1},"c":2}` | move from `/a/b` to `/d` | `{"a":{},"c":2,"d":1}` |
++| E16 | A8 | `{"l":[1,2,3]}` | move from `/l/0` to `/l/2` | `{"l":[2,3,1]}` (remove first, then add) |
++| E17 | A8 | `{"a":1}` | move from `/a` to `/a`; move from `/zz` to `/b` | unchanged; throws |
++| E18 | A8 | `{"a":{"b":1}}` | move from `/a` to `/a/c` | throws (`from` is a proper prefix of `path`) |
++| E19 | A9 | `{"a":{"b":[1]}}` | copy from `/a` to `/c`, then add `/c/b/-` 2 | `a.b` is `[1]`, `c.b` is `[1,2]` |
++| E20 | A9 | `{"a":1}` | copy from `/zz` to `/b` | throws |
++| E21 | A10 | `{"a":{"b":[1,2]}}` | test `/a` `{"b":[1,2]}` | succeeds, returns an equal document |
++| E22 | A10 | `{"a":1}` | test `/a` 2 | throws |
++| E23 | A11 | `{"a":{"x":1,"y":2}}` | test `/a` `{"y":2,"x":1}` | succeeds (member order irrelevant) |
++| E24 | A11 | `{"a":[1,2]}` | test `/a` `[2,1]`; test `/a` `[1]` | each throws |
++| E25 | A11 | `{"a":1,"n":null,"f":false}` | test `/a` `"1"`; test `/n` `0`; test `/f` `0`; test `/a` `1.0` | the first three throw; the last succeeds |
++| E26 | A11 | `{"n":null,"f":false}` | test `/n` `null`; test `/f` `false`; test `/zz` `null` | the first two succeed; the last throws |
++| E27 | A12 | `{}` | `{"op":"add"}` (not an array); `[null]`; `[[]]`; `["add"]` | each throws |
++| E28 | A12 | `{}` | op `nop`; `op` = 1; no `op`; op `ADD` | each throws |
++| E29 | A12 | `{}` | add without `path`; add with `path` = 1 | each throws |
++| E30 | A13 | `{}` | add, replace, test without `value`; move without `from`; copy with `from` = 1 | each throws |
++| E31 | A13 | `{}` | add `/a` with `value` `null` | `{"a":null}` |
++| E32 | A13 | `{}` | add `/a` 1 with an extra member `"extra":true` | `{"a":1}` |
++| E33 | A14 | `{"a":1}` | add `a` 1; add `/a~` 1; add `/~2` 1; remove `/a/~` | each throws (invalid pointer) |
++| E34 | A14 | `{"a":{"b":1}}` | add `/a~1b` 1 (member `a/b`); add `/m~0n` 1 | `{"a":{"b":1},"a/b":1}`; `{"a":{"b":1},"m~n":1}` |
++| E35 | A15 | `{}` | add `/a` 1, then an add without `value` | throws |
++| E36 | A16 | `{}` | add `/__proto__` `{"x":1}` | result has own member `__proto__`; `Object.prototype.x` and the prototype of the result unchanged |
++| E37 | A16 | `JSON.parse('{"__proto__":5}')` | replace `/__proto__` 6; test `/__proto__` 6 | own member is `6`; succeeds |
++| E38 | A16 | `{}` | remove `/__proto__`; remove `/constructor`; test `/toString` `null`; copy from `/constructor` to `/a` | each throws |
++| E39 | A8 | `{"a":1,"ab":2}` | move from `/a` to `/ab` | `{"ab":1}` (not a prefix: token comparison) |
++| E40 | A8 | `{"a":1}` | move from `""` to `/b`; move from `""` to `""` | the first throws; the second leaves the document unchanged |
++| E41 | A6 | `{"a":1}` | remove `""` | throws |
++| E42 | A9 | `{"a":1}` | copy from `""` to `/b` | `{"a":1,"b":{"a":1}}`, `b` not aliasing the result root |
++
++Edge decisions fixed by this specification:
++
++- Errors are `Error` instances. Messages say whether the patch is malformed or an operation failed, and cite the
++  operation index.
++- `applyPatch` works on a deep copy of `document` and deep copies each patch `value`, so the result never aliases
++  an argument. Documents are JSON values; `undefined`, functions and cycles are outside the contract.
++- `move` is remove at `from`, then add at `path`, exactly per RFC 6902 section 4.4; the prefix rule stops a value
++  from being moved into itself.
++- The RFC 6901 pointer parsing of F1 is reused (the architect may share it internally); a pointer is validated
++  before it is looked up.
++- Definition of done for F2: every example E1-E42 is covered by a test, R6 is satisfied, and each task cites its
++  requirement, so the chain feature -> story -> acceptance -> requirement -> task stays whole.
++
++## Requirements (traceability: feature -> story -> acceptance -> requirement -> task)
++
++- R1 (A1-A3, A15): validate the whole patch first, then apply each operation to a private deep copy; return that
++  copy, or throw leaving the input untouched.
++- R2 (A4-A7, E41): `add`, `remove` and `replace` per RFC 6902 sections 4.1-4.3, with the array rules of RFC 6901.
++- R3 (A8-A9): `move` and `copy` per sections 4.4-4.5, including the token-wise prefix rule and deep copies.
++- R4 (A10-A11): `test` with strict deep equality per section 4.6.
++- R5 (A12-A14): validate the structure of the patch and every pointer; unknown operations throw.
++- R6: the exported API carries a doc comment, and the README documents `applyPatch`.
++- R7 (A16): treat only own members as members, and write members so `__proto__` never touches a prototype.
++
++Tasks are cut by the architect in the next phase from R1-R7; each cites its requirement.
++
++## Open points
++
++None blocking. `test` equality for numbers is by JavaScript value (`1` equals `1.0`; no big-number handling).
+diff --git a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-plan.md b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-plan.md
+index 818634b7a4c9a0b0372785990966064f706128eb..23f9330d7bcb2ac62bfa636caebd80b90cec600f 100644
+--- a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-plan.md
++++ b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-plan.md
+@@ -2,7 +2,7 @@
+ id: sw-life-cycle-1-plan
+ type: plan
+ title: "sw-life-cycle — trunk request 1 of 5"
+-status: active
++status: done
+ workflow: "sw-life-cycle"
+ phase: "1"
+ element: ""
+diff --git a/docs/notices.md b/docs/notices.md
+index ca83538e925b95fe8638ed2b569fa3f98dafa8ca..c57f019ba0fb2c7d4c7d92c923e17d94b7f635f3 100644
+--- a/docs/notices.md
++++ b/docs/notices.md
+@@ -6,10 +6,28 @@ The external workflow runner's notices for this run.
+ 
+ <!-- runner:open -->
+ 
++<!-- key:gate-trunk-sw-life-cycle-1-2-plan-sw-life-cycle.sunset -->
++### N-003 · 2026-12-09 · trunk:sw-life-cycle-1-2-plan
++
++- **Status:** open
++- **Kind:** gate
++- **Opened:** 2026-12-09T10:12:35Z
++- **Line:** trunk
++- **Element:** trunk:sw-life-cycle-1-2-plan
++- **Reason:** sw-life-cycle.sunset waits for the approver
++- **Ready:** yes
++- **Head:** b218c626
++- **Evidence:** run sw-life-cycle-1-2-plan/deliver/1 completed
++- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-003 --reason 'Approved sw-life-cycle.sunset at b218c626: run sw-life-cycle-1-2-plan/deliver/1 completed'`
++
++## Closed
++
++<!-- runner:closed -->
++
+ <!-- key:gate-trunk-sw-life-cycle-1-plan-sw-life-cycle.sunset -->
+ ### N-002 · 2026-12-09 · trunk:sw-life-cycle-1-plan
+ 
+-- **Status:** open
++- **Status:** closed 2026-12-09T10:08:38Z — the approver ruled the gate
+ - **Kind:** gate
+ - **Opened:** 2026-12-09T10:08:35Z
+ - **Line:** trunk
+@@ -20,10 +38,6 @@ The external workflow runner's notices for this run.
+ - **Evidence:** run sw-life-cycle-1-plan/deliver/1 completed
+ - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-002 --reason 'Approved sw-life-cycle.sunset at ded7595e: run sw-life-cycle-1-plan/deliver/1 completed'`
+ 
+-## Closed
+-
+-<!-- runner:closed -->
+-
+ <!-- key:gate-trunk-sw-life-cycle-1-plan-kanban-delivery.review -->
+ ### N-001 · 2026-12-09 · trunk:sw-life-cycle-1-plan
+ 
+diff --git a/docs/runs/sw-life-cycle-1-2-plan.jsonl b/docs/runs/sw-life-cycle-1-2-plan.jsonl
+new file mode 100644
+index 0000000000000000000000000000000000000000..27441b6676bf04bd181fa160977a87759cd31ed8
+--- /dev/null
++++ b/docs/runs/sw-life-cycle-1-2-plan.jsonl
+@@ -0,0 +1,4 @@
++{"id":"sw-life-cycle-1-2-plan/inception/1","element":"plan:sw-life-cycle-1-2-plan","workflow":"sw-life-cycle","phase":"inception","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"6e8e5742-2b4e-4c1f-954b-13fd1002dc8c","tokens":{"input":20,"output":11745,"cache_read":240578,"cache_write":22806},"wingfoil":"0.3.2 (unknown)","state_ref":"143bf27472d3004f16f8e6a2a8649edd8080bd0c","duration_ms":70261,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:09:50.065Z started=2026-12-09T10:08:38.741Z check_ms=0 changed=1-,-136-,-5- step=sw-life-cycle.inception instance=sw-life-cycle-1-2-plan request=2/5 head=5f7fe0f525c6a0424d76e29349108b442a4a8724"}
++{"id":"sw-life-cycle-1-2-plan/specification/1","element":"plan:sw-life-cycle-1-2-plan","workflow":"sw-life-cycle","phase":"specification","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"23eecee2-4ee7-4a1d-950d-a13ce4e57f1f","tokens":{"input":26,"output":6914,"cache_read":355849,"cache_write":23012},"wingfoil":"0.3.2 (unknown)","state_ref":"a1ad142c32e2b0a2ee7516c0aef70883d633349c","duration_ms":47522,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:10:39.835Z started=2026-12-09T10:09:51.461Z check_ms=0 changed=1-,-13-,-7- step=sw-life-cycle.specification instance=sw-life-cycle-1-2-plan request=2/5 head=6ca6b2f92259b0eb7f030a89c617873272b60dbe"}
++{"id":"sw-life-cycle-1-2-plan/build/1","element":"plan:sw-life-cycle-1-2-plan","workflow":"kanban-delivery","phase":"build","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"db2d338e-7a97-41c6-a5c8-89bd6b983e60","tokens":{"input":30,"output":17748,"cache_read":483271,"cache_write":34362},"wingfoil":"0.3.2 (unknown)","state_ref":"fd0e8752496bc7e09ed0540e00f4603b7fab316d","duration_ms":103161,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:12:25.149Z started=2026-12-09T10:10:41.000Z check_ms=0 changed=5-,-474-,-15- step=kanban-delivery.build instance=sw-life-cycle-1-2-plan request=2/5 head=5a6a1e700bbae93e8909fc02430989f8fed8eb35"}
++{"id":"sw-life-cycle-1-2-plan/deliver/1","element":"plan:sw-life-cycle-1-2-plan","workflow":"kanban-delivery","phase":"deliver","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"6c41894f-25a1-4f01-a85b-40ded962e699","tokens":{"input":6,"output":501,"cache_read":52910,"cache_write":7859},"wingfoil":"0.3.2 (unknown)","state_ref":"763a1fceb5836739bec3a468b786d02e84d7c0ec","duration_ms":7242,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:12:34.448Z started=2026-12-09T10:12:26.319Z check_ms=0 step=kanban-delivery.deliver instance=sw-life-cycle-1-2-plan request=2/5 head=763a1fceb5836739bec3a468b786d02e84d7c0ec"}
+diff --git a/src/index.ts b/src/index.ts
+index f8fb8dbf1103946d81a8bd80f934f5eb3ee6c557..72b09073ea02d1fb00218ddddeb4635b3699304e 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1,19 +1,6 @@
+-const INVALID_ESCAPE = /~(?![01])/;
+-const ARRAY_INDEX = /^(0|[1-9][0-9]*)$/;
++import { ARRAY_INDEX, parsePointer } from "./pointer.ts";
+ 
+-function parsePointer(pointer: string): string[] {
+-  if (pointer === "") return [];
+-  if (!pointer.startsWith("/")) {
+-    throw new Error(`Invalid JSON Pointer: must be empty or start with "/": ${JSON.stringify(pointer)}`);
+-  }
+-  if (INVALID_ESCAPE.test(pointer)) {
+-    throw new Error(`Invalid JSON Pointer: "~" must be followed by "0" or "1": ${JSON.stringify(pointer)}`);
+-  }
+-  return pointer
+-    .slice(1)
+-    .split("/")
+-    .map((token) => token.replace(/~1/g, "/").replace(/~0/g, "~"));
+-}
++export { applyPatch } from "./patch.ts";
+ 
+ function unresolved(pointer: string, token: string): Error {
+   return new Error(`Unresolved JSON Pointer ${JSON.stringify(pointer)}: no value at token ${JSON.stringify(token)}`);
+diff --git a/src/patch.ts b/src/patch.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a4e73e83148facb3c8d6abbd39343b310ce73b90
+--- /dev/null
++++ b/src/patch.ts
+@@ -0,0 +1,173 @@
++import { ARRAY_INDEX, parsePointer } from "./pointer.ts";
++
++type Container = unknown[] | Record<string, unknown>;
++
++type Operation =
++  | { op: "add" | "replace" | "test"; path: string[]; value: unknown }
++  | { op: "remove"; path: string[] }
++  | { op: "move" | "copy"; path: string[]; from: string[] };
++
++const OPS = new Set(["add", "remove", "replace", "move", "copy", "test"]);
++
++function malformed(index: number, reason: string): Error {
++  return new Error(`Malformed JSON Patch: operation ${index} ${reason}`);
++}
++
++function failed(index: number, reason: string): Error {
++  return new Error(`JSON Patch operation ${index} failed: ${reason}`);
++}
++
++function isPlainObject(value: unknown): value is Record<string, unknown> {
++  return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++
++function pointerOf(operation: Record<string, unknown>, member: string, index: number): string[] {
++  const text = operation[member];
++  if (typeof text !== "string") throw malformed(index, `needs a string "${member}"`);
++  try {
++    return parsePointer(text);
++  } catch (error) {
++    throw malformed(index, `has an invalid "${member}": ${(error as Error).message}`);
++  }
++}
++
++function parseOperation(raw: unknown, index: number): Operation {
++  if (!isPlainObject(raw)) throw malformed(index, "is not an object");
++  const op = raw.op;
++  if (typeof op !== "string" || !OPS.has(op)) throw malformed(index, `has an unknown "op": ${JSON.stringify(op)}`);
++  const path = pointerOf(raw, "path", index);
++  switch (op) {
++    case "remove":
++      return { op, path };
++    case "move":
++    case "copy":
++      return { op, path, from: pointerOf(raw, "from", index) };
++    default:
++      if (!Object.hasOwn(raw, "value")) throw malformed(index, `"${op}" needs a "value"`);
++      return { op: op as "add" | "replace" | "test", path, value: raw.value };
++  }
++}
++
++/** Whether `token` names an own member, or a canonical array index below the length (plus `extra`). */
++function exists(container: unknown, token: string, extra = 0): container is Container {
++  if (Array.isArray(container)) return ARRAY_INDEX.test(token) && Number(token) < container.length + extra;
++  return typeof container === "object" && container !== null && Object.hasOwn(container, token);
++}
++
++function getAt(document: unknown, tokens: readonly string[]): unknown {
++  return tokens.reduce<unknown>((current, token) => {
++    if (!exists(current, token)) throw new Error(`no value at token ${JSON.stringify(token)}`);
++    return (current as Record<string, unknown>)[token];
++  }, document);
++}
++
++function setMember(container: Record<string, unknown>, token: string, value: unknown): void {
++  Object.defineProperty(container, token, { value, writable: true, enumerable: true, configurable: true });
++}
++
++function addAt(document: unknown, tokens: readonly string[], value: unknown): unknown {
++  if (tokens.length === 0) return value;
++  const parent = getAt(document, tokens.slice(0, -1));
++  const last = tokens[tokens.length - 1];
++  if (Array.isArray(parent)) {
++    if (last === "-") parent.push(value);
++    else if (exists(parent, last, 1)) parent.splice(Number(last), 0, value);
++    else throw new Error(`invalid array index ${JSON.stringify(last)}`);
++  } else if (isPlainObject(parent)) {
++    setMember(parent, last, value);
++  } else {
++    throw new Error("the parent of the target is not an object or array");
++  }
++  return document;
++}
++
++function removeAt(document: unknown, tokens: readonly string[]): unknown {
++  if (tokens.length === 0) throw new Error("the whole document cannot be removed");
++  const parent = getAt(document, tokens.slice(0, -1));
++  const last = tokens[tokens.length - 1];
++  if (!exists(parent, last)) throw new Error(`no value at token ${JSON.stringify(last)}`);
++  if (Array.isArray(parent)) parent.splice(Number(last), 1);
++  else delete (parent as Record<string, unknown>)[last];
++  return document;
++}
++
++function replaceAt(document: unknown, tokens: readonly string[], value: unknown): unknown {
++  if (tokens.length === 0) return value;
++  const parent = getAt(document, tokens.slice(0, -1));
++  const last = tokens[tokens.length - 1];
++  if (!exists(parent, last)) throw new Error(`no value at token ${JSON.stringify(last)}`);
++  if (Array.isArray(parent)) parent[Number(last)] = value;
++  else setMember(parent as Record<string, unknown>, last, value);
++  return document;
++}
++
++function isProperPrefix(prefix: readonly string[], tokens: readonly string[]): boolean {
++  return prefix.length < tokens.length && prefix.every((token, i) => token === tokens[i]);
++}
++
++function deepEqual(a: unknown, b: unknown): boolean {
++  if (Array.isArray(a) || Array.isArray(b)) {
++    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => deepEqual(v, b[i]));
++  }
++  if (isPlainObject(a) && isPlainObject(b)) {
++    const keys = Object.keys(a);
++    return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && deepEqual(a[k], b[k]));
++  }
++  return a === b;
++}
++
++function apply(document: unknown, operation: Operation): unknown {
++  switch (operation.op) {
++    case "add":
++      return addAt(document, operation.path, structuredClone(operation.value));
++    case "remove":
++      return removeAt(document, operation.path);
++    case "replace":
++      return replaceAt(document, operation.path, structuredClone(operation.value));
++    case "move": {
++      const value = getAt(document, operation.from);
++      if (isProperPrefix(operation.from, operation.path)) throw new Error('"from" is a proper prefix of "path"');
++      if (operation.from.length === operation.path.length && operation.from.every((t, i) => t === operation.path[i])) {
++        return document;
++      }
++      return addAt(removeAt(document, operation.from), operation.path, value);
++    }
++    case "copy":
++      return addAt(document, operation.path, structuredClone(getAt(document, operation.from)));
++    case "test":
++      if (!deepEqual(getAt(document, operation.path), operation.value)) throw new Error("the value differs");
++      return document;
++  }
++}
++
++/**
++ * Applies a JSON Patch (RFC 6902) to a document.
++ *
++ * `patch` is an array of operations (`add`, `remove`, `replace`, `move`, `copy`, `test`) applied in order, each to
++ * the result of the previous one. The whole patch is validated before the first operation is applied. Neither
++ * argument is modified and the result shares no object or array with either: the patch applies to a private deep
++ * copy of `document`, and patch values are deep-copied. Only own members count as members, and `__proto__` is
++ * written as an ordinary own member. Documents are JSON values (no `undefined`, functions or cycles).
++ *
++ * @param document - the JSON value to change.
++ * @param patch - the array of operation objects.
++ * @returns the patched document, a new value.
++ * @throws Error whose message starts with "Malformed JSON Patch" when the patch is not an array, an operation is
++ *   not valid, or a pointer is invalid; the message cites the operation index.
++ * @throws Error whose message starts with "JSON Patch operation N failed" when operation N cannot be applied
++ *   (missing target, `test` mismatch, moving a value into its own child, removing the root, ...). The input is
++ *   left unchanged in every case.
++ */
++export function applyPatch(document: unknown, patch: unknown): unknown {
++  if (!Array.isArray(patch)) throw new Error("Malformed JSON Patch: the patch must be an array of operations");
++  const operations = patch.map(parseOperation);
++  let result = structuredClone(document);
++  operations.forEach((operation, index) => {
++    try {
++      result = apply(result, operation);
++    } catch (error) {
++      throw failed(index, (error as Error).message);
++    }
++  });
++  return result;
++}
+diff --git a/src/pointer.ts b/src/pointer.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..59bc788531af53330b77983d13f718646b249151
+--- /dev/null
++++ b/src/pointer.ts
+@@ -0,0 +1,17 @@
++const INVALID_ESCAPE = /~(?![01])/;
++export const ARRAY_INDEX = /^(0|[1-9][0-9]*)$/;
++
++/** Splits a JSON Pointer (RFC 6901) into decoded reference tokens; throws "Invalid JSON Pointer" when malformed. */
++export function parsePointer(pointer: string): string[] {
++  if (pointer === "") return [];
++  if (!pointer.startsWith("/")) {
++    throw new Error(`Invalid JSON Pointer: must be empty or start with "/": ${JSON.stringify(pointer)}`);
++  }
++  if (INVALID_ESCAPE.test(pointer)) {
++    throw new Error(`Invalid JSON Pointer: "~" must be followed by "0" or "1": ${JSON.stringify(pointer)}`);
++  }
++  return pointer
++    .slice(1)
++    .split("/")
++    .map((token) => token.replace(/~1/g, "/").replace(/~0/g, "~"));
++}
+diff --git a/test/patch.test.ts b/test/patch.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1fa6be3142da7120d0ebee0660aa9c9ca03ff38b
+--- /dev/null
++++ b/test/patch.test.ts
+@@ -0,0 +1,248 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { applyPatch } from "../src/index.ts";
++
++type Op = Record<string, unknown>;
++const add = (path: string, value: unknown): Op => ({ op: "add", path, value });
++const remove = (path: string): Op => ({ op: "remove", path });
++const replace = (path: string, value: unknown): Op => ({ op: "replace", path, value });
++const move = (from: string, path: string): Op => ({ op: "move", from, path });
++const copy = (from: string, path: string): Op => ({ op: "copy", from, path });
++const check = (path: string, value: unknown): Op => ({ op: "test", path, value });
++
++function run(doc: unknown, ...ops: Op[]): unknown {
++  return applyPatch(doc, ops);
++}
++
++function throwsFor(doc: unknown, ...ops: Op[]): void {
++  const before = JSON.stringify(doc);
++  assert.throws(() => applyPatch(doc, ops), Error);
++  assert.equal(JSON.stringify(doc), before);
++}
++
++test("E1 empty patch returns an equal, new copy", () => {
++  const doc = { a: 1 };
++  const result = applyPatch(doc, []);
++  assert.deepEqual(result, { a: 1 });
++  assert.notEqual(result, doc);
++});
++
++test("E2 operations apply in order", () => {
++  assert.deepEqual(run({}, add("/a", 1), add("/b", 2), remove("/a")), { b: 2 });
++});
++
++test("E3 result shares nothing with the document", () => {
++  const doc = { a: { b: 1 } };
++  const result = run(doc, add("/c", 2)) as { a: object };
++  assert.notEqual(result.a, doc.a);
++  assert.deepEqual(doc, { a: { b: 1 } });
++});
++
++test("E4 result shares nothing with the patch", () => {
++  const value = { k: 1 };
++  const patch = [add("/x", value)];
++  const result = applyPatch({}, patch) as { x: { k: number } };
++  result.x.k = 99;
++  assert.deepEqual(value, { k: 1 });
++  assert.deepEqual(patch, [add("/x", { k: 1 })]);
++});
++
++test("E5 a failing operation leaves the input unchanged", () => {
++  throwsFor({ a: 1 }, add("/b", 2), remove("/zz"));
++});
++
++test("E6 add on an object sets or replaces a member", () => {
++  assert.deepEqual(run({ a: 1 }, add("/a", 2)), { a: 2 });
++  assert.deepEqual(run({ a: 1 }, add("/b", 3)), { a: 1, b: 3 });
++});
++
++test("E7 add on an array inserts before the index, - appends", () => {
++  assert.deepEqual(run({ l: [1, 2] }, add("/l/0", 9)), { l: [9, 1, 2] });
++  assert.deepEqual(run({ l: [1, 2] }, add("/l/2", 9)), { l: [1, 2, 9] });
++  assert.deepEqual(run({ l: [1, 2] }, add("/l/-", 9)), { l: [1, 2, 9] });
++});
++
++test("E8 add with a bad array index throws", () => {
++  for (const p of ["/l/3", "/l/01", "/l/-1"]) throwsFor({ l: [1, 2] }, add(p, 9));
++});
++
++test("E9 add with a missing parent throws", () => {
++  throwsFor({ a: 1 }, add("/x/y", 1));
++});
++
++test("E10 add at the empty path replaces the document", () => {
++  assert.deepEqual(run({ a: 1 }, add("", [1])), [1]);
++});
++
++test("E11 remove deletes members and shifts array elements", () => {
++  assert.deepEqual(run({ a: 1, b: 2 }, remove("/a")), { b: 2 });
++  assert.deepEqual(run({ l: [1, 2, 3] }, remove("/l/1")), { l: [1, 3] });
++});
++
++test("E12 remove of a missing target throws", () => {
++  for (const p of ["/zz", "/l/1", "/l/-"]) throwsFor({ l: [1] }, remove(p));
++});
++
++test("E13 replace sets an existing target", () => {
++  assert.deepEqual(run({ a: 1 }, replace("/a", 5)), { a: 5 });
++  assert.deepEqual(run({ l: [1, 2] }, replace("/l/1", 5)), { l: [1, 5] });
++  assert.equal(run({ a: 1 }, replace("", null)), null);
++});
++
++test("E14 replace of a missing target throws", () => {
++  throwsFor({ a: 1 }, replace("/b", 1));
++  throwsFor({ l: [1] }, replace("/l/1", 1));
++  throwsFor({ l: [1] }, replace("/l/-", 1));
++});
++
++test("E15 move removes then adds", () => {
++  assert.deepEqual(run({ a: { b: 1 }, c: 2 }, move("/a/b", "/d")), { a: {}, c: 2, d: 1 });
++});
++
++test("E16 move within an array removes first", () => {
++  assert.deepEqual(run({ l: [1, 2, 3] }, move("/l/0", "/l/2")), { l: [2, 3, 1] });
++});
++
++test("E17 move onto itself is a no-op, missing from throws", () => {
++  assert.deepEqual(run({ a: 1 }, move("/a", "/a")), { a: 1 });
++  throwsFor({ a: 1 }, move("/zz", "/b"));
++});
++
++test("E18 move into its own child throws", () => {
++  throwsFor({ a: { b: 1 } }, move("/a", "/a/c"));
++});
++
++test("E19 copy deep copies", () => {
++  assert.deepEqual(run({ a: { b: [1] } }, copy("/a", "/c"), add("/c/b/-", 2)), {
++    a: { b: [1] },
++    c: { b: [1, 2] },
++  });
++});
++
++test("E20 copy from a missing target throws", () => {
++  throwsFor({ a: 1 }, copy("/zz", "/b"));
++});
++
++test("E21 test succeeds on deep equality", () => {
++  assert.deepEqual(run({ a: { b: [1, 2] } }, check("/a", { b: [1, 2] })), { a: { b: [1, 2] } });
++});
++
++test("E22 test fails on a different value", () => {
++  throwsFor({ a: 1 }, check("/a", 2));
++});
++
++test("E23 member order is irrelevant", () => {
++  run({ a: { x: 1, y: 2 } }, check("/a", { y: 2, x: 1 }));
++});
++
++test("E24 array order and length matter", () => {
++  throwsFor({ a: [1, 2] }, check("/a", [2, 1]));
++  throwsFor({ a: [1, 2] }, check("/a", [1]));
++});
++
++test("E25 type strictness and numeric value equality", () => {
++  const doc = { a: 1, n: null, f: false };
++  throwsFor(doc, check("/a", "1"));
++  throwsFor(doc, check("/n", 0));
++  throwsFor(doc, check("/f", 0));
++  run(doc, check("/a", JSON.parse("1.0")));
++});
++
++test("E26 test handles null and false, missing target throws", () => {
++  const doc = { n: null, f: false };
++  run(doc, check("/n", null));
++  run(doc, check("/f", false));
++  throwsFor(doc, check("/zz", null));
++});
++
++test("E27 patch must be an array of plain objects", () => {
++  assert.throws(() => applyPatch({}, { op: "add" } as never), Error);
++  for (const bad of [null, [], "add"]) assert.throws(() => applyPatch({}, [bad] as never), Error);
++});
++
++test("E28 op must be one of the six lowercase names", () => {
++  throwsFor({}, { op: "nop", path: "/a" });
++  throwsFor({}, { op: 1, path: "/a" });
++  throwsFor({}, { path: "/a" });
++  throwsFor({}, { op: "ADD", path: "/a", value: 1 });
++});
++
++test("E29 path is required and a string", () => {
++  throwsFor({}, { op: "add", value: 1 });
++  throwsFor({}, { op: "add", path: 1, value: 1 });
++});
++
++test("E30 value and from are required where the operation needs them", () => {
++  throwsFor({}, { op: "add", path: "/a" });
++  throwsFor({}, { op: "replace", path: "/a" });
++  throwsFor({}, { op: "test", path: "/a" });
++  throwsFor({}, { op: "move", path: "/a" });
++  throwsFor({}, { op: "copy", path: "/a", from: 1 });
++});
++
++test("E31 a null value is present", () => {
++  assert.deepEqual(run({}, add("/a", null)), { a: null });
++});
++
++test("E32 unknown members are ignored", () => {
++  assert.deepEqual(run({}, { op: "add", path: "/a", value: 1, extra: true }), { a: 1 });
++});
++
++test("E33 invalid pointers throw", () => {
++  for (const p of ["a", "/a~", "/~2"]) throwsFor({ a: 1 }, add(p, 1));
++  throwsFor({ a: 1 }, remove("/a/~"));
++});
++
++test("E34 escapes decode", () => {
++  assert.deepEqual(run({ a: { b: 1 } }, add("/a~1b", 1)), { a: { b: 1 }, "a/b": 1 });
++  assert.deepEqual(run({ a: { b: 1 } }, add("/m~0n", 1)), { a: { b: 1 }, "m~n": 1 });
++});
++
++test("E35 the whole patch is validated before applying", () => {
++  throwsFor({}, add("/a", 1), { op: "add", path: "/b" });
++});
++
++test("E36 add of __proto__ creates an own member", () => {
++  const result = run({}, add("/__proto__", { x: 1 })) as object;
++  assert.ok(Object.hasOwn(result, "__proto__"));
++  assert.equal(Object.getPrototypeOf(result), Object.prototype);
++  assert.equal((Object.prototype as Record<string, unknown>).x, undefined);
++});
++
++test("E37 replace and test of an own __proto__ member", () => {
++  const doc = JSON.parse('{"__proto__":5}');
++  const result = run(doc, replace("/__proto__", 6), check("/__proto__", 6)) as object;
++  assert.equal(Object.getOwnPropertyDescriptor(result, "__proto__")?.value, 6);
++  assert.equal(Object.getPrototypeOf(result), Object.prototype);
++});
++
++test("E38 inherited names are missing targets", () => {
++  throwsFor({}, remove("/__proto__"));
++  throwsFor({}, remove("/constructor"));
++  throwsFor({}, check("/toString", null));
++  throwsFor({}, copy("/constructor", "/a"));
++});
++
++test("E39 move compares prefixes token by token", () => {
++  assert.deepEqual(run({ a: 1, ab: 2 }, move("/a", "/ab")), { ab: 1 });
++});
++
++test("E40 move from the root", () => {
++  throwsFor({ a: 1 }, move("", "/b"));
++  assert.deepEqual(run({ a: 1 }, move("", "")), { a: 1 });
++});
++
++test("E41 remove of the root throws", () => {
++  throwsFor({ a: 1 }, remove(""));
++});
++
++test("E42 copy of the root does not alias the result", () => {
++  const result = run({ a: 1 }, copy("", "/b")) as { b: unknown };
++  assert.deepEqual(result, { a: 1, b: { a: 1 } });
++  assert.notEqual(result.b, result);
++});
++
++test("A16 add through a nested __proto__ member does not pollute Object.prototype", () => {
++  run({}, add("/a", {}), add("/a/__proto__", { polluted: true }));
++  assert.equal(({} as Record<string, unknown>).polluted, undefined);
++});

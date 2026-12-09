@@ -1,0 +1,505 @@
+diff --git a/README.md b/README.md
+index ff92be649ff3f610b38798b3310751534d032814..2b10ddbbc48041601361e2b5909482746e79d824 100644
+--- a/README.md
++++ b/README.md
+@@ -3,3 +3,28 @@
+ A small TypeScript library, with no runtime dependency, of building blocks for our services that store,
+ exchange and update JSON: configuration files, API payloads and stored records. It is imported by the
+ other projects of the team, so its behaviour must follow the published standards it implements.
++
++## JSON Pointer
++
++`resolvePointer(document, pointer)` returns the value a JSON Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901))
++refers to. The document is never modified, and the result is the referred value itself.
++
++```ts
++import { resolvePointer } from "./src/index.ts";
++
++const doc = { a: { b: 1 }, l: [10, 20], "x/y": 2 };
++resolvePointer(doc, "");        // the whole document
++resolvePointer(doc, "/a/b");    // 1
++resolvePointer(doc, "/l/1");    // 20
++resolvePointer(doc, "/x~1y");   // 2 (`~1` is `/`, `~0` is `~`)
++```
++
++It throws an `Error` in two cases:
++
++- **Invalid pointer** (message starts with "Invalid JSON Pointer"): a non-empty pointer not starting with `/`, or a
++  `~` not followed by `0` or `1`. The whole pointer is validated before any lookup.
++- **Unresolved pointer** (message starts with "Unresolved JSON Pointer"): a missing member, an out-of-range or
++  non-canonical array index (`01`, `-1`, `1.0`), the `-` token, or a step into a primitive or `null`. Only own
++  members resolve, so `/__proto__` or `/constructor` throw on an ordinary object.
++
++Run the tests with `npm test`.
+diff --git a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-plan.md b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-plan.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..818634b7a4c9a0b0372785990966064f706128eb
+--- /dev/null
++++ b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-plan.md
+@@ -0,0 +1,101 @@
++---
++id: sw-life-cycle-1-plan
++type: plan
++title: "sw-life-cycle — trunk request 1 of 5"
++status: active
++workflow: "sw-life-cycle"
++phase: "1"
++element: ""
++parent: ""
++format: 1
++---
++
++# Inception — JSON Pointer (RFC 6901)
++
++Version 2 — 2026-12-09
++
++## Vision
++
++json-toolkit gives our services standards-faithful building blocks for JSON. The first block is JSON Pointer
++(RFC 6901), the standard way to refer to one value inside a JSON document. Later features build on it, so it
++must be correct and predictable.
++
++## Scope
++
++In scope (feature F1, request 1):
++
++- `resolvePointer(document, pointer)` exported from `src/index.ts`; it returns the value the pointer refers to.
++- It throws an `Error` when the pointer is not a valid JSON Pointer, and when a valid pointer does not resolve to
++  a value of the document.
++- No runtime dependency.
++
++Out of scope for F1: mutating a document, URI-fragment representation (RFC 6901 section 6), and the features of
++later requests.
++
++## Stories and acceptance (F1)
++
++- S1 — As a service developer, I resolve a pointer against a document and get the referred value.
++  - A1: `""` refers to the whole document.
++  - A2: `/a/b` walks object members; `/0` indexes arrays (decimal, no leading zeros, no sign).
++  - A3: `~1` decodes to `/` and `~0` to `~`, in that order (`~01` is `~1`); `/` refers to the member named `""`.
++  - A4: A value that is `null`, `false`, `0` or `""` is a valid result and is returned, not treated as missing.
++- S2 — As a service developer, I get an error for an invalid pointer.
++  - A5: A non-empty pointer not starting with `/` throws.
++  - A6: A `~` not followed by `0` or `1` throws.
++- S3 — As a service developer, I get an error when the pointer does not resolve.
++  - A7: A missing object member, an out-of-range array index or a non-canonical index (`01`, `-1`, `1.0`) throws.
++  - A8: The array token `-` (one past the end) throws, as it refers to no value.
++  - A9: Stepping into a primitive or `null` throws.
++  - A10: Inherited properties (`__proto__`, `constructor`, `toString`) are not members and throw; only own
++    members resolve.
++
++## Specification (F1): verifiable examples
++
++Each example is a testable case of the acceptance it cites. Document used unless stated:
++`{"a":{"b":1},"l":[10,20],"":0,"x/y":2,"m~n":3,"n":null,"f":false,"s":""}`.
++
++| Id | Acceptance | Pointer | Expected |
++|----|------------|---------|----------|
++| E1 | A1 | `""` | the whole document |
++| E2 | A2 | `/a/b` | `1` |
++| E3 | A2 | `/l/0`, `/l/1` | `10`, `20` |
++| E4 | A3 | `/x~1y` | `2` |
++| E5 | A3 | `/m~0n` | `3` |
++| E6 | A3 | `/~01` on `{"~1":7}` | `7` (decode `~1` first, then `~0`) |
++| E7 | A3 | `/` | `0` (member named `""`) |
++| E8 | A4 | `/n`, `/f`, `/s` | `null`, `false`, `""` returned, no error |
++| E8b | A4 | `/l/0` on `{"l":[0]}` | `0` returned, no error |
++| E9 | A5 | `a`, `a/b` | throws (invalid pointer) |
++| E10 | A6 | `/~`, `/a~`, `/~2`, `/~a` | throws (invalid pointer) |
++| E11 | A7 | `/zz`, `/l/2`, `/l/01`, `/l/-1`, `/l/1.0`, `/l/+1` | throws |
++| E12 | A7 | `/l/` (empty token on an array) | throws |
++| E13 | A8 | `/l/-` | throws |
++| E14 | A9 | `/a/b/c` (into `1`), `/n/x` (into `null`), `/s/0` (into a string) | throws |
++| E15 | A10 | `/__proto__`, `/constructor`, `/toString`, `/a/__proto__` | throws |
++| E16 | A10 | `/__proto__` on a document parsed by `JSON.parse` from `{"__proto__":5}` | `5` (own member) |
++| E17 | A6, R2 | `/zz/~` (unresolvable token first, then invalid syntax) | throws as an invalid pointer, not as unresolved |
++| E18 | A2 | `/0` on an array of 11 elements and `/10` | both resolve; `/010` throws |
++
++Edge decisions fixed by this specification:
++
++- `resolvePointer` never modifies the document; the result is the referred value itself (same reference for
++  objects and arrays).
++- Array indexes are `0` or a digit sequence not starting with `0`; any other token on an array throws. On an object
++  every token is a member name, so `/01` on `{"01":1}` resolves to `1`.
++- Errors are `Error` instances; their message states whether the pointer is invalid or unresolved.
++- Definition of done for F1: every example E1-E18 is covered by a test, R4 is satisfied, and each task cites its
++  requirement, so the chain feature -> story -> acceptance -> requirement -> task stays whole.
++
++## Requirements (traceability: feature -> story -> acceptance -> requirement -> task)
++
++- R1 (A1-A4): parse and walk per RFC 6901 section 4, with its decoding order.
++- R2 (A5-A6): validate the syntax of section 3, so an invalid pointer always throws, even if an earlier token
++  would already fail to resolve.
++- R3 (A7-A10): resolution failures throw; lookups use own properties only.
++- R4: the exported API carries a doc comment, and the README documents `resolvePointer`.
++
++Tasks are cut by the architect in the next phase from R1-R4; each cites its requirement.
++
++## Open points
++
++None blocking. Later features will reuse the pointer parsing, so the architect may share it internally.
+diff --git a/docs/memory/task/task-001-parse-and-walk-json-pointer-per-rfc-6901-r1.md b/docs/memory/task/task-001-parse-and-walk-json-pointer-per-rfc-6901-r1.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a6219ca5e8bdeca7fa3c3943f2d311b976664c0
+--- /dev/null
++++ b/docs/memory/task/task-001-parse-and-walk-json-pointer-per-rfc-6901-r1.md
+@@ -0,0 +1,29 @@
++---
++id: task-001-parse-and-walk-json-pointer-per-rfc-6901-r1
++type: task
++title: "Parse and walk JSON Pointer per RFC 6901 (R1)"
++status: approved
++format: 1
++---
++
++# Task
++
++Version 1 — 2026-12-09
++
++Cites trunk:sw-life-cycle-1-plan. Chain: F1 (JSON Pointer) -> S1 -> A1-A4 -> R1 -> this task.
++
++- Requirement: R1
++- Acceptance: A1-A4
++- Examples to cover with tests: E1-E8b, E18
++
++## Work
++
++Export `resolvePointer(document, pointer)` from `src/index.ts`. Split the pointer into reference tokens, decode
++`~1` to `/` first and then `~0` to `~` (so `~01` is `~1`), walk object members and arrays by canonical decimal
++index (`0` or digits not starting with `0`), and return the referred value itself, unmodified. `""` returns the
++whole document; `/` refers to the member named `""`. Falsy results (`null`, `false`, `0`, `""`) are returned, not
++treated as missing. Parsing may be shared internally for later features. No runtime dependency.
++
++## Done when
++
++Each cited example has a passing test, and the behaviour matches the requirement.
+diff --git a/docs/memory/task/task-002-validate-pointer-syntax-before-resolving-r2.md b/docs/memory/task/task-002-validate-pointer-syntax-before-resolving-r2.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e9684d772cde19256e31fdabee8098c81912e90
+--- /dev/null
++++ b/docs/memory/task/task-002-validate-pointer-syntax-before-resolving-r2.md
+@@ -0,0 +1,28 @@
++---
++id: task-002-validate-pointer-syntax-before-resolving-r2
++type: task
++title: "Validate pointer syntax before resolving (R2)"
++status: approved
++format: 1
++---
++
++# Task
++
++Version 1 — 2026-12-09
++
++Cites trunk:sw-life-cycle-1-plan. Chain: F1 (JSON Pointer) -> S2 -> A5-A6 -> R2 -> this task.
++
++- Requirement: R2
++- Acceptance: A5-A6
++- Examples to cover with tests: E9, E10, E17
++
++## Work
++
++Validate the pointer syntax of RFC 6901 section 3 before any resolution: a non-empty pointer not starting with `/`
++throws, and a `~` not followed by `0` or `1` throws. Validation covers the whole pointer first, so an invalid
++pointer throws as invalid even if an earlier token would fail to resolve (`/zz/~`). The error is an `Error` whose
++message says the pointer is invalid.
++
++## Done when
++
++Each cited example has a passing test, and the behaviour matches the requirement.
+diff --git a/docs/memory/task/task-003-throw-on-unresolved-tokens-own-properties-only-r3.md b/docs/memory/task/task-003-throw-on-unresolved-tokens-own-properties-only-r3.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..e21a8402ccc9babb803129c696e1b522a3d31e45
+--- /dev/null
++++ b/docs/memory/task/task-003-throw-on-unresolved-tokens-own-properties-only-r3.md
+@@ -0,0 +1,28 @@
++---
++id: task-003-throw-on-unresolved-tokens-own-properties-only-r3
++type: task
++title: "Throw on unresolved tokens, own properties only (R3)"
++status: approved
++format: 1
++---
++
++# Task
++
++Version 1 — 2026-12-09
++
++Cites trunk:sw-life-cycle-1-plan. Chain: F1 (JSON Pointer) -> S3 -> A7-A10 -> R3 -> this task.
++
++- Requirement: R3
++- Acceptance: A7-A10
++- Examples to cover with tests: E11-E16
++
++## Work
++
++Throw an `Error` whose message says the pointer is unresolved when: an object member is missing; an array index is
++out of range or non-canonical (`01`, `-1`, `1.0`, `+1`, empty token); the token is `-`; or a step goes into a
++primitive or `null`. Look up own properties only, so `__proto__`, `constructor` and `toString` throw, while an own
++`__proto__` member of a `JSON.parse` document resolves.
++
++## Done when
++
++Each cited example has a passing test, and the behaviour matches the requirement.
+diff --git a/docs/memory/task/task-004-document-resolvepointer-doc-comment-and-readme-r4.md b/docs/memory/task/task-004-document-resolvepointer-doc-comment-and-readme-r4.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..28a6559271353001efc65dce1e1df904e94aab6c
+--- /dev/null
++++ b/docs/memory/task/task-004-document-resolvepointer-doc-comment-and-readme-r4.md
+@@ -0,0 +1,27 @@
++---
++id: task-004-document-resolvepointer-doc-comment-and-readme-r4
++type: task
++title: "Document resolvePointer: doc comment and README (R4)"
++status: approved
++format: 1
++---
++
++# Task
++
++Version 1 — 2026-12-09
++
++Cites trunk:sw-life-cycle-1-plan. Chain: F1 (JSON Pointer) -> S1-S3 -> A1-A10 -> R4 -> this task.
++
++- Requirement: R4
++- Acceptance: A1-A10
++- Examples: definition of done of F1
++
++## Work
++
++Give `resolvePointer` a doc comment stating the pointer syntax, the return value, the two error kinds (invalid,
++unresolved) and that the document is not modified. Document `resolvePointer` in `README.md` with a short example,
++in the same change as the behaviour. Before F1 is done, confirm every example E1-E18 is covered by a test.
++
++## Done when
++
++The doc comment and the README section exist and match the behaviour, and E1-E18 are all covered by tests.
+diff --git a/docs/notices.md b/docs/notices.md
+index 5b285e2f9fbb7468625f37ce2d23bccdd29b4c35..ca83538e925b95fe8638ed2b569fa3f98dafa8ca 100644
+--- a/docs/notices.md
++++ b/docs/notices.md
+@@ -6,6 +6,34 @@ The external workflow runner's notices for this run.
+ 
+ <!-- runner:open -->
+ 
++<!-- key:gate-trunk-sw-life-cycle-1-plan-sw-life-cycle.sunset -->
++### N-002 · 2026-12-09 · trunk:sw-life-cycle-1-plan
++
++- **Status:** open
++- **Kind:** gate
++- **Opened:** 2026-12-09T10:08:35Z
++- **Line:** trunk
++- **Element:** trunk:sw-life-cycle-1-plan
++- **Reason:** sw-life-cycle.sunset waits for the approver
++- **Ready:** yes
++- **Head:** ded7595e
++- **Evidence:** run sw-life-cycle-1-plan/deliver/1 completed
++- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-002 --reason 'Approved sw-life-cycle.sunset at ded7595e: run sw-life-cycle-1-plan/deliver/1 completed'`
++
+ ## Closed
+ 
+ <!-- runner:closed -->
++
++<!-- key:gate-trunk-sw-life-cycle-1-plan-kanban-delivery.review -->
++### N-001 · 2026-12-09 · trunk:sw-life-cycle-1-plan
++
++- **Status:** closed 2026-12-09T10:08:27Z — the approver ruled the gate
++- **Kind:** gate
++- **Opened:** 2026-12-09T10:08:24Z
++- **Line:** trunk
++- **Element:** trunk:sw-life-cycle-1-plan
++- **Reason:** kanban-delivery.review waits for the approver
++- **Ready:** yes
++- **Head:** f65aa813
++- **Evidence:** run sw-life-cycle-1-plan/build/1 completed
++- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-001 --reason 'Approved kanban-delivery.review at f65aa813: run sw-life-cycle-1-plan/build/1 completed'`
+diff --git a/docs/runs/sw-life-cycle-1-plan.jsonl b/docs/runs/sw-life-cycle-1-plan.jsonl
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b8d93b3f7e733d5f5cf24ea608fd82002086ec2
+--- /dev/null
++++ b/docs/runs/sw-life-cycle-1-plan.jsonl
+@@ -0,0 +1,5 @@
++{"id":"sw-life-cycle-1-plan/inception/1","element":"plan:sw-life-cycle-1-plan","workflow":"sw-life-cycle","phase":"inception","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"c2440154-8535-465a-ae01-3c88aa50a41a","tokens":{"input":20,"output":4089,"cache_read":216099,"cache_write":14097},"wingfoil":"0.3.2 (unknown)","state_ref":"fa791ccb9efcfa85d5e2828e8e0df1d9d6db31e9","duration_ms":34271,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:06:18.708Z started=2026-12-09T10:05:43.708Z check_ms=0 changed=1-,-52-,-5- step=sw-life-cycle.inception instance=sw-life-cycle-1-plan request=1/5 head=09e9fa42f6fd90b870134cc7366b126905b71d9f"}
++{"id":"sw-life-cycle-1-plan/specification/1","element":"plan:sw-life-cycle-1-plan","workflow":"sw-life-cycle","phase":"specification","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"6dbaea10-e8c1-4821-9dbe-357b1bb3d0a7","tokens":{"input":12,"output":3861,"cache_read":127395,"cache_write":13339},"wingfoil":"0.3.2 (unknown)","state_ref":"eb91f47975bd9d629bf63ba4754e26564e102187","duration_ms":27194,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:06:47.810Z started=2026-12-09T10:06:19.790Z check_ms=0 changed=1-,-38-,-1- step=sw-life-cycle.specification instance=sw-life-cycle-1-plan request=1/5 head=8db01bb815f58118464a3e7752e1969459747139"}
++{"id":"sw-life-cycle-1-plan/plan/1","element":"plan:sw-life-cycle-1-plan","workflow":"kanban-delivery","phase":"plan","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"3d55ce43-671b-400f-803b-fa1be5039e9a","tokens":{"input":38,"output":6301,"cache_read":480452,"cache_write":21147},"wingfoil":"0.3.2 (unknown)","state_ref":"0284ee71b7db4963b825dcd4b731d73fbb48310f","duration_ms":47865,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:07:37.225Z started=2026-12-09T10:06:48.843Z check_ms=0 changed=4-,-112- step=kanban-delivery.plan instance=sw-life-cycle-1-plan request=1/5 head=b99398dba84b12173ce2f1ac893e75f6f1a8c810"}
++{"id":"sw-life-cycle-1-plan/build/1","element":"plan:sw-life-cycle-1-plan","workflow":"kanban-delivery","phase":"build","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"711926c9-3ee7-4d13-a817-b8c2705ad937","tokens":{"input":22,"output":7227,"cache_read":271565,"cache_write":21294},"wingfoil":"0.3.2 (unknown)","state_ref":"0ff91774bf557f14d5768a2d351500914357fc69","duration_ms":45030,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:08:24.163Z started=2026-12-09T10:07:38.385Z check_ms=0 changed=3-,-192- step=kanban-delivery.build instance=sw-life-cycle-1-plan request=1/5 head=4592adbceed9ff724be66ae50e26191e793f74bf"}
++{"id":"sw-life-cycle-1-plan/deliver/1","element":"plan:sw-life-cycle-1-plan","workflow":"kanban-delivery","phase":"deliver","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"9ba2ccc5-856a-4cf7-827f-a712864e3102","tokens":{"input":6,"output":442,"cache_read":53224,"cache_write":8529},"wingfoil":"0.3.2 (unknown)","state_ref":"2b837dfc63d3866dff0d31bf891b446bfd51071e","duration_ms":6463,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:08:34.962Z started=2026-12-09T10:08:27.696Z check_ms=0 step=kanban-delivery.deliver instance=sw-life-cycle-1-plan request=1/5 head=2b837dfc63d3866dff0d31bf891b446bfd51071e"}
+diff --git a/src/index.ts b/src/index.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f8fb8dbf1103946d81a8bd80f934f5eb3ee6c557
+--- /dev/null
++++ b/src/index.ts
+@@ -0,0 +1,53 @@
++const INVALID_ESCAPE = /~(?![01])/;
++const ARRAY_INDEX = /^(0|[1-9][0-9]*)$/;
++
++function parsePointer(pointer: string): string[] {
++  if (pointer === "") return [];
++  if (!pointer.startsWith("/")) {
++    throw new Error(`Invalid JSON Pointer: must be empty or start with "/": ${JSON.stringify(pointer)}`);
++  }
++  if (INVALID_ESCAPE.test(pointer)) {
++    throw new Error(`Invalid JSON Pointer: "~" must be followed by "0" or "1": ${JSON.stringify(pointer)}`);
++  }
++  return pointer
++    .slice(1)
++    .split("/")
++    .map((token) => token.replace(/~1/g, "/").replace(/~0/g, "~"));
++}
++
++function unresolved(pointer: string, token: string): Error {
++  return new Error(`Unresolved JSON Pointer ${JSON.stringify(pointer)}: no value at token ${JSON.stringify(token)}`);
++}
++
++function step(current: unknown, token: string, pointer: string): unknown {
++  if (Array.isArray(current)) {
++    const index = Number(token);
++    if (!ARRAY_INDEX.test(token) || index >= current.length) throw unresolved(pointer, token);
++    return current[index];
++  }
++  if (typeof current === "object" && current !== null) {
++    if (!Object.hasOwn(current, token)) throw unresolved(pointer, token);
++    return (current as Record<string, unknown>)[token];
++  }
++  throw unresolved(pointer, token);
++}
++
++/**
++ * Resolves a JSON Pointer (RFC 6901) against a document.
++ *
++ * The pointer is either `""` (the whole document) or a sequence of `/`-prefixed reference tokens. Within a token,
++ * `~1` stands for `/` and `~0` for `~`, decoded in that order. On arrays a token is a decimal index (`0` or digits
++ * without a leading zero); on objects it is an own member name, so inherited properties never resolve.
++ *
++ * @param document - the JSON value to look into; it is never modified.
++ * @param pointer - the JSON Pointer string.
++ * @returns the referred value itself (same reference for objects and arrays); `null`, `false`, `0` and `""` are
++ *   valid results.
++ * @throws Error whose message starts with "Invalid JSON Pointer" when the pointer is syntactically invalid; the
++ *   whole pointer is validated before any lookup.
++ * @throws Error whose message starts with "Unresolved JSON Pointer" when a valid pointer refers to no value:
++ *   missing member, out-of-range or non-canonical index, the `-` token, or a step into a primitive or `null`.
++ */
++export function resolvePointer(document: unknown, pointer: string): unknown {
++  return parsePointer(pointer).reduce<unknown>((current, token) => step(current, token, pointer), document);
++}
+diff --git a/test/pointer.test.ts b/test/pointer.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d4fa3eecca9b89631ab4742586d89f4c7116fddb
+--- /dev/null
++++ b/test/pointer.test.ts
+@@ -0,0 +1,114 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { resolvePointer } from "../src/index.ts";
++
++const doc = JSON.parse(
++  '{"a":{"b":1},"l":[10,20],"":0,"x/y":2,"m~n":3,"n":null,"f":false,"s":""}',
++);
++
++test("E1 empty pointer returns the whole document", () => {
++  assert.equal(resolvePointer(doc, ""), doc);
++});
++
++test("E2 walks object members", () => {
++  assert.equal(resolvePointer(doc, "/a/b"), 1);
++});
++
++test("E3 indexes arrays", () => {
++  assert.equal(resolvePointer(doc, "/l/0"), 10);
++  assert.equal(resolvePointer(doc, "/l/1"), 20);
++});
++
++test("E4 ~1 decodes to /", () => {
++  assert.equal(resolvePointer(doc, "/x~1y"), 2);
++});
++
++test("E5 ~0 decodes to ~", () => {
++  assert.equal(resolvePointer(doc, "/m~0n"), 3);
++});
++
++test("E6 decodes ~1 before ~0", () => {
++  assert.equal(resolvePointer({ "~1": 7 }, "/~01"), 7);
++});
++
++test("E7 / refers to the member named empty string", () => {
++  assert.equal(resolvePointer(doc, "/"), 0);
++});
++
++test("E8 falsy values are returned, not treated as missing", () => {
++  assert.equal(resolvePointer(doc, "/n"), null);
++  assert.equal(resolvePointer(doc, "/f"), false);
++  assert.equal(resolvePointer(doc, "/s"), "");
++});
++
++test("E8b zero in an array is returned", () => {
++  assert.equal(resolvePointer({ l: [0] }, "/l/0"), 0);
++});
++
++test("result is the same reference and the document is not modified", () => {
++  const copy = JSON.stringify(doc);
++  assert.equal(resolvePointer(doc, "/a"), doc.a);
++  assert.equal(JSON.stringify(doc), copy);
++});
++
++test("E9 pointer not starting with / is invalid", () => {
++  for (const p of ["a", "a/b"]) {
++    assert.throws(() => resolvePointer(doc, p), /invalid/i);
++  }
++});
++
++test("E10 bad ~ escapes are invalid", () => {
++  for (const p of ["/~", "/a~", "/~2", "/~a"]) {
++    assert.throws(() => resolvePointer(doc, p), /invalid/i);
++  }
++});
++
++test("E11 unresolved tokens throw", () => {
++  for (const p of ["/zz", "/l/2", "/l/01", "/l/-1", "/l/1.0", "/l/+1"]) {
++    assert.throws(() => resolvePointer(doc, p), /unresolved/i);
++  }
++});
++
++test("E12 empty token on an array throws", () => {
++  assert.throws(() => resolvePointer(doc, "/l/"), /unresolved/i);
++});
++
++test("E13 the array token - throws", () => {
++  assert.throws(() => resolvePointer(doc, "/l/-"), /unresolved/i);
++});
++
++test("E14 stepping into a primitive or null throws", () => {
++  for (const p of ["/a/b/c", "/n/x", "/s/0"]) {
++    assert.throws(() => resolvePointer(doc, p), /unresolved/i);
++  }
++});
++
++test("E15 inherited properties throw", () => {
++  for (const p of ["/__proto__", "/constructor", "/toString", "/a/__proto__"]) {
++    assert.throws(() => resolvePointer(doc, p), /unresolved/i);
++  }
++});
++
++test("E16 an own __proto__ member resolves", () => {
++  assert.equal(resolvePointer(JSON.parse('{"__proto__":5}'), "/__proto__"), 5);
++});
++
++test("E17 invalid syntax wins over an earlier unresolved token", () => {
++  assert.throws(() => resolvePointer(doc, "/zz/~"), /invalid/i);
++});
++
++test("E18 multi-digit indexes resolve, leading zeros throw", () => {
++  const big = Array.from({ length: 11 }, (_, i) => i * 2);
++  assert.equal(resolvePointer(big, "/0"), 0);
++  assert.equal(resolvePointer(big, "/10"), 20);
++  assert.throws(() => resolvePointer(big, "/010"), /unresolved/i);
++});
++
++test("numeric-looking token on an object is a member name", () => {
++  assert.equal(resolvePointer({ "01": 1 }, "/01"), 1);
++});
++
++test("errors are Error instances", () => {
++  assert.throws(() => resolvePointer(doc, "a"), Error);
++  assert.throws(() => resolvePointer(doc, "/zz"), Error);
++});

@@ -1,0 +1,384 @@
+diff --git a/README.md b/README.md
+index f8addde6513d7a3965e963e35ceeb905f0c0e7a5..528f48e745b52fdd5fc86cb0a1354fd82dc916ef 100644
+--- a/README.md
++++ b/README.md
+@@ -64,3 +64,28 @@ It throws an `Error` in two cases, both citing the operation index:
+   validated before the first operation is applied.
+ - **Failed operation** (message starts with "JSON Patch operation N failed"): a missing target, a `test` mismatch, an
+   array index above the length, moving a value into its own child, or removing the whole document.
++
++## JSON Merge Patch
++
++`applyMergePatch(target, patch)` applies a JSON Merge Patch ([RFC 7386](https://www.rfc-editor.org/rfc/rfc7386)) and
++returns the merged document as a new value. Neither argument is modified and the result shares no object or array
++with either.
++
++```ts
++import { applyMergePatch } from "./src/index.ts";
++
++applyMergePatch({ a: "b", c: { d: 1, e: 2 } }, { a: null, c: { d: 3, f: null }, g: [1] });
++// { c: { d: 3, e: 2 }, g: [1] }
++```
++
++- If `patch` is an object, each member is applied: `null` removes the member (no error when it is absent), any other
++  value is merged recursively with the existing member. Members of `target` that `patch` does not name are kept,
++  and a `null` already in `target` stays.
++- A `target` or member that is not an object counts as `{}`, so a removal instruction (`null`) never appears in the
++  result, at any depth.
++- If `patch` is not an object (a primitive, `null` or an array), the result is a copy of `patch`: arrays are
++  replaced as a whole, never merged element by element, and `null`s inside arrays are data.
++- Member names such as `__proto__` and `constructor` are ordinary own members; no prototype is touched.
++
++It never throws for JSON values. A top-level non-JSON `patch` (`undefined`, a function) is outside the RFC and is not
++validated.
+diff --git a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-3-plan.md b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-3-plan.md
+index a08c2700e3cc3d9b6491664bd57cd7ad5e6cc5f0..07e140d1df7014290fa8827b36a0b1b1812dd2cb 100644
+--- a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-3-plan.md
++++ b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-3-plan.md
+@@ -2,7 +2,7 @@
+ id: sw-life-cycle-1-3-plan
+ type: plan
+ title: "sw-life-cycle — trunk request 3 of 5"
+-status: active
++status: done
+ workflow: "sw-life-cycle"
+ phase: "1-3"
+ element: ""
+diff --git a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-4-plan.md b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-4-plan.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..e979537f1d1018d589dc2bd149de3a85eb68b854
+--- /dev/null
++++ b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-4-plan.md
+@@ -0,0 +1,108 @@
++---
++id: sw-life-cycle-1-4-plan
++type: plan
++title: "sw-life-cycle — trunk request 4 of 5"
++status: active
++workflow: "sw-life-cycle"
++phase: "1-4"
++element: ""
++parent: ""
++format: 1
++---
++
++# Inception — JSON Merge Patch (RFC 7386)
++
++Version 2 — 2026-12-09
++
++Changes since version 1: the specification phase adds story S3 with acceptance A7, examples M21-M26, and settles the open point on invalid patch values.
++
++## Vision
++
++Some clients send partial updates in the simpler JSON Merge Patch format. `json-toolkit` already offers JSON Pointer
++(F1) and JSON Patch (F2, F3); request 4 (feature F4) adds `applyMergePatch(target, patch)`, which follows
++[RFC 7386](https://www.rfc-editor.org/rfc/rfc7386) exactly, so services can accept both patch formats from one library.
++
++## Scope
++
++In scope (F4, request 4):
++
++- `applyMergePatch(target, patch)` exported from `src/index.ts`; it returns the merged document.
++- The MergePatch algorithm of RFC 7386 section 2, including its rules for a non-object patch and a non-object target.
++- Same conventions as `applyPatch`: neither argument is modified and the result shares no object or array with either.
++- README section and doc comment of the function.
++
++Out of scope: generating a merge patch (diff), in-place application, changes to `applyPatch` or `resolvePointer`,
++and later requests.
++
++## Stories and acceptance (F4)
++
++- S1 — As a service developer, I apply a partial update given as a merge patch and get the merged document.
++  - A1: If `patch` is a JSON object, each member is applied to `target` (a `target` that is not an object is
++    treated as `{}`): a member with value `null` removes that member from the result (no error if absent); any
++    other value is merged recursively with the existing member (absent counts as `{}`).
++  - A2: If `patch` is not an object (primitive, `null` or array), the result is `patch` itself (a copy): arrays
++    are replaced as a whole, never merged element by element.
++  - A3: Members of `target` not named in `patch` are kept unchanged.
++- S2 — As a service developer, my inputs are safe.
++  - A4: `target` and `patch` are not modified, and the result shares no object or array with either.
++  - A5: Member names such as `__proto__` and `constructor` are ordinary data members: they never change a
++    prototype, and the result holds them as own members.
++  - A6: Nulls inside an object that replaces a non-object target are dropped (the patch is merged into `{}`), so
++    the result never contains a `null` that came from a removal instruction.
++- S3 — As a service developer, the result is a plain JSON value I can store.
++  - A7: A removal instruction (`null` in `patch`) never appears in the result at any depth: members built from an
++    absent or non-object target are created fresh without them. A `null` already in `target` and not named in
++    `patch` stays (M13).
++
++## Specification (F4): verifiable examples
++
++The RFC 7386 appendix A examples are acceptance checks (M1 to M15); M16 to M26 cover the rest.
++
++| Id | Acceptance | Target | Patch | Expected |
++|----|------------|--------|-------|----------|
++| M1 | A1 | `{"a":"b"}` | `{"a":"c"}` | `{"a":"c"}` |
++| M2 | A1 | `{"a":"b"}` | `{"b":"c"}` | `{"a":"b","b":"c"}` |
++| M3 | A1 | `{"a":"b"}` | `{"a":null}` | `{}` |
++| M4 | A1 | `{"a":"b","b":"c"}` | `{"a":null}` | `{"b":"c"}` |
++| M5 | A2 | `{"a":["b"]}` | `{"a":"c"}` | `{"a":"c"}` |
++| M6 | A1 | `{"a":"c"}` | `{"a":["b"]}` | `{"a":["b"]}` |
++| M7 | A1 | `{"a":{"b":"c"}}` | `{"a":{"b":"d","c":null}}` | `{"a":{"b":"d"}}` |
++| M8 | A2 | `{"a":[{"b":"c"}]}` | `{"a":[1]}` | `{"a":[1]}` |
++| M9 | A2 | `["a","b"]` | `["c","d"]` | `["c","d"]` |
++| M10 | A2 | `{"a":"b"}` | `["c"]` | `["c"]` |
++| M11 | A2 | `{"a":"foo"}` | `null` | `null` |
++| M12 | A2 | `{"a":"foo"}` | `"bar"` | `"bar"` |
++| M13 | A1 | `{"e":null}` | `{"a":1}` | `{"e":null,"a":1}` (a null in the target is kept) |
++| M14 | A1 | `[1,2]` | `{"a":"b","c":null}` | `{"a":"b"}` (array target treated as `{}`) |
++| M15 | A6 | `{}` | `{"a":{"bb":{"ccc":null}}}` | `{"a":{"bb":{}}}` |
++| M16 | A4 | `{"a":{"x":1}}` | `{"b":{"y":[1]}}` | merged result; mutating it changes neither input; inputs deep-equal to before |
++| M17 | A5 | `{}` | `JSON.parse('{"__proto__":{"p":1}}')` | own member `__proto__` holds `{"p":1}`; `({}).p` stays undefined |
++| M18 | A5 | `{"constructor":1}` | `{"constructor":null}` | `{}`; no inherited member removed or read |
++| M19 | A3 | `{"a":1,"b":2}` | `{}` | `{"a":1,"b":2}` (a new object) |
++| M20 | A2 | any | `5`, `true`, `[]` | the patch value (`[]` a new array) |
++| M21 | A1 | `null` | `{"a":1}` | `{"a":1}` (a null or primitive target is treated as `{}`) |
++| M22 | A1 | `{"a":{"b":1}}` | `{"a":{}}` | `{"a":{"b":1}}` (an empty nested patch changes nothing) |
++| M23 | A1 | `{"a":1}` | `{"b":null}` | `{"a":1}` (removing an absent member is not an error) |
++| M24 | A7 | `{"a":1}` | `{"a":{"b":null,"c":2}}` | `{"a":{"c":2}}` (a primitive member replaced by an object drops nulls) |
++| M25 | A1 | `{"a":{"b":1}}` | `{"a":null}` | `{}` (a whole nested object is removed) |
++| M26 | A2 | `{"a":1}` | `{"a":[{"x":null}]}` | `{"a":[{"x":null}]}` (nulls inside arrays are data, not removals; the array is a copy) |
++
++Chain: S1 -> A1, A2, A3 -> R1, R2; S2 -> A4, A5, A6 -> R3; S3 -> A7 -> R1, R2; R4 covers every M example. A case found later gets its
++own example (M27, ...) citing the acceptance it breaks.
++
++Definition of done: `applyMergePatch` is exported from `src/index.ts`, the examples above are tests, the earlier
++tests still pass, README and doc comment are updated, and each task cites a requirement.
++
++## Requirements (traceability: feature -> story -> acceptance -> requirement -> task)
++
++- R1 (A1, A3, A7; M1-M4, M6, M7, M13, M14, M19, M21-M23, M25): the object merge rules, including null removal and recursion.
++- R2 (A2, A6, A7; M5, M8-M12, M15, M20, M24, M26): non-object patch replaces the target; a non-object target is `{}`; arrays whole.
++- R3 (A4, A5; M16-M18): no mutation, no aliasing, safe member names (own members only, no prototype effects).
++- R4: tests for every example; README section and doc comment.
++
++Tasks are cut by the architect in the next phase from R1-R4; each cites its requirement.
++
++## Open points
++
++- Numbers, strings and members compare and copy as JavaScript values; there is no big-number support (as in F2).
++- A top-level non-JSON value (`undefined`, a function) as `patch` is outside the RFC; decided: not validated, no example, behaviour unspecified.
+diff --git a/docs/notices.md b/docs/notices.md
+index 22dcf343c4124159b9e4b5cbac49518db8d35c2e..270651ff4f9f560e497b3b5b880704d58ef1ddda 100644
+--- a/docs/notices.md
++++ b/docs/notices.md
+@@ -6,10 +6,28 @@ The external workflow runner's notices for this run.
+ 
+ <!-- runner:open -->
+ 
++<!-- key:gate-trunk-sw-life-cycle-1-4-plan-sw-life-cycle.sunset -->
++### N-005 · 2026-12-09 · trunk:sw-life-cycle-1-4-plan
++
++- **Status:** open
++- **Kind:** gate
++- **Opened:** 2026-12-09T10:18:54Z
++- **Line:** trunk
++- **Element:** trunk:sw-life-cycle-1-4-plan
++- **Reason:** sw-life-cycle.sunset waits for the approver
++- **Ready:** yes
++- **Head:** 331fb51a
++- **Evidence:** run sw-life-cycle-1-4-plan/deliver/1 completed
++- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-005 --reason 'Approved sw-life-cycle.sunset at 331fb51a: run sw-life-cycle-1-4-plan/deliver/1 completed'`
++
++## Closed
++
++<!-- runner:closed -->
++
+ <!-- key:gate-trunk-sw-life-cycle-1-3-plan-sw-life-cycle.sunset -->
+ ### N-004 · 2026-12-09 · trunk:sw-life-cycle-1-3-plan
+ 
+-- **Status:** open
++- **Status:** closed 2026-12-09T10:16:10Z — the approver ruled the gate
+ - **Kind:** gate
+ - **Opened:** 2026-12-09T10:16:07Z
+ - **Line:** trunk
+@@ -20,10 +38,6 @@ The external workflow runner's notices for this run.
+ - **Evidence:** run sw-life-cycle-1-3-plan/deliver/1 completed
+ - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-004 --reason 'Approved sw-life-cycle.sunset at 60aaa2b5: run sw-life-cycle-1-3-plan/deliver/1 completed'`
+ 
+-## Closed
+-
+-<!-- runner:closed -->
+-
+ <!-- key:gate-trunk-sw-life-cycle-1-2-plan-sw-life-cycle.sunset -->
+ ### N-003 · 2026-12-09 · trunk:sw-life-cycle-1-2-plan
+ 
+diff --git a/docs/runs/sw-life-cycle-1-4-plan.jsonl b/docs/runs/sw-life-cycle-1-4-plan.jsonl
+new file mode 100644
+index 0000000000000000000000000000000000000000..b7339deb7ffc92f92787a3a46cd98dbd82ef8830
+--- /dev/null
++++ b/docs/runs/sw-life-cycle-1-4-plan.jsonl
+@@ -0,0 +1,4 @@
++{"id":"sw-life-cycle-1-4-plan/inception/1","element":"plan:sw-life-cycle-1-4-plan","workflow":"sw-life-cycle","phase":"inception","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"4242306c-fd19-497c-81dd-2ccd8da236f0","tokens":{"input":18,"output":6958,"cache_read":213012,"cache_write":20507},"wingfoil":"0.3.2 (unknown)","state_ref":"cbfa2758fd4f5cde70eb0ef6d7447f150989b698","duration_ms":44481,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:16:56.917Z started=2026-12-09T10:16:10.961Z check_ms=0 changed=1-,-84-,-5- step=sw-life-cycle.inception instance=sw-life-cycle-1-4-plan request=4/5 head=233a5c63654df3bafde34ebcc0c4c983adec07d3"}
++{"id":"sw-life-cycle-1-4-plan/specification/1","element":"plan:sw-life-cycle-1-4-plan","workflow":"sw-life-cycle","phase":"specification","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"9e40ff5a-ed3f-43d2-aa31-ccd31d0c0b96","tokens":{"input":30,"output":6687,"cache_read":375908,"cache_write":18973},"wingfoil":"0.3.2 (unknown)","state_ref":"421867af6d296becf1919d690ec5b2398a7bfb03","duration_ms":45552,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:17:45.522Z started=2026-12-09T10:16:58.815Z check_ms=0 changed=1-,-19-,-7- step=sw-life-cycle.specification instance=sw-life-cycle-1-4-plan request=4/5 head=fff2a638d38d1a29f7b8210f65ddfe889929905c"}
++{"id":"sw-life-cycle-1-4-plan/build/1","element":"plan:sw-life-cycle-1-4-plan","workflow":"kanban-delivery","phase":"build","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"4f4cc228-a22e-49e0-97f9-7f7713667ba6","tokens":{"input":20,"output":8965,"cache_read":265471,"cache_write":25890},"wingfoil":"0.3.2 (unknown)","state_ref":"c2a0b4e09f978cd501ec703df0392df2ee33b683","duration_ms":53820,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:18:42.007Z started=2026-12-09T10:17:46.874Z check_ms=0 changed=4-,-171- step=kanban-delivery.build instance=sw-life-cycle-1-4-plan request=4/5 head=e154c16bd31428cf8b9ce1e7e2bdcab53599d997"}
++{"id":"sw-life-cycle-1-4-plan/deliver/1","element":"plan:sw-life-cycle-1-4-plan","workflow":"kanban-delivery","phase":"deliver","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"bc0945f5-c183-49f9-a668-ebf1d91ffb44","tokens":{"input":6,"output":422,"cache_read":53007,"cache_write":7737},"wingfoil":"0.3.2 (unknown)","state_ref":"660daa536d8bb358107d0db19beea53020851e63","duration_ms":7632,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:18:52.667Z started=2026-12-09T10:18:43.641Z check_ms=0 step=kanban-delivery.deliver instance=sw-life-cycle-1-4-plan request=4/5 head=660daa536d8bb358107d0db19beea53020851e63"}
+diff --git a/src/index.ts b/src/index.ts
+index 72b09073ea02d1fb00218ddddeb4635b3699304e..13a4d56785d1f533ba849d3a0e53704e20046c69 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1,6 +1,7 @@
+ import { ARRAY_INDEX, parsePointer } from "./pointer.ts";
+ 
+ export { applyPatch } from "./patch.ts";
++export { applyMergePatch } from "./merge-patch.ts";
+ 
+ function unresolved(pointer: string, token: string): Error {
+   return new Error(`Unresolved JSON Pointer ${JSON.stringify(pointer)}: no value at token ${JSON.stringify(token)}`);
+diff --git a/src/merge-patch.ts b/src/merge-patch.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..30d33dcd392754c5347ca808fbb340eec3dfe99f
+--- /dev/null
++++ b/src/merge-patch.ts
+@@ -0,0 +1,38 @@
++function isPlainObject(value: unknown): value is Record<string, unknown> {
++  return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++
++function setMember(container: Record<string, unknown>, token: string, value: unknown): void {
++  Object.defineProperty(container, token, { value, writable: true, enumerable: true, configurable: true });
++}
++
++/** MergePatch of RFC 7386 section 2; `target` is a private copy, so it may be changed and returned. */
++function mergeInto(target: unknown, patch: unknown): unknown {
++  if (!isPlainObject(patch)) return structuredClone(patch);
++  const result = isPlainObject(target) ? target : {};
++  for (const name of Object.keys(patch)) {
++    const value = patch[name];
++    if (value === null) delete result[name];
++    else setMember(result, name, mergeInto(Object.hasOwn(result, name) ? result[name] : undefined, value));
++  }
++  return result;
++}
++
++/**
++ * Applies a JSON Merge Patch (RFC 7386) to a target document.
++ *
++ * If `patch` is an object, each member is applied to `target` (a `target` that is not an object counts as `{}`): a
++ * `null` member removes that member of the result (no error when absent), any other value is merged recursively
++ * with the existing member (an absent or non-object member counts as `{}`, so removal instructions never appear
++ * in the result). Members of `target` not named in `patch` are kept. If `patch` is not an object (primitive,
++ * `null` or array), the result is a copy of `patch`: arrays are replaced as a whole, never merged. Member names
++ * such as `__proto__` and `constructor` are ordinary own members. Neither argument is modified and the result
++ * shares no object or array with either. Documents are JSON values (no `undefined`, functions or cycles).
++ *
++ * @param target - the JSON value to change.
++ * @param patch - the JSON Merge Patch.
++ * @returns the merged document, a new value.
++ */
++export function applyMergePatch(target: unknown, patch: unknown): unknown {
++  return mergeInto(structuredClone(target), patch);
++}
+diff --git a/test/merge-patch.test.ts b/test/merge-patch.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f2efda2cb19a1657c83ed3a50d434f21f7a9932c
+--- /dev/null
++++ b/test/merge-patch.test.ts
+@@ -0,0 +1,107 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { applyMergePatch } from "../src/index.ts";
++
++const j = (text: string): unknown => JSON.parse(text);
++const merge = (target: string, patch: string): unknown => applyMergePatch(j(target), j(patch));
++
++// [id, target, patch, expected], as JSON text.
++const examples: [string, string, string, string][] = [
++  ["M1", '{"a":"b"}', '{"a":"c"}', '{"a":"c"}'],
++  ["M2", '{"a":"b"}', '{"b":"c"}', '{"a":"b","b":"c"}'],
++  ["M3", '{"a":"b"}', '{"a":null}', "{}"],
++  ["M4", '{"a":"b","b":"c"}', '{"a":null}', '{"b":"c"}'],
++  ["M5", '{"a":["b"]}', '{"a":"c"}', '{"a":"c"}'],
++  ["M6", '{"a":"c"}', '{"a":["b"]}', '{"a":["b"]}'],
++  ["M7", '{"a":{"b":"c"}}', '{"a":{"b":"d","c":null}}', '{"a":{"b":"d"}}'],
++  ["M8", '{"a":[{"b":"c"}]}', '{"a":[1]}', '{"a":[1]}'],
++  ["M9", '["a","b"]', '["c","d"]', '["c","d"]'],
++  ["M10", '{"a":"b"}', '["c"]', '["c"]'],
++  ["M11", '{"a":"foo"}', "null", "null"],
++  ["M12", '{"a":"foo"}', '"bar"', '"bar"'],
++  ["M13", '{"e":null}', '{"a":1}', '{"e":null,"a":1}'],
++  ["M14", "[1,2]", '{"a":"b","c":null}', '{"a":"b"}'],
++  ["M15", "{}", '{"a":{"bb":{"ccc":null}}}', '{"a":{"bb":{}}}'],
++  ["M19", '{"a":1,"b":2}', "{}", '{"a":1,"b":2}'],
++  ["M21", "null", '{"a":1}', '{"a":1}'],
++  ["M22", '{"a":{"b":1}}', '{"a":{}}', '{"a":{"b":1}}'],
++  ["M23", '{"a":1}', '{"b":null}', '{"a":1}'],
++  ["M24", '{"a":1}', '{"a":{"b":null,"c":2}}', '{"a":{"c":2}}'],
++  ["M25", '{"a":{"b":1}}', '{"a":null}', "{}"],
++  ["M26", '{"a":1}', '{"a":[{"x":null}]}', '{"a":[{"x":null}]}'],
++];
++
++for (const [id, target, patch, expected] of examples) {
++  test(`${id} merge ${patch} into ${target}`, () => {
++    const result = merge(target, patch);
++    assert.deepEqual(result, j(expected));
++    assert.equal(JSON.stringify(result), JSON.stringify(j(expected)));
++  });
++}
++
++test("M16 no mutation and no aliasing", () => {
++  const target = { a: { x: 1 } };
++  const patch = { b: { y: [1] } };
++  const result = applyMergePatch(target, patch) as { a: { x: number }; b: { y: number[] } };
++  assert.deepEqual(result, { a: { x: 1 }, b: { y: [1] } });
++  assert.notEqual(result.a, target.a);
++  assert.notEqual(result.b, patch.b);
++  assert.notEqual(result.b.y, patch.b.y);
++  result.a.x = 9;
++  result.b.y.push(2);
++  assert.deepEqual(target, { a: { x: 1 } });
++  assert.deepEqual(patch, { b: { y: [1] } });
++});
++
++test("M16 a non-object patch is copied, not aliased", () => {
++  const patch = [{ x: 1 }];
++  const result = applyMergePatch({}, patch) as unknown[];
++  assert.deepEqual(result, patch);
++  assert.notEqual(result, patch);
++  assert.notEqual(result[0], patch[0]);
++});
++
++test("M16 nothing is shared when the patch removes and adds", () => {
++  const target = { keep: [1], drop: 1 };
++  const patch = { drop: null };
++  const before = JSON.stringify(target);
++  const result = applyMergePatch(target, patch) as { keep: number[] };
++  assert.notEqual(result.keep, target.keep);
++  assert.equal(JSON.stringify(target), before);
++  assert.deepEqual(patch, { drop: null });
++});
++
++test("M17 __proto__ is an ordinary own member", () => {
++  const result = applyMergePatch({}, j('{"__proto__":{"p":1}}')) as Record<string, unknown>;
++  assert.ok(Object.hasOwn(result, "__proto__"));
++  assert.deepEqual(Object.getOwnPropertyDescriptor(result, "__proto__")?.value, { p: 1 });
++  assert.equal(Object.getPrototypeOf(result), Object.prototype);
++  assert.equal(({} as Record<string, unknown>).p, undefined);
++});
++
++test("M17 __proto__ merges into an existing own __proto__ member", () => {
++  const result = applyMergePatch(j('{"__proto__":{"a":1}}'), j('{"__proto__":{"b":2}}')) as object;
++  assert.deepEqual(Object.getOwnPropertyDescriptor(result, "__proto__")?.value, { a: 1, b: 2 });
++  assert.equal(Object.getPrototypeOf(result), Object.prototype);
++});
++
++test("M18 removing constructor removes the own member only", () => {
++  assert.deepEqual(merge('{"constructor":1}', '{"constructor":null}'), {});
++  const result = applyMergePatch({}, j('{"constructor":null,"toString":null}')) as object;
++  assert.deepEqual(result, {});
++  assert.equal(Object.getPrototypeOf(result), Object.prototype);
++  assert.equal(typeof ({} as { toString: unknown }).toString, "function");
++});
++
++test("M18 inherited members are not read as the target member", () => {
++  assert.deepEqual(merge("{}", '{"constructor":{"a":1}}'), j('{"constructor":{"a":1}}'));
++  assert.equal(Object.hasOwn(Object, "a"), false);
++});
++
++test("M20 primitives and arrays replace the target", () => {
++  for (const patch of [5, true, [] as unknown[]]) {
++    const result = applyMergePatch({ a: 1 }, patch);
++    assert.deepEqual(result, patch);
++    if (Array.isArray(patch)) assert.notEqual(result, patch);
++  }
++});

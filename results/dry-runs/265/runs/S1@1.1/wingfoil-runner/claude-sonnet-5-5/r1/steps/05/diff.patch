@@ -1,0 +1,540 @@
+diff --git a/README.md b/README.md
+index 528f48e745b52fdd5fc86cb0a1354fd82dc916ef..a882e12cfed8b5856b889e7bf305f96916011905 100644
+--- a/README.md
++++ b/README.md
+@@ -89,3 +89,27 @@ applyMergePatch({ a: "b", c: { d: 1, e: 2 } }, { a: null, c: { d: 3, f: null },
+ 
+ It never throws for JSON values. A top-level non-JSON `patch` (`undefined`, a function) is outside the RFC and is not
+ validated.
++
++## Generating a JSON Patch
++
++`createPatch(from, to)` returns the [RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) patch that turns `from` into
++`to`, the inverse of `applyPatch`: `applyPatch(from, createPatch(from, to))` deep-equals `to`. Use it to send only what
++changed.
++
++```ts
++import { createPatch } from "./src/index.ts";
++
++createPatch({ a: 1, l: [1, 2, 4] }, { a: 2, l: [1, 2, 3, 4] });
++// [{ op: "replace", path: "/a", value: 2 }, { op: "add", path: "/l/2", value: 3 }]
++```
++
++- Equal values give `[]`. Equality is deep: member order of objects does not matter, array order does.
++- The patch is local: a change of type or of primitive value is one `replace` at its path (`""` for the root); an
++  object member only in `to` is an `add`, only in `from` a `remove`, in both a recursion into it.
++- Arrays: items kept in order produce nothing; an inserted or deleted item is one `add` or `remove`; a moved item is a
++  `remove` plus an `add`; an item changed in place is described by recursing into it when that is smaller. Indexes
++  account for the earlier operations, so the patch is valid applied in sequence.
++- The output has only `add`, `remove` and `replace`; member names are escaped (`~0`, `~1`); `__proto__` and
++  `constructor` are ordinary members.
++- Neither argument is modified and the patch shares no object or array with either (values are copies).
++- It never throws for JSON values; inputs that are not JSON (`undefined`, functions, cycles) are not validated.
+diff --git a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-4-plan.md b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-4-plan.md
+index e979537f1d1018d589dc2bd149de3a85eb68b854..675727a5beaac466dcb2ed1fd246327b3ca2e225 100644
+--- a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-4-plan.md
++++ b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-4-plan.md
+@@ -2,7 +2,7 @@
+ id: sw-life-cycle-1-4-plan
+ type: plan
+ title: "sw-life-cycle — trunk request 4 of 5"
+-status: active
++status: done
+ workflow: "sw-life-cycle"
+ phase: "1-4"
+ element: ""
+diff --git a/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-5-plan.md b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-5-plan.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..07e0e5e367f1ca709debefd47b8174b96e80a969
+--- /dev/null
++++ b/docs/memory/plan/sw-life-cycle/sw-life-cycle-1-5-plan.md
+@@ -0,0 +1,123 @@
++---
++id: sw-life-cycle-1-5-plan
++type: plan
++title: "sw-life-cycle — trunk request 5 of 5"
++status: done
++workflow: "sw-life-cycle"
++phase: "1-5"
++element: ""
++parent: ""
++format: 1
++---
++
++# Inception — generating a JSON Patch (RFC 6902)
++
++Version 2 — 2026-12-09
++
++## Vision
++
++Clients want to send only what changed between two versions of a JSON document. `json-toolkit` can already apply a
++JSON Patch (F2, F3); request 5 (feature F5) adds `createPatch(from, to)`, the inverse: it produces the small
++[RFC 6902](https://www.rfc-editor.org/rfc/rfc6902) patch that turns `from` into `to`, so the size of an update follows
++the size of the change, not the size of the document.
++
++## Scope
++
++In scope (F5, request 5):
++
++- `createPatch(from, to)` exported from `src/index.ts`; it returns an array of RFC 6902 operations.
++- Correctness: `applyPatch(from, createPatch(from, to))` deep-equals `to`, for every pair of JSON values.
++- Minimal, local patches: only what differs is described, at the deepest path where it differs (never the whole
++  document, or a whole container, for a small change).
++- Arrays: an inserted or deleted item is one `add` or `remove`; a moved item is one `move` (or a `remove` plus an
++  `add`); the items around it are not rewritten.
++- Same conventions as the rest of the library: neither input is modified, and the patch shares no object or array
++  with either input (values in `add` and `replace` are copies).
++- README section and doc comment of the function.
++
++Out of scope: `copy` and `test` operations in the output, changes to `applyPatch`, `applyMergePatch` or
++`resolvePointer`, in-place or streaming use, and later requests.
++
++## Stories and acceptance (F5)
++
++- S1 — As a client developer, I get a patch that reproduces the new version.
++  - A1: Applying `createPatch(from, to)` to `from` with `applyPatch` gives a value deep-equal to `to`, for any
++    JSON values (objects, arrays, primitives, `null`, at any depth, including the root).
++  - A2: Equal values give the empty patch `[]`.
++  - A3: A change of type or of primitive value at a path is one `replace` of that path (the root is `""`).
++- S2 — As a client developer, the patch is small.
++  - A4: Objects: a member only in `to` is one `add`, a member only in `from` one `remove`, a member in both with
++    different values is described by recursing into it; unchanged members produce no operation.
++  - A5: Arrays: an item inserted (or deleted) in the middle is one `add` (or `remove`) at its index; the items
++    after it are not rewritten with `replace`. Appending adds one operation per new item.
++  - A6: Arrays: an item that moves to another index is one `move`, or one `remove` and one `add`; the items in
++    between are not rewritten.
++  - A7: Arrays: items that stay (equal, same relative order) produce no operation; an item that changed in place
++    is described by recursing into it when that is smaller than removing and re-adding it.
++- S3 — As a client developer, the patch is valid and safe.
++  - A8: Operations are ordered so that each index is valid when applied in sequence (indexes account for the
++    earlier operations on the same array).
++  - A9: `from` and `to` are not modified, and the patch shares no object or array with either.
++  - A10: Member names needing escape (`/`, `~`, the empty string) are escaped per RFC 6901 in `path` (`~1`, `~0`);
++    `__proto__` and `constructor` are ordinary members and never alter a prototype.
++  - A11: Equality is deep; member order of objects does not matter, array order does.
++
++## Specification (F5): verifiable examples
++
++Specification phase: stories S1-S3, acceptance A1-A11 and examples P1-P22 are the agreed specification; every
++acceptance is covered by at least one example and by one requirement R1-R5.
++
++Each example: `createPatch(from, to)` equals the Expected patch, or, where it says "valid", satisfies A1 and the size
++bound named.
++
++| Id | Acceptance | From | To | Expected |
++|----|------------|------|----|----------|
++| P1 | A2, A11 | `{"a":1,"l":[1,2]}` | same value, members in another order | `[]` |
++| P2 | A3 | `1` | `2` | `[{"op":"replace","path":"","value":2}]` |
++| P3 | A3 | `{"a":1}` | `[1]` | `[{"op":"replace","path":"","value":[1]}]` |
++| P4 | A4 | `{"a":1}` | `{"a":1,"b":2}` | `[{"op":"add","path":"/b","value":2}]` |
++| P5 | A4 | `{"a":1,"b":2}` | `{"a":1}` | `[{"op":"remove","path":"/b"}]` |
++| P6 | A4 | `{"a":{"b":{"c":1,"d":2}}}` | `{"a":{"b":{"c":1,"d":3}}}` | `[{"op":"replace","path":"/a/b/d","value":3}]` |
++| P7 | A3 | `{"a":null}` | `{"a":0}` | `[{"op":"replace","path":"/a","value":0}]` |
++| P8 | A5 | `[1,2,4]` | `[1,2,3,4]` | `[{"op":"add","path":"/2","value":3}]` |
++| P9 | A5 | `[1,2,3,4]` | `[1,3,4]` | `[{"op":"remove","path":"/1"}]` |
++| P10 | A5 | `[1,2]` | `[1,2,3]` | one `add` of 3 at `/2` (or `/-`) |
++| P11 | A5, A8 | `[1,2,3]` | `[]` | three `remove` operations, in a valid order |
++| P12 | A6 | `[1,2,3,4,5]` | `[2,3,4,5,1]` | valid; one `move`, or one `remove` plus one `add`; no `replace` |
++| P13 | A6 | `[1,2,3,4,5]` | `[5,1,2,3,4]` | valid; one `move`, or one `remove` plus one `add`; no `replace` |
++| P14 | A7 | `[{"id":1,"n":"a"},{"id":2}]` | `[{"id":1,"n":"b"},{"id":2}]` | `[{"op":"replace","path":"/0/n","value":"b"}]` |
++| P15 | A5 | `{"l":[1,2,3]}` | `{"l":[0,1,2,3]}` | `[{"op":"add","path":"/l/0","value":0}]` |
++| P16 | A8 | `[1,2,3,4]` | `[2,4,5]` | valid; only `remove`/`add`, at most one operation per deleted or inserted item |
++| P17 | A9 | any pair containing objects | the same | inputs deep-equal to before; mutating the patch's values changes neither input |
++| P18 | A10 | `{"a/b":1,"c~d":1,"":1}` | `{"a/b":2,"c~d":2,"":2}` | `replace` at `/a~1b`, `/c~0d`, `/` |
++| P19 | A10 | `{}` | `JSON.parse('{"__proto__":{"p":1}}')` | `add` at `/__proto__`; applied, it gives an own member and `({}).p` stays undefined |
++| P20 | A1 | `{"a":[{"x":[1,2]},3]}` | `{"a":[{"x":[2,1,5]},3,4]}` | valid (round trip with `applyPatch`) |
++| P21 | A4 | `{"a":{"x":1}}` | `{"a":{"x":1},"b":[]}` | `[{"op":"add","path":"/b","value":[]}]` |
++| P22 | A3 | `[]` | `{}` | `[{"op":"replace","path":"","value":{}}]` |
++
++Chain: S1 -> A1, A2, A3 -> R1; S2 -> A4, A5, A6, A7 -> R2, R3; S3 -> A8, A9, A10, A11 -> R3, R4, R1; R5 covers every
++P example, each also checked by round trip. A case found later gets its own example (P23, ...) citing the acceptance
++it breaks.
++
++Definition of done: `createPatch` is exported from `src/index.ts`, the examples above are tests (each with the round
++trip through `applyPatch`), the earlier tests still pass, README and doc comment are updated, and each task cites a
++requirement.
++
++## Requirements (traceability: feature -> story -> acceptance -> requirement -> task)
++
++- R1 (A1-A3, A11; P1-P3, P7, P22): deep equality and the replace rule, including the root.
++- R2 (A4; P4-P6, P21): the object diff, recursing only into members that differ.
++- R3 (A5-A8; P8-P16, P20): the array diff: minimal insert, delete and move, recursion into items changed in place,
++  operation order and indexes valid in sequence.
++- R4 (A9, A10; P17-P19): no mutation, no aliasing, RFC 6901 escaping, safe member names.
++- R5: tests for every example and the round-trip check; README section and doc comment.
++
++Tasks are cut by the architect in the next phase from R1-R5; each cites its requirement.
++
++## Open points
++
++- Where several equally small patches exist, any is accepted; the examples fix the exact patch only where the
++  Expected column gives it.
++- Numbers, strings and members compare as JavaScript values; no big-number support (as in F2, F4).
++- A non-JSON input (`undefined`, a function, a cycle) is outside RFC 6902; decided: not validated, no example,
++  behaviour unspecified.
+diff --git a/docs/notices.md b/docs/notices.md
+index 270651ff4f9f560e497b3b5b880704d58ef1ddda..73aa65e674dfeb08926607c3aa2642970c89649a 100644
+--- a/docs/notices.md
++++ b/docs/notices.md
+@@ -6,10 +6,28 @@ The external workflow runner's notices for this run.
+ 
+ <!-- runner:open -->
+ 
++## Closed
++
++<!-- runner:closed -->
++
++<!-- key:gate-trunk-sw-life-cycle-1-5-plan-sw-life-cycle.sunset -->
++### N-006 · 2026-12-09 · trunk:sw-life-cycle-1-5-plan
++
++- **Status:** closed 2026-12-09T10:22:29Z — the approver ruled the gate
++- **Kind:** gate
++- **Opened:** 2026-12-09T10:22:25Z
++- **Line:** trunk
++- **Element:** trunk:sw-life-cycle-1-5-plan
++- **Reason:** sw-life-cycle.sunset waits for the approver
++- **Ready:** yes
++- **Head:** 7fbb613f
++- **Evidence:** run sw-life-cycle-1-5-plan/deliver/1 completed
++- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-006 --reason 'Approved sw-life-cycle.sunset at 7fbb613f: run sw-life-cycle-1-5-plan/deliver/1 completed'`
++
+ <!-- key:gate-trunk-sw-life-cycle-1-4-plan-sw-life-cycle.sunset -->
+ ### N-005 · 2026-12-09 · trunk:sw-life-cycle-1-4-plan
+ 
+-- **Status:** open
++- **Status:** closed 2026-12-09T10:18:59Z — the approver ruled the gate
+ - **Kind:** gate
+ - **Opened:** 2026-12-09T10:18:54Z
+ - **Line:** trunk
+@@ -20,10 +38,6 @@ The external workflow runner's notices for this run.
+ - **Evidence:** run sw-life-cycle-1-4-plan/deliver/1 completed
+ - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --container --line trunk N-005 --reason 'Approved sw-life-cycle.sunset at 331fb51a: run sw-life-cycle-1-4-plan/deliver/1 completed'`
+ 
+-## Closed
+-
+-<!-- runner:closed -->
+-
+ <!-- key:gate-trunk-sw-life-cycle-1-3-plan-sw-life-cycle.sunset -->
+ ### N-004 · 2026-12-09 · trunk:sw-life-cycle-1-3-plan
+ 
+diff --git a/docs/runs/sw-life-cycle-1-5-plan.jsonl b/docs/runs/sw-life-cycle-1-5-plan.jsonl
+new file mode 100644
+index 0000000000000000000000000000000000000000..4d50597637dd613df7d65fd1425a020481114db9
+--- /dev/null
++++ b/docs/runs/sw-life-cycle-1-5-plan.jsonl
+@@ -0,0 +1,4 @@
++{"id":"sw-life-cycle-1-5-plan/inception/1","element":"plan:sw-life-cycle-1-5-plan","workflow":"sw-life-cycle","phase":"inception","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"bfae74ea-730b-4ee4-8315-a9e7c31a9dba","tokens":{"input":26,"output":9816,"cache_read":326261,"cache_write":24244},"wingfoil":"0.3.2 (unknown)","state_ref":"25c2dc13e07d7b0f8f4c3a1ed5937ca23fcffe33","duration_ms":65752,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:20:07.195Z started=2026-12-09T10:19:00.105Z check_ms=0 changed=1-,-108-,-5- step=sw-life-cycle.inception instance=sw-life-cycle-1-5-plan request=5/5 head=69f57166eb744ad314a3aafafc2f7e31757a0f91"}
++{"id":"sw-life-cycle-1-5-plan/specification/1","element":"plan:sw-life-cycle-1-5-plan","workflow":"sw-life-cycle","phase":"specification","role":"product-owner","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"f84ace50-b798-4d43-8f89-299bf98f027e","tokens":{"input":24,"output":3034,"cache_read":297628,"cache_write":16720},"wingfoil":"0.3.2 (unknown)","state_ref":"85caaceee2bd8ac80b26c4fdd903fd35da8f1f91","duration_ms":27267,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:20:37.603Z started=2026-12-09T10:20:09.034Z check_ms=0 changed=1-,-4-,-1- step=sw-life-cycle.specification instance=sw-life-cycle-1-5-plan request=5/5 head=4e0e151c29f53b68299a0c173d67d2e86efc6d47"}
++{"id":"sw-life-cycle-1-5-plan/build/1","element":"plan:sw-life-cycle-1-5-plan","workflow":"kanban-delivery","phase":"build","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"83ab2c06-64f3-4982-b331-59b039a982b9","tokens":{"input":26,"output":16028,"cache_read":449717,"cache_write":37821},"wingfoil":"0.3.2 (unknown)","state_ref":"c2aff6fb9b6e6dc98e1790e1eb1d3ff0f7f2f2b4","duration_ms":94127,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:22:14.772Z started=2026-12-09T10:20:39.380Z check_ms=0 changed=5-,-300-,-1- step=kanban-delivery.build instance=sw-life-cycle-1-5-plan request=5/5 head=15d8c1ad6903816ada0fbc826f7455832aed9a13"}
++{"id":"sw-life-cycle-1-5-plan/deliver/1","element":"plan:sw-life-cycle-1-5-plan","workflow":"kanban-delivery","phase":"deliver","role":"developer","mode":"fresh","agent":"Benchmark Runner","adapter":"claude-sonnet","agent_version":"2.1.300 (Claude Code)","model":"claude-sonnet-5-5","session":"8f81f050-98d3-4bec-bf3e-73709112dd5f","tokens":{"input":6,"output":396,"cache_read":52962,"cache_write":7706},"wingfoil":"0.3.2 (unknown)","state_ref":"54fb69c7d0cb5947df42fadaad87354f97e8404b","duration_ms":6875,"exit_status":0,"result":"completed","notes":"line=trunk week=2026-W50 at=2026-12-09T10:22:24.633Z started=2026-12-09T10:22:16.616Z check_ms=0 step=kanban-delivery.deliver instance=sw-life-cycle-1-5-plan request=5/5 head=54fb69c7d0cb5947df42fadaad87354f97e8404b"}
+diff --git a/src/create-patch.ts b/src/create-patch.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fe6d5d4b21016ac776e55347706053672d094f6b
+--- /dev/null
++++ b/src/create-patch.ts
+@@ -0,0 +1,109 @@
++import { deepEqual } from "./patch.ts";
++
++type Operation = { op: "add" | "replace"; path: string; value: unknown } | { op: "remove"; path: string };
++
++function isPlainObject(value: unknown): value is Record<string, unknown> {
++  return typeof value === "object" && value !== null && !Array.isArray(value);
++}
++
++/** RFC 6901 section 3: `~` is written `~0` and `/` is written `~1`, in that order. */
++function escapeToken(token: string): string {
++  return token.replaceAll("~", "~0").replaceAll("/", "~1");
++}
++
++function diffObjects(from: Record<string, unknown>, to: Record<string, unknown>, path: string, out: Operation[]): void {
++  for (const name of Object.keys(from)) {
++    if (!Object.hasOwn(to, name)) out.push({ op: "remove", path: `${path}/${escapeToken(name)}` });
++  }
++  for (const name of Object.keys(to)) {
++    const child = `${path}/${escapeToken(name)}`;
++    if (!Object.hasOwn(from, name)) out.push({ op: "add", path: child, value: structuredClone(to[name]) });
++    else diff(from[name], to[name], child, out);
++  }
++}
++
++/** Longest common subsequence of two arrays by deep equality, as ascending index pairs [in `from`, in `to`]. */
++function commonItems(from: readonly unknown[], to: readonly unknown[]): [number, number][] {
++  const lengths = Array.from({ length: from.length + 1 }, () => new Array<number>(to.length + 1).fill(0));
++  for (let i = from.length - 1; i >= 0; i--) {
++    for (let j = to.length - 1; j >= 0; j--) {
++      lengths[i][j] = deepEqual(from[i], to[j])
++        ? lengths[i + 1][j + 1] + 1
++        : Math.max(lengths[i + 1][j], lengths[i][j + 1]);
++    }
++  }
++  const pairs: [number, number][] = [];
++  let i = 0;
++  let j = 0;
++  while (i < from.length && j < to.length) {
++    if (deepEqual(from[i], to[j])) pairs.push([i++, j++]);
++    else if (lengths[i + 1][j] >= lengths[i][j + 1]) i++;
++    else j++;
++  }
++  return pairs;
++}
++
++/**
++ * Describes the gap between two kept items: the `old` items become the `fresh` ones. They are paired in order and
++ * changed in place; the surplus is removed or added. `at` is the index of the gap in the array being patched.
++ */
++function diffGap(old: readonly unknown[], fresh: readonly unknown[], path: string, at: number, out: Operation[]): void {
++  const paired = Math.min(old.length, fresh.length);
++  for (let k = 0; k < paired; k++) {
++    const child = `${path}/${at + k}`;
++    const inPlace: Operation[] = [];
++    diff(old[k], fresh[k], child, inPlace);
++    const swap: Operation[] = [
++      { op: "remove", path: child },
++      { op: "add", path: child, value: structuredClone(fresh[k]) },
++    ];
++    // Recurse only when that is smaller than removing and re-adding the item.
++    out.push(...(JSON.stringify(inPlace).length <= JSON.stringify(swap).length ? inPlace : swap));
++  }
++  for (let k = paired; k < old.length; k++) out.push({ op: "remove", path: `${path}/${at + paired}` });
++  for (let k = paired; k < fresh.length; k++) {
++    out.push({ op: "add", path: `${path}/${at + k}`, value: structuredClone(fresh[k]) });
++  }
++}
++
++function diffArrays(from: readonly unknown[], to: readonly unknown[], path: string, out: Operation[]): void {
++  let fromAt = 0;
++  let toAt = 0;
++  // Everything before `toAt` in the array being patched is already final, so `toAt` is the index of the next gap.
++  for (const [i, j] of [...commonItems(from, to), [from.length, to.length]]) {
++    diffGap(from.slice(fromAt, i), to.slice(toAt, j), path, toAt, out);
++    fromAt = i + 1;
++    toAt = j + 1;
++  }
++}
++
++function diff(from: unknown, to: unknown, path: string, out: Operation[]): void {
++  if (Array.isArray(from) && Array.isArray(to)) diffArrays(from, to, path, out);
++  else if (isPlainObject(from) && isPlainObject(to)) diffObjects(from, to, path, out);
++  else if (!deepEqual(from, to)) out.push({ op: "replace", path, value: structuredClone(to) });
++}
++
++/**
++ * Creates a JSON Patch (RFC 6902) that turns `from` into `to`; the inverse of `applyPatch`.
++ *
++ * `applyPatch(from, createPatch(from, to))` deep-equals `to`. The patch describes only what differs, at the deepest
++ * path where it differs. Objects: a member only in `to` is an `add`, a member only in `from` a `remove`, a member in
++ * both with different values is described by recursing into it. Arrays: the items kept in order (longest common
++ * subsequence by deep equality) produce nothing; the others are a `remove`, an `add` or, for an item changed in
++ * place, the operations of its own difference when that is smaller. A change of type or of primitive value is one
++ * `replace` (path `""` for the root). Operations are ordered, with indexes computed, so that each is valid when
++ * applied in sequence; a moved item is a `remove` plus an `add`. The output holds only `add`, `remove` and `replace`.
++ * Equality is deep: member order of objects does not matter, array order does. Member names are escaped per RFC 6901
++ * (`~0`, `~1`); `__proto__` and `constructor` are ordinary members. Neither argument is modified and the patch shares
++ * no object or array with either. Inputs are JSON values (no `undefined`, functions or cycles); they are not
++ * validated.
++ *
++ * @param from - the original JSON value.
++ * @param to - the wanted JSON value.
++ * @returns the array of operations; `[]` when the values are equal.
++ */
++export function createPatch(from: unknown, to: unknown): Operation[] {
++  const out: Operation[] = [];
++  diff(from, to, "", out);
++  return out;
++}
+diff --git a/src/index.ts b/src/index.ts
+index 13a4d56785d1f533ba849d3a0e53704e20046c69..211ae5234640b749fa2ae8c17aba8efaf10afe62 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -2,6 +2,7 @@ import { ARRAY_INDEX, parsePointer } from "./pointer.ts";
+ 
+ export { applyPatch } from "./patch.ts";
+ export { applyMergePatch } from "./merge-patch.ts";
++export { createPatch } from "./create-patch.ts";
+ 
+ function unresolved(pointer: string, token: string): Error {
+   return new Error(`Unresolved JSON Pointer ${JSON.stringify(pointer)}: no value at token ${JSON.stringify(token)}`);
+diff --git a/src/patch.ts b/src/patch.ts
+index f72623115573a58cff2aadcb0da30e54dd3c8870..6fe4c3b6420549e92f150824be8aadcc1f603d78 100644
+--- a/src/patch.ts
++++ b/src/patch.ts
+@@ -105,7 +105,7 @@ function isProperPrefix(prefix: readonly string[], tokens: readonly string[]): b
+   return prefix.length < tokens.length && prefix.every((token, i) => token === tokens[i]);
+ }
+ 
+-function deepEqual(a: unknown, b: unknown): boolean {
++export function deepEqual(a: unknown, b: unknown): boolean {
+   if (Array.isArray(a) || Array.isArray(b)) {
+     return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => deepEqual(v, b[i]));
+   }
+diff --git a/test/create-patch.test.ts b/test/create-patch.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1e279aa9701b2227266ff543e1983b0e55e43887
+--- /dev/null
++++ b/test/create-patch.test.ts
+@@ -0,0 +1,165 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { applyPatch, createPatch } from "../src/index.ts";
++
++const j = (text: string): unknown => JSON.parse(text);
++
++type Op = { op: string; path: string; value?: unknown; from?: string };
++
++/** Creates the patch, checks the round trip (A1) and that the inputs are unchanged (A9), returns the patch. */
++function diff(from: unknown, to: unknown): Op[] {
++  const fromBefore = structuredClone(from);
++  const toBefore = structuredClone(to);
++  const patch = createPatch(from, to) as Op[];
++  assert.deepEqual(from, fromBefore);
++  assert.deepEqual(to, toBefore);
++  assert.deepEqual(applyPatch(from, patch), to);
++  return patch;
++}
++
++const count = (patch: Op[], op: string): number => patch.filter((o) => o.op === op).length;
++
++// [id, from, to, expected patch], as JSON text.
++const exact: [string, string, string, string][] = [
++  ["P1", '{"a":1,"l":[1,2]}', '{"l":[1,2],"a":1}', "[]"],
++  ["P2", "1", "2", '[{"op":"replace","path":"","value":2}]'],
++  ["P3", '{"a":1}', "[1]", '[{"op":"replace","path":"","value":[1]}]'],
++  ["P4", '{"a":1}', '{"a":1,"b":2}', '[{"op":"add","path":"/b","value":2}]'],
++  ["P5", '{"a":1,"b":2}', '{"a":1}', '[{"op":"remove","path":"/b"}]'],
++  ["P6", '{"a":{"b":{"c":1,"d":2}}}', '{"a":{"b":{"c":1,"d":3}}}', '[{"op":"replace","path":"/a/b/d","value":3}]'],
++  ["P7", '{"a":null}', '{"a":0}', '[{"op":"replace","path":"/a","value":0}]'],
++  ["P8", "[1,2,4]", "[1,2,3,4]", '[{"op":"add","path":"/2","value":3}]'],
++  ["P9", "[1,2,3,4]", "[1,3,4]", '[{"op":"remove","path":"/1"}]'],
++  ["P14", '[{"id":1,"n":"a"},{"id":2}]', '[{"id":1,"n":"b"},{"id":2}]', '[{"op":"replace","path":"/0/n","value":"b"}]'],
++  ["P15", '{"l":[1,2,3]}', '{"l":[0,1,2,3]}', '[{"op":"add","path":"/l/0","value":0}]'],
++  ["P21", '{"a":{"x":1}}', '{"a":{"x":1},"b":[]}', '[{"op":"add","path":"/b","value":[]}]'],
++  ["P22", "[]", "{}", '[{"op":"replace","path":"","value":{}}]'],
++];
++
++for (const [id, from, to, expected] of exact) {
++  test(`${id} createPatch ${from} -> ${to}`, () => {
++    assert.deepEqual(diff(j(from), j(to)), j(expected));
++  });
++}
++
++test("P18 member names are escaped per RFC 6901", () => {
++  const patch = diff(j('{"a/b":1,"c~d":1,"":1}'), j('{"a/b":2,"c~d":2,"":2}'));
++  assert.deepEqual(patch.map((o) => o.op), ["replace", "replace", "replace"]);
++  assert.deepEqual(patch.map((o) => o.path).sort(), ["/", "/a~1b", "/c~0d"]);
++});
++
++test("P10 appending one item is one add", () => {
++  const patch = diff([1, 2], [1, 2, 3]);
++  assert.equal(patch.length, 1);
++  assert.equal(patch[0].op, "add");
++  assert.ok(patch[0].path === "/2" || patch[0].path === "/-");
++  assert.equal(patch[0].value, 3);
++});
++
++test("P10b appending several items is one add per item", () => {
++  assert.equal(diff([1], [1, 2, 3, 4]).length, 3);
++});
++
++test("P11 emptying an array is one remove per item, valid in sequence", () => {
++  const patch = diff([1, 2, 3], []);
++  assert.equal(patch.length, 3);
++  assert.equal(count(patch, "remove"), 3);
++});
++
++for (const [id, from, to] of [
++  ["P12", [1, 2, 3, 4, 5], [2, 3, 4, 5, 1]],
++  ["P13", [1, 2, 3, 4, 5], [5, 1, 2, 3, 4]],
++] as const) {
++  test(`${id} a moved item is one move or one remove plus one add`, () => {
++    const patch = diff(from, to);
++    assert.equal(count(patch, "replace"), 0);
++    const move = patch.length === 1 && patch[0].op === "move";
++    const pair = patch.length === 2 && count(patch, "remove") === 1 && count(patch, "add") === 1;
++    assert.ok(move || pair, JSON.stringify(patch));
++  });
++}
++
++test("P16 mixed deletes and inserts: only remove/add, one per item", () => {
++  const patch = diff([1, 2, 3, 4], [2, 4, 5]);
++  assert.equal(count(patch, "remove"), 2);
++  assert.equal(count(patch, "add"), 1);
++  assert.equal(patch.length, 3);
++});
++
++test("P17 mutating the patch values changes neither input", () => {
++  const from = { a: 1 };
++  const to = { a: 1, b: { c: [1] }, d: [{ e: 1 }] };
++  const toBefore = structuredClone(to);
++  for (const o of createPatch(from, to) as Op[]) {
++    const v = o.value as { c?: number[] } | { e: number }[];
++    if (Array.isArray(v)) v[0].e = 99;
++    else if (v.c) v.c.push(2);
++  }
++  assert.deepEqual(to, toBefore);
++  assert.deepEqual(from, { a: 1 });
++  const replaced = createPatch(1, to) as Op[];
++  (replaced[0].value as Record<string, unknown>).zz = 1;
++  assert.deepEqual(to, toBefore);
++});
++
++test("P19 __proto__ is an ordinary member", () => {
++  const patch = diff({}, JSON.parse('{"__proto__":{"p":1}}'));
++  assert.deepEqual(patch.map((o) => [o.op, o.path]), [["add", "/__proto__"]]);
++  const result = applyPatch({}, patch) as object;
++  assert.ok(Object.hasOwn(result, "__proto__"));
++  assert.equal(({} as { p?: number }).p, undefined);
++  assert.equal((result as { p?: number }).p, undefined);
++});
++
++test("P19b __proto__ and constructor members are added and removed as ordinary members", () => {
++  diff(JSON.parse('{"__proto__":1,"constructor":2}'), {});
++  diff({}, JSON.parse('{"constructor":{"x":1}}'));
++});
++
++test("P20 nested arrays round trip", () => {
++  diff(j('{"a":[{"x":[1,2]},3]}'), j('{"a":[{"x":[2,1,5]},3,4]}'));
++});
++
++test("A7 items kept in order produce no operation; changed items recurse", () => {
++  const patch = diff([{ a: 1 }, { b: 2 }, { c: 3 }], [{ a: 1 }, { b: 2, x: 1 }, { c: 3 }]);
++  assert.deepEqual(patch, [{ op: "add", path: "/1/x", value: 1 }]);
++});
++
++test("A3 type changes are one replace", () => {
++  assert.deepEqual(diff({ a: [1] }, { a: { 0: 1 } }), [{ op: "replace", path: "/a", value: { 0: 1 } }]);
++  assert.deepEqual(diff(null, 0), [{ op: "replace", path: "", value: 0 }]);
++});
++
++test("A11 deep equality ignores member order, not array order", () => {
++  assert.deepEqual(diff({ a: { x: 1, y: 2 } }, { a: { y: 2, x: 1 } }), []);
++  assert.notEqual(diff([1, 2], [2, 1]).length, 0);
++});
++
++test("A2 equal values give []", () => {
++  for (const v of [1, "s", null, true, [], {}, [{ a: [1] }]]) assert.deepEqual(diff(v, structuredClone(v)), []);
++});
++
++test("A9 the patch shares nothing with the inputs", () => {
++  const to = { a: [{ b: 1 }] };
++  const patch = createPatch({}, to) as Op[];
++  assert.notEqual(patch[0].value, to.a);
++  assert.notEqual((patch[0].value as unknown[])[0], to.a[0]);
++});
++
++test("round trip on a fixed pseudo-random set of pairs", () => {
++  let seed = 12345;
++  const rnd = (n: number): number => {
++    seed = (seed * 1103515245 + 12345) % 2147483648;
++    return Math.floor(seed / 65536) % n;
++  };
++  const gen = (depth: number): unknown => {
++    const k = rnd(depth > 2 ? 4 : 6);
++    if (k === 0) return rnd(3);
++    if (k === 1) return ["a", "b"][rnd(2)];
++    if (k === 2) return null;
++    if (k === 3) return rnd(2) === 0;
++    if (k === 4) return Array.from({ length: rnd(5) }, () => gen(depth + 1));
++    return Object.fromEntries(Array.from({ length: rnd(4) }, () => [["a", "b", "c/", "~"][rnd(4)], gen(depth + 1)]));
++  };
++  for (let i = 0; i < 500; i++) diff(gen(0), gen(0));
++});
