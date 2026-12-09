@@ -75,8 +75,8 @@ const workflows = new Map(
 
 /** The workflows the runner must never launch: those that spend (campaign-cycle) or that the release owns. */
 const OWNED = new Set(['campaign-cycle', 'release']);
-/** runner-1.2.13's manifest digest, as dl-044 approved it and its tag publishes it. */
-const RUNNER_DIGEST = 'sha256:b0b14038b148f9649201f1c5226bd6bfbfaa2e54375a5cb3136dbc72c42a90ec';
+/** runner-1.2.16's manifest digest, as dl-045 approved it and its tag publishes it. */
+const RUNNER_DIGEST = 'sha256:8d5f579bb2c83c57770941dc4c1e6a1454ce020fbc4a690f5029b87a749dccc7';
 
 /** Whether a workflow is owned or includes, at any depth, one that is. */
 function reachesOwned(name: string, seen = new Set<string>()): boolean {
@@ -232,13 +232,13 @@ describe('the runner launches only what spends nothing and the release does not 
     expect(config.lines?.trunk?.weekly_token_budget, 'lines.trunk.weekly_token_budget').toBe(30000000);
   });
 
-  it("runs runner-1.2.13, whose common files match dl-044's digest (task-189)", () => {
+  it("runs runner-1.2.16, whose common files match dl-045's digest (task-192)", () => {
     // The runner's tag and patch are checked once, at the update; this pins what was checked, so that a file changed
     // under scripts/runner/ without a new update is a red test. A later version goes through governance-evolution.
     expect(
       readFileSync(repoPath('scripts', 'runner', 'VERSION'), 'utf8').trim(),
       'scripts/runner/VERSION',
-    ).toBe('1.2.13');
+    ).toBe('1.2.16');
     const check = execFileSync(
       process.execPath,
       [repoPath('scripts', 'runner', 'manifest.mjs'), '--check', '--digest', RUNNER_DIGEST],
