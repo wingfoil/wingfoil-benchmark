@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064/build/1 -->
+### N-099 · 2026-12-09 · trunk:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-09T08:50:20Z
+- **Line:** trunk
+- **Element:** trunk:task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
+- **Reason:** decision (run task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064/build/1): Do you consent to one real-agent dry run of S1@1.1 on the wingfoil-runner profile (Sonnet 5.5, effort medium, runner-1.2.16 pin e4545ea0) with a ceiling of 8 EUR (task-187's), and may someone with approval for `node scripts/runner/run.mjs --check-config` and `npx prettier` run AC3, AC4 and the formatting checks?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-099 --reason "<ruling>" [--reject]`
+
 ## Closed
 
 <!-- runner:closed -->
