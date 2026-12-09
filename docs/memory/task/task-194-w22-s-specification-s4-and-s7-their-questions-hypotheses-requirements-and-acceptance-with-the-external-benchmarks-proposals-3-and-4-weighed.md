@@ -84,3 +84,20 @@ tests) is described by its role, never published in this repository (T5). No rea
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+- **Build (developer step).** Branch commit: the documents of criteria 1 to 5 — features 1.8 (F6.4, F6.7), experiment
+  design 1.16 (S7 in §4.1, S4 in §4.3, hypotheses S4-a to S4-c and S7-a to S7-c, T18), requirements 1.70 (REQ-SCO-17,
+  REQ-SCO-18, applied REQ-FMT-04, 08, REQ-SCO-06, REQ-RES-03), traceability 1.12, plan-006's wave and triage rows;
+  rel-v0.4's W22 row (this checkout).
+- **Proposals 3 and 4, re-read at the primary sources on 2026-12-09** (arXiv abstract and HTML text): SWE-CI (grade B)
+  adopted for the regression rate per step, its EvoScore described and not computed; DreamBench-SWE (grade B) adopted
+  for injected facts; MemTrace (grade B−) adopted for the idea only. Corrections to the first reading, kept out of the
+  documents: MemTrace never says "stale" (task-state drift); SWE-CI's "below 0.25" is read from a plot; DreamBench's
+  section numbers for its injection design were not verifiable in the text read, so none is cited.
+- **Checks run:** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
+  test/unit/scripts/markdown-gate.test.ts test/unit/docs test/unit/site/site-spec.test.ts --maxWorkers=2`: 12 files,
+  126 tests passed. `npm run format` is `prettier --write .` and reported every file unchanged (the markdown is not
+  formatted by it). `typecheck` not run: no code changed.
+- **Not done here:** `bash scripts/pre-review.sh main` was refused as a command in this headless run (it asks for
+  approval); it is left to the review round. The two scenario tasks (S4, S7) are named as the wave's next tasks and
+  are filed after this task is done, as criterion 5 says.
