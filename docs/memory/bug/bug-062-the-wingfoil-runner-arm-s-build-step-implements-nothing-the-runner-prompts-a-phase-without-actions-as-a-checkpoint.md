@@ -2,7 +2,7 @@
 id: bug-062-the-wingfoil-runner-arm-s-build-step-implements-nothing-the-runner-prompts-a-phase-without-actions-as-a-checkpoint
 type: bug
 title: "The wingfoil-runner arm's build step implements nothing: the runner prompts a phase without actions as a checkpoint"
-status: approved
+status: fixed
 fixed_by: task-193-the-wingfoil-runner-arm-pinned-to-runner-1.2.16-and-its-s1-dry-run-again-fixes-bug-062-and-bug-064
 tags: ["runner","wingfoil-runner-arm","v0.4"]
 ---
