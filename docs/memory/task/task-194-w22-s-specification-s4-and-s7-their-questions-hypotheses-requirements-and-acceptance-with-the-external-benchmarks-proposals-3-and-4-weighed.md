@@ -2,7 +2,7 @@
 id: task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 type: task
 title: "W22's specification: S4 and S7, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposals 3 and 4 weighed"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -249,10 +249,25 @@ tests) is described by its role, never published in this repository (T5). No rea
   - Nit 2: `comparison.feature` added to amendment 1.70's "Acceptance and tests" and to traceability rows F6.4, F6.7.
   - Nit 3: REQ-CLI-10's groups cite REQ-RES-06 for the run's and `score.private.json`'s writing and REQ-CLI-11 for the
     pack's check and refusals, no longer restating them; the summary's CLI-10 line says so.
-- **Checks (seventh build), as the commands printed them:** `npm run pre-review -- main`: markdown no finding,
-  prettier "All matched files use Prettier code style!", eslint skipped (no changed source), tsc red only in
-  `scripts/exec-bits.mjs` (lines 29, 33, 38; bug-058, on main). The same 12 doc and traceability test files: 126 tests
-  passed.
+- **Checks (seventh build), corrected in review round 7:** the note written here said "markdown no finding" without
+  reading the command's output; pre-review on 486cba40 prints `docs/02_specification/requirements.md:1458: 139
+  characters, over 120 / pre-review: markdown is red` (the line 486cba40 added to amendment 1.70's acceptance bullet).
+  The 12 doc and traceability test files: 126 tests passed.
+- **Review round 7 (2026-12-10), answered in the eighth build (branch commit 39a6a31a).**
+  - SF 1 (class: a check result recorded without reading the command's output): amendment 1.70's "Acceptance and
+    tests" bullet rewrapped under 120 characters; pre-review run after that last commit, and the checks note below
+    quotes its last lines. Structural rule for this task from now on: every checks note quotes pre-review's last lines
+    from the run on the build's final commit, and pre-review is run after every edit or rewrap, never before it.
+  - Nit 2: REQ-CLI-10's pack group now reads "reads no held-out file; checks the private copy as REQ-CLI-11 as amended
+    in 1.70 says, refusals included: `transcripts pack`".
+- **Checks (eighth build), quoted from the run on 39a6a31a:** `npm run -s pre-review -- main` printed "pre-review:
+  markdown" then "pre-review: prettier / Checking formatting... / All matched files use Prettier code style!", then
+  "pre-review: eslint skipped: no changed source (.ts, .mts, .js, .mjs)", then "pre-review: tsc" with errors only in
+  `scripts/exec-bits.mjs(29,9)`, `(29,29)`, `(33,22)`, `(38,33)` (bug-058, on main, a file this task does not touch),
+  last line "pre-review: tsc is red". No markdown finding line. `npm run test -- test/unit/scripts/doc-versions.test.ts
+  test/acceptance/traceability.test.ts test/unit/scripts/markdown-gate.test.ts test/unit/docs
+  test/unit/site/site-spec.test.ts --maxWorkers=2 --coverage.enabled=false`: "Test Files 12 passed (12)", "Tests 126
+  passed (126)".
 - **Amendment numbering:** experiment design's list has no entry for 1.15 (task-175 bumped to it without one); entry 20
   says so.
 - **Checks run:** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
