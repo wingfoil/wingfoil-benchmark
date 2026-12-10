@@ -2,7 +2,7 @@
 id: task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 type: task
 title: "W22's specification: S4 and S7, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposals 3 and 4 weighed"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -142,8 +142,42 @@ tests) is described by its role, never published in this repository (T5). No rea
   yet merged.
 - **Checks (third build):** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
   test/unit/scripts/markdown-gate.test.ts test/unit/docs test/unit/site/site-spec.test.ts --maxWorkers=2
-  --coverage.enabled=false`: 12 files, 126 tests passed. `npm run pre-review -- main`: markdown and prettier green,
-  eslint skipped (no source), tsc red only in `scripts/exec-bits.mjs` (bug-058, on main).
+  --coverage.enabled=false`: 12 files, 126 tests passed. `npm run pre-review -- main`: the note written here said
+  "markdown and prettier green"; that was false (review round 3): the markdown stage was red at
+  `docs/01_vision/09_experiment-design.md:326` (121 characters) and `docs/02_specification/traceability.md:236` (152
+  characters), both added by b9a401ab. The claim was not read from the command's output; the fourth build records it.
+- **Review round 3 (2026-12-10), answered in the fourth build (branch commit 539f93e9).** Structural fix for the class (an amendment that
+  collides with rows it does not amend), swept by command and by committed file, not only by term:
+  - **By command:** REQ-CLI-10 1.70 now lists every `bench` command, closed, with what it reads of a `holdout: full`
+    version: the inputs (`campaign run`, `scenario dry-run`), the whole hold-out (`scenario validate`, `score`), the
+    private copy (`run show`, `run compare`, `cost-components`, `transcripts pack`), the card and committed records only
+    (`campaign validate`, `estimate`, `finding`, `campaign compare`, `site build`, `site publish`), a refusal
+    (`scenario configure`), nothing (`campaign presets`); a later command states its own. SF 1: REQ-CLI-05 amended in
+    1.70 (a dry run reads the seed and prompts only, checks `inputs`, is refused without the hold-out path, and its
+    `dry-runs/<n>/` follows RES-06); REQ-CLI-06 scores a dry run under the same rule.
+  - **By committed file:** REQ-RES-06 1.70 is now a closed allowlist: `run.json` (no prompt, agent or reviewer text, no
+    seed path), `score.json`, `usage.json`, `review/loop.json`'s outcome and rounds, the same of earlier attempts, and
+    the execution's files built from them (`campaign.yaml`, `execution.json`, `aggregate.json`, `cost-components.json`,
+    comparisons); every other file under `results/` or `dry-runs/` is held out, a file added later included unless its
+    amendment lists it. SF 2: `launches.json`, `verdicts.json` and `setup/log.txt` are held out (also said in
+    REQ-FMT-06). The private copy is named: the hold-out repository at the run's relative path, filled by `bench
+    transcripts pack` (REQ-CLI-11), which refuses such an execution without the hold-out path.
+  - SF 3: REQ-SCO-07 1.70: `bench score` writes a run's entries and paths to its held-out `score.private.json`; the
+    per-pair intersection and union are computed when `score` writes `aggregate.json` (REQ-CLI-06), reading each
+    run's file from its directory or from `<hold-out>/<the run's relative path>/score.private.json`, and stored per
+    group in `aggregate.json`; without it, "not measured".
+  - SF 4: the two lines rewrapped. Nits: (a) RES-06 says `score.json` holds counts and the card's ids, kinds and
+    outcomes; (b) REQ-FMT-04: the scenario's task writes the digests, `validate` prints the expected values; (c)
+    REQ-CLI-08 lists the held-out files and takes the shipped files' paths from REQ-SCO-17 and the held-out patch; (d)
+    REQ-SCO-17 cites REQ-CLI-08; (e) REQ-SCO-19 names the per-item ids and outcomes. Amendment 1.70's summary list,
+    experiment design §4.1 and traceability (amendment 1.12, rows F6.4 and F6.7) carry REQ-CLI-05. No version bump:
+    the documents' versions are not yet merged.
+- **Checks (fourth build), as the commands printed them:** `npm run pre-review -- main` after the commit: "pre-review:
+  markdown" with no finding, prettier "All matched files use Prettier code style!", eslint skipped (no changed
+  source), tsc red only in `scripts/exec-bits.mjs` (lines 29, 33, 38; bug-058, on main, a file this task does not
+  touch). `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
+  test/unit/scripts/markdown-gate.test.ts test/unit/docs test/unit/site/site-spec.test.ts --maxWorkers=2
+  --coverage.enabled=false`: 12 files, 126 tests passed.
 - **Amendment numbering:** experiment design's list has no entry for 1.15 (task-175 bumped to it without one); entry 20
   says so.
 - **Checks run:** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
