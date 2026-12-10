@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:blocked-trunk-task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed/done/1 -->
 ### N-107 · 2026-12-10 · trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 
-- **Status:** open
+- **Status:** closed 2026-12-10T17:20:33Z — The only failure was a timeout: the acceptance test 'Each v0.1 scenario is ready for a campaign' passed its 1200 s limit while the load average was about 20 and another runner was working. task-194 changes documents only, and that test was green in the full suites at 39a6a31a. This is the class of bug-068 (slow tests timing out under load); the runner retries the done step.
 - **Kind:** blocked
 - **Opened:** 2026-12-10T16:10:31Z
 - **Line:** trunk
 - **Element:** trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 - **Reason:** blocked (run task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed/done/1): the tests fail after the rebase onto main (nice -n 19 npm test -- --maxWorkers=2, exit 1)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-107 --how "<what solved it>"`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed -->
 ### N-106 · 2026-12-10 · trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
