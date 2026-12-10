@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:halt-trunk-rejected-task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed -->
 ### N-103 · 2026-12-09 · trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 
-- **Status:** open
+- **Status:** closed 2026-12-10T07:32:02Z — resumed by the approver
 - **Kind:** halt
 - **Opened:** 2026-12-09T20:56:34Z
 - **Line:** trunk
 - **Element:** trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 - **Reason:** trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed rejected 2 times in review: rule it first (npx wingfoil memory history task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065 -->
 ### N-102 · 2026-12-09 · trunk:task-195-the-wingfoil-runner-arm-s-test-holds-dl-021-s-row-b-to-the-runner-pin-in-setup.sh-fixes-bug-065
