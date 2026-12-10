@@ -233,7 +233,7 @@ Source: [task-181](../memory/task/task-181-an-external-evidence-page-on-the-site
 
 **§2** gains F6.4 (S4) and F6.7 (S7), with REQ-SCO-17, 18 and 19 (requirements 1.70), the held-out seed's
 requirements (REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11 and 14; REQ-RUN-02; REQ-FMT-04, 06, 08 and 09; REQ-SCO-06, 07,
-09, 12 and 13; REQ-RES-02, 03, 06 and 07, each amended in 1.70) and the questions Q-F1, Q-F2 and Q-D1 to Q-D3 as experiment
-design 1.16 places them. Their scenario specifications (`scenarios/S4.md`, `scenarios/S7.md`) and acceptance
+09, 12 and 13; REQ-RES-02, 03, 06 and 07, each amended in 1.70) and the questions Q-F1, Q-F2 and Q-D1 to Q-D3 as
+experiment design 1.16 places them. Their scenario specifications (`scenarios/S4.md`, `scenarios/S7.md`) and acceptance
 scenarios are written by the two scenario tasks of W22. Source:
 [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md).
