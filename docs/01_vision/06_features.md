@@ -51,7 +51,7 @@ decision in the experiment design.
 | F3.3 | **Dry run**: runs a single arm once, to measure real cost and calibrate difficulty. It feeds F1.2. | J3.7 | H | L | L |
 | F3.4 | **Scenario versioning**: any change creates a new version; results always record the version they ran. | J3.8 | M | L | L |
 | F3.6 | **Capability requirements and expected failures**: a scenario declares which harness capabilities it exercises. When the harness version under test lacks one (for example the WingFoil v0.2 pre-release has no workflow engine), the result is marked **expected failure** and published as a loss, never skipped. | vision (losses published equally) | H | L | M |
-| F3.5 | **Hold-out integration**: oracles and private scenarios are read from a configured path, used only for scoring, and never mounted into a container. | J2.5, J3.4 | H | L | L |
+| F3.5 | **Hold-out integration**: oracles and private scenarios are read from a configured path, used only for scoring, and never mounted into a container. Amended in 1.8: a fully held-out scenario's seed and step prompts are the one exception, read by the run to build the workspace and give each step's request; its oracle stays scoring's only and is never in a container. | J2.5, J3.4 | H | L | L |
 
 ## F4 — Scoring
 
@@ -207,6 +207,8 @@ phase. The IDs below are the candidates from the brief.
     task-194's four decisions: S4's domain invented for the benchmark and held out (T5); S4 multi-step, with injected
     facts and a stale-decision step; S7's seed written for the benchmark and held out (T5, T13); S7's oracle of shipped
     characterization tests plus hidden tests, the regression rate per step a secondary metric, and an EvoScore-like
-    score described but not computed before a calibration shows it separates the arms. Source:
+    score described but not computed before a calibration shows it separates the arms. F3.5 amended to match: the
+    seed and step prompts of a fully held-out scenario are read by the run (REQ-CLI-10, REQ-RUN-02 as amended in
+    1.70), its oracle still by scoring only. Source:
     [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md)
     (experiment design 1.16, requirements 1.70).

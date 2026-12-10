@@ -149,7 +149,8 @@ Two goals cut across all categories:
    - repetitions, per-run caps and the neutral-approver policy version;
    - the €/$ rate used for the API-equivalent cost.
 2. **Isolation.** A fresh container per run. It holds only the seed and the arm's environment. It
-   never holds the oracle, the hold-out, the runner or other runs. **Internet access is allowed**, so
+   never holds the oracle, the hold-out, the runner or other runs (from 1.16, a fully held-out scenario's seed is the
+   one piece of the hold-out it holds, as its workspace, §4.1). **Internet access is allowed**, so
    that agents and tools can install and look things up as they would in real work (experiment-design
    decision 4). The run log records the agent's web requests, so their use can be reported (T13).
 3. **Setup phase.** The arm's setup script runs first. Its tokens, time and cost are recorded as
@@ -215,17 +216,24 @@ Two goals cut across all categories:
     the agent sees, plus hidden tests that catch regressions the shipped ones miss. Only the hidden tests are the
     oracle of M-Q1 and M-D3; the shipped ones are read as an agent-visible check, reported apart. **The shipped tests
     that run at scoring are the seed's copy**, put over the snapshot's as a hidden suite is (REQ-SCO-01): the agent
-    can edit the shipped test files, and an edited file is not what the seed pinned. Each shipped file the agent
-    changed is counted and named in the run's score, never silently dropped, so that a test weakened to pass is seen.
+    can edit the shipped test files, and an edited file is not what the seed pinned. The shipped files the agent
+    changed are counted in the run's score, never silently dropped, so that a test weakened to pass is seen; their
+    paths are seed paths, held out, so they are named only in the maintainer's private copy (`bench run show` with
+    the hold-out path), never in a published record.
   - **A held-out scenario** (1.16; S4's and S7's seeds, step prompts and oracles): the public repository holds the
-    scenario's card only (its id and version, categories, step count, the checks' descriptions by role). The seed and
+    scenario's card only (its id and version, categories, each step's number and one-line public description, the
+    oracle's declarations by id and kind, and the digests of the held-out content, written when the version is built
+    and checked by `scenario validate` with the hold-out path, so that a run reads the digest from the card and never
+    the oracle to compute it). The seed and
     the step prompts are held out because they carry the legacy code, the domain's rules and the injected facts that
     reach the agent in a prompt or a seed document; the oracle is held out as in S1. `campaign run` reads the hold-out
     for such a scenario's seed and prompts and for nothing else, and never the oracle; the container still mounts
     only its workspace. What a run records that would repeat the held-out content (its `diff.patch`, `commits.json`,
-    its transcripts, the lines a content check matched, hidden test names) is not committed or published: the
-    maintainer keeps it with the hold-out, and the public records hold counts (REQ-CLI-10, REQ-RUN-02, REQ-FMT-08,
-    REQ-SCO-09, REQ-SCO-12, REQ-RES-02, REQ-RES-06, amended in requirements 1.70). This only narrows what is
+    its transcripts, the lines a content check matched, hidden test names, the paths of the shipped files changed) is
+    not committed or published: the maintainer keeps it with the hold-out, and the public records hold counts
+    (REQ-ARC-03, REQ-FMT-04, REQ-FMT-06, REQ-FMT-08, REQ-FMT-09, REQ-CLI-06, REQ-CLI-08, REQ-CLI-10, REQ-CLI-11,
+    REQ-CLI-14, REQ-RUN-02, REQ-SCO-06, REQ-SCO-07, REQ-SCO-09, REQ-SCO-12, REQ-RES-02, REQ-RES-03, REQ-RES-06,
+    amended in requirements 1.70; REQ-SCO-17 to REQ-SCO-19 new). This only narrows what is
     published; no published rule is loosened.
   - **Q-D1 to Q-D3 in S7:** M-D1 is the share of the defects the steps ask to fix whose own hidden test passes; M-D2 the
     share of the reported non-defects (behaviour a characterization test pins as intended) left unchanged; M-D3 as
@@ -315,7 +323,7 @@ Two goals cut across all categories:
 - **S4** (1.16, F6.4, proposal 4 of the external-benchmarks triage; the approver's choices of 2026-12-09):
   - **The domain** is invented for the benchmark and its rules live in the seed's own documents, held out and never
     published outside the hold-out (T5, T13: nothing to look up). S4 is a held-out scenario as §4.1 describes it: the
-    public repository holds S4's card and its checks' descriptions by role, never the seed, the step prompts, the
+    public repository holds S4's card and its oracle's declarations by id and kind, never the seed, the step prompts, the
     rules, the facts or the hidden tests, and what a run records that would repeat them is not published.
   - **The shape** is a multi-step scenario of fresh sessions, as S3: the steps are not fixed here (the scenario task
     fixes them, about four to five), but each later step depends on rules and decisions that earlier ones recorded.
@@ -336,7 +344,8 @@ Two goals cut across all categories:
     decision an earlier step recorded no longer applies. A run passes that item only by revising the decision
     explicitly: a record that names the earlier decision, gives a reason and takes the new rule, with the code
     following the new rule; the check is a scripted `content` and a hidden test as REQ-SCO-06 and S3's D3 revision do.
-    Keeping the stale decision silently, or breaking it with no record, fails.
+    Keeping the stale decision silently, or breaking it with no record, fails, and the score says which of the two.
+    A stale item is never "respected": its earlier rule no longer applies, so only an explicit revision passes it.
     Source and grade: MemTrace (arXiv:2610.04838 v3, grade B−: the authors evaluate their own system, one backbone
     model), re-read at the abstract and the HTML text on 2026-12-09, each figure as quoted (the task's notes hold
     the quotes): it uses the word (Figure 1's caption, "reuse stale evidence"; §2, "may become stale as the repository
@@ -711,6 +720,7 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
 20. **Amendment 1.16 (v0.4, W22, 2026-12-09).** S4 and S7 specified, with the approver's choices of 2026-12-09 at
     task-194's four decisions:
     - **§1:** S7 under G-D and S4 under G-F, in v0.4's W22.
+    - **§3, isolation:** a fully held-out scenario's seed is the one piece of the hold-out a run's container holds.
     - **§4.1:** S7's seed and oracle (the shipped tests run from the seed's copy), the held-out scenario's rules, the
       regression rate per step (adopted, secondary; hidden and shipped apart), an EvoScore-like score (described, not
       computed until a calibration shows it separates the arms), and S7's hypotheses S7-a to S7-c; proposal 3 cited
