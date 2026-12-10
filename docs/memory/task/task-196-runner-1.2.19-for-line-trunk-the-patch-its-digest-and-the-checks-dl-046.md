@@ -119,4 +119,6 @@ leaves it alone). The loop kept running on task-194: nothing here touches the tr
   - the Execution notes' commits and counts; typecheck's 4 errors are bug-058, the same on `main` at `378ea927`.
   - **Nits.** This section did not exist yet when it read the notes (now written). plan-012 still reads
     `phase: assess`: the CLI does not move a plan's phase, and plan-011 reads the same; left as it is.
-- **The full suites:** not run yet.
+- **The full suites, 2026-12-10, at `c40c16b6`:** LINT 0, TEST 0, BUILD 0, BIN 0, DOCKER 0, RUNNER 0 (log
+  `task_task-196-runner-1.2.19-c40c16b6-092421.txt` under the main checkout's `.cache/full-suites/2026-12-10/`). A first
+  attempt at 09:19 ran nothing: the runner's own run for task-194's review held the lock.
