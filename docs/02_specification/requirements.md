@@ -1457,12 +1457,11 @@ run reads; none loosens a publication rule, so none needs a decision of its own.
 - **Acceptance and tests:** `campaign.feature`, `runner.feature`, `scenarios.feature`, `scoring.feature`,
   `results.feature` and `comparison.feature` scenarios and their tests are written by the two scenario tasks (S4's
   task, the first to land, the held-out mechanism; S7's the regression rate and M-D1/M-D2), against the scripted fake
-  agent. Every row amended
-  in 1.70 and every new row names its feature file and its scenario, written by S4's or S7's task (listed row by row
-  in review round 5: ARC-03, FMT-04, FMT-06, FMT-08, FMT-09, CLI-05, CLI-06, CLI-08, CLI-10, CLI-11, CLI-14, RUN-02,
-  SCO-06, SCO-07, SCO-09, SCO-12, SCO-13, SCO-17, SCO-18, SCO-19, RES-02, RES-03, RES-06, RES-07); where a part of
-  a row is held by another row's scenario, the row says which. Nothing here is red-first, since this task changes
-  documents.
+  agent. Every row amended in 1.70 and every new row names its feature file and its scenario, written by S4's or S7's
+  task (listed row by row in review round 5: ARC-03, FMT-04, FMT-06, FMT-08, FMT-09, CLI-05, CLI-06, CLI-08, CLI-10,
+  CLI-11, CLI-14, RUN-02, SCO-06, SCO-07, SCO-09, SCO-12, SCO-13, SCO-17, SCO-18, SCO-19, RES-02, RES-03, RES-06,
+  RES-07); where a part of a row is held by another row's scenario, the row says which. Nothing here is red-first,
+  since this task changes documents.
 - **Not adopted:** an EvoScore-like score (described in experiment design §4.1, computed only after a calibration).
   MemTrace's mechanism (its memory graph and exposure rate) is not adopted, only its idea of a decision that no longer
   applies.
