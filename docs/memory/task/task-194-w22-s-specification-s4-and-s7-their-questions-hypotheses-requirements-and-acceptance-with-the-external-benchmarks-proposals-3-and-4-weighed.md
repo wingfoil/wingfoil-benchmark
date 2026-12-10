@@ -2,7 +2,7 @@
 id: task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 type: task
 title: "W22's specification: S4 and S7, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposals 3 and 4 weighed"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -121,6 +121,29 @@ tests) is described by its role, never published in this repository (T5). No rea
   plot) "most models achieve a zero-regression rate below 0.25, with only the two Claude-opus models exceeding 0.5";
   abstract "The benchmark comprises 100 tasks"; §3.1 "100 samples drawn from 68 distinct repositories"; §4.1 "the maximum
   number of iterations ... is set to 20"; §4.2 "20 models from 8 providers".
+- **Review round 2 (2026-12-09), answered in the third build (branch commit b9a401ab).** Structural fix for B1's
+  class: each term the amendment introduces or changes (`holdout: full`, the card, the held-out digests,
+  `decisions[].kind`, the held-out seed's paths and content) was searched in every requirement row, feature and
+  experiment-design line. Reconciled: REQ-ARC-03 (the hold-out's layout for a full version), REQ-FMT-04 (SF-N1: the
+  card holds `holdout_digest: {inputs, oracle}`, written when the version is built; `validate` checks both, the run
+  recomputes `inputs` only and copies both into `run.json`, scoring checks `oracle`, so the run never reads the
+  oracle), REQ-FMT-06 (`run.json`'s fields), REQ-FMT-09 (immutability through the card's digests), REQ-CLI-06 (scoring
+  needs the hold-out path), REQ-CLI-08 (`run show` and `compare`), REQ-CLI-10 (the digest check), REQ-CLI-11 (the pack
+  leaves the transcripts out), REQ-CLI-14 (`scenario configure` refuses a full-hold-out version: a configuration
+  would repeat its seed in public), REQ-SCO-06, REQ-SCO-07 (M-R1 reads the hold-out's suites; M-R2/M-R3 stored as
+  counts, never entries or paths, a collision not named by the review but of the same class), REQ-SCO-09 (SF-N2 and
+  nit 2: ids, kinds, outcomes and a stale item's failure mode stored; no seed path), REQ-SCO-12 (SF-N3: a `stale`
+  item is never `respected`), REQ-SCO-17 (SF-N2: the shipped files changed are a count, named only from the private
+  copy), REQ-SCO-18 (failure modes `kept`, `unrecorded`), REQ-RES-02, REQ-RES-03, REQ-RES-06 (nit 4: `attempts/<k>/`
+  and `setup/diff.patch`). Features: F3.5 amended in 1.8 (SF-N5). Experiment design: §3's isolation, §4.1's card
+  ("declarations by id and kind", nit 3) and the full list of amended requirements, §4.3's stale item. Traceability:
+  F6.4 and F6.7 rows, T13 with REQ-FMT-04, amendment 1.12's list. Nit 1: every amended row's trace column and header
+  carry F6.4 and F6.7. No version bump: the three documents' versions (1.70, 1.16, 1.8, traceability 1.12) are not
+  yet merged.
+- **Checks (third build):** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
+  test/unit/scripts/markdown-gate.test.ts test/unit/docs test/unit/site/site-spec.test.ts --maxWorkers=2
+  --coverage.enabled=false`: 12 files, 126 tests passed. `npm run pre-review -- main`: markdown and prettier green,
+  eslint skipped (no source), tsc red only in `scripts/exec-bits.mjs` (bug-058, on main).
 - **Amendment numbering:** experiment design's list has no entry for 1.15 (task-175 bumped to it without one); entry 20
   says so.
 - **Checks run:** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
