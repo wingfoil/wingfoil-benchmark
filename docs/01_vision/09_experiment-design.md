@@ -232,10 +232,13 @@ Two goals cut across all categories:
     what a run or a dry run records, only a closed list of files is committed (its `run.json`, `score.json`, usage,
     the loop's outcome and the execution's files built from them); every other file (its patches, commits,
     transcripts, launches, verdicts, setup log, a run's interface entries and paths) can repeat the held-out content
-    and is kept by the maintainer with the hold-out, at the run's own path. The public records hold counts and the
-    card's ids (REQ-ARC-03, REQ-FMT-04, REQ-FMT-06, REQ-FMT-08, REQ-FMT-09, REQ-CLI-05, REQ-CLI-06, REQ-CLI-08,
-    REQ-CLI-10, REQ-CLI-11, REQ-CLI-14, REQ-RUN-02, REQ-SCO-06, REQ-SCO-07, REQ-SCO-09, REQ-SCO-12, REQ-RES-02,
-    REQ-RES-03, REQ-RES-06, amended in requirements 1.70; REQ-SCO-17 to REQ-SCO-19 new). This only narrows what is
+    and is kept by the maintainer with the hold-out, at the run's own path, written there by the command that writes
+    it and read from there only (REQ-RES-06 states this rule once). The public records hold counts and the card's
+    ids; determinism across two executions is therefore not measured for such a scenario, since the run's interface
+    entries and paths are held out (REQ-ARC-03, REQ-FMT-04, REQ-FMT-06, REQ-FMT-08, REQ-FMT-09, REQ-CLI-05,
+    REQ-CLI-06, REQ-CLI-08, REQ-CLI-10, REQ-CLI-11, REQ-CLI-14, REQ-RUN-02, REQ-SCO-06, REQ-SCO-07, REQ-SCO-09,
+    REQ-SCO-12, REQ-SCO-13, REQ-RES-02, REQ-RES-03, REQ-RES-06, REQ-RES-07, amended in requirements 1.70; REQ-SCO-17 to
+    REQ-SCO-19 new). This only narrows what is
     published; no published rule is loosened.
   - **Q-D1 to Q-D3 in S7:** M-D1 is the share of the defects the steps ask to fix whose own hidden test passes; M-D2 the
     share of the reported non-defects (behaviour a characterization test pins as intended) left unchanged; M-D3 as
