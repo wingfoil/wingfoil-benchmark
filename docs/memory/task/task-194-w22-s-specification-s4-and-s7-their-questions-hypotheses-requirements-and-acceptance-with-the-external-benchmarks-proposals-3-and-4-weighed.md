@@ -2,7 +2,7 @@
 id: task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 type: task
 title: "W22's specification: S4 and S7, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposals 3 and 4 weighed"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -210,6 +210,33 @@ tests) is described by its role, never published in this repository (T5). No rea
   (lines 29, 33, 38; bug-058, on main). `npm run test -- test/unit/scripts/doc-versions.test.ts
   test/acceptance/traceability.test.ts test/unit/scripts/markdown-gate.test.ts test/unit/docs
   test/unit/site/site-spec.test.ts --maxWorkers=2 --coverage.enabled=false`: 12 files, 126 tests passed.
+- **Review round 5 (2026-12-10), answered in the sixth build (branch commit f0a7d1ee).**
+  - SF 1 (class: a rule's outcome restated instead of cited): REQ-RES-06 1.70 states only where a reader looks (the
+    private copy only); what each reader prints or stores when it cannot read a file is cited from its own row
+    (`run show`/`run compare` REQ-CLI-08, `cost-components` REQ-SCO-13, `score`'s aggregation REQ-SCO-07,
+    `campaign compare` REQ-SCO-13). Swept RES-06's other clauses: `score.json`'s content cited from REQ-SCO-09, the
+    pack's checks and refusals from REQ-CLI-11, the three files built across runs keep only the publication ban (no
+    test name, entry, workspace path, matched line, literal or transcript text) and cite REQ-SCO-07 and REQ-SCO-13 for
+    what they hold (the old allowlist left out `cost-components`' labels, a drift of the same class). Same sweep in
+    other rows: REQ-RES-02 and REQ-SCO-17 now cite REQ-CLI-08 for `run show`'s output. REQ-CLI-08 1.70 now owns its
+    no-path outcome: the file printed `held out`, the command does not fail.
+  - SF 2 (class: a summary claim not checked against the rows): every row amended in 1.70 now names its feature file
+    and scenario: added to ARC-03 (`scenarios.feature`; validate also refuses a non-card file in a full version's
+    public directory), FMT-06 (`runner.feature`), FMT-09 (`scenarios.feature`), CLI-06 (`scoring.feature`), CLI-08
+    (`results.feature`), CLI-11 (`runner.feature`), CLI-14 (`scenarios.feature`), SCO-06 (`scoring.feature`), RES-07
+    (`comparison.feature`); RES-06's acceptance now holds only its own rule and names the rows holding the readers'
+    and the pack's. Checked by command: 21 rows carry "Amended in 1.70", each with "Acceptance" after it; the 3 new
+    rows (SCO-17 to SCO-19) each name theirs. The summary lists the 24 rows.
+  - Nits: (3) `transcripts pack` has its own REQ-CLI-10 group (reads no held-out file, checks the private copy,
+    refused without the path); (4) aggregation is `bench score`'s, refused without the path (REQ-CLI-06), so REQ-SCO-07's
+    "not measured" is left for a `score.private.json` missing from the private copy only; (5) "those of these four
+    files that an earlier attempt has"; (6) REQ-SCO-18 now precedes REQ-SCO-19.
+  - Full suites red at 6da316a7 (v0-3-reference.test.ts timeout): the runner's bug-068, not this change.
+- **Checks (sixth build), as the commands printed them:** `npm run pre-review -- main`: markdown no finding,
+  prettier "All matched files use Prettier code style!", eslint skipped (no changed source), tsc red only in
+  `scripts/exec-bits.mjs` (lines 29, 33, 38; bug-058, on main). `npm run test --
+  test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts test/unit/scripts/markdown-gate.test.ts
+  test/unit/docs test/unit/site/site-spec.test.ts --maxWorkers=2 --coverage.enabled=false`: 12 files, 126 tests passed.
 - **Amendment numbering:** experiment design's list has no entry for 1.15 (task-175 bumped to it without one); entry 20
   says so.
 - **Checks run:** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
