@@ -2,7 +2,7 @@
 id: task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 type: task
 title: "S7's metrics: the regression rate per step, M-D1 and M-D2 (REQ-SCO-17, REQ-SCO-19)"
-status: draft
+status: pending
 release: v0.4
 wave: W22
 features: [F6.7]
