@@ -2,7 +2,7 @@
 id: task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 type: task
 title: "W22's specification: S4 and S7, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposals 3 and 4 weighed"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -237,6 +237,22 @@ tests) is described by its role, never published in this repository (T5). No rea
   `scripts/exec-bits.mjs` (lines 29, 33, 38; bug-058, on main). `npm run test --
   test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts test/unit/scripts/markdown-gate.test.ts
   test/unit/docs test/unit/site/site-spec.test.ts --maxWorkers=2 --coverage.enabled=false`: 12 files, 126 tests passed.
+- **Review round 6 (2026-12-10), answered in the seventh build (branch commit 486cba40).**
+  - SF 1 (class: a citation cycle): one owner per rule, cited one way. REQ-CLI-11 1.70 now states its check itself
+    ("checks that the private copy ... holds each file a run's `held_out` names") and cites REQ-RES-06 only for where
+    the private copy lies; REQ-RES-06 keeps citing REQ-CLI-11 for the check and the refusals; the summary's CLI-11 line
+    follows. Swept every 1.70 citation of REQ-RES-06 (FMT-06, CLI-05, CLI-08, CLI-10, CLI-11, SCO-07, SCO-13) and
+    REQ-RES-06's citations of them: CLI-08, SCO-07, SCO-13 and CLI-05 cite RES-06 for where a file lives or is read,
+    RES-06 cites them for what they print or store, a different rule each way; one more double owner fixed: REQ-SCO-13
+    cited REQ-CLI-10 and REQ-RES-06 for what `campaign compare` reads, now REQ-CLI-10 alone (RES-06 cites CLI-10 for
+    it). The summary states the one-owner rule (review round 6).
+  - Nit 2: `comparison.feature` added to amendment 1.70's "Acceptance and tests" and to traceability rows F6.4, F6.7.
+  - Nit 3: REQ-CLI-10's groups cite REQ-RES-06 for the run's and `score.private.json`'s writing and REQ-CLI-11 for the
+    pack's check and refusals, no longer restating them; the summary's CLI-10 line says so.
+- **Checks (seventh build), as the commands printed them:** `npm run pre-review -- main`: markdown no finding,
+  prettier "All matched files use Prettier code style!", eslint skipped (no changed source), tsc red only in
+  `scripts/exec-bits.mjs` (lines 29, 33, 38; bug-058, on main). The same 12 doc and traceability test files: 126 tests
+  passed.
 - **Amendment numbering:** experiment design's list has no entry for 1.15 (task-175 bumped to it without one); entry 20
   says so.
 - **Checks run:** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
