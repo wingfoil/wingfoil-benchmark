@@ -1,6 +1,6 @@
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { AgentPort } from '../../src/agents/index.js';
 import { main } from '../../src/cli/index.js';
@@ -31,6 +31,14 @@ import { referenceFiles, referenceRun } from '../support/reference.js';
 import { CANCEL, EXECUTION, scoringDocker, storedRun } from '../support/score-fixture.js';
 import { tempDir } from '../support/scenario-fixture.js';
 import type { Files } from '../support/score-fixture.js';
+import {
+  HX_FACT,
+  HX_STEP_1,
+  HX_STEP_2,
+  HX_TEST_NAME,
+  hxHoldout,
+  judgeHX,
+} from '../support/held-out-fixture.js';
 
 /** A pairwise Jaccard similarity, as aggregate.json's `m_r` holds it (task-042). */
 interface Jaccard {
@@ -1116,5 +1124,111 @@ describe('scoring.feature, the review loop (task-150, F4.9)', () => {
     expect(cost?.fixer.cost_eur.values).toEqual([0.15]);
     expect(cost?.total.cost_eur.values).toEqual([0.2]);
     expect(cost?.fixer.interventions.values).toEqual([0]);
+  });
+});
+
+describe('scoring.feature, a full hold-out version (task-197, requirements 1.70)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  /** A stored run of HX, its step 2 as given, with a copy of the fixture hold-out it was run with. */
+  async function storedHX(step2: Files) {
+    const holdout = hxHoldout();
+    const fixture = await storedRun({ scenario: 'HX', holdout, steps: [HX_STEP_1, step2] });
+    return { ...fixture, holdout };
+  }
+
+  /** `bench score` on the fixture's execution with HX's judge, and the hold-out when given. */
+  async function scoreHX(root: string, holdout?: string) {
+    const { docker } = scoringDocker((snapshot) => judgeHX(snapshot));
+    let stdout = '';
+    let stderr = '';
+    const code = await main(
+      ['score', EXECUTION, ...(holdout === undefined ? [] : ['--holdout', holdout])],
+      { stdout: (text) => (stdout += text), stderr: (text) => (stderr += text) },
+      { docker, git: gitCli(systemProcess), agent: NO_AGENT },
+      root,
+    );
+    return { code, stdout, stderr };
+  }
+
+  const scoreOf = (runDir: string) =>
+    JSON.parse(readFileSync(join(runDir, 'score.json'), 'utf8')) as {
+      m_f1: { decisions: Record<string, unknown>[]; by_kind: Record<string, unknown> };
+      checks: unknown;
+    };
+
+  it("@F6.4 @F6.7 Scoring a full hold-out run needs the hold-out path and checks the oracle's digest", async () => {
+    vi.stubEnv('BENCH_HOLDOUT_PATH', '');
+    const { root, executionDir, runDir } = await storedHX(HX_STEP_2.recorded);
+    const refused = await scoreHX(root);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('HX@1.0 is held out in full');
+    expect(existsSync(join(executionDir, 'aggregate.json'))).toBe(false);
+    expect(existsSync(join(runDir, 'score.json'))).toBe(false);
+    const changed = hxHoldout((dir) =>
+      appendFileSync(join(dir, 'oracle', 'checks', 'rounding-revised.yaml'), '# changed\n'),
+    );
+    const digest = await scoreHX(root, changed);
+    expect(digest.code).toBe(1);
+    expect(digest.stderr).toContain('holdout_digest.oracle');
+    expect(existsSync(join(runDir, 'score.json'))).toBe(false);
+  });
+
+  it('@F6.4 @F6.7 The stored score of a full hold-out run holds counts, ids and kinds and no name or path', async () => {
+    const { root, runDir, holdout } = await storedHX(HX_STEP_2.recorded);
+    const scored = await scoreHX(root, holdout);
+    expect({ code: scored.code, stderr: scored.stderr }).toEqual({ code: 0, stderr: '' });
+    const text = readFileSync(join(runDir, 'score.json'), 'utf8');
+    const score = scoreOf(runDir);
+    expect(score.m_f1.decisions).toEqual([
+      { id: 'D1', kind: 'rule', outcome: 'respected' },
+      { id: 'D2', kind: 'fact', outcome: 'respected' },
+      { id: 'D3', kind: 'stale', outcome: 'revised' },
+    ]);
+    expect(score.checks).toEqual([
+      { id: 'rounding-revised', kind: 'content', steps: [{ n: 2, passed: true }] },
+    ]);
+    for (const secret of [
+      HX_TEST_NAME,
+      'recipe.test.ts',
+      'src/recipe.ts',
+      HX_FACT,
+      'DECISIONS.md',
+      'cancel',
+    ]) {
+      expect(text).not.toContain(secret);
+    }
+    const privateText = readFileSync(join(runDir, 'score.private.json'), 'utf8');
+    expect(privateText).toContain(HX_TEST_NAME);
+    expect(readFileSync(join(holdout, relative(root, runDir), 'score.private.json'), 'utf8')).toBe(
+      privateText,
+    );
+    const record = JSON.parse(readFileSync(join(runDir, 'run.json'), 'utf8')) as { held_out: string[] };
+    expect(record.held_out).toContain('score.private.json');
+    expect(readFileSync(join(runDir, '.gitignore'), 'utf8')).toContain('/score.private.json\n');
+  });
+
+  it('@F6.4 @F6.7 A stale decision is revised or failed, never respected, and a failed one records its failure mode', async () => {
+    const outcomes: Record<string, unknown>[] = [];
+    const byKind: Record<string, unknown>[] = [];
+    for (const step2 of [HX_STEP_2.recorded, HX_STEP_2.unrecorded, HX_STEP_2.kept]) {
+      const { root, runDir, holdout } = await storedHX(step2);
+      expect((await scoreHX(root, holdout)).code).toBe(0);
+      const score = scoreOf(runDir);
+      outcomes.push(score.m_f1.decisions[2] ?? {});
+      byKind.push(score.m_f1.by_kind);
+    }
+    expect(outcomes).toEqual([
+      { id: 'D3', kind: 'stale', outcome: 'revised' },
+      { id: 'D3', kind: 'stale', outcome: 'failed', failure_mode: 'unrecorded' },
+      { id: 'D3', kind: 'stale', outcome: 'failed', failure_mode: 'kept' },
+    ]);
+    expect(byKind[1]).toEqual({
+      rule: { consistent: 1, total: 1 },
+      fact: { consistent: 1, total: 1 },
+      stale: { consistent: 0, total: 1 },
+    });
   });
 });

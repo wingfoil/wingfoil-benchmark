@@ -191,3 +191,27 @@ Feature: Scoring runs with defined, reproducible metrics
     Given a run whose steps cost 0.50 EUR and whose loop cost 0.20 EUR
     When the execution is aggregated
     Then M-K1 is 0.50 EUR, and M-V3 is 0.20 EUR, the reviewer's and the fixer's apart
+
+  # task-197 (requirements 1.70): scoring a full hold-out version, on the fixture HX
+  @F6.4 @F6.7 @error
+  Scenario: Scoring a full hold-out run needs the hold-out path and checks the oracle's digest
+    Given a stored run of a full hold-out version
+    When it is scored with no hold-out path
+    Then it is refused, naming the scenario, and no aggregate is written
+    When it is scored with a hold-out whose oracle changed after the card was built
+    Then it is refused, naming the "oracle" digest
+
+  @F6.4 @F6.7
+  Scenario: The stored score of a full hold-out run holds counts, ids and kinds and no name or path
+    Given a stored run of a full hold-out version
+    When it is scored with the hold-out path
+    Then its score holds counts, the decisions by id and kind with their outcomes, and each check passed, failed or not reached per step
+    And it holds no test name, no matched line, no literal and no path of the seed
+    And the verdicts by test are in its private score, written to the run's directory and to the private copy
+
+  @F6.4 @F6.7
+  Scenario: A stale decision is revised or failed, never respected, and a failed one records its failure mode
+    Given a full hold-out version whose stale decision's revision is scored by a content check
+    When a run follows the new rule and records it, follows it without recording it, or keeps the old rule
+    Then the stale decision is revised, failed as "unrecorded", or failed as "kept"
+    And M-F1 is reported overall and per kind

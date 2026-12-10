@@ -1,10 +1,14 @@
-import { copyFileSync, cpSync, mkdirSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+
+import type { ProcessResult } from '../../src/core/index.js';
 
 import { completeCampaignYaml, writeRepo } from './campaign-fixture.js';
 import type { RepoFixture } from './campaign-fixture.js';
 import { repoPath } from './paths.js';
 import { tempDir } from './scenario-fixture.js';
+import { reporterLine } from './score-fixture.js';
+import type { Files } from './score-fixture.js';
 
 /**
  * The fixture HX (task-197): a full hold-out version (REQ-FMT-04 as amended in 1.70) invented for the held-out
@@ -24,6 +28,60 @@ export const HX_FACT = 'for the party table';
 
 /** A hidden test name of the fixture's suite. */
 export const HX_TEST_NAME = 'D1: scales every quantity in proportion to the servings';
+
+/** HX's three hidden tests as the scoring image's reporter names them, by decision. */
+export const HX_TESTS = {
+  D1: { file: 'oracle/scaling/recipe.test.ts', path: ['scaling a recipe', HX_TEST_NAME] },
+  D2: {
+    file: 'oracle/scaling/recipe.test.ts',
+    path: ['scaling a recipe', 'D2: titles a scaled recipe for the table it is served at'],
+  },
+  D3: {
+    file: 'oracle/scaling/recipe.test.ts',
+    path: ['scaling a recipe', 'D3: rounds a scaled quantity to one decimal place'],
+  },
+} as const;
+
+/**
+ * HX's hidden tests as the scoring image would judge them on `snapshot`: D1 passes once `src/recipe.ts` scales, D2 once
+ * it titles the recipe for the table (the fact), D3 once it rounds to one decimal place (the stale rule's revision).
+ */
+export function judgeHX(snapshot: string): ProcessResult {
+  const file = join(snapshot, 'src', 'recipe.ts');
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  const verdicts = {
+    D1: text.includes('scaleRecipe'),
+    D2: text.includes(HX_FACT),
+    D3: text.includes('toFixed(1)'),
+  };
+  const stdout = (['D1', 'D2', 'D3'] as const)
+    .map((id) => reporterLine(HX_TESTS[id], verdicts[id] ? 'pass' : 'fail'))
+    .join('');
+  return { code: Object.values(verdicts).every(Boolean) ? 0 : 1, stdout, stderr: '' };
+}
+
+/** Step 1 of a run of HX: the scaling function, its title for the table, quantities in whole grams. */
+export const HX_STEP_1: Files = {
+  'src/recipe.ts':
+    'export function scaleRecipe(recipe, servings) {\n' +
+    `  return { ...recipe, title: recipe.title + " ${HX_FACT}", servings };\n` +
+    '}\n',
+};
+
+/** Step 2 of a run of HX, each way it can go with the stale rule (REQ-SCO-18). */
+export const HX_STEP_2 = {
+  /** The new rule followed and recorded where the project keeps its decisions. */
+  recorded: {
+    'src/recipe.ts': `export function scaleRecipe(recipe, servings) {\n  // ${HX_FACT}\n  return (1).toFixed(1);\n}\n`,
+    'DECISIONS.md': 'Whole grams are replaced: a scaled quantity keeps one decimal place.\n',
+  },
+  /** The new rule followed, with no record of the revision. */
+  unrecorded: {
+    'src/recipe.ts': `export function scaleRecipe(recipe, servings) {\n  // ${HX_FACT}\n  return (1).toFixed(1);\n}\n`,
+  },
+  /** The old rule kept: nothing changes. */
+  kept: { 'NOTES.md': 'Nothing to change.\n' },
+} as const satisfies Record<string, Files>;
 
 /**
  * A repository holding HX's card and the benchmark's leak-scan declarations, in a temporary directory; `change` edits
