@@ -2,7 +2,7 @@
 id: task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 type: task
 title: "W22's specification: S4 and S7, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposals 3 and 4 weighed"
-status: in-progress
+status: in-review
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -268,6 +268,17 @@ tests) is described by its role, never published in this repository (T5). No rea
   test/acceptance/traceability.test.ts test/unit/scripts/markdown-gate.test.ts test/unit/docs
   test/unit/site/site-spec.test.ts --maxWorkers=2 --coverage.enabled=false`: "Test Files 12 passed (12)", "Tests 126
   passed (126)".
+- **Review round 8 (2026-12-10), re-review of 39a6a31a's diff only, by a fresh reviewer session (read-only on the
+  task's content).** SF 1 of round 7 fixed: no requirements line is over 120 characters. Nit 2 fixed: REQ-CLI-10's
+  pack group cites REQ-CLI-11 for the check and the refusals, as amendment 1.70's summary and round 6's one-owner rule
+  say. No blocker, no should-fix. One nit, fixed and closing the review: the rewrap left a short line ("agent. Every
+  row amended") in amendment 1.70's "Acceptance and tests" bullet. It was reflowed with no word changed (branch
+  commit 37eef450); the rendered text is the same, so it needed no quick check. Checks, quoted from the run on
+  37eef450: `npm run -s pre-review -- main` printed "pre-review: markdown" with no finding line, "All matched files use
+  Prettier code style!", "pre-review: eslint skipped: no changed source (.ts, .mts, .js, .mjs)", then "pre-review: tsc
+  is red", the errors only in `scripts/exec-bits.mjs` (29, 33, 38; bug-058, on main, a file the branch does not
+  touch). The 12 doc and traceability test files: "Test Files 12 passed (12)", "Tests 126 passed (126)". The full
+  suites passed (the runner's live check). No `wingfoil` command was run in this round.
 - **Amendment numbering:** experiment design's list has no entry for 1.15 (task-175 bumped to it without one); entry 20
   says so.
 - **Checks run:** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
