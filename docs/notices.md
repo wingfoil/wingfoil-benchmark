@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed/done/1 -->
+### N-107 · 2026-12-10 · trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-10T16:10:31Z
+- **Line:** trunk
+- **Element:** trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
+- **Reason:** blocked (run task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed/done/1): the tests fail after the rebase onto main (nice -n 19 npm test -- --maxWorkers=2, exit 1)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-107 --how "<what solved it>"`
+
 ## Closed
 
 <!-- runner:closed -->
