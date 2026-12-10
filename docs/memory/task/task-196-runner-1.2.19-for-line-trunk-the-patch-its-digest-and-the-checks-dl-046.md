@@ -104,3 +104,19 @@ leaves it alone). The loop kept running on task-194: nothing here touches the tr
   - `npm run -s typecheck` is red with the 4 errors in `scripts/exec-bits.mjs` that are on `main` before this change
     (bug-058); `scripts/pre-review.sh main` stops on it ("pre-review: tsc is red"). Not this task's.
   - The full suites and the review: see the Review notes below.
+
+### Review
+
+- **Round 1, 2026-12-10, at `96403391`, the whole diff against `main`.** The reviewer was a fresh, read-only subagent,
+  in a clone under a temporary directory, since removed; the trunk checkout's reflog and this worktree's after it show
+  only the line's and this branch's own commits. Verdict: approve, no blocker or should-fix. It confirmed by probes:
+  - the 6 changed files equal the tag's `common/` copies, all 18 common files of the tag match but the machine file,
+    and the patch applied to `dc054c7a` in a second clone gives exactly the tree of `af07e75a`;
+  - manifest ok, 172/0/1; red at `3f3f53b4` (1 failed, 16 passed), green at HEAD, test file unchanged;
+  - `--check-config` ok; `config/runner.yaml` compatible with 1.2.17–1.2.19 (`update: merge` now gets the merge
+    prompt, `release_line: rl-001` unaffected, every new key opt-in or defaulted);
+  - no runner-version mention left behind outside the wingfoil-runner arm (out of scope) and historical records;
+  - the Execution notes' commits and counts; typecheck's 4 errors are bug-058, the same on `main` at `378ea927`.
+  - **Nits.** This section did not exist yet when it read the notes (now written). plan-012 still reads
+    `phase: assess`: the CLI does not move a plan's phase, and plan-011 reads the same; left as it is.
+- **The full suites:** not run yet.
