@@ -2,7 +2,7 @@
 id: dl-046-runner-1.2.19-for-line-trunk-through-one-task
 type: decision-log
 title: "Runner-1.2.19 for line trunk, through one task"
-status: pending
+status: approved
 tags: ["governance","runner","v0.4"]
 ---
 
