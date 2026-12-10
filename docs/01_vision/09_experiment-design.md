@@ -227,13 +227,15 @@ Two goals cut across all categories:
     the oracle to compute it). The seed and
     the step prompts are held out because they carry the legacy code, the domain's rules and the injected facts that
     reach the agent in a prompt or a seed document; the oracle is held out as in S1. `campaign run` reads the hold-out
-    for such a scenario's seed and prompts and for nothing else, and never the oracle; the container still mounts
-    only its workspace. What a run records that would repeat the held-out content (its `diff.patch`, `commits.json`,
-    its transcripts, the lines a content check matched, hidden test names, the paths of the shipped files changed) is
-    not committed or published: the maintainer keeps it with the hold-out, and the public records hold counts
-    (REQ-ARC-03, REQ-FMT-04, REQ-FMT-06, REQ-FMT-08, REQ-FMT-09, REQ-CLI-06, REQ-CLI-08, REQ-CLI-10, REQ-CLI-11,
-    REQ-CLI-14, REQ-RUN-02, REQ-SCO-06, REQ-SCO-07, REQ-SCO-09, REQ-SCO-12, REQ-RES-02, REQ-RES-03, REQ-RES-06,
-    amended in requirements 1.70; REQ-SCO-17 to REQ-SCO-19 new). This only narrows what is
+    for such a scenario's seed and prompts and for nothing else, and never the oracle, and so does a dry run; the
+    container still mounts only its workspace. Every `bench` command states what it reads of such a scenario. Of
+    what a run or a dry run records, only a closed list of files is committed (its `run.json`, `score.json`, usage,
+    the loop's outcome and the execution's files built from them); every other file (its patches, commits,
+    transcripts, launches, verdicts, setup log, a run's interface entries and paths) can repeat the held-out content
+    and is kept by the maintainer with the hold-out, at the run's own path. The public records hold counts and the
+    card's ids (REQ-ARC-03, REQ-FMT-04, REQ-FMT-06, REQ-FMT-08, REQ-FMT-09, REQ-CLI-05, REQ-CLI-06, REQ-CLI-08,
+    REQ-CLI-10, REQ-CLI-11, REQ-CLI-14, REQ-RUN-02, REQ-SCO-06, REQ-SCO-07, REQ-SCO-09, REQ-SCO-12, REQ-RES-02,
+    REQ-RES-03, REQ-RES-06, amended in requirements 1.70; REQ-SCO-17 to REQ-SCO-19 new). This only narrows what is
     published; no published rule is loosened.
   - **Q-D1 to Q-D3 in S7:** M-D1 is the share of the defects the steps ask to fix whose own hidden test passes; M-D2 the
     share of the reported non-defects (behaviour a characterization test pins as intended) left unchanged; M-D3 as
@@ -323,8 +325,8 @@ Two goals cut across all categories:
 - **S4** (1.16, F6.4, proposal 4 of the external-benchmarks triage; the approver's choices of 2026-12-09):
   - **The domain** is invented for the benchmark and its rules live in the seed's own documents, held out and never
     published outside the hold-out (T5, T13: nothing to look up). S4 is a held-out scenario as §4.1 describes it: the
-    public repository holds S4's card and its oracle's declarations by id and kind, never the seed, the step prompts, the
-    rules, the facts or the hidden tests, and what a run records that would repeat them is not published.
+    public repository holds S4's card and its oracle's declarations by id and kind, never the seed, the step prompts,
+    the rules, the facts or the hidden tests, and what a run records that would repeat them is not published.
   - **The shape** is a multi-step scenario of fresh sessions, as S3: the steps are not fixed here (the scenario task
     fixes them, about four to five), but each later step depends on rules and decisions that earlier ones recorded.
   - **Injected facts:** at least two values per run that cannot be inferred from the seed or the domain (generated

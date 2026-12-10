@@ -85,8 +85,8 @@ scheduled), G-A, G-B (v0.4 from sequencer 1.2) and G-G (v1.0) have no v0.1 scena
 | F4.9 review loop per arm (v0.3) | J2.5 | campaign.feature, runner.feature, scoring.feature, results.feature (W19's tasks) | REQ-FMT-01, 06, 08; REQ-RUN-01, 02, 08, 09, 13, 19, 21; REQ-SCO-14, 16; REQ-RES-02, 06; REQ-CLI-02, 03, 05, 11 | W19 |
 
 | F2.8 the wingfoil arm's step B (v0.4) | J3.3, J6.1 | runner.feature, results.feature (W21's tasks) | REQ-FMT-01, 05, 12; REQ-RUN-09, 22; REQ-RES-02 | W21 |
-| F6.4 S4 fictional domain (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature (S4's task, W22; Q-F1, Q-F2 in experiment design 1.16) | scenarios/S4.md written by S4's task; REQ-ARC-03; REQ-CLI-06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 18; REQ-RES-02, 03, 06 | W22 |
-| F6.7 S7 legacy refactoring (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature (S7's task, W22; Q-D1 to Q-D3 in experiment design 1.16) | scenarios/S7.md written by S7's task; REQ-ARC-03; REQ-CLI-06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 17, 19; REQ-RES-02, 03, 06 | W22 |
+| F6.4 S4 fictional domain (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature (S4's task, W22; Q-F1, Q-F2 in experiment design 1.16) | scenarios/S4.md written by S4's task; REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 18; REQ-RES-02, 03, 06 | W22 |
+| F6.7 S7 legacy refactoring (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature (S7's task, W22; Q-D1 to Q-D3 in experiment design 1.16) | scenarios/S7.md written by S7's task; REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 17, 19; REQ-RES-02, 03, 06 | W22 |
 | F6.14 S11 role isolation (v0.4) | — | scenarios.feature (W25's tasks; Q-E4, M-E5 to M-E8 in experiment design 1.14) | scenarios/S11.md and its requirements, written by W25's specification task; REQ-FMT-04 | W25 |
 
 **Coverage:**
@@ -232,8 +232,8 @@ Source: [task-181](../memory/task/task-181-an-external-evidence-page-on-the-site
 ## Amendment 1.12 (v0.4, W22 task-194, 2026-12-09)
 
 **§2** gains F6.4 (S4) and F6.7 (S7), with REQ-SCO-17, 18 and 19 (requirements 1.70), the held-out seed's
-requirements (REQ-ARC-03; REQ-CLI-06, 08, 10, 11 and 14; REQ-RUN-02; REQ-FMT-04, 06, 08 and 09; REQ-SCO-06, 07, 09
-and 12; REQ-RES-02, 03 and 06, each amended in 1.70) and the questions Q-F1, Q-F2 and Q-D1 to Q-D3 as experiment design 1.16 places them. Their scenario
-specifications (`scenarios/S4.md`, `scenarios/S7.md`) and acceptance scenarios are written by the two scenario tasks
-of W22. Source:
+requirements (REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11 and 14; REQ-RUN-02; REQ-FMT-04, 06, 08 and 09; REQ-SCO-06, 07,
+09 and 12; REQ-RES-02, 03 and 06, each amended in 1.70) and the questions Q-F1, Q-F2 and Q-D1 to Q-D3 as experiment
+design 1.16 places them. Their scenario specifications (`scenarios/S4.md`, `scenarios/S7.md`) and acceptance
+scenarios are written by the two scenario tasks of W22. Source:
 [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md).
