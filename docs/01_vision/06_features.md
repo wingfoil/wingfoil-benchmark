@@ -1,7 +1,7 @@
 # Features — WingFoil Benchmark
 
-**Version:** 1.7
-**Date:** 2026-11-24
+**Version:** 1.8
+**Date:** 2026-12-09
 **Status:** Approved
 **Traces to:** [05_journeys.md](05_journeys.md), [03_is-isnot.md](03_is-isnot.md); input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md)
 
@@ -51,7 +51,7 @@ decision in the experiment design.
 | F3.3 | **Dry run**: runs a single arm once, to measure real cost and calibrate difficulty. It feeds F1.2. | J3.7 | H | L | L |
 | F3.4 | **Scenario versioning**: any change creates a new version; results always record the version they ran. | J3.8 | M | L | L |
 | F3.6 | **Capability requirements and expected failures**: a scenario declares which harness capabilities it exercises. When the harness version under test lacks one (for example the WingFoil v0.2 pre-release has no workflow engine), the result is marked **expected failure** and published as a loss, never skipped. | vision (losses published equally) | H | L | M |
-| F3.5 | **Hold-out integration**: oracles and private scenarios are read from a configured path, used only for scoring, and never mounted into a container. | J2.5, J3.4 | H | L | L |
+| F3.5 | **Hold-out integration**: oracles and private scenarios are read from a configured path, used only for scoring, and never mounted into a container. Amended in 1.8: a fully held-out scenario's seed and step prompts are the one exception, read by the run to build the workspace and give each step's request; its oracle stays scoring's only and is never in a container. | J2.5, J3.4 | H | L | L |
 
 ## F4 — Scoring
 
@@ -90,10 +90,10 @@ phase. The IDs below are the candidates from the brief.
 | F6.1 | S1 — Implement a third-party spec with an official conformance suite | C Development | H | M | L |
 | F6.2 | S2 — Injected-bug hunt, with a false bug and a duplicate among the reports | D Maintenance & Quality | H | M | L |
 | F6.3 | S3 — Multi-session evolution, with a change request that contradicts an earlier decision | F Knowledge & Continuity | H | M | M |
-| F6.4 | S4 — Fictional domain with consistent invented rules | F Knowledge & Continuity | H | M | M |
+| F6.4 | S4 — Fictional domain with consistent invented rules (v0.4, W22, G-F): a domain invented for the benchmark, its rules only in the hold-out; later steps depend on rules and decisions recorded by earlier fresh sessions, with facts injected that cannot be inferred and one step where a recorded decision goes stale and has to be revised explicitly; answers Q-F1 and Q-F2 | F Knowledge & Continuity | H | M | M |
 | F6.5 | S5 — Spec authoring from an ambiguous stakeholder interview | A Inception & Specification | M | M | **H** |
 | F6.6 | S6 — Plan, then execute the plan in another session | B Planning & Management | M | H | **H** |
-| F6.7 | S7 — Legacy refactoring under characterization tests | D Maintenance & Quality | M | M | L |
+| F6.7 | S7 — Legacy refactoring under characterization tests (v0.4, W22, G-D): a legacy codebase written for the benchmark and kept in the hold-out; shipped characterization tests plus hidden tests that catch the regressions the shipped ones miss; a regression rate per step; answers Q-D1 to Q-D3 | D Maintenance & Quality | M | M | L |
 | F6.8 | S8 — Directive compliance across steps | E Governance & Compliance | M | L | M |
 | F6.9 | S9 — Parallel agents on overlapping tasks | G Collaboration | L | H | **H** |
 | F6.10 | M1 — Macro: mobile calculator app | C Development | M | H | M |
@@ -202,3 +202,13 @@ phase. The IDs below are the candidates from the brief.
     ([dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md)),
     primary category E, in wave W25, answering Q-E4. Both in v0.4 (sequencer 1.3). Source:
     [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md).
+
+13. **Amendment 1.8 (v0.4, W22, 2026-12-09) — F6.4 and F6.7 shaped.** The approver's choices of 2026-12-09 at
+    task-194's four decisions: S4's domain invented for the benchmark and held out (T5); S4 multi-step, with injected
+    facts and a stale-decision step; S7's seed written for the benchmark and held out (T5, T13); S7's oracle of shipped
+    characterization tests plus hidden tests, the regression rate per step a secondary metric, and an EvoScore-like
+    score described but not computed before a calibration shows it separates the arms. F3.5 amended to match: the
+    seed and step prompts of a fully held-out scenario are read by the run (REQ-CLI-10, REQ-RUN-02 as amended in
+    1.70), its oracle still by scoring only. Source:
+    [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md)
+    (experiment design 1.16, requirements 1.70).

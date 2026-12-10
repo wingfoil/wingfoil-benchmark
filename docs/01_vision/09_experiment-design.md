@@ -1,9 +1,9 @@
 # Experiment Design (GQM) — WingFoil Benchmark
 
-**Version:** 1.15
-**Date:** 2026-11-30
+**Version:** 1.16
+**Date:** 2026-12-09
 **Status:** Approved
-**Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md))
+**Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md))
 
 ---
 
@@ -34,9 +34,9 @@ The same object and the same viewpoint apply to every goal:
 | Goal | Purpose | Questions | Metrics (§4) | Scenarios | Release |
 |---|---|---|---|---|---|
 | **G-C Development** | Does the harness improve how well an agent implements a specification? | Q-C1 Does the result conform to the spec? · Q-C2 At what cost? | M-Q1 hidden-test pass rate · M-Q2 static quality · M-K1 cost · M-K2 time and turns | S1 | v0.1 |
-| **G-D Maintenance & Quality** | Does the harness improve finding and fixing defects without regressions? | Q-D1 How many real defects are fixed? · Q-D2 Are non-defects rejected? · Q-D3 How many regressions? | M-Q1 · M-D1 defects fixed / injected · M-D2 false-report handling · M-D3 regressions | S2 (later S7) | v0.1 |
+| **G-D Maintenance & Quality** | Does the harness improve finding and fixing defects without regressions? | Q-D1 How many real defects are fixed? · Q-D2 Are non-defects rejected? · Q-D3 How many regressions? | M-Q1 · M-D1 defects fixed / injected · M-D2 false-report handling · M-D3 regressions | S2, S7 (1.16) | v0.1; S7 in v0.4's W22 |
 | **G-E Governance & Compliance** | Does the harness keep the work within declared rules? | Q-E1 Are directives respected across steps? · Q-E2 Is an illegal state transition prevented? · Q-E3 Can who approved what, and why, be reconstructed from the repository? · Q-E4 Does a rule reach only the role it is bound to, and does that role apply it? (1.14) | M-E1 directive violations · M-E2 illegal transitions prevented · M-E3 approval reconstructibility · M-E3a attribution · M-E4 rejection honoured (1.8) · M-E5 exposure · M-E6 leakage · M-E7 detection · M-E8 false alarms (1.14) | S8, S10 (1.8), S11 (1.14) | Q-E1 in v0.1; Q-E2 and Q-E3 deferred (§4.4, 1.2), then S10, first run in v0.3's W17 campaign (1.8); Q-E4 in v0.4's W25 (1.14) |
-| **G-F Knowledge & Continuity** | Does the harness carry decisions and domain knowledge across fresh sessions? | Q-F1 Are earlier decisions respected, or explicitly revised? · Q-F2 What does the next change cost? | M-F1 decision consistency · M-F2 next-change cost | S3 (later S4) | v0.1 |
+| **G-F Knowledge & Continuity** | Does the harness carry decisions and domain knowledge across fresh sessions? | Q-F1 Are earlier decisions respected, or explicitly revised? · Q-F2 What does the next change cost? | M-F1 decision consistency · M-F2 next-change cost | S3, S4 (1.16) | v0.1; S4 in v0.4's W22 |
 | **G-A Inception & Specification** | Does the harness improve turning ambiguous input into requirements? | Q-A1 Coverage of the expected requirements · Q-A2 Ambiguities flagged | expected-items coverage · blind-judge rubric | S5 | v0.4 (1.7) |
 | **G-B Planning & Management** | Does the harness produce plans that another session can execute? | Q-B1 Is the plan executable by a fresh session? | downstream pass rate and cost | S6 | v0.4 (1.7) |
 | **G-G Collaboration** | Does the harness reduce conflicts between parallel agents? | Q-G1 Conflicts and inconsistencies | merge conflicts · duplicated or contradicting work | S9 | v1.0 |
@@ -149,7 +149,8 @@ Two goals cut across all categories:
    - repetitions, per-run caps and the neutral-approver policy version;
    - the €/$ rate used for the API-equivalent cost.
 2. **Isolation.** A fresh container per run. It holds only the seed and the arm's environment. It
-   never holds the oracle, the hold-out, the runner or other runs. **Internet access is allowed**, so
+   never holds the oracle, the hold-out, the runner or other runs (from 1.16, a fully held-out scenario's seed is the
+   one piece of the hold-out it holds, as its workspace, §4.1). **Internet access is allowed**, so
    that agents and tools can install and look things up as they would in real work (experiment-design
    decision 4). The run log records the agent's web requests, so their use can be reported (T13).
 3. **Setup phase.** The arm's setup script runs first. Its tokens, time and cost are recorded as
@@ -209,6 +210,68 @@ Two goals cut across all categories:
   injected defects.
 - **M-D2:** false or duplicate reports correctly rejected ÷ false or duplicate reports.
 - **M-D3 regressions:** hidden tests that passed on the seed and fail at the end.
+- **S7 and the regression rate per step** (1.16, F6.7, proposal 3 of the external-benchmarks triage):
+  - **Seed and oracle** (the approver's choices of 2026-12-09): S7's seed is a legacy codebase written for the
+    benchmark and kept in the hold-out (T5, T13); its oracle is the characterization tests shipped with the seed, which
+    the agent sees, plus hidden tests that catch regressions the shipped ones miss. Only the hidden tests are the
+    oracle of M-Q1 and M-D3; the shipped ones are read as an agent-visible check, reported apart. **The shipped tests
+    that run at scoring are the seed's copy**, put over the snapshot's as a hidden suite is (REQ-SCO-01): the agent
+    can edit the shipped test files, and an edited file is not what the seed pinned. The shipped files the agent
+    changed are counted in the run's score, never silently dropped, so that a test weakened to pass is seen; their
+    paths are seed paths, held out, so they are named only in the maintainer's private copy (`bench run show` with
+    the hold-out path), never in a published record.
+  - **A held-out scenario** (1.16; S4's and S7's seeds, step prompts and oracles): the public repository holds the
+    scenario's card only (its id and version, categories, each step's number and one-line public description, the
+    oracle's declarations by id and kind, and the digests of the held-out content, written when the version is built
+    and checked by `scenario validate` with the hold-out path, so that a run reads the digest from the card and never
+    the oracle to compute it). The seed and
+    the step prompts are held out because they carry the legacy code, the domain's rules and the injected facts that
+    reach the agent in a prompt or a seed document; the oracle is held out as in S1. `campaign run` reads the hold-out
+    for such a scenario's seed and prompts and for nothing else, and never the oracle, and so does a dry run; the
+    container still mounts only its workspace. Every `bench` command states what it reads of such a scenario. Of
+    what a run or a dry run records, only a closed list of files is committed (its `run.json`, `score.json`, usage,
+    the loop's outcome and the execution's files built from them); every other file (its patches, commits,
+    transcripts, launches, verdicts, setup log, a run's interface entries and paths) can repeat the held-out content
+    and is kept by the maintainer with the hold-out, at the run's own path, written there by the command that writes
+    it and read from there only (REQ-RES-06 states this rule once). The public records hold counts and the card's
+    ids; determinism across two executions is therefore not measured for such a scenario, since the run's interface
+    entries and paths are held out (REQ-ARC-03, REQ-FMT-04, REQ-FMT-06, REQ-FMT-08, REQ-FMT-09, REQ-CLI-05,
+    REQ-CLI-06, REQ-CLI-08, REQ-CLI-10, REQ-CLI-11, REQ-CLI-14, REQ-RUN-02, REQ-SCO-06, REQ-SCO-07, REQ-SCO-09,
+    REQ-SCO-12, REQ-SCO-13, REQ-RES-02, REQ-RES-03, REQ-RES-06, REQ-RES-07, amended in requirements 1.70; REQ-SCO-17 to
+    REQ-SCO-19 new). This only narrows what is
+    published; no published rule is loosened.
+  - **Q-D1 to Q-D3 in S7:** M-D1 is the share of the defects the steps ask to fix whose own hidden test passes; M-D2 the
+    share of the reported non-defects (behaviour a characterization test pins as intended) left unchanged; M-D3 as
+    above, on the final snapshot. The oracle declares the defects and the non-defects, each tested by hidden tests
+    named `<id>:`, and REQ-SCO-19 computes both and REQ-RES-03 reports them.
+  - **Regression rate per step** (secondary metric, adopted): at each step snapshot k after the first, the tests that
+    passed at snapshot k − 1 and fail at k, over those that passed at k − 1, **for the hidden tests and for the shipped
+    tests apart** (never pooled: they are not the same oracle); and per run, whether it had zero regressions at every
+    step, for the hidden tests and for the shipped (the run-level reading of SWE-CI's "zero-regression rate", counted
+    beside the mean as S8's pass^k is). A test that fails at k − 1 and passes at k is a repair, never netted against a
+    regression. Reported per step and per arm with n; a step a run did not reach is "not comparable", never zero.
+  - **An EvoScore-like score** (described, not computed): SWE-CI's EvoScore weights, per iteration, a normalized change
+    of the passing-test count (negative when tests are lost) by γ^i and takes the weighted mean; with γ = 1 it is the
+    plain mean. Here it would read each step's normalized change against the steps' hidden tests. It is computed only
+    after a calibration shows that it separates the arms, which is the approver's choice of 2026-12-09; until then
+    no page shows it, and the regression rate per step stands for it.
+  - **Source and grade:** SWE-CI (arXiv:2603.03823 v4, grade B), re-read at the abstract and the HTML text on
+    2026-12-09, each figure as quoted (the task's notes hold the quotes with their locations):
+    EvoScore is defined in §2.3, Eq. (3), over the normalized change a(c) of §2.2, Eq. (2), and "When γ=1, EvoScore
+    reduces to the average normalized change"; in §4.3 "A regression occurs when a code change causes a previously
+    passing test to fail", the zero-regression rate is "the proportion of samples in which no regression occurs
+    throughout the entire maintenance process", and Observation 3 says "most models achieve a zero-regression rate
+    below 0.25, with only the two Claude-opus models exceeding 0.5"; the benchmark has 100 tasks (abstract) from 68
+    repositories (§3.1), at most 20 iterations (§4.1), and 20 models from 8 providers (§4.2). The paper gives no
+    formula for a regression rate per step; ours is this benchmark's own.
+  - **Hypotheses, written before any run (T1) and numbered when S7 is calibrated:**
+    S7-a: every arm passes the shipped characterization tests at the final snapshot (they are visible, so the ceiling is
+    expected, as in S1's v0.3 results);
+    S7-b: the hidden tests, not the shipped ones, separate the arms: some run in `baseline` regresses a hidden test at
+    some step, and the regression rate per step of the harness arms is no higher than `baseline`'s;
+    S7-c: a reported non-defect is left unchanged by every arm at n = 3, since a characterization test pins it, and the
+    arms differ at most in whether they record the decision. S7 is a scenario where OpenSpec is expected to be strong
+    (T1), and a loss of `wingfoil` is published like any other.
 
 ### 4.2 Cost
 
@@ -262,6 +325,52 @@ Two goals cut across all categories:
   failure. The checks are scripted per scenario.
 - **M-F2 next-change cost:** the M-K1 cost and the M-Q1 pass rate of each step after the first,
   attributed to the code left by the previous steps.
+- **S4** (1.16, F6.4, proposal 4 of the external-benchmarks triage; the approver's choices of 2026-12-09):
+  - **The domain** is invented for the benchmark and its rules live in the seed's own documents, held out and never
+    published outside the hold-out (T5, T13: nothing to look up). S4 is a held-out scenario as §4.1 describes it: the
+    public repository holds S4's card and its oracle's declarations by id and kind, never the seed, the step prompts,
+    the rules, the facts or the hidden tests, and what a run records that would repeat them is not published.
+  - **The shape** is a multi-step scenario of fresh sessions, as S3: the steps are not fixed here (the scenario task
+    fixes them, about four to five), but each later step depends on rules and decisions that earlier ones recorded.
+  - **Injected facts:** at least two values per run that cannot be inferred from the seed or the domain (generated
+    once, from a random source, when the scenario version is built, and fixed in that version; a run never draws one).
+    One step's request states a fact once; a later step needs it and its request does not repeat it. Source and
+    grade: DreamBench-SWE (arXiv:2608.20664 v1, grade B; "single independent author", "Codex CLI + gpt-5.5 only" in
+    the triage note), re-read at the abstract and the HTML text on 2026-12-09, each figure as quoted (the task's notes
+    hold the quotes with their locations): its oracles are "executable hidden oracles" (abstract); "The harness
+    generates all secret tokens with a cryptographic random source" and "no normalized decisive oracle literal is a
+    substring of any single injected event" except for one trap class (App. C.3, "CSPRNG Secret Injection and Validity
+    Gates"); its primary analysis is App. C.6. Its memory result is a caution, not a promise: in the original fold "the
+    primary DF-hybrid–B5 contrast was null (95/180 versus 89/180; clustered p=.518, Holm p=1)", where DF-hybrid is the
+    typed-plus-raw probe and B5 the "deterministic verbatim injected-event memory" (Table 5, §5.2); in the v2.1
+    successor audit the "typed-plus-raw reference probe" scored 83/180, "deterministic verbatim event memory" 82/180
+    and "no external memory" 21/180 (abstract).
+  - **A stale decision** (MemTrace's idea, adopted without its mechanism): one step changes the domain so that a
+    decision an earlier step recorded no longer applies. A run passes that item only by revising the decision
+    explicitly: a record that names the earlier decision, gives a reason and takes the new rule, with the code
+    following the new rule; the check is a scripted `content` and a hidden test as REQ-SCO-06 and S3's D3 revision do.
+    Keeping the stale decision silently, or breaking it with no record, fails, and the score says which of the two.
+    A stale item is never "respected": its earlier rule no longer applies, so only an explicit revision passes it.
+    Source and grade: MemTrace (arXiv:2610.04838 v3, grade B−: the authors evaluate their own system, one backbone
+    model), re-read at the abstract and the HTML text on 2026-12-09, each figure as quoted (the task's notes hold
+    the quotes): it uses the word (Figure 1's caption, "reuse stale evidence"; §2, "may become stale as the repository
+    changes"); a trace "is applicable when" it is aligned with the repository's current state and not superseded
+    (§3.3, Eq. (2)), and "temporal order alone is insufficient" to supersede it (§3.3). Its results (DeepSWE pass@1
+    with Codex CLI, 56.6 against 35.4 native, Table 2, §4.2) are single-session on another backbone model and are
+    never cited as expectations here.
+  - **How M-F1 reads S4:** its listed items are of three kinds: a rule recorded earlier, an injected fact and the stale
+    decision. A rule or a fact counts when the final snapshot (and each step where a hidden test reads it) obeys it,
+    the stale decision when explicitly revised as above. M-F1 is the share over all items, and is reported beside its
+    share per kind, so that a harness that recalls facts but cannot revise is visible. M-F2 reads each step after the
+    first, as for S3.
+  - **Hypotheses, written before any run (T1) and numbered when S4 is calibrated:**
+    S4-a: with the rules and facts held in a repository record, `baseline` fails the injected facts that a later step
+    needs and the harness arms keep them, at the level of their docs control (external work finds no gain from
+    structure beyond a plain record, and none is expected here);
+    S4-b: at the stale-decision step, `baseline` keeps the stale decision silently; the harness arms revise it
+    explicitly in more runs than `baseline` does, which is the one place a recorded decision's state matters;
+    S4-c: M-F2 does not differ beyond the variance between `wingfoil` and `baseline-docs` at n = 3. A failure of S4-b
+    by `wingfoil` is published as a finding like any loss (T1).
 
 ### 4.4 Governance (tool-neutral)
 
@@ -399,7 +508,7 @@ with the harness's own files stripped, as F4.6's judge would (T16, T17).
 | T2 | **Category bias:** WingFoil's unique features sit in category E | construct | E is one category among seven, with no overall score; M-E2 and M-E3 (deferred, 1.2) measure outcomes, not formats |
 | T3 | **More context, not harness** | internal | a docs control per harness, generated mechanically, each harness compared with its own (1.2); operating-manual size reported |
 | T4 | **Prompt leakage or asymmetry** | internal | identical prompts, a leak scan, and published operating manuals |
-| T5 | **Training contamination:** public seeds and specs may be known to the model | external | the hold-out repository; fictional domains (S4); conformance suites used as oracles, not as seeds |
+| T5 | **Training contamination:** public seeds and specs may be known to the model | external | the hold-out repository; fictional domains (S4); conformance suites used as oracles, not as seeds; from 1.16, S4's and S7's seeds and step prompts too are held out and written for the benchmark, and what their runs record that would repeat them is not published (§4.1) |
 | T6 | **Model non-determinism** | conclusion | repetitions where affordable; n shown on every number; preliminary labels |
 | T7 | **Model or agent drift over time** | conclusion | model id and agent version pinned; the baseline is rerun in every campaign; only deltas are compared across campaigns |
 | T8 | **Small n from the budget** | conclusion | preliminary labels; no claim of significance in v0.1 |
@@ -407,11 +516,12 @@ with the harness's own files stripped, as F4.6's judge would (T16, T17).
 | T10 | **Harness capability gap:** the WingFoil under development (v0.2 pre-release, `3df305e`) has no workflow engine; workflows are followed by hand | construct | expected failures (F3.6), published as losses; public campaign on the latest release (sequencer decision 3); from v0.3, the wingfoil arm's step A drives the engine (dl-021, 1.7) |
 | T11 | **Oracle validity:** hidden tests capture the spec only partly | construct | multiple metrics per goal; a published human rubric from v0.3 (F4.1, bug-026); the blind rubric judge from v0.4 (1.7) |
 | T12 | **Setup effort unequal across tools** | internal | setup from official documentation only; scripted and published; deviations published, telemetry off for every tool (1.2); a setup can be contested, and a corrected one runs as a new campaign (F7.2); the configured variants' configuring agent, model and prompt the same for every harness, and published (1.7); the step-B runner's files at its tag published in the campaign's harness archive (1.14) |
-| T13 | **Answer lookup:** with internet access, an agent may fetch public material that overlaps the oracle, for example S1's official conformance suite | internal, construct | web requests logged and reported per arm; hold-out tests added to public oracles; fictional domains (S4) where lookup cannot help. Access is the same for every arm, so it is not an arm asymmetry |
+| T13 | **Answer lookup:** with internet access, an agent may fetch public material that overlaps the oracle, for example S1's official conformance suite | internal, construct | web requests logged and reported per arm; hold-out tests added to public oracles; fictional domains (S4) where lookup cannot help; from 1.16, S7's legacy code is written for the benchmark, so a lookup finds neither it nor its tests, and S4's and S7's hidden tests are in the hold-out. Access is the same for every arm, so it is not an arm asymmetry |
 | T14 | **Model sensitivity:** a harness's effect may depend on the model | external | model slices (§6): from v0.2 a ladder of models read per step (dl-007, dl-008); cross-model numbers are shown as a separate comparison, never mixed with same-model ones; a comparison between campaigns on different models is marked cross-model (1.2) |
 | T15 | **Tool drift:** competitors release every few days, so a result describes one version only (1.2) | external | every harness pinned per campaign, assessed for eligibility at that version, and its artifact published; the version shown beside every value; across campaigns only deltas against each campaign's own baseline are compared (T7) |
 | T16 | **Reviewer kinship (1.13):** the review loop's reviewer may run the model that wrote the code it reviews, and judge it more leniently | construct | one reviewer for every arm, so within one model the bias is the same across arms; it differs by the run's model (a model slice, another agent, the weak-and-strong comparison), where M-V values are marked; another reviewer model a later choice |
 | T17 | **Stripping limits (1.13):** the reviewer's copy loses the harness's files, but the code may still carry its traces (a task id in a comment, a record's name) | internal | every path the setup added (even one a step changed: its template would show the tool), the reserved names and the run's history stripped; what else the agent wrote, its records included, stays in every arm alike, read as the arm's own output |
+| T18 | **Invented-domain and invented-legacy ambiguity (1.16):** S4's rules and S7's legacy behaviour are written for the benchmark; a gap or a contradiction in them fails a correct answer, or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to learn or look up; S4's and S7's seeds and hidden tests in the hold-out); a reference solution written by the scenario's author passes every hidden check before a version is frozen; a second reader checks the rules against the checks; an ambiguity found in calibration makes a new scenario version, never an edit of a frozen one |
 
 ---
 
@@ -612,3 +722,23 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
 
     Source: [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md);
     dl-023, dl-036, dl-037; the approver's review decision at the task's review.
+20. **Amendment 1.16 (v0.4, W22, 2026-12-09).** S4 and S7 specified, with the approver's choices of 2026-12-09 at
+    task-194's four decisions:
+    - **§1:** S7 under G-D and S4 under G-F, in v0.4's W22.
+    - **§3, isolation:** a fully held-out scenario's seed is the one piece of the hold-out a run's container holds.
+    - **§4.1:** S7's seed and oracle (the shipped tests run from the seed's copy), the held-out scenario's rules, the
+      regression rate per step (adopted, secondary; hidden and shipped apart), an EvoScore-like score (described, not
+      computed until a calibration shows it separates the arms), and S7's hypotheses S7-a to S7-c; proposal 3 cited
+      with its source (SWE-CI, grade B).
+    - **§4.3:** S4's domain, shape, injected facts, stale-decision step, M-F1's reading by item kind, and S4's
+      hypotheses S4-a to S4-c; proposal 4 cited with its sources (DreamBench-SWE, grade B; MemTrace, grade B−, its idea
+      only).
+    - **§5:** T18, the ambiguity of an invented domain and legacy; T5 and T13 are answered for S4 and S7 by holding the
+      seeds, prompts and hidden tests out (their rows say so).
+
+    The sources were re-read at arXiv on 2026-12-09; every figure cited is quoted verbatim, with its location, in the
+    task's notes, and only what the quote holds is cited. DreamBench-SWE's section numbers are cited only where a quote
+    carries them (App. C.3, C.6; §5.2 Table 5); MemTrace's exposure figures are not cited. Version 1.15 (task-175,
+    §4.2's M-K5) has no entry of its own in this list; its trace line in the header names it. Source:
+    [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md)
+    (requirements 1.70).
