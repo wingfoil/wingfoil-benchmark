@@ -2,7 +2,7 @@
 id: plan-012-governance-evolution-runner-1.2.19-the-integration-prompt-on-merge-the-readable-log-and-the-release-file-fixes
 type: plan
 title: "governance-evolution — runner-1.2.19, the integration prompt on merge, the readable log and the release-file fixes"
-status: active
+status: done
 workflow: governance-evolution
 phase: assess
 tags: ["governance","runner","v0.4"]
