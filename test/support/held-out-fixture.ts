@@ -14,14 +14,14 @@ export const HX = { id: 'HX', version: '1.0' } as const;
 /** The fixture's card digests, as its card holds them. */
 export const HX_DIGEST = {
   inputs: 'sha256:ee78bada2359ef3dd30dfc9e480373cd526acfd388f3aea6e6570c3199a5f1bd',
-  oracle: 'sha256:1d78ab0b67c69d09bb0498acfa7d7e44908204f719c2cd06f33ed5660d478a90',
+  oracle: 'sha256:6c2f7ada5f8ce89c8f58ffe49e8ea700fca289a40f4b1608486a7b16bc83fb72',
 } as const;
 
 /** The fixture's fact D2, stated by step 1's prompt: a literal of its hidden test. */
 export const HX_FACT = 'for the party table';
 
 /** A hidden test name of the fixture's suite. */
-export const HX_TEST_NAME = 'D1 scales every quantity in proportion to the servings';
+export const HX_TEST_NAME = 'D1: scales every quantity in proportion to the servings';
 
 /**
  * A repository holding HX's card and the benchmark's leak-scan declarations, in a temporary directory; `change` edits

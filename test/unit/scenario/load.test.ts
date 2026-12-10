@@ -79,7 +79,8 @@ describe('loadScenario', () => {
       },
     ]);
     expect(result.value.oracle.thirdParty[0]?.license).toBe('Apache-2.0');
-    expect(result.value.holdout).toBe(true);
+    // A published `holdout: true` reads as `additions` (REQ-FMT-04 as amended in 1.70).
+    expect(result.value.holdout).toBe('additions');
     expect(result.value.dir).toBe(join(root, 'S9', '1.0'));
   });
 

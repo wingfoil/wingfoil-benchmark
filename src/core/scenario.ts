@@ -306,9 +306,88 @@ export type CheckFile = z.infer<typeof checkFileSchema>;
  * public hidden tests start their name with, and the content check recording its revision when the
  * scenario revises it. Whether that check exists, and is a content check, is the loader's.
  */
-const decision = z.strictObject({
-  id: z.string().regex(/^[A-Z][A-Za-z0-9]*$/, 'must be a capitalised word, such as D1'),
-  revised_by: z.string().optional(),
+const decision = z
+  .strictObject({
+    id: z.string().regex(/^[A-Z][A-Za-z0-9]*$/, 'must be a capitalised word, such as D1'),
+    revised_by: z.string().optional(),
+    // REQ-FMT-04 as amended in 1.70 (b): `rule` when absent, so S3's declarations stand.
+    kind: z.enum(['rule', 'fact', 'stale']).default('rule'),
+    stated_at: z.number().int().min(1).optional(),
+  })
+  .superRefine((entry, ctx) => {
+    if (entry.kind === 'fact' && entry.stated_at === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['stated_at'],
+        message: 'is required for a fact: the step that states it',
+      });
+    }
+    if (entry.kind !== 'fact' && entry.stated_at !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['stated_at'],
+        message: `is for a fact only, not a ${entry.kind}`,
+      });
+    }
+    if (entry.kind === 'stale' && entry.revised_by === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['revised_by'],
+        message: 'is required for a stale decision: the content check recording its revision',
+      });
+    }
+  });
+
+/** What a decision is (REQ-FMT-04 as amended in 1.70): a rule, a fact stated by a step's prompt, or a stale rule. */
+export type DecisionKind = 'rule' | 'fact' | 'stale';
+
+/**
+ * Where a scenario version's oracle lives (REQ-FMT-04 as amended in 1.70): `none`, `additions` (the former `true`:
+ * hidden tests added in the hold-out) or `full` (seed, prompts and oracle in the hold-out, the card alone public). The
+ * published versions keep their `true` and `false`, which their scenario hash covers: they read as `additions` and
+ * `none`.
+ */
+export const HOLDOUT_MODES = ['none', 'additions', 'full'] as const;
+
+/** One of {@link HOLDOUT_MODES}. */
+export type HoldoutMode = (typeof HOLDOUT_MODES)[number];
+
+const holdoutMode = z.preprocess(
+  (value) => (value === true ? 'additions' : value === false ? 'none' : value),
+  z.enum(HOLDOUT_MODES, { error: (issue) => (issue.input === undefined ? 'is required' : undefined) }),
+);
+
+/** A digest of held-out content (REQ-FMT-04 as amended in 1.70): `sha256:<hex>`. */
+const heldOutDigest = z.string().regex(/^sha256:[0-9a-f]{64}$/, 'must be sha256:<64 lowercase hex digits>');
+
+/** The steps of a version: numbered 1, 2, 3 … in order, at most 99 (two digits name a step). */
+function numberedSteps<T extends z.ZodType<{ n: number }>>(item: T) {
+  return (
+    z
+      .array(item)
+      .min(1)
+      // A step is named with two digits, in its commit message and in `steps/<NN>/` (REQ-RUN-05,
+      // REQ-FMT-06). Beyond 99 the two stop agreeing: `steps/100` sorts before `steps/99` in any
+      // listing, and `step 100` breaks the message shape mid-run. No scenario of v0.1 comes near it.
+      .max(99, 'must not have more steps than two digits can name')
+      .superRefine((steps, ctx) => {
+        steps.forEach((s, index) => {
+          if (s.n !== index + 1) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [index, 'n'],
+              message: `must be ${index + 1}: steps are numbered 1, 2, 3 … in order`,
+            });
+          }
+        });
+      })
+  );
+}
+
+/** A separate approver (task-118, open question 1 option (b1)): then the agent never holds the approver role. */
+const approverSchema = z.strictObject({
+  name: z.string().refine((text) => text.trim() !== '', 'must not be empty'),
+  email: z.string().regex(/^[^\s@]+@[^\s@]+$/, 'must be an e-mail address'),
 });
 
 /** REQ-FMT-04: the `scenario.yaml` of `scenarios/<id>/<version>/`. Unknown keys are rejected. */
@@ -327,27 +406,11 @@ export const scenarioSchema = z.strictObject({
   gqm: uniqueList(z.string().regex(/^(Q-[A-G]\d+|G-X\d+)$/, 'must look like Q-C1 or G-X1')).min(1),
   capabilities: uniqueList(kebabName),
   seed: relativePath,
-  steps: z
-    .array(step)
-    .min(1)
-    // A step is named with two digits, in its commit message and in `steps/<NN>/` (REQ-RUN-05,
-    // REQ-FMT-06). Beyond 99 the two stop agreeing: `steps/100` sorts before `steps/99` in any
-    // listing, and `step 100` breaks the message shape mid-run. No scenario of v0.1 comes near it.
-    .max(99, 'must not have more steps than two digits can name')
-    .superRefine((steps, ctx) => {
-      steps.forEach((s, index) => {
-        if (s.n !== index + 1) {
-          ctx.addIssue({
-            code: 'custom',
-            path: [index, 'n'],
-            message: `must be ${index + 1}: steps are numbered 1, 2, 3 … in order`,
-          });
-        }
-      });
-      if (new Set(steps.map((s) => samePathKey(s.prompt_file))).size !== steps.length) {
-        ctx.addIssue({ code: 'custom', path: [], message: 'must not declare the same prompt_file twice' });
-      }
-    }),
+  steps: numberedSteps(step).superRefine((steps, ctx) => {
+    if (new Set(steps.map((s) => samePathKey(s.prompt_file))).size !== steps.length) {
+      ctx.addIssue({ code: 'custom', path: [], message: 'must not declare the same prompt_file twice' });
+    }
+  }),
   oracle: z.strictObject({
     suites,
     checks: z
@@ -360,18 +423,70 @@ export const scenarioSchema = z.strictObject({
     third_party: thirdParties.default([]),
     decisions: z.array(decision).default([]),
   }),
-  holdout: z.boolean(),
-  /** A separate approver (task-118, open question 1 option (b1)): then the agent never holds the approver role. */
-  approver: z
-    .strictObject({
-      name: z.string().refine((text) => text.trim() !== '', 'must not be empty'),
-      email: z.string().regex(/^[^\s@]+@[^\s@]+$/, 'must be an e-mail address'),
-    })
-    .optional(),
+  // A `scenario.yaml` with `holdout: full` is a card ({@link cardSchema}), which the loader reads instead of this.
+  holdout: holdoutMode,
+  approver: approverSchema.optional(),
 });
 
 /** A `scenario.yaml` as parsed, with relative paths. */
 export type ScenarioFile = z.infer<typeof scenarioSchema>;
+
+/** One line of text with something besides whitespace: a card's public description of a step. */
+const oneLine = z
+  .string()
+  .refine((text) => text.trim() !== '' && !text.includes('\n'), 'must be one line of text');
+
+/** The kinds of check a card may declare: those {@link checkFileSchema} reads. */
+const CHECK_KINDS = [
+  'content',
+  'unchanged',
+  'dependencies',
+  'ast',
+  'gate',
+  'attribution',
+  'rejection',
+] as const;
+
+/**
+ * The public card of a full hold-out version (REQ-FMT-04 as amended in 1.70 (a)): what the version is, each step's
+ * number and one-line public description, the oracle's declarations by id and kind, and the digests of the held-out
+ * content. No path, no prompt text and no literal: the seed, the prompts and the oracle lie in the hold-out at the
+ * layout `src/scenario/held-out.ts` names. `holdout_digest` is optional here so that `bench scenario validate` can
+ * print the values to copy into a card being built; it refuses a card without it.
+ */
+export const cardSchema = z.strictObject({
+  id: z.string().regex(SCENARIO_ID, 'must look like S1, M2 or T0'),
+  version: z.string().regex(SCENARIO_VERSION, 'must look like 1.0'),
+  categories,
+  profiles: uniqueList(z.enum(PROFILES)).min(1),
+  gqm: uniqueList(z.string().regex(/^(Q-[A-G]\d+|G-X\d+)$/, 'must look like Q-C1 or G-X1')).min(1),
+  capabilities: uniqueList(kebabName),
+  steps: numberedSteps(
+    z.strictObject({ n: z.number().int(), description: oneLine, verdict: verdict.optional() }),
+  ),
+  oracle: z.strictObject({
+    suites: z
+      .array(z.strictObject({ id: kebabName, after_steps: uniqueList(z.number().int()).min(1) }))
+      .refine(
+        (list) => new Set(list.map((entry) => entry.id)).size === list.length,
+        'must not repeat a suite id',
+      ),
+    checks: z
+      .array(z.strictObject({ id: kebabName, kind: z.enum(CHECK_KINDS) }))
+      .refine(
+        (list) => new Set(list.map((entry) => entry.id)).size === list.length,
+        'must not repeat a check id',
+      )
+      .default([]),
+    decisions: z.array(decision).default([]),
+  }),
+  holdout: z.literal('full'),
+  holdout_digest: z.strictObject({ inputs: heldOutDigest, oracle: heldOutDigest }).optional(),
+  approver: approverSchema.optional(),
+});
+
+/** A full hold-out version's card as parsed. */
+export type CardFile = z.infer<typeof cardSchema>;
 /** One of the categories A–G. */
 export type Category = (typeof CATEGORIES)[number];
 /** One of the result profiles. */
@@ -476,10 +591,28 @@ export type Check =
   | AttributionCheck
   | RejectionCheck;
 
-/** A decision M-F1 checks (REQ-SCO-12): its id, and the content check that records its revision, if any. */
+/**
+ * A decision M-F1 checks (REQ-SCO-12): its id, its kind (REQ-FMT-04 as amended in 1.70: `rule` by default), the step
+ * whose prompt states a `fact`, and the content check that records its revision, if any.
+ */
 export interface Decision {
   readonly id: string;
+  readonly kind: DecisionKind;
+  readonly statedAt?: number;
   readonly revisedBy?: string;
+}
+
+/**
+ * What a full hold-out version holds besides a public one's (REQ-FMT-04 as amended in 1.70): where its held-out content
+ * was read (`<hold-out>/scenarios/<id>/<version>/`), what of it was read (`inputs`, the seed and prompts only, for a run;
+ * `all` for validate and scoring), and its card's digests, absent from a card being built.
+ */
+export interface HeldOut {
+  readonly dir: string;
+  readonly read: 'inputs' | 'all';
+  readonly digest?: { readonly inputs: string; readonly oracle: string };
+  /** The card itself, `scenarios/<id>/<version>/scenario.yaml`: the version's whole public tree. */
+  readonly cardFile: string;
 }
 
 /** A configuration a scenario version holds (REQ-FMT-04 as amended in 1.50). */
@@ -509,6 +642,8 @@ export interface Scenario {
     readonly n: number;
     readonly promptPath: string;
     readonly verdict?: StepVerdict;
+    /** A full hold-out version's one-line public description of the step, from its card. */
+    readonly description?: string;
   }[];
   readonly oracle: {
     /** The suites of hidden tests (dl-001), in declaration order, each with its steps in ascending order. */
@@ -520,7 +655,12 @@ export interface Scenario {
     /** The decisions M-F1 checks (REQ-SCO-12, task-039), in declaration order; none by default. */
     readonly decisions: readonly Decision[];
   };
-  readonly holdout: boolean;
+  readonly holdout: HoldoutMode;
+  /**
+   * A full hold-out version's held-out content (REQ-FMT-04 as amended in 1.70): `dir` above is then the hold-out's
+   * version directory, where its seed, prompts and oracle lie, and each step has its card's public description.
+   */
+  readonly heldOut?: HeldOut;
   /** The separate approver, when the scenario declares one (task-118): the agent is then a developer only. */
   readonly approver?: { readonly name: string; readonly email: string };
   /**

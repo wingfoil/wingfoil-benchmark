@@ -44,7 +44,11 @@ describe('oracle.decisions (REQ-FMT-04 as amended in 1.14, task-039)', () => {
     const root = scenarioWith([{ id: 'D2' }, { id: 'D1', revised_by: 'decision' }]);
     const result = loadScenario(root, 'S9', '1.0');
     if (!result.ok) throw new Error(JSON.stringify(result.issues));
-    expect(result.value.oracle.decisions).toEqual([{ id: 'D2' }, { id: 'D1', revisedBy: 'decision' }]);
+    // A decision with no kind is a rule (REQ-FMT-04 as amended in 1.70).
+    expect(result.value.oracle.decisions).toEqual([
+      { id: 'D2', kind: 'rule' },
+      { id: 'D1', kind: 'rule', revisedBy: 'decision' },
+    ]);
   });
 
   it('refuses an id that is not a capitalised word, and an unknown key', () => {

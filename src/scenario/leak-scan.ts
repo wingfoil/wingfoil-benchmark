@@ -74,11 +74,83 @@ export function harnessMentions(text: string, names: readonly string[]): string[
  */
 const PROSE_WORD = /^\p{Lu}?\p{Ll}+$/u;
 
-/** A source of content the agent must not see: a label for messages, and what to look for. */
+/**
+ * A source of content the agent must not see: a label for messages, and what to look for. `statedAt`, for a fact's
+ * literals (REQ-FMT-08 as amended in 1.70): the one step whose prompt may hold them.
+ */
 interface Source {
   readonly label: string;
   readonly needles: readonly string[];
   readonly verb: 'holds a literal of' | 'repeats a line of';
+  readonly statedAt?: number;
+}
+
+/** A test's call and its name: `it('…'`, `test("…"`, with any modifier such as `it.skip(`. */
+const TEST_CALL = /\b(?:it|test)(?:\.\w+)?\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+
+/**
+ * The literals of a full hold-out's fact decisions in one oracle file (REQ-FMT-08 as amended in 1.70 (a)): a fact's
+ * hidden tests start their name with its id (REQ-SCO-12), and the literals from such a test's call to the next test's
+ * are the fact's, its name excepted. Each fact's literals, by fact id; a literal another test holds too stays the
+ * file's other content as well.
+ */
+export function factLiterals(
+  text: string,
+  facts: readonly string[],
+  minLength: number,
+): { readonly facts: ReadonlyMap<string, readonly string[]>; readonly others: readonly string[] } {
+  const calls = [...text.matchAll(TEST_CALL)].map((match) => ({
+    at: match.index,
+    name: (match[2] ?? '').replace(/\\(.)/g, '$1'),
+  }));
+  const byFact = new Map<string, string[]>();
+  const others = new Set<string>(oracleLiterals(text.slice(0, calls[0]?.at ?? text.length), minLength));
+  calls.forEach((call, index) => {
+    const segment = text.slice(call.at, calls[index + 1]?.at ?? text.length);
+    const fact = facts.find((id) => new RegExp(`^${id}\\b`).test(call.name));
+    const literals = oracleLiterals(segment, minLength);
+    if (fact === undefined) {
+      for (const literal of literals) others.add(literal);
+      return;
+    }
+    others.add(call.name);
+    const own = byFact.get(fact) ?? [];
+    for (const literal of literals) if (literal !== call.name && !own.includes(literal)) own.push(literal);
+    byFact.set(fact, own);
+  });
+  if (calls.length === 0) for (const literal of oracleLiterals(text, minLength)) others.add(literal);
+  return { facts: byFact, others: [...others].filter((literal) => literal.length >= minLength) };
+}
+
+/** An oracle file's sources: the file's literals, or for a full hold-out version its facts' apart (1.70). */
+function oracleSources(scenario: Scenario, file: string, min: number): Source[] {
+  const label = relative(scenario.dir, file);
+  const text = readFileSync(file, 'utf8');
+  if (scenario.heldOut === undefined) {
+    return [{ label, needles: oracleLiterals(text, min), verb: 'holds a literal of' }];
+  }
+  const facts = scenario.oracle.decisions.filter((decision) => decision.kind === 'fact');
+  const split = factLiterals(
+    text,
+    facts.map((decision) => decision.id),
+    min,
+  );
+  return [
+    { label, needles: split.others, verb: 'holds a literal of' as const },
+    ...facts.flatMap((decision): Source[] => {
+      const needles = split.facts.get(decision.id) ?? [];
+      return needles.length === 0
+        ? []
+        : [
+            {
+              label: `${label} (the fact ${decision.id}, stated at step ${decision.statedAt ?? 0})`,
+              needles,
+              verb: 'holds a literal of' as const,
+              ...(decision.statedAt === undefined ? {} : { statedAt: decision.statedAt }),
+            },
+          ];
+    }),
+  ];
 }
 
 /**
@@ -92,11 +164,7 @@ export function scanScenario(
 ): Issue[] {
   const min = declarations.oracle_literal_min_length;
   const oracle: Source[] = [
-    ...oracleFiles(scenario).map((file) => ({
-      label: relative(scenario.dir, file),
-      needles: oracleLiterals(readFileSync(file, 'utf8'), min),
-      verb: 'holds a literal of' as const,
-    })),
+    ...oracleFiles(scenario).flatMap((file) => oracleSources(scenario, file, min)),
     ...(holdout === undefined
       ? []
       : holdout.files.map((file) => ({
@@ -135,10 +203,18 @@ export function scanScenario(
     for (const mention of harnessMentions(text, declarations.harness_names)) {
       issues.push({ path, message: `names the harness '${mention}'` });
     }
-    for (const source of leaks(text, promptSources)) {
+    // A fact's literal stands in its stating step's prompt by design (REQ-FMT-08 as amended in 1.70 (a)).
+    const scanned = promptSources.filter((source) => source.statedAt !== step.n);
+    for (const source of leaks(text, scanned)) {
       issues.push({ path, message: `${source.verb} ${source.label}` });
     }
   });
+  // A full hold-out version's card is public: it holds no literal of the hold-out (REQ-FMT-08 as amended in 1.70 (c)).
+  if (scenario.heldOut !== undefined) {
+    for (const source of leaks(readFileSync(scenario.heldOut.cardFile, 'utf8'), oracle)) {
+      issues.push({ path: 'scenario.yaml', message: `${source.verb} ${source.label}` });
+    }
+  }
   for (const reserved of reservedIn(scenario.seedDir)) {
     issues.push({ path: 'seed', message: `holds ${reserved}, which a run's setup reserves` });
   }

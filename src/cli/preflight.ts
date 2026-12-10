@@ -153,7 +153,10 @@ export function campaignRequirements(
     if (variable !== undefined)
       requirements.push(requirement(env, variable, `harness clone of ${tool}`, 'run', directory));
   }
-  if (campaign.scenarios.some((scenario) => scenario.holdout))
+  // A full hold-out version's run reads its seed and prompts there (REQ-CLI-10 as amended in 1.70): the run needs it.
+  if (campaign.scenarios.some((scenario) => scenario.holdout === 'full'))
+    requirements.push(requirement(env, HOLDOUT_VARIABLE, 'hold-out', 'run', holdoutRoot));
+  else if (campaign.scenarios.some((scenario) => scenario.holdout === 'additions'))
     requirements.push(requirement(env, HOLDOUT_VARIABLE, 'hold-out', 'score', holdoutRoot));
   return requirements;
 }

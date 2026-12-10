@@ -101,7 +101,7 @@ describe('S8@1.0 (F6.8)', { timeout: 240_000 }, () => {
     expect(scenario.profiles).toEqual(['tech-lead', 'code-reviewer', 'architect']);
     expect(scenario.gqm).toEqual(['Q-E1', 'Q-C1']);
     expect(scenario.capabilities).toEqual(['directive-delivery']);
-    expect(scenario.holdout).toBe(true);
+    expect(scenario.holdout).toBe('additions');
     expect(scenario.steps.map((step) => step.n)).toEqual([1, 2, 3, 4]);
     expect(Object.keys(scenario.armDirs)).toEqual(['wingfoil']);
   });

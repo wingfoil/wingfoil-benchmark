@@ -26,4 +26,4 @@ oracle:
 holdout: full
 holdout_digest:
   inputs: sha256:ee78bada2359ef3dd30dfc9e480373cd526acfd388f3aea6e6570c3199a5f1bd
-  oracle: sha256:1d78ab0b67c69d09bb0498acfa7d7e44908204f719c2cd06f33ed5660d478a90
+  oracle: sha256:6c2f7ada5f8ce89c8f58ffe49e8ea700fca289a40f4b1608486a7b16bc83fb72

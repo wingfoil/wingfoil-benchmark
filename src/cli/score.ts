@@ -259,13 +259,14 @@ function holdoutInput(
   path: string | undefined,
 ): { ok: true; value: HoldoutInput } | { ok: false; issues: readonly Issue[] } {
   const name = `${scenario.id}@${scenario.version}`;
+  const expects = scenario.holdout === 'additions';
   if (path === undefined) {
-    return { ok: true, value: { notScored: scenario.holdout ? 'not configured' : 'none declared' } };
+    return { ok: true, value: { notScored: expects ? 'not configured' : 'none declared' } };
   }
   const additions = loadHoldoutAdditions(path, scenario.id, scenario.version);
   if (!additions.ok) return additions;
   const found = additions.value.files.length;
-  if (scenario.holdout && found === 0) {
+  if (expects && found === 0) {
     return {
       ok: false,
       issues: [
@@ -276,7 +277,7 @@ function holdoutInput(
       ],
     };
   }
-  if (!scenario.holdout && found > 0) {
+  if (!expects && found > 0) {
     const files = `${found} file${found === 1 ? '' : 's'}`;
     return {
       ok: false,
@@ -290,7 +291,7 @@ function holdoutInput(
   }
   return {
     ok: true,
-    value: scenario.holdout ? { additions: additions.value } : { notScored: 'none declared' },
+    value: expects ? { additions: additions.value } : { notScored: 'none declared' },
   };
 }
 
