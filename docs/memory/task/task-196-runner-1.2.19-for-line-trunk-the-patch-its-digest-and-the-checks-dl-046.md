@@ -70,3 +70,37 @@ after task-194, which edits both, is done.
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Built on 2026-12-10 in the approver's session, on branch `task/task-196-runner-1.2.19` in its own worktree, from `main`
+at `dc054c7a` (dl-046 approved, the task in `pending`, so the runner, which launches `work-item` only from `backlog`,
+leaves it alone). The loop kept running on task-194: nothing here touches the trunk checkout.
+
+| Item | Commit |
+| --- | --- |
+| Red: VERSION `1.2.19` and dl-046's digest in the config test | `3f3f53b4` (1 failed, 16 passed) |
+| The patch | `af07e75a` |
+| D8 in `docs/pack-deviations.md` | `db46786f`, `6ccc34d6` |
+
+- **AC1, the patch.** `patches/from-1.2.16-to-1.2.19.patch` is in runner commit `b8283a4` ("Patches to 1.2.19"), after
+  the tag `runner-1.2.19` (`6246738`), as for task-192. `git apply --check` is clean; it changes 6 files:
+  `scripts/runner/{MANIFEST.sha256,VERSION,gate.mjs,lib.mjs,run.mjs,runner.test.mjs}`. Each equals the tag's copy:
+  `git -C <runner package> show runner-1.2.19:common/<file> | cmp - <file>` is silent for all 6.
+- **AC2, the digest.** `node scripts/runner/manifest.mjs --check --digest
+  sha256:d39042ccde3d9fa4465f5c7ea945acb59a83b1a7accd8b241cbb23f311d7fc9c`: "ok: runner 1.2.19, the 17 common files
+  match the manifest, 1 machine file(s) left out: scripts/setup/codex-apparmor.sh".
+- **AC3, the runner's tests.** `nice -n 19 node --test scripts/runner/runner.test.mjs`: 172 passed, 0 failed,
+  1 skipped.
+- **AC4, the version mentions.** The config test's `RUNNER_DIGEST` and its "runs runner-1.2.19" case: 17 of 17 after the
+  patch. D8 names runner-1.2.19, its digest and the earlier versions. The wingfoil-runner arm's pins stay at 1.2.16.
+- **AC5, the configuration.** With the home's `config/runner.local.yaml` placed in the worktree for the check and
+  removed after (git-ignored, never committed), `node scripts/runner/run.mjs --check-config` answers
+  "config/runner.yaml: ok" with no warning. No key of `config/runner.yaml` changes.
+- **AC6, checks.**
+  - `npx prettier --check` on every changed file outside the copied `scripts/` folders: clean.
+  - `node scripts/checks/governance-valid.mjs`: ok. `ids-unique`: ok.
+    `red-tests-untouched --base 3f3f53b4 --head HEAD`: ok.
+  - `nice -n 19 npx vitest run test/unit/docs test/unit/runner test/unit/arms test/acceptance/traceability.test.ts
+    --maxWorkers=2`: 48 files, 640 tests, green.
+  - `npm run -s typecheck` is red with the 4 errors in `scripts/exec-bits.mjs` that are on `main` before this change
+    (bug-058); `scripts/pre-review.sh main` stops on it ("pre-review: tsc is red"). Not this task's.
+  - The full suites and the review: see the Review notes below.
