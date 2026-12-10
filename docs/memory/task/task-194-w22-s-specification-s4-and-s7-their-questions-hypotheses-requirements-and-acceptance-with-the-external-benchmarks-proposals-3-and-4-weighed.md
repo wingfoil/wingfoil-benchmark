@@ -2,7 +2,7 @@
 id: task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
 type: task
 title: "W22's specification: S4 and S7, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposals 3 and 4 weighed"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -178,6 +178,38 @@ tests) is described by its role, never published in this repository (T5). No rea
   touch). `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
   test/unit/scripts/markdown-gate.test.ts test/unit/docs test/unit/site/site-spec.test.ts --maxWorkers=2
   --coverage.enabled=false`: 12 files, 126 tests passed.
+- **Review round 4 (2026-12-10), answered in the fifth build (branch commits 6cdba11f and the rewrap after it).**
+  The structural fix the review asked for: **the held-out rule is stated once, in REQ-RES-06 as amended in 1.70**, in
+  five parts (what is committed; where a held-out file lives; who writes it; where a reader looks; what is compared
+  across executions), and REQ-CLI-05, CLI-08, CLI-10, CLI-11, FMT-06, SCO-07, SCO-17, RES-02, the amendment's summary
+  and experiment design §4.1 cite it instead of rewording it. Each held-out record was then followed through its life
+  (written, packed, read, scored, aggregated, compared across executions):
+  - SF 1: the private copy is the hold-out at the run's path relative to the repository, so a dry run's is
+    `<hold-out>/results/dry-runs/<n>/runs/…/r1/` (REQ-RES-01, `src/runner/dry-run.ts`); the wrong
+    `<hold-out>/dry-runs/<n>/` and "under `results/` or `dry-runs/`" are gone.
+  - SF 2: **the command that writes a held-out file writes it to both places** (the run's directory and the private
+    copy). Each such command already requires the hold-out path: `campaign run` and `scenario dry-run` write a run's
+    files, `bench score` writes `score.private.json`. A dry run therefore needs no other command, and a file written
+    after the pack (a re-score) is not left out. `transcripts pack` no longer copies: it packs no held-out file and
+    refuses an execution whose private copy lacks a file `held_out` names.
+  - SF 3: one reading rule: a reader reads the private copy only, never the run's directory (so that what it prints
+    or stores does not depend on the machine that ran the run); without the path or the file, `held out`, or `not
+    measured` for M-R.
+  - SF 4: REQ-SCO-13 gains its 1.70 amendment: `campaign compare` stays card-only, and records M-R1–M-R3 across two
+    executions of a `holdout: full` group as `not measured (held out)`, each side's own values beside them; REQ-RES-07
+    1.70 shows it on both comparison pages. Found while following M-R1: its verdicts by test name the held-out tests,
+    so they go to `score.private.json` too, and `score.json` and `aggregate.json` hold only M-R1's counts.
+  - Nits: (a) the dry run's `dry-run.yaml` (REQ-CLI-02 1.33's stored profile) is on the allowlist; (b) RES-06 says the
+    three files built across runs may read held-out files and store only counts, numbers, run paths, ids, kinds and
+    `held out`; `cost-components`' rule moves from CLI-10's parenthesis to REQ-SCO-13 1.70; (c) "never a test name,
+    an interface entry or a workspace path" (REQ-FMT-07 keeps run paths). Traceability: F6.4 and F6.7 rows and
+    amendment 1.12 add REQ-SCO-13 and REQ-RES-07.
+- **Checks (fifth build), as the commands printed them:** `npm run pre-review -- main` after the commits: markdown
+  green (the first run was red at `traceability.md:236`, 123 characters, rewrapped and committed), prettier "All
+  matched files use Prettier code style!", eslint skipped (no changed source), tsc red only in `scripts/exec-bits.mjs`
+  (lines 29, 33, 38; bug-058, on main). `npm run test -- test/unit/scripts/doc-versions.test.ts
+  test/acceptance/traceability.test.ts test/unit/scripts/markdown-gate.test.ts test/unit/docs
+  test/unit/site/site-spec.test.ts --maxWorkers=2 --coverage.enabled=false`: 12 files, 126 tests passed.
 - **Amendment numbering:** experiment design's list has no entry for 1.15 (task-175 bumped to it without one); entry 20
   says so.
 - **Checks run:** `npm run test -- test/unit/scripts/doc-versions.test.ts test/acceptance/traceability.test.ts
