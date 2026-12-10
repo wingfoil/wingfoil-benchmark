@@ -1,4 +1,4 @@
-export { loadScenario, releaseOf } from './load.js';
+export { holdoutModeOf, loadScenario, releaseOf } from './load.js';
 export type { LoadOptions } from './load.js';
 export {
   HELD_OUT_LAYOUT,

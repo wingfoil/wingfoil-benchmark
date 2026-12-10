@@ -23,6 +23,7 @@ import {
   CONFIGURING_PROMPT,
   loadConfiguringProfile,
   loadLeakScanDeclarations,
+  holdoutModeOf,
   loadScenario,
   prepareWorkspace,
   relativeFiles,
@@ -106,6 +107,18 @@ export function checkConfigure(
       {
         path: 'scenario',
         message: `${ref}: a version 1.0 is never configured (the approver's choice of 2026-11-06)`,
+      },
+    ]);
+  }
+  // A configuration written from a held-out seed would be committed in the public tree and repeat it (REQ-CLI-14 as
+  // amended in 1.70): refused before anything is read or run.
+  if (holdoutModeOf(join(root, 'scenarios'), request.id, request.version) === 'full') {
+    return fail([
+      {
+        path: 'scenario',
+        message:
+          `${ref} is held out in full: it is never configured, since a configuration written from its held-out seed ` +
+          'would be committed in the public tree',
       },
     ]);
   }

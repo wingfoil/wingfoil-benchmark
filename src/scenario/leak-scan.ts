@@ -274,6 +274,8 @@ export function scanConfiguration(
  * step's prompt satisfies, which is the leak that matters for them (REQ-SCO-06 as amended in 1.12).
  */
 export function oracleFiles(scenario: Scenario): string[] {
+  // A full hold-out version read for its card or its inputs alone has no oracle to open (REQ-CLI-10 as amended in 1.70).
+  if (scenario.heldOut !== undefined && scenario.heldOut.read !== 'all') return [];
   return scenario.oracle.suites.flatMap((suite) => filesUnder(suite.dir));
 }
 

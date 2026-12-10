@@ -68,6 +68,7 @@ import {
   writeTranscript,
   writeUsage,
 } from './records.js';
+import { sealHeldOut } from './held-out-records.js';
 import { executeReviewLoop, writeNoLoop } from './review-loop.js';
 import type { LoopSummary } from './review-loop.js';
 import { executeWorkflow } from './workflow-run.js';
@@ -1121,6 +1122,12 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
    * interrupt or a failure during it ends the loop, not the run. A run that did not complete records `no loop`.
    */
   const finish = async (run: RunResult): Promise<RunResult> => {
+    const ended = await withLoop(run);
+    // A full hold-out version's run: its held-out files to the private copy, before anything else reads them (1.70).
+    sealHeldOut(ended.outputDir, scenario, plan.repoRoot);
+    return ended;
+  };
+  const withLoop = async (run: RunResult): Promise<RunResult> => {
     const loop = plan.pins.review_loop;
     if (loop === undefined) return run;
     try {

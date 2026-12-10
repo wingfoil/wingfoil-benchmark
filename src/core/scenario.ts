@@ -604,12 +604,15 @@ export interface Decision {
 
 /**
  * What a full hold-out version holds besides a public one's (REQ-FMT-04 as amended in 1.70): where its held-out content
- * was read (`<hold-out>/scenarios/<id>/<version>/`), what of it was read (`inputs`, the seed and prompts only, for a run;
- * `all` for validate and scoring), and its card's digests, absent from a card being built.
+ * was read (`<hold-out>/scenarios/<id>/<version>/`), what of it was read (`card`: nothing, for the card-only commands;
+ * `inputs`, the seed and prompts only, for a run; `all` for validate and scoring), and its card's digests, absent from
+ * a card being built.
  */
 export interface HeldOut {
+  /** The hold-out's root: where the private copy of a run's held-out files lies (REQ-RES-06 as amended in 1.70). */
+  readonly root: string;
   readonly dir: string;
-  readonly read: 'inputs' | 'all';
+  readonly read: 'card' | 'inputs' | 'all';
   readonly digest?: { readonly inputs: string; readonly oracle: string };
   /** The card itself, `scenarios/<id>/<version>/scenario.yaml`: the version's whole public tree. */
   readonly cardFile: string;

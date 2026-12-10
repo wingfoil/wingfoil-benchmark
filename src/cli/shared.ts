@@ -70,7 +70,7 @@ export const USAGE =
   '       bench campaign compare <campaign-id>/<n> <campaign-id>/<n>\n' +
   '       bench campaign presets\n' +
   '       bench scenario validate <id>@<version> [--holdout <path>]\n' +
-  '       bench scenario dry-run <id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--allow-spending]\n' +
+  '       bench scenario dry-run <id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--holdout <path>] [--allow-spending]\n' +
   '       bench scenario configure <id>@<version> --arm <harness> [--allow-spending] [--replace]\n' +
   '       bench score <campaign-id>/<n>|dry-runs/<n> [--final] [--holdout <path>] [--join <campaign-id>/<n>]…\n' +
   '       bench run show <run> [--full]\n' +

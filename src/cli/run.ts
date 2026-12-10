@@ -26,7 +26,13 @@ import { appendLedgerLines, campaignGate } from './campaign-gates.js';
 import { compareCommand } from './compare.js';
 import { configureCommand } from './configure.js';
 import { dryRunCommand } from './dry-run.js';
-import { campaignRequirements, FAKE_SCRIPT_VARIABLE, formatRequirement, refusalOf } from './preflight.js';
+import {
+  campaignRequirements,
+  FAKE_SCRIPT_VARIABLE,
+  formatRequirement,
+  HOLDOUT_VARIABLE,
+  refusalOf,
+} from './preflight.js';
 import { parseScenarioArguments, validateScenario } from './scenario.js';
 import { scoreCommand } from './score.js';
 import { findingCommand } from './finding.js';
@@ -176,9 +182,19 @@ function presetsCommand(argv: readonly string[], io: Io, root: string): number {
   return issues.length > 0 ? report(issues, io) : EXIT.ok;
 }
 
+/**
+ * What a campaign command reads of a full hold-out version (REQ-CLI-10 as amended in 1.70), from
+ * {@link HOLDOUT_VARIABLE}: `card` for `campaign validate` and `campaign estimate`, which open nothing under it;
+ * `inputs` for `campaign run`. Without the variable such a version is refused, naming it.
+ */
+function holdoutFor(read: 'card' | 'inputs'): { holdout?: string; read: 'card' | 'inputs' } {
+  const path = process.env[HOLDOUT_VARIABLE];
+  return path ? { holdout: path, read } : { read };
+}
+
 /** REQ-CLI-01: `bench campaign validate <file>`. */
 function validateCampaign(file: string, io: Io): number {
-  const result = checkCampaign(file);
+  const result = checkCampaign(file, holdoutFor('card'));
   if (!result.ok) return report(result.issues, io);
   const { id, spec } = result.value.campaign;
   io.stdout(
@@ -230,7 +246,7 @@ function eur(value: number): string {
  * starts no container and no session.
  */
 function estimateCommand(file: string, io: Io): number {
-  const checked = checkCampaign(file);
+  const checked = checkCampaign(file, holdoutFor('card'));
   if (!checked.ok) return report(checked.issues, io);
   const estimate = estimateCampaign(checked.value);
   if (!estimate.ok) return report(estimate.issues, io);
@@ -289,7 +305,7 @@ async function runCampaignCommand(
   resumeTarget?: string,
   dryRun = false,
 ): Promise<number> {
-  const checked = checkCampaign(file);
+  const checked = checkCampaign(file, holdoutFor('inputs'));
   if (!checked.ok) return report(checked.issues, io);
   // The approver's gates first (task-166): the campaign's element, past its spending gate. A dry run checks the same.
   const gate = campaignGate(checked.value.campaign.repoRoot, checked.value.campaign.file);

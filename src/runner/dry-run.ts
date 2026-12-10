@@ -22,6 +22,7 @@ import {
   scanScenario,
 } from '../scenario/index.js';
 
+import { heldOutInputsIssue } from './campaign.js';
 import { configuredIssues } from './configured-pins.js';
 import { eligibilityOfPins } from './harness-pins.js';
 import { loadPinnedArm, pinnedDigestIssue } from './pinned-arm.js';
@@ -40,6 +41,11 @@ export interface DryRunRequest {
    * `scenarios/dry-run.yaml` when absent.
    */
   readonly profile?: string;
+  /**
+   * The hold-out (REQ-CLI-05 as amended in 1.70): a full hold-out version's seed and prompts are read there, and its
+   * run's held-out files written to its private copy. A dry run of such a version is refused without it.
+   */
+  readonly holdout?: string;
 }
 
 /** A dry run ready to execute: its profile, its one scenario version, arm and model, and its identity. */
@@ -79,9 +85,13 @@ export function checkDryRun(request: DryRunRequest, root: string): Result<Checke
     return fail([{ path: '--model', message: checkedModel.error.issues.map((i) => i.message).join('; ') }]);
   }
 
-  const scenario = loadScenario(scenariosRoot, request.id, request.version);
+  const scenario = loadScenario(scenariosRoot, request.id, request.version, {
+    ...(request.holdout === undefined ? {} : { holdout: request.holdout }),
+    read: 'inputs',
+  });
   if (!scenario.ok) return scenario;
-  const changed = versionChange(join(root, 'results'), root, scenario.value);
+  const changed =
+    versionChange(join(root, 'results'), root, scenario.value) ?? heldOutInputsIssue(scenario.value);
   if (changed !== undefined) return fail([{ path: 'scenario', message: changed }]);
   // The profile's policy must read the scenario's verdicts, as a campaign's must (task-117).
   const unread = verdictPolicyIssue(scenario.value, profile.value.approver_policy);

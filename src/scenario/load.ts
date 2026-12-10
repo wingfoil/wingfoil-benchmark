@@ -21,6 +21,8 @@ import type {
   CardFile,
   Check,
   Configuration,
+  HeldOut,
+  HoldoutMode,
   Decision,
   Issue,
   Result,
@@ -98,7 +100,8 @@ export function loadScenario(
  */
 export interface LoadOptions {
   readonly holdout?: string;
-  readonly read?: 'inputs' | 'all';
+  /** `card`: nothing under the hold-out is opened (the card-only commands); `inputs`; `all`, the default. */
+  readonly read?: 'card' | 'inputs' | 'all';
 }
 
 /** Whether a `scenario.yaml` as read is a full hold-out version's card (REQ-FMT-04 as amended in 1.70). */
@@ -139,13 +142,23 @@ function loadHeldOut(
     ]);
   }
   const heldDir = heldOutVersionDir(options.holdout, id, version);
+  const read = options.read ?? 'all';
+  const heldOut = {
+    root: options.holdout,
+    dir: heldDir,
+    read,
+    cardFile: resolve(dir, SCENARIO_FILE),
+    ...(card.holdout_digest === undefined ? {} : { digest: card.holdout_digest }),
+  };
+  // The card-only commands (REQ-CLI-10 as amended in 1.70) open nothing under the hold-out: its paths, unread.
+  if (read === 'card') return ok(cardScenario(card, dir, heldOut));
   if (!exists(heldDir, 'directory')) {
     return fail([{ path: 'holdout', message: `the hold-out has no scenarios/${id}/${version}/ directory` }]);
   }
   const heldLinks = linksUnder(heldDir);
   if (heldLinks.length > 0)
     return fail(heldLinks.map((link) => ({ path: 'holdout', message: `'${link}' is a symbolic link` })));
-  const all = options.read !== 'inputs';
+  const all = read === 'all';
   const spec: ScenarioFile = {
     id: card.id,
     version: card.version,
@@ -195,13 +208,65 @@ function loadHeldOut(
             afterSteps: [...suite.after_steps].sort((a, b) => a - b),
           })),
         },
-    heldOut: {
-      dir: heldDir,
-      read: all ? 'all' : 'inputs',
-      cardFile: resolve(dir, SCENARIO_FILE),
-      ...(card.holdout_digest === undefined ? {} : { digest: card.holdout_digest }),
-    },
+    heldOut,
   });
+}
+
+/**
+ * A full hold-out version as its card alone says it (REQ-CLI-10 as amended in 1.70, the card-only group): the steps,
+ * the suites and the decisions the card declares, at the hold-out's paths, none of which is opened; no check.
+ */
+function cardScenario(card: CardFile, dir: string, heldOut: HeldOut): Scenario {
+  return {
+    id: card.id,
+    version: card.version,
+    dir: heldOut.dir,
+    categories: card.categories,
+    profiles: card.profiles,
+    gqm: card.gqm,
+    capabilities: card.capabilities,
+    seedDir: resolve(heldOut.dir, HELD_OUT_LAYOUT.seed),
+    steps: card.steps.map((step) => ({
+      n: step.n,
+      promptPath: resolve(heldOut.dir, heldOutPromptFile(step.n)),
+      description: step.description,
+      ...(step.verdict === undefined ? {} : { verdict: step.verdict }),
+    })),
+    oracle: {
+      suites: card.oracle.suites.map((suite) => ({
+        id: suite.id,
+        dir: resolve(heldOut.dir, heldOutSuiteDir(suite.id)),
+        afterSteps: [...suite.after_steps].sort((a, b) => a - b),
+      })),
+      checks: [],
+      thirdParty: [],
+      decisions: card.oracle.decisions.map(({ id, kind, stated_at: statedAt, revised_by: revisedBy }) => ({
+        id,
+        kind,
+        ...(statedAt === undefined ? {} : { statedAt }),
+        ...(revisedBy === undefined ? {} : { revisedBy }),
+      })),
+    },
+    holdout: 'full',
+    heldOut,
+    ...(card.approver === undefined ? {} : { approver: card.approver }),
+    armDirs: {},
+    configurations: {},
+    hash: scenarioHash(dir),
+  };
+}
+
+/**
+ * The `holdout` a scenario version declares, read from its `scenario.yaml` alone (REQ-FMT-04 as amended in 1.70), or
+ * `undefined` when it cannot be read: what a command that refuses a full hold-out version asks before loading it.
+ */
+export function holdoutModeOf(scenariosRoot: string, id: string, version: string): HoldoutMode | undefined {
+  const read = readYamlFile(resolve(scenariosRoot, id, version, SCENARIO_FILE));
+  if (!read.ok || typeof read.value !== 'object' || read.value === null) return undefined;
+  const value = (read.value as { holdout?: unknown }).holdout;
+  if (value === true) return 'additions';
+  if (value === false) return 'none';
+  return value === 'none' || value === 'additions' || value === 'full' ? value : undefined;
 }
 
 /** A full hold-out version's public tree holds its card alone (REQ-ARC-03 as amended in 1.70): one issue per other file. */
