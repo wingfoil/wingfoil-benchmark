@@ -3,27 +3,126 @@ id: task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-a
 type: task
 title: "The held-out mechanism: a holdout full scenario version run, scored and published as counts (requirements 1.70)"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+release: v0.4
+wave: W22
+features: [F6.4, F6.7]
+acceptance: [campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature, comparison.feature]
+requirements: [REQ-ARC-03, REQ-CLI-05, REQ-CLI-06, REQ-CLI-08, REQ-CLI-10, REQ-CLI-11, REQ-CLI-14, REQ-RUN-02, REQ-FMT-04, REQ-FMT-06, REQ-FMT-08, REQ-FMT-09, REQ-SCO-06, REQ-SCO-07, REQ-SCO-09, REQ-SCO-12, REQ-SCO-13, REQ-SCO-18, REQ-RES-02, REQ-RES-03, REQ-RES-06, REQ-RES-07]
+fixes: []
 tags: ["scenario","v0.4"]
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+W22 is "Knowledge and legacy" ([plan-006](../../plans/plan-006-release-v0.4.md), Delivery order 3). Its specification
+is done: [task-194](task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md),
+2026-12-10, with features 1.8, experiment design 1.16, requirements 1.70 and traceability 1.12.
+
+S4 and S7 are **fully held out**: their seeds, step prompts and oracles live only in the hold-out repository (the
+approver's choices 1 (a) and 3 (a) of 2026-12-09). Under v0.1's rules such a version can neither run nor stay
+unpublished. Requirements 1.70 amends every row that a held-out seed touches. Its "Acceptance and tests" bullet gives
+**the held-out mechanism** to the first scenario task to land. On 2026-12-10 the approver chose four tasks instead of
+two, because the runner's agents see only the checkout (`--add-dir {checkout}`) and cannot write the hold-out:
+
+1. **this task**: the held-out mechanism, public code only, built by the runner;
+2. task-198: S7's metrics (the regression rate per step, M-D1, M-D2), built by the runner;
+3. task-199: S4's content, held out, built in the approver's session;
+4. task-200: S7's content, held out, built in the approver's session.
+
+This task tests the mechanism on a **synthetic held-out fixture scenario** (under `test/fixtures/`) that holds no S4 or
+S7 content. The fixture's "hold-out" is a fixture directory the tests pass as the hold-out path; nothing is read from
+the real hold-out repository.
+
+**Done** means:
+
+- a `holdout: full` version can be validated, dry-run, run, scored, aggregated, compared, shown and packed with the
+  scripted fake agent;
+- the files the run commits hold only what REQ-RES-06's closed list allows;
+- every held-out file is in the private copy, and the readers behave as their rows say.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+Each criterion names the rows it holds. Each is **red-first**: a scenario of the named feature file, or a unit test,
+fails before the code. The exception is AC9, which is characterization.
+
+1. **Format (REQ-FMT-04, REQ-FMT-09, REQ-ARC-03).** `holdout: none | additions | full`. The public card holds
+   `holdout_digest: {inputs, oracle}`, written when the version is built, covered by the scenario hash, and checked by
+   `validate`. Also `decisions[].kind` (`rule`, `fact`, `stale`) and `stated_at`. `validate` refuses any file other
+   than the card in a full-hold-out version's public tree, and a digest that does not match. `scenarios.feature`.
+2. **Commands (REQ-CLI-10, REQ-CLI-05, REQ-CLI-14, REQ-RUN-02).**
+   - `campaign run` and `scenario dry-run` read the seed and prompts from the hold-out and nothing else, never an
+     oracle. Each checks them against `inputs` and copies the card's digests into `run.json`.
+   - The workspace's seed is the hold-out's copy, and nothing else of the hold-out is mounted.
+   - `validate` refuses a campaign that names such a version without the hold-out path, and so does a dry run.
+   - `scenario configure` refuses such a version.
+   - Every other `bench` command does what REQ-CLI-10's closed list says.
+
+   `campaign.feature`, `runner.feature`, `scenarios.feature`.
+3. **The run's records (REQ-RES-06, REQ-FMT-06).** For a run and a dry run:
+   - only REQ-RES-06's closed list is committed;
+   - every other file, earlier attempts included, is written by the command that writes it, to the run's directory
+     and to the private copy at the run's relative path;
+   - `run.json` records `holdout: full`, the digests and the files held out.
+
+   `campaign.feature`, `runner.feature`.
+4. **Leak scan (REQ-FMT-08).**
+   - A fact's literal is allowed only in its stating step's held-out prompt.
+   - Every other oracle literal, every test name and the public card stay clean, and the scan fails them if they do
+     not.
+
+   `scenarios.feature`.
+5. **Scoring (REQ-CLI-06, REQ-SCO-06, REQ-SCO-07, REQ-SCO-09, REQ-SCO-12, REQ-SCO-18).**
+   - Scoring a run, a dry run, or an execution's aggregate needs the hold-out path and checks the oracle's digest.
+   - M-F1 is read per `kind`, and a `stale` item is only `revised` or `failed`, never `respected`.
+   - A failed stale item records its failure mode, `kept` or `unrecorded`.
+   - The stale revision is a `content` check stored with no matched text.
+   - M-R1 reads the hold-out's suites; the verdicts by test go to `score.private.json`.
+   - `score.json` and the aggregate hold counts, ids, kinds and outcomes only.
+
+   `scoring.feature`.
+6. **Readers (REQ-CLI-08, REQ-CLI-11, REQ-SCO-13).**
+   - `run show` and `run compare` read held-out files from the private copy and print `held out` for one they cannot
+     read.
+   - `transcripts pack` leaves held-out files out, counted, and checks the private copy. It is refused when a file is
+     missing, or when it has no hold-out path.
+   - Across two executions, M-R1 to M-R3 of such a group are `not measured (held out)`.
+   - `cost-components` stores no workspace path.
+
+   `results.feature`, `comparison.feature`.
+7. **Pages (REQ-RES-02, REQ-RES-03 for F, REQ-RES-07).**
+   - The pages show counts, ids and kinds only, read from the card.
+   - F's page shows M-F1 per kind.
+   - The comparison pages show M-R across as not measured.
+
+   `results.feature`, `comparison.feature`.
+8. **Every amended row has its scenario.** Each row of requirements 1.70 that this task holds names its feature file
+   and its scenario. A row that S7's metrics hold (REQ-SCO-17, REQ-SCO-19, the D part of REQ-RES-03) points to
+   task-198, and traceability rows F6.4 and F6.7 agree.
+9. **Checks.**
+   - prettier on every changed file;
+   - `npm run -s typecheck` (bug-058's red is on `main`);
+   - `node scripts/checks/governance-valid.mjs`;
+   - the touched tests at low priority;
+   - `bash scripts/pre-review.sh main`;
+   - the full suites green at the branch's final HEAD (the runner's check);
+   - an independent review (dl-020).
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+- **The rows are the design.** Requirements 1.70 states each rule once and names its owner row (REQ-RES-06 for where
+  a held-out file lives, REQ-CLI-10 for what each command reads, REQ-CLI-11 for the pack's check). The code follows
+  the same ownership: one module answers "where does this held-out file live" and every reader asks it.
+- **Start from what exists.** `src/scoring/holdout.ts`, `src/scenario/leak-scan.ts`, `src/scenario/load.ts` and
+  `src/core/scenario.ts` already handle `holdout: additions`. `full` extends them; it does not fork them.
+- **The fixture.** A small scenario of two steps in `test/fixtures/scenarios/` with a fixture hold-out holding its seed,
+  prompts and oracle, invented for the tests. It has one `rule`, one `fact` (stated at step 1, needed at step 2) and
+  one `stale` decision, so that AC5's kinds are exercised. It also has one hidden suite, for M-R1. It must not
+  resemble S4's domain.
+- **No S4 or S7 content**, no real hold-out path, no real-agent run and no spending. The scenario pages
+  `scenarios/S4.md` and `S7.md` are task-199's and task-200's.
+- **Order.** Format and validate (AC1, AC4), then the run and its records (AC2, AC3), then scoring (AC5), then readers
+  and pages (AC6, AC7). Each step is red first. If the change grows beyond one review's reach, the build may stop
+  after AC5 and file the readers and pages as a follow-up task, named in the notes.
 
 ## Execution notes
 

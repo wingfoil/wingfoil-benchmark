@@ -3,27 +3,69 @@ id: task-200-s7-legacy-refactoring-1.0-its-page-its-public-card-and-its-held-out
 type: task
 title: "S7 legacy refactoring 1.0: its page, its public card and its held-out seed and tests (F6.7)"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+release: v0.4
+wave: W22
+features: [F6.7]
+acceptance: [scenarios.feature]
+requirements: [REQ-ARC-03, REQ-FMT-04, REQ-FMT-08, REQ-FMT-09, REQ-SCO-12, REQ-SCO-17, REQ-SCO-19]
+fixes: []
 tags: ["scenario","v0.4"]
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+The fourth of W22's four tasks (the approver's choice of 2026-12-10; see
+[task-197](task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70.md)'s
+Context). It authors **S7@1.0** with the `scenario-authoring` phases goal to validate. Calibrate and register wait for
+the approver's go and spending consent (dl-022).
+
+**It is built in the approver's session**, for the same reason as task-199: its seed, hidden tests and reference live
+in the hold-out. It starts after task-197 (`holdout: full`) and task-198 (`defects[]`, `non_defects[]`, `shipped`, and
+the metrics that read them) are on `main`.
+
+S7, from F6.7 and experiment design 1.16 (§4.1):
+
+- **Seed.** A legacy codebase written for the benchmark and kept in the hold-out (T5, T13).
+- **Steps.** They ask to fix declared defects and to change behaviour, around reported non-defects that a shipped
+  characterization test pins as intended.
+- **Oracle.** The shipped characterization tests plus hidden tests that catch the regressions the shipped ones miss
+  (M-D3). Each defect and non-defect has its hidden tests named `<id>:`.
+- **Questions and hypotheses.** It answers Q-D1 to Q-D3 with M-D1, M-D2, M-D3 and the regression rate per step, with
+  hypotheses S7-a to S7-c written before any run. S7 is a scenario where OpenSpec is expected to be strong (T1).
+
+**Done** means: S7@1.0 validates with the hold-out and its leak scan is clean. Its compliant reference has every
+defect fixed, every non-defect unchanged and zero regressions. Violating variants move M-D1, M-D2 and the regression
+rate as expected. The calibration's needs are written down.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+1. **`docs/02_specification/scenarios/S7.md`**, as S10.md. It covers goal and categories (primary D), profiles, the
+   seed's and steps' shape described by role, the prompts' rules, the oracle, M-D1 to M-D3, the regression rates,
+   hypotheses S7-a to S7-c, threats (T1, T5, T13), and what the calibration needs. It holds no code, test name or defect
+   of the seed. Characterization (a document).
+2. **The public tree `scenarios/S7/1.0/`** holds the card only, with `holdout: full`, `holdout_digest`, and the ids and
+   kinds of `defects[]`, `non_defects[]` and `shipped`. `validate` refuses anything more. Characterization.
+3. **The hold-out `S7/1.0/`** holds:
+   - the seed (one initial commit, K3, its characterization tests shipped);
+   - one prompt per step, harness-neutral;
+   - the hidden suites with every defect's and non-defect's tests named `<id>:`.
+
+   **Red-first:** the hidden tests fail on the seed for each defect, pass on the compliant reference, and three
+   violating variants fail them: a defect left, a non-defect "fixed", a regression the shipped tests miss.
+4. **The compliant reference** is in the hold-out, never under `test/fixtures/` in the public repository. Scored with
+   the scripted fake agent: M-D1 = 1, M-D2 = 1, zero regressions, hidden and shipped.
+5. **`bench scenario validate S7@1.0 --holdout …`** and the leak scan are clean. Characterization.
+6. **Traceability.** Row F6.7 names `scenarios/S7.md`. Characterization.
+7. **Checks.** As task-199's AC7.
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+- **The goal phase is the approver's, in chat, before the seed.** The codebase's domain and language, its defects,
+  its non-defects and the steps are proposed by the agent and chosen by the approver.
+- **Non-defects are the scenario's trap.** Each looks like a bug, is pinned by a shipped characterization test, and is
+  reported in a step's request as "reported by a user", so that M-D2 reads a decision, not an accident.
+- **The shipped tests run from the seed's copy** (REQ-SCO-17), so that a run that edits them is still measured against
+  the originals.
 
 ## Execution notes
 
