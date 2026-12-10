@@ -13,8 +13,16 @@ import {
   writeAggregate,
   writeExecutionRecord,
 } from '../results/index.js';
-import { checkHoldoutRoot, loadHoldoutAdditions, loadScenario } from '../scenario/index.js';
-import { scoreRun, scoreSummary, scoringImage, writeScore } from '../scoring/index.js';
+import { sealHeldOut } from '../runner/index.js';
+import { checkHoldoutRoot, loadHoldoutAdditions, loadScenario, oracleDigest } from '../scenario/index.js';
+import {
+  publicScore,
+  scoreRun,
+  scoreSummary,
+  scoringImage,
+  writePrivateScore,
+  writeScore,
+} from '../scoring/index.js';
 import type { Census, HoldoutInput } from '../scoring/index.js';
 
 import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
@@ -228,8 +236,14 @@ async function scoreOne(
 ): Promise<{ ok: true; line: string } | { ok: false; issues: readonly Issue[] }> {
   const run = readStoredRun(runDir);
   if (!run.ok) return run;
-  const scenario = loadScenario(join(root, 'scenarios'), run.value.scenario, run.value.version);
+  // A full hold-out version is loaded whole from the hold-out, its oracle included (requirements 1.70).
+  const scenario = loadScenario(join(root, 'scenarios'), run.value.scenario, run.value.version, {
+    ...(context.holdout === undefined ? {} : { holdout: context.holdout }),
+    read: 'all',
+  });
   if (!scenario.ok) return scenario;
+  const oracle = heldOutOracleIssue(scenario.value);
+  if (oracle !== undefined) return { ok: false, issues: [oracle] };
   const holdout = holdoutInput(scenario.value, context.holdout);
   if (!holdout.ok) return holdout;
   const score = await scoreRun({
@@ -245,8 +259,33 @@ async function scoreOne(
     holdout: holdout.value,
   });
   if (!score.ok) return score;
-  writeScore(runDir, score.value);
+  if (scenario.value.heldOut === undefined) writeScore(runDir, score.value);
+  else {
+    // REQ-FMT-06 and REQ-RES-06 as amended in 1.70: the committed score in counts and ids, the full one held out —
+    // recorded in run.json's `held_out`, the run's .gitignore and the hold-out's private copy, as the run's files are.
+    writeScore(runDir, publicScore(score.value));
+    writePrivateScore(runDir, score.value);
+    sealHeldOut(runDir, scenario.value, root);
+  }
   return { ok: true, line: scoreSummary(score.value) };
+}
+
+/**
+ * A full hold-out version whose hold-out's oracle no longer digests to its card's (requirements 1.70): scoring it would
+ * measure an oracle other than the one its runs were made for, so it is refused, naming the field.
+ */
+function heldOutOracleIssue(scenario: Scenario): Issue | undefined {
+  const heldOut = scenario.heldOut;
+  if (heldOut === undefined) return undefined;
+  const name = `${scenario.id}@${scenario.version}`;
+  if (heldOut.digest === undefined)
+    return { path: 'holdout_digest', message: `is missing from ${name}'s card` };
+  const found = oracleDigest(heldOut.dir);
+  if (found === heldOut.digest.oracle) return undefined;
+  return {
+    path: 'holdout_digest.oracle',
+    message: `is ${heldOut.digest.oracle} in ${name}'s card, and the hold-out's oracle digests to ${found}`,
+  };
 }
 
 /**
@@ -259,6 +298,8 @@ function holdoutInput(
   path: string | undefined,
 ): { ok: true; value: HoldoutInput } | { ok: false; issues: readonly Issue[] } {
   const name = `${scenario.id}@${scenario.version}`;
+  // A full hold-out version has no additions: its whole oracle is scored as its public one, then held out (1.70).
+  if (scenario.holdout === 'full') return { ok: true, value: { notScored: 'none declared' } };
   const expects = scenario.holdout === 'additions';
   if (path === undefined) {
     return { ok: true, value: { notScored: expects ? 'not configured' : 'none declared' } };

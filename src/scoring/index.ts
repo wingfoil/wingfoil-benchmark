@@ -29,7 +29,17 @@ export type { AstFinding, AstRunner } from './ast.js';
 export { costMetrics } from './cost.js';
 export type { CostFigures, CostRequest, CostScore, SetupCost, StepCost, Tokens } from './cost.js';
 export { mD3, mF1, mF2 } from './continuity.js';
-export type { DecisionOutcome, DecisionScore, MD3Score, MF1Score, MF2Score } from './continuity.js';
+export type {
+  DecisionOutcome,
+  DecisionScore,
+  FailureMode,
+  KindTally,
+  MD3Score,
+  MF1Score,
+  MF2Score,
+} from './continuity.js';
+export { PRIVATE_SCORE_FILE, publicScore, writePrivateScore } from './held-out.js';
+export type { PublicCheckStep, PublicDecision, PublicScoreFile } from './held-out.js';
 export { filesUnder, measuredFiles, parseQuality, patchPaths, qualityInContainer } from './quality.js';
 export type { MQ2Score, QualityFiles, QualityMeasure, QualityRunner } from './quality.js';
 export { determinismPaths, interfaceFiles } from './determinism.js';

@@ -22,6 +22,7 @@ import { measuredFiles, qualityInContainer } from './quality.js';
 import type { MQ2Score, QualityRunner } from './quality.js';
 import { determinismPaths, ENTRY_POINT, INTERFACE_VERSION, interfaceFiles } from './determinism.js';
 import type { DeterminismScore } from './determinism.js';
+import type { PublicScoreFile } from './held-out.js';
 import { interfaceInContainer } from './interface.js';
 import type { InterfaceRunner } from './interface.js';
 import { rebuildSnapshots } from './snapshot.js';
@@ -515,8 +516,8 @@ function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** Write `score.json` beside the run's `run.json` (REQ-FMT-06). */
-export function writeScore(runDir: string, score: ScoreFile): void {
+/** Write `score.json` beside the run's `run.json` (REQ-FMT-06); a full hold-out version's, its public one (1.70). */
+export function writeScore(runDir: string, score: ScoreFile | PublicScoreFile): void {
   writeFileSync(join(runDir, 'score.json'), `${JSON.stringify(score, undefined, 2)}\n`);
 }
 
