@@ -100,12 +100,13 @@ if (id && lib.duplicateNoticeIds(noticesText).includes(id)) stop(`${id} is carri
 const entry = id ? lib.notices(noticesText).find((n) => n.open && n.id === id) : null;
 if (id && !entry) stop(`${id} is not an open notice of line ${lineName}`);
 const kind = entry ? lib.noticeKind(entry.key) : stepRef ? 'gate' : 'element';
-if (!['gate', 'decision', 'element'].includes(kind)) stop(`${id} is a ${kind} notice, not a gate or a decision`);
+if (!['gate', 'decision', 'element', 'confirm'].includes(kind)) stop(`${id} is a ${kind} notice, not a gate, a decision or a confirmation`);
 const ruledRun = kind === 'decision' ? entry.key.slice(`decision-${lineName}-`.length) : null;
 const ruledQuestion = kind === 'decision' ? (/\*\*Reason:\*\* decision \(run [^)]*\): (.*)/.exec(entry.text)?.[1]?.trim() ?? ruledRun) : null;
 let unsigned = false;
 if (entry) {
   if (kind === 'decision' && !entry.key.startsWith(`decision-${lineName}-`)) stop(`${id} is a decision of another line (${entry.key})`);
+  if (kind === 'confirm' && !entry.key.startsWith(`confirm-${lineName}-`)) stop(`${id} is a confirmation of another line (${entry.key})`);
   const ruledElement = /\*\*Element:\*\* (.*)/.exec(entry.text)?.[1]?.trim() ?? '?';
   const field = (name, value) => `  ${lib.roleLabel(name)}${' '.repeat(10 - name.length)}${value}`;
   say([`${id} is:`, field('key', lib.plainText(entry.key)), field('element', lib.elementLabel(lib.plainText(ruledElement))), ...(ruledRun ? [field('run', lib.plainText(ruledRun)), field('question', lib.plainText(ruledQuestion))] : [])].join('\n'));
@@ -122,7 +123,7 @@ if (entry) {
     if (arg('--unsigned') !== seal) stop(`${id}: ${problem}. If it was opened by a runner older than 1.2.3 and says what the runner printed, run the same command again with --unsigned ${seal}; otherwise close it (node scripts/runner/run.mjs --line ${lineName} --close ${id} --how "not the runner's") and let the runner open it again`);
     unsigned = true;
   }
-  if (kind === 'decision' && signedLedger.some((e) => ['decision', 'close'].includes(e.kind) && e.line === lineName && e.notice === id)) stop(`${id} was ruled or closed already: nothing is ruled twice`);
+  if ((kind === 'decision' || kind === 'confirm') && signedLedger.some((e) => ['decision', 'confirm', 'close'].includes(e.kind) && e.line === lineName && e.notice === id)) stop(`${id} was ruled or closed already: nothing is ruled twice`);
 }
 if (git('rev-parse', '--abbrev-ref', 'HEAD') !== line.branch) stop(`${co} is not on ${line.branch}`);
 const amend = process.argv.includes('--amend');
@@ -199,6 +200,21 @@ if (kind === 'decision') {
   if (done.status !== 0) stop(`git commit failed: ${done.stderr.trim()}`);
   ledger({ kind: 'decision', notice: id, run, question, ruling: reject ? 'reject' : 'approve', reason: reason.trim(), commit: head(), unsigned: unsigned || undefined });
   say(`${id} ${lib.outcomeLabel(reject ? 'rejected' : 'approved')}: the step resumes on the runner's next run`);
+  process.exit(0);
+}
+
+if (kind === 'confirm') {
+  // Manual checks a step waits on (1.2.19, config manual_checks.hold): the approver confirms them, or rejects them, in
+  // the ledger; the notice closes in a commit, and the runner's next run launches the step (once) or asks again.
+  const how = `${reject ? 'rejected' : 'confirmed'} by the approver: ${reason.trim()}`;
+  const closed = lib.closeNotice(readFileSync(noticesPath, 'utf8'), entry.key, { at: new Date().toISOString(), how });
+  if (!closed.closed) stop(`${id} could not be closed`);
+  writeFileSync(noticesPath, closed.text);
+  judgeCheckout();
+  const done = spawnSync('git', ['-C', co, 'commit', '-q', '-m', `docs(notices): ${id} ${how}`.slice(0, 200), '--', set.notices], { encoding: 'utf8' });
+  if (done.status !== 0) stop(`git commit failed: ${done.stderr.trim()}`);
+  ledger({ kind: 'confirm', notice: id, key: entry.key, ruling: reject ? 'reject' : 'approve', reason: reason.trim(), commit: head(), unsigned: unsigned || undefined });
+  say(`${id} ${lib.outcomeLabel(reject ? 'rejected' : 'approved')}: ${reject ? 'the runner asks again on its next run' : 'the step launches on the runner\'s next run'}`);
   process.exit(0);
 }
 

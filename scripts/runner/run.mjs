@@ -144,8 +144,17 @@ const now = () => new Date().toISOString();
 let versionShown = false;
 const showVersion = () => { if (!versionShown && !LOOP_CHILD) { versionShown = true; console.log(versionLine()); } };
 // The line's name is coloured in a terminal only: a journal or a log file stays plain (1.2.0).
+// Long element ids and long lines are cut on screen only (1.2.19, lib.shortIds, lib.fitLine): the journal keeps every line whole.
 const COLOUR = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
-const print = (ctx, message) => { showVersion(); JOURNAL?.log.push(`${lib.logStamp()} ${lib.renderLabels(message)}`); console.log(`${lib.logStamp()} [${lib.projectLabel(ctx.project, COLOUR)} ${lib.lineLabel(ctx.line.name, COLOUR)}] ${lib.renderLabels(message, COLOUR)}`); };
+const print = (ctx, message) => {
+  showVersion();
+  const stamp = lib.logStamp();
+  JOURNAL?.log.push(`${stamp} ${lib.renderLabels(message)}`);
+  // On screen (1.2.19): long ids cut, then the line cut to log_width (120), the stamp and the line's name included.
+  const width = ctx.set?.logWidth ?? lib.LOG_WIDTH;
+  const room = width > 0 ? Math.max(30, width - `${stamp} [${ctx.project} ${ctx.line.name}] `.length) : 0;
+  console.log(`${stamp} [${lib.projectLabel(ctx.project, COLOUR)} ${lib.lineLabel(ctx.line.name, COLOUR)}] ${lib.renderLabels(lib.fitLine(lib.shortIds(message), room), COLOUR)}`);
+};
 const S = (key) => lib.stepLabel(key);
 /** A line that says the run did something: what the run was waiting on is printed before it. */
 const log = (ctx, message) => {
@@ -446,13 +455,22 @@ function elementFile(checkout, type, id) {
   return walkMd(join(checkout, lib.memoryDir(PATHS.memoryYaml, type))).find((file) => basename(file) === `${id}.md`) ?? null;
 }
 
+/**
+ * The ids of the project's directives (`.wingfoil/directives/<kind>/<id>.md` in the checkout, at any depth), or null when the folder is not
+ * there (1.2.17): the prompt names a directive only if the project has it.
+ */
+function projectDirectives(checkout) {
+  const dir = join(checkout, '.wingfoil', 'directives');
+  return existsSync(dir) ? new Set(walkMd(dir).map((file) => basename(file, '.md'))) : null;
+}
+
 /** Every release of the checkout: { id, file (relative), releaseLine, text }. */
 function releaseFiles(checkout) {
   const root = lib.memoryDir(PATHS.memoryYaml, 'release');
   return walkMd(join(checkout, root)).map((file) => {
     const text = readFileSync(file, 'utf8');
-    const declared = /^release-line:\s*"?([^"\n]+?)"?\s*$/m.exec(text)?.[1];
-    return { id: basename(file, '.md'), file: relative(checkout, file), releaseLine: declared ?? basename(dirname(file)), text };
+    const releaseLine = lib.releaseLineId(lib.frontmatterValue(text, 'release-line'), basename(dirname(file)));
+    return { id: basename(file, '.md'), file: relative(checkout, file), releaseLine, text };
   });
 }
 
@@ -745,12 +763,21 @@ function redChecks(line, workflow) {
  * check script is governance, so the copy a task branch carries (older, or changed by the task)
  * is never the one run (lib.checkArgv); lib.checkEnv tells it where Memory and the run records are.
  */
-function runChecks(ctx, checks, cwd, element, launch = {}) {
+function runChecks(ctx, checks, cwd, element, launch = {}, { answer = null, confirmed = [], unchecked = false } = {}) {
   const done = [];
   const bindings = homeBindings();
   for (const check of checks) {
     // The binding and its script come from the runner's home, whatever the checkout's say (H2).
     const binding = bindings[check.token];
+    // A manual check (1.2.19): confirmed by the approver before the launch, or by the agent in its answer (null before
+    // the launch: it is read after, among the post checks).
+    if (lib.checkBindingKind(binding) === 'manual') {
+      if (confirmed.includes(check.token)) { done.push({ token: check.token, ok: true, manual: 'confirmed', why: '' }); continue; }
+      if (unchecked) { done.push({ token: check.token, ok: true, manual: 'unchecked', why: '' }); continue; } // a scripted step: no agent to confirm it
+      const ok = answer === null || lib.manualAttested(answer, check.token);
+      done.push({ token: check.token, ok, manual: 'attested', why: ok ? '' : `manual check not confirmed: the answer has no line "Manual check ${check.token}: …"` });
+      continue;
+    }
     const bound = binding?.run;
     if (!bound) { done.push({ token: check.token, ok: false, why: check.binding?.argv ? 'not bound in the runner home' : 'not bound' }); continue; }
     const env = toolEnv({ ...lib.checkEnv({ line: ctx.line, element, skipped: lib.skipsOf(readLedger(), ctx.line.name, element.ref), ...launch }), ...lib.withAliases({ RUNS: PATHS.runs, CLI: JSON.stringify(CLI), ROLE: launch.role || null }) });
@@ -827,7 +854,7 @@ function openNextLineRelease(ctx) {
   const status = wingfoil(line.checkout, ['workflow', 'status'], identityEnv(ctx.lineIdentity));
   if (!status.value) throw new Error(`workflow status: ${firstLine(status)}`);
   const owner = ownership(ctx, status.value);
-  const owned = lib.frontier(status.value).steps.filter((s) => lib.ownsStep(s, { line, lifeCycle: ctx.config.life_cycle ?? 'sw-life-cycle', releaseLineOfRelease: owner.releaseLineOfRelease, startedHere: owner.startedHere(s.instance) }));
+  const owned = lib.frontier(status.value).steps.filter((s) => lib.ownsStep(s, { line, lifeCycle: ctx.config.life_cycle ?? 'sw-life-cycle', releaseWorkflows: ctx.config.release_workflows ?? ['release-flow'], releaseLineOfRelease: owner.releaseLineOfRelease, releaseStatusOf: owner.releaseStatusOf, startedHere: owner.startedHere(s.instance) }));
   const open = lib.releaseFlowSteps(owned, releases);
   if (open.length) { waitLine(ctx, `${id} waits for ${open.join(', ')}`); return; }
   log(ctx, `opening ${id}: no release of ${lib.releaseLineOf(line)} is in development`);
@@ -860,8 +887,10 @@ function ownership(ctx, status) {
     if (!mainRef) return true;
     return sh('git', ['-C', line.checkout, 'merge-base', '--is-ancestor', commit, mainRef]).status !== 0;
   };
-  const lines = new Map(releaseFiles(line.checkout).map((r) => [r.id, r.releaseLine]));
-  return { startedHere, releaseLineOfRelease: (id) => lines.get(id) ?? null, workflowOf: (id) => workflows.get(id) };
+  const releases = releaseFiles(line.checkout);
+  const lines = new Map(releases.map((r) => [r.id, r.releaseLine]));
+  const statuses = new Map(releases.map((r) => [r.id, lib.statusOf(r.text)]));
+  return { startedHere, releaseLineOfRelease: (id) => lines.get(id) ?? null, releaseStatusOf: (id) => statuses.get(id) ?? null, workflowOf: (id) => workflows.get(id) };
 }
 
 // ---- workflows the runner starts -----------------------------------------------------------
@@ -1345,7 +1374,10 @@ function runOnce(ctx) {
   // Only this line's steps and instances (lib.ownsStep): the gates of the others are not noticed
   // here, the trunk's runner notices its own.
   const owner = ownership(ctx, status.value);
-  const owned = all.steps.filter((s) => lib.ownsStep(s, { line, lifeCycle: config.life_cycle ?? 'sw-life-cycle', releaseLineOfRelease: owner.releaseLineOfRelease, startedHere: owner.startedHere(s.instance) }));
+  const owned = all.steps.filter((s) => lib.ownsStep(s, { line, lifeCycle: config.life_cycle ?? 'sw-life-cycle', releaseWorkflows: config.release_workflows ?? ['release-flow'], releaseLineOfRelease: owner.releaseLineOfRelease, releaseStatusOf: owner.releaseStatusOf, startedHere: owner.startedHere(s.instance) }));
+  // The steps lines.<line>.release_states leaves to another time (1.2.17): said in the log, never launched nor noticed.
+  const outside = all.steps.map((s) => [s, lib.outsideReleaseStates(s, { line, releaseLineOfRelease: owner.releaseLineOfRelease, releaseStatusOf: owner.releaseStatusOf })]).filter(([, why]) => why);
+  if (outside.length) log(ctx, `${outside.length} step(s) left alone by release_states: ${outside.slice(0, 3).map(([s, why]) => `${s.key} (${why})`).join('; ')}`);
   // Only what the project declares: anything else is neither launched nor proposed to the approver.
   const steps = owned.filter((s) => lib.stepMatches(ctx.set.allow, s));
   for (const s of owned) if (!steps.includes(s)) hold(ctx, s, 'left-out', 'outside launch.allow');
@@ -1582,6 +1614,20 @@ function runOnce(ctx) {
     hold(ctx, step, 'approver', 'distinct_from');
     return 'held';
   }
+  // Manual checks (1.2.19): the agent confirms them in its answer, but the ones config manual_checks.hold names wait
+  // for the approver, who confirms them with gate.mjs before the launch. One confirmation lets one launch through.
+  const bindingsNow = homeBindings();
+  const manualTokens = [...new Set([...(step.checks?.pre ?? []), ...(step.checks?.post ?? [])].map((c) => c.token).filter((t) => lib.checkBindingKind(bindingsNow[t]) === 'manual'))];
+  const heldTokens = manualTokens.filter((t) => lib.tokenMatches(ctx.set.manualHold, t));
+  const confirmKey = lib.confirmKey(line.name, step);
+  const confirmation = heldTokens.length ? lib.confirmationOf(readLedger(), confirmKey, new Set(records.map((r) => lib.parseNotes(r.notes).confirmed).filter(Boolean))) : null;
+  if (heldTokens.length && confirmation?.ruling !== 'approve') {
+    const before = confirmation ? ` (${confirmation.notice} rejected them: ${confirmation.reason}; confirm them again once they hold)` : '';
+    notice(ctx, { key: confirmKey, element: element.ref, reason: `${step.key} waits for the approver to confirm its manual checks: ${heldTokens.join(', ')}${before}`, command: `cd ${lib.shellWord(HOME_REPO)} && node scripts/runner/gate.mjs --line ${lib.shellWord(line.name)} {id} --reason "<what you checked>" [--reject]` });
+    hold(ctx, step, 'approver', 'manual checks wait for the approver');
+    return 'held';
+  }
+  const confirmedTokens = heldTokens; // reached only when the approver confirmed them
 
   const stateRef = git(line.checkout, ['rev-parse', 'HEAD']);
   const liveResults = DRY ? [] : runLiveChecks(ctx, step, worktree.path);
@@ -1609,7 +1655,7 @@ function runOnce(ctx) {
   const phase = amend ? null : phaseText(ctx, line, step);
   const requestText = request && !records.some((r) => r.result === 'completed' && lib.parseNotes(r.notes).instance === step.instance) ? request : null;
   const placeholders = ctx.set.noticePaths === 'relative' ? lib.promptPlaceholders({ home: HOME_REPO, checkout: line.checkout, line: line.name, worktree: worktree.path, worktrees: line.worktrees }) : null;
-  const prompt = lib.buildPrompt({ request: requestText, placeholders, project: ctx.project, step, element, line, worktree: worktree.path, checkout: line.checkout, branch: worktree.branch, stateRef, returned, decided, exit, author: { email: identity.email, model: lib.adapterModel(manifest) }, amend, amended: amended ? { id: amended.id, head: lib.parseNotes(amended.notes).head, asked: amended.asked ?? null, since: amended.since ?? false } : null , push: Boolean(config.push), integrate: lib.stepMatches(ctx.set.integrate, step), raising: lib.stepMatches(ctx.set.raising, step), sessionContext: ctx.set.sessionContext, phase, cli: CLI.join(' '), rulings, decisions, unblocked, merge: ctx.set.merge, elementPath: elementFile(line.checkout, element.type, element.id), liveResults, runsTests: ctx.set.testCommand.join(' '), versions: lib.versionCommands(CLI), lineBranchNames: Object.entries(config.lines).filter(([n]) => n !== 'trunk').map(([, e]) => e.branch) });
+  const prompt = lib.buildPrompt({ manual: manualTokens.filter((t) => !confirmedTokens.includes(t)), confirmed: confirmedTokens, request: requestText, placeholders, project: ctx.project, step, element, line, worktree: worktree.path, checkout: line.checkout, branch: worktree.branch, stateRef, returned, decided, exit, author: { email: identity.email, model: lib.adapterModel(manifest) }, amend, amended: amended ? { id: amended.id, head: lib.parseNotes(amended.notes).head, asked: amended.asked ?? null, since: amended.since ?? false } : null , push: Boolean(config.push), integrate: lib.stepMatches(ctx.set.integrate, step), raising: lib.stepMatches(ctx.set.raising, step), sessionContext: ctx.set.sessionContext, phase, cli: CLI.join(' '), rulings, decisions, unblocked, merge: ctx.set.merge, elementPath: elementFile(line.checkout, element.type, element.id), liveResults, runsTests: ctx.set.testCommand.join(' '), versions: lib.versionCommands(CLI), lineBranchNames: Object.entries(config.lines).filter(([n]) => n !== 'trunk').map(([, e]) => e.branch), coAuthor: ctx.set.coAuthor === 'agent' ? agent : null, directives: projectDirectives(line.checkout), update: ctx.set.update });
   const mcp = lib.mcpValues(CLI);
   const tmp = mkdtempSync(join(tmpdir(), `${lib.MARK}-`));
   const mcpConfigText = lib.substitute([manifest.mcp?.template ?? ''], mcp)[0];
@@ -1624,7 +1670,7 @@ function runOnce(ctx) {
   // The folders the step reaches besides its worktree get the same denies (1.2.8): the line's
   // checkout and each --add-dir of the adapter's extra args, after their placeholders are filled.
   const roots = [...new Set([line.checkout, ...lib.addedDirs(lib.substitute(extra.args ?? [], values))].filter((r) => r && lib.resolveReal(r) !== lib.resolveReal(worktree.path)))];
-  const access = { role: step.role, cli: CLI, sources: dna().paths?.sources ?? [], sourcesReadOnly: ctx.set.sourcesReadOnly, readDeny: ctx.set.readDeny?.[step.role] ?? [], roots };
+  const access = { role: step.role, cli: CLI, sources: dna().paths?.sources ?? [], sourcesReadOnly: ctx.set.sourcesReadOnly, readDeny: ctx.set.readDeny?.[step.role] ?? [], roots, deny: [...ctx.set.deny, ...(ctx.set.denyByRole?.[step.role] ?? [])] };
   const toolArgs = fragment ? (manifest.command === 'claude' ? ['--disallowedTools', ...lib.runnerDenies(access)] : []) : lib.permissionArgs({ command: manifest.command, extra: [...ctx.set.extraTools, ...(ctx.set.extraByRole?.[step.role] ?? [])], ...access });
   extra.args = [...lib.withoutToolLists(extra.args ?? []), ...lib.worktreeGitArgs({ command: manifest.command, worktree: worktree.path, checkout: line.checkout, gitDir }), ...toolArgs, ...lib.codexFeatureArgs(manifest.command)];
   if (session) extra.args = [...extra.args, ...(manifest.session.assign_args ?? [])];
@@ -1659,7 +1705,7 @@ function runOnce(ctx) {
   }
   if (!scripted && opencode) closeNotices(ctx, lib.openNoticeKeys(noticesText(ctx), `opencode-container-${line.name}-${adapter}`), 'the line runs in container mode');
   if (!scripted && refreshTaskBranch(ctx, step, worktree, element) === 'held') { rmSync(tmp, { recursive: true, force: true }); return 'held'; }
-  const pre = runChecks(ctx, step.checks?.pre ?? [], worktree.path, element);
+  const pre = runChecks(ctx, step.checks?.pre ?? [], worktree.path, element, {}, { confirmed: confirmedTokens });
   if (!DRY && (step.checks?.pre ?? []).length) guardAfterAgentCode(ctx, worktree.path);
   if (pre.some((c) => !c.ok)) {
     rmSync(tmp, { recursive: true, force: true });
@@ -1669,6 +1715,7 @@ function runOnce(ctx) {
     return 'held';
   }
   closeNotices(ctx, lib.openNoticeKeys(noticesText(ctx), `pre-${line.name}-${step.instance}-${step.key}`), 'the pre checks pass');
+  if (confirmation) closeNotices(ctx, lib.openNoticeKeys(noticesText(ctx), confirmKey), `the approver confirmed the manual checks (${confirmation.notice})`);
 
   // An agent whose sandbox the machine cannot start is not launched (docs/setup.md): no attempt.
   const sandbox = lib.sandboxCheck(manifest.command, line, { setup: config.paths?.setup, home: HOME_REPO, exists: (f) => existsSync(f) });
@@ -1715,6 +1762,9 @@ function runOnce(ctx) {
   // A command no role may run stops the line, whatever the run answered.
   const forbidden = scripted ? [] : lib.forbiddenCommands(out.commands);
   if (forbidden.length) { result = 'error'; reason = `forbidden command: ${forbidden[0].slice(0, 160)}`; }
+  // A command permissions.deny names stops the line too (1.2.17): Claude Code refuses it, other CLIs are audited here.
+  const deniedRun = scripted ? [] : lib.deniedCommands(out.commands, access.deny);
+  if (!forbidden.length && deniedRun.length) { result = 'error'; reason = `command denied by permissions.deny: ${deniedRun[0].slice(0, 160)}`; }
   // An opencode tool outside the runner's list, called or tried (execute, automation_*…), stops the line too (1.2.14).
   const offList = scripted || !opencode ? [] : lib.opencodeToolProblems(lib.streamSummary(launch.stdout).tools, opencode);
   if (offList.length) { result = 'error'; reason = `opencode tool outside the runner's list: ${offList.slice(0, 3).join(', ')}`; }
@@ -1734,7 +1784,9 @@ function runOnce(ctx) {
   }
 
   const checksStarted = Date.now();
-  const checks = result === 'completed' ? runChecks(ctx, step.checks?.post ?? [], worktree.path, element, { base, model: expected, role: step.role }) : [];
+  // The post checks, and the pre manual checks the agent was to confirm in its answer (1.2.19).
+  const attestPre = (step.checks?.pre ?? []).filter((c) => manualTokens.includes(c.token) && !confirmedTokens.includes(c.token));
+  const checks = result === 'completed' ? runChecks(ctx, [...(step.checks?.post ?? []), ...attestPre], worktree.path, element, { base, model: expected, role: step.role }, { answer: String(out.text ?? ''), confirmed: confirmedTokens, unchecked: scripted }) : [];
   if (checks.length) guardAfterAgentCode(ctx, worktree.path); // the checks ran the agent's code (C)
   // The live checks ran before the launch, for this step: their time is the step's checks' time too (1.2.15).
   const checksMs = Date.now() - checksStarted + liveResults.reduce((sum, c) => sum + (c.ms ?? 0), 0);
@@ -1830,7 +1882,7 @@ function runOnce(ctx) {
     model: out.model, session: scripted ? lib.NOT_REPORTED : ranSession ?? lib.NOT_REPORTED, tokens: out.tokens,
     wingfoil: wf(line.checkout, ['--version']).stdout.trim() || lib.NOT_REPORTED,
     state_ref: base, duration_ms: duration, exit_status: launch.status ?? `signal:${launch.signal ?? 'SIGKILL'}`,
-    result, notes: lib.formatNotes({ line: line.name, week, at: now(), started: new Date(started).toISOString(), check_ms: checksMs, changed: sh('git', ['-C', worktree.path, 'diff', '--shortstat', base, head]).stdout.trim().replace(/[^0-9,]+/g, '-'), step: step.key, instance: step.instance, request: request ? `${request.index}/${request.count}` : undefined, head, amend: amend?.decision, held: holds ? awaited.open.join(',') : undefined, limit: atLimit ? 1 : undefined, outside: outside.length || undefined, ask: lib.askNote(ask), checks: checks.map((c) => `${c.token}:${c.ok ? 'pass' : 'fail'}`).join(','), live: lib.liveNote(liveResults), resumes: resumes ?? undefined, reason: ctx.set.noticePaths === 'relative' ? lib.publicText(reason, noticePlaces(ctx)) : reason }),
+    result, notes: lib.formatNotes({ line: line.name, week, at: now(), started: new Date(started).toISOString(), check_ms: checksMs, changed: sh('git', ['-C', worktree.path, 'diff', '--shortstat', base, head]).stdout.trim().replace(/[^0-9,]+/g, '-'), step: step.key, instance: step.instance, request: request ? `${request.index}/${request.count}` : undefined, head, amend: amend?.decision, held: holds ? awaited.open.join(',') : undefined, limit: atLimit ? 1 : undefined, outside: outside.length || undefined, ask: lib.askNote(ask), checks: checks.map((c) => `${c.token}:${c.ok ? (c.manual ?? 'pass') : 'fail'}`).join(','), confirmed: confirmation?.notice, live: lib.liveNote(liveResults), resumes: resumes ?? undefined, reason: ctx.set.noticePaths === 'relative' ? lib.publicText(reason, noticePlaces(ctx)) : reason }),
   };
   appendFileSync(logFile, lib.runRecordLine(record));
   ctx.lastLaunch = { step: step.key, element: element.ref, run: record.id, result, tokens: out.tokens, duration_ms: duration };
@@ -1919,7 +1971,7 @@ function printStatus(config, project) {
     const waits = lib.gateWaits(text).sort((a, b) => a - b);
     const status = wingfoil(line.checkout, ['workflow', 'status']);
     const owner = status.value ? ownership(ctx, status.value) : null;
-    const steps = status.value ? lib.frontier(status.value).steps.filter((s) => lib.stepMatches(ctx.set.allow, s) && lib.ownsStep(s, { line, lifeCycle: config.life_cycle ?? 'sw-life-cycle', releaseLineOfRelease: owner.releaseLineOfRelease, startedHere: owner.startedHere(s.instance) })) : [];
+    const steps = status.value ? lib.frontier(status.value).steps.filter((s) => lib.stepMatches(ctx.set.allow, s) && lib.ownsStep(s, { line, lifeCycle: config.life_cycle ?? 'sw-life-cycle', releaseWorkflows: config.release_workflows ?? ['release-flow'], releaseLineOfRelease: owner.releaseLineOfRelease, releaseStatusOf: owner.releaseStatusOf, startedHere: owner.startedHere(s.instance) })) : [];
     const next = steps.find((s) => !lib.waitsForApprover(s) && !lib.waitsOnMemory(s));
     console.log(`\n${name}: ${running ? 'running' : halted ? 'HALTED' : open.length ? 'waiting' : next ? 'ready' : 'idle'}`);
     console.log(`  next step: ${next ? lib.renderLabels(S(next.key), COLOUR) : 'none'}`);
@@ -1983,6 +2035,16 @@ function printDoctor(config, line) {
   // distinct_from rules the configuration alone breaks, seen before red, green and refactor are paid for (1.2.16).
   const phasesOf = Object.fromEntries(manifests('.wingfoil/workflows').filter((m) => m.name && Array.isArray(m.phases)).map((m) => [m.name, m.phases]));
   for (const warning of lib.distinctConflicts({ config, team: (yaml.load(read('.wingfoil/dna.yaml')) ?? {}).team, adapters, workflows: phasesOf })) console.log(`warning  ${warning}`);
+  // The checks of the launched phases no command decides (1.2.19): until 1.2.18 a manual one was taken for unbound, and
+  // nothing said so before a launch. A manual check is said; an unbound one fails every step that has it.
+  const set = lib.settings(config);
+  for (const row of lib.checkBindingReport({ workflows: phasesOf, bindings: homeBindings(), allow: set.allow, hold: set.manualHold })) {
+    if (row.kind === 'unbound') problems.push(lib.checkBindingLine(row));
+    else console.log(`info  ${lib.checkBindingLine(row)}`);
+  }
+  // release_states naming a state the project's releases do not have (1.2.17): such a line would own no release step.
+  const releaseSequence = PATHS.memoryYaml?.types?.release?.states?.sequence ?? [];
+  for (const [name, entry] of Object.entries(config.lines ?? {})) for (const s of (Array.isArray(entry?.release_states) && releaseSequence.length ? entry.release_states : [])) if (!releaseSequence.includes(s)) console.log(`warning  line '${name}' release_states names '${s}', which is not a release state (${releaseSequence.join(', ')})`);
   if (commands.has('codex')) console.log(`info  every Codex launch runs with these features off: ${lib.CODEX_OFF_FEATURES.join(', ')}`);
   // 1.2.14: an opencode adapter's argv, and where it runs.
   for (const [name, m] of Object.entries(adapters).filter(([, m]) => m.command === 'opencode')) {
@@ -2061,6 +2123,16 @@ function main() {
     let config;
     try { config = lib.readConfig(file); } catch (error) { console.error(`runner: ${file} does not load: ${error.message}`); process.exit(1); }
     const { problems, warnings } = lib.configProblems(config);
+    // The checks no command decides (1.2.19), when the project's .wingfoil/ sits beside the config folder: offline, read
+    // from the files only.
+    const wingfoil = join(dirname(dirname(resolve(file))), '.wingfoil/workflows');
+    if (existsSync(wingfoil)) {
+      let bindings;
+      try { bindings = yaml.load(readFileSync(join(wingfoil, 'bindings.yaml'), 'utf8'))?.checks ?? {}; } catch { bindings = {}; }
+      const phases = Object.fromEntries(walkYaml(wingfoil).map((f) => { try { return yaml.load(readFileSync(f, 'utf8')); } catch { return null; } }).filter((m) => m?.name && Array.isArray(m.phases)).map((m) => [m.name, m.phases]));
+      const set = lib.settings(config);
+      for (const row of lib.checkBindingReport({ workflows: phases, bindings, allow: set.allow, hold: set.manualHold })) warnings.push(lib.checkBindingLine(row));
+    }
     for (const w of warnings) console.log(`warning  ${w}`);
     for (const p of problems) console.log(`problem  ${p}`);
     console.log(problems.length ? `runner: ${file}: ${problems.length} problem(s)` : `runner: ${file}: ok${warnings.length ? ` (${warnings.length} warning(s))` : ''}`);

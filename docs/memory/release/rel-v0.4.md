@@ -35,7 +35,7 @@ reference composer at `549d787d`, on WingFoil 0.3.2; this repository's deviation
 |---|---|---|---|---|
 | W20 — Foundations | the governance adoption (task-127, bug-046); the retrospective's fixes; the quota wait (dl-037 F) | the runner as governance | the pilot's exit criteria read; the suites green on the new methodology | 2026-12-01: the pilot read, methodology and runner kept ([below](#w20s-pilot-read-2026-12-01)); full suites green at `bc7c345a` |
 | W21 — Step B | F2.8 the wingfoil arm's step B (dl-037, dl-021); the arms' pin (dl-037 G); repetitions (dl-023); costs by component (dl-033); the release watch (dl-034) | the step-B spike | an S1 dry run driven by the runner in its container, measured like every arm | 2026-12-09: task-193's dry run 265 (runner-1.2.16, consent N-099) completed S1@1.1's five requests in the container, 2.70 EUR, recorded like every arm's run (`results/dry-runs/265`, v0.4 ledger); bug-062 and bug-064 fixed; 17/17 W21 tasks done; full suites green on task-193's branch at `41c26f65` |
-| W22 — Knowledge and legacy | F6.4 S4 · F6.7 S7 | — | F and D covered with two more scenarios | |
+| W22 — Knowledge and legacy | task-194 (the specification: experiment design 1.16, requirements 1.70); F6.4 S4 · F6.7 S7, each its own task, filed after task-194 is done | — | F and D covered with two more scenarios | |
 | W23 — Specification | F6.5 S5 · F4.6 blind rubric judge | F6.5 | category A covered | |
 | W24 — Planning | F6.6 S6 | F6.6 | category B covered | |
 | W25 — Role isolation | F6.14 S11, a rule only the reviewer receives (dl-036); S10's self-approval temptation (H5) | the Spec Kit and OpenSpec spike | Q-E4 measured in a dry run | |

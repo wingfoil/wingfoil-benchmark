@@ -230,6 +230,15 @@ export function settings(config = {}) {
     // not read (1.2.5): config permissions.sources_read_only and permissions.read_deny.
     sourcesReadOnly: config.permissions?.sources_read_only ?? ['reviewer', 'qa'],
     readDeny: config.permissions?.read_deny ?? {},
+    // Tools no launched role gets, or one role only (1.2.17, a project's request): added to --disallowedTools, so they also
+    // remove a tool of the runner's base list (git rebase, git stash…), and audited after a run of a CLI without lists.
+    deny: (Array.isArray(config.permissions?.deny) ? config.permissions.deny : []).map(String),
+    denyByRole: Object.fromEntries(Object.entries(config.permissions?.deny_by_role ?? {}).filter(([, tools]) => Array.isArray(tools)).map(([role, tools]) => [role, tools.map(String)])),
+    // The name in the commit trailer (1.2.17, a project's request): `self` (the default) asks the agent for its own name and
+    // model; `agent` gives the line's (or team's) agent name as it is written, for a project whose checks compare it.
+    coAuthor: config.co_author ?? 'self',
+    logWidth: Number.isInteger(config.log_width) && config.log_width >= 0 ? config.log_width : LOG_WIDTH,
+    manualHold: (Array.isArray(config.manual_checks?.hold) ? config.manual_checks.hold : []).map(String),
     openStates: config.needs?.open_states ?? OPEN_STATES,
     // The approver's sittings for the gates (1.2.7, R2-19): off unless the configuration names them.
     gateWindows: gateWindowsOf(config.gate_windows),
@@ -283,7 +292,7 @@ export function doctor({ version, listStatus, config, dna, adapters, workflows, 
 }
 
 /** The top-level keys of config/runner.yaml the runner and its scripts read (1.2.16, --check-config). */
-export const CONFIG_KEYS = ['adapt_workflow', 'adapter_extra_args', 'agents', 'cli', 'format', 'gate_windows', 'integration', 'journal', 'known_duplicates', 'launch', 'life_cycle', 'life_cycle_start', 'limits', 'line_branches', 'lines', 'live_checks', 'loop', 'network', 'notices', 'notify', 'notify_per_minute', 'opencode', 'paths', 'permissions', 'phases', 'prompt', 'push', 'push_guard', 'push_workflows', 'requests', 'role_scope', 'roles', 'schedule_minutes', 'token_weights', 'weekly_mains', 'worktree_types'];
+export const CONFIG_KEYS = ['adapt_workflow', 'adapter_extra_args', 'agents', 'cli', 'co_author', 'format', 'gate_windows', 'integration', 'journal', 'known_duplicates', 'launch', 'life_cycle', 'life_cycle_start', 'limits', 'line_branches', 'lines', 'live_checks', 'log_width', 'loop', 'manual_checks', 'network', 'notices', 'notify', 'notify_per_minute', 'opencode', 'paths', 'permissions', 'phases', 'prompt', 'push', 'push_guard', 'push_workflows', 'release_workflows', 'requests', 'role_scope', 'roles', 'schedule_minutes', 'token_weights', 'weekly_mains', 'worktree_types'];
 
 /**
  * The configuration checked on its own (1.2.16, `run.mjs --check-config`): shape and values, with no runner home, no
@@ -304,6 +313,7 @@ export function configProblems(config = {}) {
     for (const key of ['checkout', 'worktrees']) if (entry[key] === undefined) warnings.push(`line '${name}' has no '${key}' (usually in config/runner.local.yaml, which this check reads when it is there)`);
     if (entry.tiers !== undefined && !isObject(entry.tiers)) problems.push(`line '${name}' tiers is not a mapping of tier → adapter`);
     if (entry.not_owned !== undefined && !list(entry.not_owned)) problems.push(`line '${name}' not_owned is not a list of run ids or workflow names`);
+    if (entry.release_states !== undefined && !(list(entry.release_states) && entry.release_states.length)) problems.push(`line '${name}' release_states is not a list of release states (for example [planning, in-development, releasing])`);
   }
   const twins = sameBranchLines(config);
   for (const names of twins) problems.push(`lines ${names.map((n) => `'${n}'`).join(' and ')} are on one branch: give each line its own branch`);
@@ -319,6 +329,16 @@ export function configProblems(config = {}) {
   oneOf('integration.mode', config.integration?.mode, ['script', 'agent']);
   oneOf('integration.update', config.integration?.update, ['rebase', 'merge']);
   oneOf('loop.stop_on', config.loop?.stop_on, ['line', 'open', 'new']);
+  oneOf('co_author', config.co_author, ['self', 'agent']);
+  if (config.log_width !== undefined && !(Number.isInteger(config.log_width) && (config.log_width === 0 || config.log_width >= 60))) problems.push(`log_width is '${config.log_width}': a whole number of characters, 60 or more (0: lines are not cut)`);
+  if (config.manual_checks !== undefined && !(isObject(config.manual_checks) && list(config.manual_checks.hold))) problems.push('manual_checks is not a mapping with hold: a list of check token patterns (for example [spec-review.passed])');
+  if (config.release_workflows !== undefined && !(list(config.release_workflows) && config.release_workflows.length)) problems.push('release_workflows is not a list of workflow names (for example [release-flow])');
+  if (!list(config.permissions?.deny)) problems.push('permissions.deny is not a list of tools (for example Bash(git stash:*))');
+  const denyByRole = config.permissions?.deny_by_role;
+  if (denyByRole !== undefined && !(isObject(denyByRole) && Object.values(denyByRole).every((v) => list(v)))) problems.push('permissions.deny_by_role is not a mapping of role → list of tools');
+  // An agent integration told to rebase where git rebase is denied could only fail (1.2.17).
+  const rebaseDenied = deniesRebase(config.permissions?.deny) || Object.values(isObject(denyByRole) ? denyByRole : {}).some((v) => Array.isArray(v) && deniesRebase(v));
+  if (rebaseDenied && config.integration?.mode === 'agent' && (config.integration?.update ?? 'rebase') === 'rebase') problems.push('permissions deny git rebase, and the agent integration updates by rebase: set integration.update: merge');
   if (!list(config.loop?.ignore_notices)) problems.push('loop.ignore_notices is not a list of key parts');
   if (config.push !== undefined && typeof config.push !== 'boolean') problems.push('push is not true or false');
   for (const [key, min] of [['retries', 0], ['retry_seconds', 0], ['wait_minutes', 1]]) {
@@ -1196,8 +1216,9 @@ const GIT_WRITE = ['switch', 'checkout', 'restore', 'rm', 'mv', 'branch', 'merge
  */
 export const WF_NEWER_VERBS = { 'memory show': '0.4.0' };
 const WF_READ = ['workflow next', 'workflow status', 'workflow show', 'workflow list', 'memory search', 'memory history', 'memory show', 'directives list', 'agent list', 'agent show'];
-const WF_REVIEW = ['memory add', 'memory park', 'memory amend'];
-const WF_WRITE = ['memory add', 'memory submit', 'memory park', 'memory amend'];
+// `memory amend` is not offered (1.2.17): the CLI refuses it in an agent session, so the agent only met a refusal.
+const WF_REVIEW = ['memory add', 'memory park'];
+const WF_WRITE = ['memory add', 'memory submit', 'memory park'];
 /** What no role ever runs: publishing, and the approver's verbs. */
 export const FORBIDDEN_WF = Object.freeze(['memory approve', 'memory reject', 'workflow finalize', 'workflow start', 'workflow end']);
 
@@ -1208,7 +1229,7 @@ export const FORBIDDEN_WF = Object.freeze(['memory approve', 'memory reject', 'w
  * `readDeny` names. Other CLIs have no per-command allowlist: their commands are audited after the
  * run (forbiddenCommands, readScopeCommands).
  */
-export function permissionArgs({ command, role, cli, sources = [], extra = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [] }) {
+export function permissionArgs({ command, role, cli, sources = [], extra = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [], deny = [] }) {
   if (command !== 'claude') return [];
   // Read-only version checks, matched exactly (no `:*`): nothing else opens with them (1.2.0).
   const versions = versionCommands(cli).map((c) => `Bash(${c})`);
@@ -1217,8 +1238,8 @@ export function permissionArgs({ command, role, cli, sources = [], extra = [], s
   const git = (verbs) => verbs.map((verb) => `Bash(git ${verb}:*)`);
   const reviewing = role === 'reviewer';
   const allow = ['Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash(npm test:*)', 'Bash(npm run:*)', ...git(GIT_READ), ...git(GIT_RECORD), ...wf(WF_READ),
-    ...wf(reviewing ? WF_REVIEW : WF_WRITE), ...(reviewing ? [] : git(GIT_WRITE)), ...versions, ...extra];
-  return ['--allowedTools', ...allow, '--disallowedTools', ...runnerDenies({ role, cli, sources, sourcesReadOnly, readDeny, roots })];
+    ...wf(reviewing ? WF_REVIEW : WF_WRITE), ...(reviewing ? [] : git(GIT_WRITE)), ...versions, ...extra].filter((tool) => !(deny ?? []).includes(tool));
+  return ['--allowedTools', ...allow, '--disallowedTools', ...runnerDenies({ role, cli, sources, sourcesReadOnly, readDeny, roots, deny })];
 }
 
 /**
@@ -1230,7 +1251,7 @@ export function permissionArgs({ command, role, cli, sources = [], extra = [], s
  * (git show, git grep, npm run): ADOPTION.md lists those limits. Each path is anchored at the worktree
  * root (`/src/**`), so a folder of the same name deeper down (test/src/) stays writable and readable.
  */
-export function runnerDenies({ role, cli, sources = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [] }) {
+export function runnerDenies({ role, cli, sources = [], sourcesReadOnly = ['reviewer', 'qa'], readDeny = [], roots = [], deny = [] }) {
   const forms = [...new Set([cli.join(' '), 'npx wingfoil', 'npx --no-install wingfoil'])];
   // Anchored at the worktree, where the step is launched (1.2.7): Claude Code reads a rule without a
   // leading slash at any depth, so `src/**` would also deny test/src/…. From 1.2.8 each other
@@ -1243,7 +1264,29 @@ export function runnerDenies({ role, cli, sources = [], sourcesReadOnly = ['revi
     ...forms.flatMap((form) => FORBIDDEN_WF.map((verb) => `Bash(${form} ${verb}:*)`)),
     ...RUNNER_SCRIPTS.flatMap((script) => [`Bash(node ${script}:*)`, `Bash(${script}:*)`]),
     ...((sourcesReadOnly ?? []).includes(role) ? sources.flatMap((path) => globs(path).flatMap((g) => [`Edit(${g})`, `Write(${g})`])) : []),
-    ...(readDeny ?? []).flatMap((path) => globs(path).map((g) => `Read(${g})`))];
+    ...(readDeny ?? []).flatMap((path) => globs(path).map((g) => `Read(${g})`)),
+    ...(deny ?? []).map(String)];
+}
+
+/**
+ * The commands of a run that a `permissions.deny` tool names (1.2.17): `Bash(<words>:*)` matches a command that starts
+ * with those words, `Bash(<words>)` the command exactly. The audit of a CLI with no per-command lists (Codex, opencode);
+ * Claude Code refuses them itself. Other tool rules (Edit, Read…) are not commands and are left out.
+ */
+export function deniedCommands(commands, deny) {
+  const rules = (Array.isArray(deny) ? deny : []).map((tool) => /^Bash\((.+?)(:\*)?\)$/.exec(String(tool))).filter(Boolean)
+    .map(([, words, any]) => ({ words: words.trim().split(/\s+/), any: Boolean(any) }));
+  if (!rules.length) return [];
+  const hits = (argv) => rules.some(({ words, any }) => (any ? argv.length >= words.length : argv.length === words.length) && words.every((w, i) => argv[i] === w));
+  return (commands ?? []).filter((command) => {
+    const parsed = shellCommands(command);
+    return (parsed ?? [String(command).trim().split(/\s+/)]).some(hits);
+  });
+}
+
+/** Whether the tools a role is denied take `git rebase` away (1.2.17): the integration then cannot rebase. */
+export function deniesRebase(deny) {
+  return Array.isArray(deny) && deny.some((tool) => /^Bash\(git rebase(:\*)?\)$/.test(String(tool)));
 }
 
 /**
@@ -2124,7 +2167,7 @@ export function liveNote(results = []) {
 
 /** The N-ids the approver ruled on a line with gate.mjs (a gate or a decision signed in the ledger, 1.2.15, C2). */
 export function ruledNoticeIds(entries, line) {
-  return new Set((entries ?? []).filter((e) => (e.kind === 'gate' || e.kind === 'decision') && e.notice && (e.line == null || e.line === line)).map((e) => e.notice));
+  return new Set((entries ?? []).filter((e) => ['gate', 'decision', 'confirm'].includes(e.kind) && e.notice && (e.line == null || e.line === line)).map((e) => e.notice));
 }
 
 /**
@@ -2138,7 +2181,7 @@ export function loopOpenNotices(entries, line) {
     if (e.line != null && e.line !== line) continue; // N-ids are per line's notices file
     if (e.kind === 'notice') open.set(e.key, e.notice ?? null);
     else if (e.kind === 'notice-closed' && open.get(e.key) === (e.notice ?? null)) open.delete(e.key);
-    else if ((e.kind === 'decision' || e.kind === 'gate') && e.notice) for (const [key, id] of open) if (id === e.notice) open.delete(key);
+    else if (['decision', 'gate', 'confirm'].includes(e.kind) && e.notice) for (const [key, id] of open) if (id === e.notice) open.delete(key);
   }
   return [...open].map(([key, id]) => ({ key, id: id ?? key, open: true }));
 }
@@ -2576,23 +2619,51 @@ export function workflowAllowed(patterns, workflow) {
 /**
  * Whether a step belongs to this line (docs/pack-deviations.md D12; WingFoil 0.3.2 cannot filter
  * by line). One life cycle, started on the trunk and inherited by the lines through sync:
- * - in the life cycle, a step under a `release-flow` belongs to the line whose release-line holds
- *   that release (the trunk: rl-trunk; a line: rl-<line>); every other life-cycle step (inception,
- *   specification, plan-release, end of life) is the trunk's;
+ * - in the life cycle, a step under a release workflow (config `release_workflows`, default
+ *   `release-flow`; 1.2.18) belongs to the line whose release-line holds that release (the trunk:
+ *   rl-trunk; a line: rl-<line>); every other life-cycle step (inception, specification,
+ *   plan-release, end of life) is the trunk's;
  * - any other workflow belongs to the branch it was started on (`startedHere`), so a line never
  *   runs a plan it inherited from the trunk, nor the trunk one merged from a line.
  * `releaseLineOfRelease(id)` names the release-line of a release element.
  */
-export function ownsStep(step, { line, lifeCycle = 'sw-life-cycle', releaseLineOfRelease, startedHere }) {
+export function ownsStep(step, { line, lifeCycle = 'sw-life-cycle', releaseWorkflows = ['release-flow'], releaseLineOfRelease, startedHere, releaseStatusOf = () => null }) {
   const trail = step.trail ?? [];
   const root = trail[0]?.workflow ?? step.instanceInfo?.workflow ?? step.workflow;
   if (notOwned(line, step.instance, root)) return false;
+  if (outsideReleaseStates(step, { line, releaseLineOfRelease, releaseStatusOf })) return false;
   if (root === lifeCycle) {
-    const flow = trail.find((t) => t.workflow === 'release-flow' && t.scope?.element?.type === 'release');
+    const flow = trail.find((t) => releaseWorkflows.includes(t.workflow) && t.scope?.element?.type === 'release');
     if (flow) return releaseLineOfRelease(flow.scope.element.id) === releaseLineOf(line);
     return line.name === 'trunk';
   }
   return Boolean(startedHere);
+}
+
+/** The release a step works under: its own element, or the nearest one of its trail that is a release; null if none. */
+export function stepRelease(step) {
+  const own = step?.scope?.element;
+  if (own?.type === 'release') return own.id;
+  const trail = [...(step?.trail ?? [])].reverse();
+  return trail.find((t) => t?.scope?.element?.type === 'release')?.scope.element.id ?? null;
+}
+
+/**
+ * Why a step on a release is not the line's (1.2.17, a project's request), or null: with `lines.<line>.release_states`
+ * set, a step under a release belongs to the line only when that release is on the line's release-line and its status is
+ * one of those states. A draft release, or one of another release-line, then gets no launch and no gate notice (the
+ * notice's command would record a step the project forbids on it). Unset, nothing changes.
+ */
+export function outsideReleaseStates(step, { line, releaseLineOfRelease = () => null, releaseStatusOf = () => null }) {
+  const states = line?.release_states;
+  if (!Array.isArray(states)) return null;
+  const id = stepRelease(step);
+  if (!id) return null;
+  const rl = releaseLineOfRelease(id);
+  if (rl !== releaseLineOf(line)) return `${id} is on ${rl ?? 'no release-line'}, not ${releaseLineOf(line)}`;
+  const status = releaseStatusOf(id);
+  if (!states.map(String).includes(String(status))) return `${id} is ${status ?? 'of unknown status'}, outside release_states (${states.join(', ')})`;
+  return null;
 }
 
 /**
@@ -2641,18 +2712,41 @@ export function releaseFlowSteps(steps, releases) {
   }).map((step) => step.key);
 }
 
+/**
+ * A key's value in a Memory file's frontmatter, or null when it is missing or empty. A quoted value is read up to its
+ * closing quote; an unquoted one up to a trailing ` # comment` (1.2.18: WingFoil's templates write
+ * `status: released          # auto-set by wingfoil`).
+ */
+export function frontmatterValue(text, key) {
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(text ?? ''));
+  if (!fm) return null;
+  const line = new RegExp(`^${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}:[ \\t]*(.*)$`, 'm').exec(fm[1]);
+  if (!line) return null;
+  const raw = line[1];
+  const quoted = /^(["'])(.*?)\1/.exec(raw);
+  const value = quoted ? quoted[2] : raw.replace(/(^|\s)#.*$/, '').trim();
+  return value === '' ? null : value;
+}
+
 /** The `scope:` of a Memory file's text (its frontmatter), or null. */
 export function scopeOf(text) {
-  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(text ?? ''));
-  const m = fm && /^scope:\s*"?([^"\n]+?)"?\s*$/m.exec(fm[1]);
-  return m ? m[1] : null;
+  return frontmatterValue(text, 'scope');
 }
 
 /** The `status:` of a Memory file's text (its frontmatter), or null. */
 export function statusOf(text) {
-  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(String(text ?? ''));
-  const m = fm && /^status:\s*"?([A-Za-z0-9_-]+)"?\s*$/m.exec(fm[1]);
-  return m ? m[1] : null;
+  const value = frontmatterValue(text, 'status');
+  return value && /^[A-Za-z0-9_-]+$/.test(value) ? value : null;
+}
+
+/**
+ * The release-line id of a release (1.2.18): its `release-line:` as declared when that is an id (`rl-…`), `rl-<value>`
+ * when it declares the release-line's version (WingFoil writes `release-line: "v1"` for rl-v1), and the folder the
+ * file sits in when it declares nothing.
+ */
+export function releaseLineId(declared, folder) {
+  if (!declared) return folder;
+  return String(declared).startsWith('rl-') ? String(declared) : `rl-${declared}`;
 }
 
 /** Whether a step needs push on (config `push_workflows`: sync and branch write the lines). */
@@ -2963,23 +3057,35 @@ export function exitLine(step, element, next) {
  * inside the task's worktree (Codex's sandbox mounts a worktree's git directory read-only).
  */
 /**
+ * ` (directive <name>)` when the project has that directive, else nothing (1.2.17, a project's note): a prompt named
+ * directives some projects lack (runner, agent-branches, cli-only-writes), and the agent met a name it could not load.
+ * `directives` is the set of the project's directive ids; null (not known) keeps every name.
+ */
+export function directiveRef(directives, name) {
+  return !directives || directives.has(name) ? ` (directive ${name})` : '';
+}
+
+/**
  * The command forms a headless session may run: no one can approve a refusal, and
  * Claude Code refuses a cd joined to git or npm and npm --prefix, while it runs the same work as a
  * cd of its own followed by the command, or git -C.
  */
 export const COMMAND_FORMS = 'Run each command as its own call, in a form a headless run may run (no one can approve a refusal): a cd alone, then the command; never cd … && git … or cd … && npm … in one command, never npm --prefix; git on another folder: a cd of its own first, never git -C.';
 
-export function integrationText({ checkout, worktree, lineBranch, branch, id, test = 'npm test', merge = 'ff' }) {
+export function integrationText({ checkout, worktree, lineBranch, branch, id, test = 'npm test', merge = 'ff', update = 'rebase', directives = null }) {
   const integration = `integration/${id}`;
+  // integration.update (1.2.17): the integration branch is brought up to date the way the project says, by rebase or by
+  // merge; before, the agent was always told to rebase, also where the project forbids it.
+  const rebase = update !== 'merge';
   return [
-    `Integrate from ${checkout}, the line's checkout, NEVER inside ${worktree}: the task's worktree git directory is read-only in your sandbox, and the merge belongs to the line (directive agent-branches). In ${checkout}, in this order:`,
+    `Integrate from ${checkout}, the line's checkout, NEVER inside ${worktree}: the task's worktree git directory is read-only in your sandbox, and the merge belongs to the line${directiveRef(directives, 'agent-branches')}. In ${checkout}, in this order:`,
     `git switch --create ${integration} ${branch}`,
-    `git rebase ${lineBranch}`,
+    rebase ? `git rebase ${lineBranch}` : `git merge --no-edit ${lineBranch}`,
     test,
     `git switch ${lineBranch}`,
     merge === 'no-ff' ? `git merge --no-ff -m "merge: ${id}" ${integration}` : `git merge --ff-only ${integration}`,
     `git branch -D ${integration}`,
-    `Leave ${branch} and its worktree as they are. On a conflict or a failing test: git rebase --abort (if a rebase is under way), git switch ${lineBranch}, git branch -D ${integration}, and answer RESULT: blocked <reason>. In every case end with ${checkout} on ${lineBranch}.`,
+    `Leave ${branch} and its worktree as they are. On a conflict or a failing test: ${rebase ? 'git rebase --abort (if a rebase is under way)' : 'git merge --abort (if a merge is under way)'}, git switch ${lineBranch}, git branch -D ${integration}, and answer RESULT: blocked <reason>. In every case end with ${checkout} on ${lineBranch}.`,
     `Memory and workflow commands: ONLY in ${checkout} (branch ${lineBranch}).`,
     COMMAND_FORMS,
   ].join('\n');
@@ -3056,20 +3162,20 @@ export function actionsLine(step, description = null) {
     : `Actions: none declared as WingFoil commands: the work is what the phase asks. Read it with: npx wingfoil workflow show ${step.workflow} (phase ${step.phase}). Do it, then commit it.`;
 }
 
-export function buildPrompt({ project, step, element, line, worktree, checkout, branch, stateRef, returned = null, decided = [], exit = '', author = null, amend = null, amended = null, push = false, lineBranchNames = [], integrate = false, raising = true, sessionContext = true, phase = null, runsTests = 'npm test', elementPath = null, liveResults = [], cli = 'npx wingfoil', rulings = [], decisions = [], unblocked = null, merge = 'ff', versions = [], request = null, placeholders = null }) {
+export function buildPrompt({ manual = [], confirmed = [], project, step, element, line, worktree, checkout, branch, stateRef, returned = null, decided = [], exit = '', author = null, amend = null, amended = null, push = false, lineBranchNames = [], integrate = false, raising = true, sessionContext = true, phase = null, runsTests = 'npm test', elementPath = null, liveResults = [], cli = 'npx wingfoil', rulings = [], decisions = [], unblocked = null, merge = 'ff', versions = [], request = null, placeholders = null, coAuthor = null, directives = null, update = 'rebase' }) {
   if (amend) { exit = ''; }
   const amendText = amend
     ? [
-      `This is a red amendment (directive runner), asked by ${amend.by ?? 'the review'}: a test that red wrote contradicts ${cite(line.name, amend.decision)}.`,
+      `This is a red amendment${directiveRef(directives, 'runner')}, asked by ${amend.by ?? 'the review'}: a test that red wrote contradicts ${cite(line.name, amend.decision)}.`,
       `Amend ONLY these files, so that they test what ${cite(line.name, amend.decision)} decides: ${amend.files.join(', ')}. Read the decision first.`,
       amend.note ? `The approver's note, follow it: ${amend.note}` : '',
       returned ? `The reasons of the last ${returned.operation} (${returned.author}, ${returned.timestamp}), for context; implement nothing else they ask:\n${returned.reason}` : '',
       'Touch no other file (no source, no other test): the runner refuses a run that changed any file outside the list. Commit on the task branch. Do not run memory submit or any workflow command: the task stays where it is.',
     ].filter(Boolean).join('\n')
     : '';
-  const checks = [...(step.checks?.pre ?? []), ...(step.checks?.post ?? [])].map((c) => c.token);
+  const checks = [...(step.checks?.pre ?? []), ...(step.checks?.post ?? [])].map((c) => c.token).filter((t) => !manual.includes(t) && !confirmed.includes(t));
   const lines = [
-    `You are launched headless by the ${project} runner (directive runner) on line '${line.name}'.`,
+    `You are launched headless by the ${project} runner${directiveRef(directives, 'runner')} on line '${line.name}'.`,
     'Do exactly one workflow step, then stop.',
     '',
     `Step: ${step.key} (workflow ${step.workflow}, phase ${step.phase}, instance ${step.instance}).`,
@@ -3086,7 +3192,7 @@ export function buildPrompt({ project, step, element, line, worktree, checkout, 
     unblocked ? `The approver closed the block of this step's last run (${unblocked.id}) with: ${unblocked.how}. Follow it.` : '',
     decisions.length ? `The approver ruled on the decisions this step asked for. Follow each ruling; a rejected one names what to change before you ask again.\n${decisions.map((d) => `- ${d.question}: ${d.ruling === 'reject' ? 'REJECTED' : 'approved'} (${d.id}). ${d.reason}`).join('\n')}` : '',
     amendText,
-    returned && !amend ? `This step resumes after a ${returned.operation} by ${returned.author} (${returned.timestamp}). Its reasons, address every point before you answer:\n${returned.reason}\nWhere the reasons name a class or a structural solution, implement the solution for the whole class; a change that only handles the reproduced cases does not address the point (directive code-review).` : '',
+    returned && !amend ? `This step resumes after a ${returned.operation} by ${returned.author} (${returned.timestamp}). Its reasons, address every point before you answer:\n${returned.reason}\nWhere the reasons name a class or a structural solution, implement the solution for the whole class; a change that only handles the reproduced cases does not address the point${directiveRef(directives, 'code-review')}.` : '',
     !amend && amended
       ? returned && !amended.asked && !amended.since
         ? `Red's tests were amended after that return, at ${amended.head} (run ${amended.id}): those are red's tests now; make them pass and do not touch them. The Red amendment line of the reasons is settled.`
@@ -3103,32 +3209,36 @@ export function buildPrompt({ project, step, element, line, worktree, checkout, 
     worktree === checkout
       ? `Work in ${checkout} (branch ${line.branch}): the line's checkout, where Memory commands run.`
       : integrate
-        ? integrationText({ checkout, worktree, lineBranch: line.branch, branch, id: element.id, test: runsTests, merge })
+        ? integrationText({ checkout, worktree, lineBranch: line.branch, branch, id: element.id, test: runsTests, merge, update, directives })
         : `Code and tests: in ${worktree} (branch ${branch}), committed on that branch.\nMemory and workflow commands: ONLY in ${checkout} (branch ${line.branch}): cd there with a cd of its own, and back to ${worktree} the same way before code, tests and git.\n${COMMAND_FORMS}`,
     worktree !== checkout || integrate ? testRule(runsTests) : '',
     versions.length ? `Version checks, if the step needs them, one per call and exactly in these forms (no pipe, no cd … && before them, no other flag): ${versions.join('; ')}.` : '',
-    `Memory changes only through the pinned CLI (directive cli-only-writes); custom fields (release, kind, scope, tags, …) are written in the draft right after memory add. ${createRule(step, { raising: /^task:/.test(element.ref) && raising })}`,
+    `Memory changes only through the pinned CLI${directiveRef(directives, 'cli-only-writes')}; custom fields (release, kind, scope, tags, …) are written in the draft right after memory add. ${createRule(step, { raising: /^task:/.test(element.ref) && raising })}`,
     /^task:/.test(element.ref) && raising
       ? `If the step needs an element it cannot settle itself (another task, an adr: the task or the specification calls a choice architectural, or the work adds a dependency or changes a public contract; a decision-log; a bug: a defect outside this task), look for it first in ${checkout}: npx wingfoil memory search <keyword>. One that exists and is still open (a task not done, an adr not accepted, a decision-log not ready, a bug not resolved): add its id to the task's needs: list in its frontmatter, commit, and answer RESULT: blocked needs <id>[, <id>…]. One that is missing: raise it, npx wingfoil memory add --type <adr|decision-log|bug> --title "<the decision or the defect, nothing else>" WITHOUT --workflow and --step, write origin: ${element.id} and its Context in the draft, commit, and answer RESULT: blocked raised <id>[, <id>…]. Never a duplicate of an open element. In both cases do not move the task (no memory submit) unless this is start, which pulls it first: dev-loop holds it until each is closed. What you raise never goes in the task's needs: its own gate holds the task, and listing it there stalls the task.`
       : '',
     placeholders?.length
       ? `This machine's paths never go into text you commit (Memory bodies, notes, commit messages, docs): there write ${placeholders.map((p) => `${p.name} for ${p.path}`).join(', ')}, as the notices do. Commands you run keep the real paths.`
       : '',
-    'Your git identity is already set: commit in small commits (directive git-conventions).',
+    `Your git identity is already set: commit in small commits${directiveRef(directives, 'git-conventions')}.`,
     `Before you answer, commit everything you changed, in ${checkout} and in ${worktree === checkout ? 'it' : worktree} alike: Memory body edits (notes, Execution Notes, sections of the element) are committed too, by memory submit when the step moves the element, otherwise in a commit of their own. The runner fails a step that leaves uncommitted files, and every other transition refuses them.`,
     author
-      ? `Each commit's body cites ${cite(line.name, element.id)}, and the message ends with these two trailers, the first with your own name:\nCo-Authored-By: <your name and model> <${author.email}>\nAI-Model: ${author.model}`
+      ? coAuthor
+        ? `Each commit's body cites ${cite(line.name, element.id)}, and the message ends with these two trailers, exactly as written here:\nCo-Authored-By: ${coAuthor} <${author.email}>\nAI-Model: ${author.model}`
+        : `Each commit's body cites ${cite(line.name, element.id)}, and the message ends with these two trailers, the first with your own name:\nCo-Authored-By: <your name and model> <${author.email}>\nAI-Model: ${author.model}`
       : '',
     'Do not run workflow finalize, memory approve or memory reject, and do not push: the runner finalizes after its bound checks, and the approver approves.',
     pushText(step, { push, checkout, lines: lineBranchNames }),
     step.phase === 'review'
-      ? `Review: to accept, ${runnerSubmits(step) ? `answer completed: the runner then runs memory submit ${element.id}, so do not move the element yourself` : 'leave the element as it is and answer completed'}. To reject, in ${checkout} run npx wingfoil memory park ${element.id} --reason "<the reasons>" and answer rejected with the reasons. Name each finding's class and, when one exists, the structural solution that removes the class; look for the other cases of each class first (directive code-review). A finding inside this element's own change is recorded in the memory park --reason: the park commit is its tracked record (directive code-review), so it needs no bug. If the reject needs an adr, a decision-log, or a bug for a defect outside this element's change, raise it first (as below), cite its id in the reasons, then park and answer rejected: dev-loop holds the task until it is closed. If a finding's cause is a test red wrote that contradicts an accepted decision (an adr, a decision-log, the specification), the solution is a red amendment: add to the reasons the line Red amendment (${line.name}:<decision id>): <file>[, <file>…] naming those test files, and never ask green or refactor to change red's files.`
+      ? `Review: to accept, ${runnerSubmits(step) ? `answer completed: the runner then runs memory submit ${element.id}, so do not move the element yourself` : 'leave the element as it is and answer completed'}. To reject, in ${checkout} run npx wingfoil memory park ${element.id} --reason "<the reasons>" and answer rejected with the reasons. Name each finding's class and, when one exists, the structural solution that removes the class; look for the other cases of each class first${directiveRef(directives, 'code-review')}. A finding inside this element's own change is recorded in the memory park --reason: the park commit is its tracked record${directiveRef(directives, 'code-review')}, so it needs no bug. If the reject needs an adr, a decision-log, or a bug for a defect outside this element's change, raise it first (as below), cite its id in the reasons, then park and answer rejected: dev-loop holds the task until it is closed. If a finding's cause is a test red wrote that contradicts an accepted decision (an adr, a decision-log, the specification), the solution is a red amendment: add to the reasons the line Red amendment (${line.name}:<decision id>): <file>[, <file>…] naming those test files, and never ask green or refactor to change red's files.`
       : '',
     checks.length ? `After you, the runner runs the bound checks: ${checks.join(', ')}.` : '',
+    manual.length ? `These checks have no command, so you apply them yourself: ${manual.join(', ')}. Read each one in \`workflow next\`. Before your RESULT line, confirm each one with a line of its own, in exactly this form: Manual check <token>: <what you looked at and what you found>. The runner fails the step if a manual check has no such line. If a check does not hold, do not confirm it: answer blocked and say why.` : '',
+    confirmed.length ? `The approver confirmed these manual checks before your launch: ${confirmed.join(', ')}.` : '',
     '',
     'End your answer with exactly one line:',
     'RESULT: completed | rejected <reasons> | blocked <reason> | blocked decision <question>',
-    '(rejected: a review that does not accept the work; blocked: you cannot do the step; blocked decision: a directive or the element asks for the approver\'s ruling before you go on, so commit what you prepared and ask one question the approver can approve or reject, naming what they rule on). Before it, state the evidence of what you did (directive claim-evidence).',
+    `(rejected: a review that does not accept the work; blocked: you cannot do the step; blocked decision: a directive or the element asks for the approver's ruling before you go on, so commit what you prepared and ask one question the approver can approve or reject, naming what they rule on). Before it, state the evidence of what you did${directiveRef(directives, 'claim-evidence')}.`,
   ];
   const text = lines.filter((text, i, all) => text !== '' || (i > 0 && all[i - 1] !== '')).join('\n').trim().replaceAll('npx wingfoil', cli);
   if (!request || amend) return text;
@@ -3641,6 +3751,130 @@ export function openNoticeKeys(text, prefix = '') {
 export function logStamp(date = new Date()) {
   const two = (n) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`;
+}
+
+/** A check's token as WingFoil keys its binding (spec-003 Layer 3): the prose before the first `(` or `:`. */
+export function checkTokenName(text) {
+  return String(text).split(/[(:]/)[0].trim();
+}
+
+/** Whether a list of patterns names a check token (`*`: any run of characters). */
+export function tokenMatches(patterns, token) {
+  return (patterns ?? []).some((pattern) => new RegExp(`^${String(pattern).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(String(token)));
+}
+
+/**
+ * How the runner home binds a check (1.2.19, a project's finding): `run` (a command), `manual` (`manual: true`, a check
+ * a person confirms, or one with no command yet: WingFoil's binding grammar), or `unbound`. Until 1.2.18 a manual check
+ * was taken for an unbound one, and a phase with one could not launch.
+ */
+export function checkBindingKind(binding) {
+  if (binding?.run) return 'run';
+  return binding?.manual === true ? 'manual' : 'unbound';
+}
+
+/**
+ * Whether an agent's answer confirms a manual check (1.2.19): a line `Manual check <token>: <what it looked at>`, with
+ * something after the colon. The runner asks for that line in the prompt; a manual check without it fails the step.
+ */
+export function manualAttested(text, token) {
+  const name = String(token).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^[\\s>*-]*\\**Manual check\\**\\s+\`?${name}\`?[ \\t]*:[ \\t]*\\S`, 'mi').test(String(text ?? ''));
+}
+
+/** The notice key of a step whose manual checks wait for the approver (1.2.19, config manual_checks.hold). */
+export function confirmKey(line, step) {
+  return `confirm-${line}-${step.instance}-${step.key}`;
+}
+
+/**
+ * The approver's last ruling on a confirm notice (1.2.19): gate.mjs signs `{ kind: 'confirm', key, notice, ruling }` in
+ * the ledger; null when there is none, or when a run already used it (`used`, the N-ids the records name): one
+ * confirmation lets one launch through.
+ */
+export function confirmationOf(entries, key, used = new Set()) {
+  const last = (entries ?? []).filter((e) => e.kind === 'confirm' && e.key === key).at(-1) ?? null;
+  return last && !used.has(last.notice) ? last : null;
+}
+
+/**
+ * The checks of the launched phases that no command decides (1.2.19, for --doctor and --check-config): each check of
+ * each phase launch.allow names (all phases when it names none) whose binding has no `run`, as `manual` (the agent
+ * confirms it), `manual-hold` (manual_checks.hold: the approver confirms it) or `unbound` (it fails the step).
+ * `workflows` maps a workflow's name to its phases, as its manifest lists them.
+ */
+export function checkBindingReport({ workflows = {}, bindings = {}, allow = [], hold = [] }) {
+  const rows = [];
+  for (const [workflow, phases] of Object.entries(workflows)) {
+    for (const phase of Array.isArray(phases) ? phases : []) {
+      if (allow.length && !stepMatches(allow, { workflow, phase: phase?.name })) continue;
+      for (const when of ['pre', 'post']) {
+        for (const text of Array.isArray(phase?.checks?.[when]) ? phase.checks[when] : []) {
+          const token = checkTokenName(typeof text === 'string' ? text : text?.token ?? '');
+          const kind = checkBindingKind(bindings[token]);
+          if (!token || kind === 'run') continue;
+          rows.push({ workflow, phase: phase.name, when, token, kind: kind === 'manual' && tokenMatches(hold, token) ? 'manual-hold' : kind });
+        }
+      }
+    }
+  }
+  return rows;
+}
+
+/** One line of checkBindingReport for a person. */
+export function checkBindingLine(row) {
+  const what = { manual: 'manual: the agent confirms it in its answer', 'manual-hold': 'manual, in manual_checks.hold: the approver confirms it before the launch', unbound: 'not bound: it fails the step' }[row.kind];
+  return `${row.workflow}.${row.phase} ${row.when} check ${row.token}: ${what}`;
+}
+
+/** How wide a printed log line may be (1.2.19, the approver: 120 characters), unless config `log_width` says otherwise. */
+export const LOG_WIDTH = 120;
+
+/**
+ * A log message cut to `width` visible characters (1.2.19), ending with `…` when it was longer. The runner's marks
+ * (stepLabel and the others, drawn by renderLabels) count for nothing, and a mark the cut leaves open is closed. Left
+ * whole: a command to copy (a line that starts with `→`), and every line when width is 0. The journal and the notices
+ * file keep the whole text.
+ */
+export function fitLine(text, width = LOG_WIDTH) {
+  const line = String(text);
+  if (!(width > 0) || /^\s*→/.test(line)) return line;
+  let visible = 0;
+  let open = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const c = line[i];
+    if (c === '\uE000') { open = true; continue; }
+    if (c === '\uE001') { open = false; continue; }
+    if (c === '\uE002') { const end = line.indexOf('\uE003', i); open = true; i = end === -1 ? i : end; continue; }
+    const cp = line.codePointAt(i);
+    if (visible === width - 1 && [...renderLabels(line.slice(i))].length > 1) return `${line.slice(0, i).replace(/\s+$/, '')}…${open ? '\uE001' : ''}`;
+    visible += 1;
+    if (cp > 0xffff) i += 1;
+  }
+  return line;
+}
+
+/** How long an element id may be in a printed log line (1.2.19): longer ones are cut by shortIds. */
+export const LOG_ID_MAX = 32;
+
+/**
+ * A log line with its long element ids cut (1.2.19, the approver: the log must stay readable). An id is a prefix and a
+ * number, then a slug (`task-116-lockfile-at-the-fixed-versions-npm-audit-names-…`); one longer than `max` keeps its
+ * prefix and number and as much of the slug as fits, cut at a word, and ends with `…`. Left whole: a line that is a
+ * command to copy (it starts with `→`), and a file name or an id inside a path (after `/`, or before `.md`), so nothing
+ * to run or open changes. A run id (`<id>/<phase>/<n>`) is cut like any id.
+ */
+export function shortIds(text, max = LOG_ID_MAX) {
+  const line = String(text);
+  if (!(max > 0) || /^\s*→/.test(line)) return line;
+  return line.replace(/(?<![\w/.-])((?:[a-z][a-z0-9]*-)+\d+)-([a-z0-9][a-z0-9.-]*[a-z0-9])(?![\w-]|\.\w)/g, (id, head, slug) => {
+    if (id.length <= max || /\.[a-z]+$/.test(slug)) return id; // short, or a file name (`<id>.md`)
+    const room = max - head.length - 2;
+    if (room < 4) return id;
+    const cut = slug.slice(0, room);
+    const atWord = cut.lastIndexOf('-');
+    return `${head}-${(atWord >= 4 ? cut.slice(0, atWord) : cut).replace(/[-.]+$/, '')}…`;
+  });
 }
 
 /** A step's launch: the element is named only when the step's key does not already end with it. */
