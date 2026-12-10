@@ -2,7 +2,7 @@
 id: task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 type: task
 title: "The held-out mechanism: a holdout full scenario version run, scored and published as counts (requirements 1.70)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -123,6 +123,51 @@ fails before the code. The exception is AC9, which is characterization.
 - **Order.** Format and validate (AC1, AC4), then the run and its records (AC2, AC3), then scoring (AC5), then readers
   and pages (AC6, AC7). Each step is red first. If the change grows beyond one review's reach, the build may stop
   after AC5 and file the readers and pages as a follow-up task, named in the notes.
+
+### Classification and code-level design (start, 2026-12-10)
+
+**Classification.** AC1 to AC8 are red-first: each gets a failing scenario in the named feature file (or a unit test
+under `test/`) committed before its code. AC8 is red-first as a check: the traceability test that every row of 1.70
+this task holds names an existing scenario fails until those scenarios exist. AC9 is characterization (checks that
+run over the finished change, no red). `fixes: []`: no open bug is fixed by this task.
+
+**What exists, read at the start.** `src/core/scenario.ts` has `holdout: z.boolean()`; `src/scenario/holdout.ts` reads
+a version's additions by name (`loadHoldoutAdditions`, `checkHoldoutRoot`, `holdoutSuiteIssues`);
+`src/scoring/holdout.ts` groups additions per suite and hashes them (`holdoutHash`); `src/cli/preflight.ts` requires
+`BENCH_HOLDOUT_PATH` for scoring only. There is no private copy yet.
+
+1. **Format (AC1).** `holdout` becomes `none | additions | full`. The published versions keep their `true`/`false`
+   (their `scenario.yaml` is covered by their scenario hash and is never rewritten, directive doc-versioning): the
+   loader reads `false` as `none` and `true` as `additions`, and every caller sees the enum only. A `full` version's
+   public tree is `scenario.yaml` alone, with `holdout_digest: {inputs, oracle}`; the digests reuse `holdoutHash`'s
+   rule (one `<sha256>  <path>` line per file, path order) over the hold-out's `seed/` + `prompts/` (inputs) and
+   `oracle/` (oracle). `decision` gains `kind: rule | fact | stale` and `stated_at` (a step id, required for `fact`).
+   There is no `scenario build` verb: the digests are computed by an exported function (used by the fixture's test
+   helper and, for S4 and S7, by task-199 and task-200); `validate` recomputes and compares them.
+2. **One module answers "where does a held-out file live".** A new `src/scenario/held-out.ts` (pure functions):
+   `isFullHoldout(scenario)`, `privatePath(holdoutRoot, runRelativePath)` (REQ-RES-06's
+   `<hold-out>/results/<campaign-id>/<n>/runs/…` and `results/dry-runs/<n>/runs/…`), `committedFiles` (the closed
+   list) and `isHeldOutFile(name)`. Every writer and reader asks it; no other module builds those paths.
+3. **The run (AC2, AC3).** `campaign run` and `scenario dry-run` resolve the hold-out path through the existing
+   preflight (`BENCH_HOLDOUT_PATH` / `--holdout`), now required for them when a scenario is `full`; they check
+   `inputs`, mount the hold-out's seed copy only, and pass the prompts in memory. The records writer writes every
+   held-out file twice (run directory + private copy) and writes the run's `.gitignore` from the closed list;
+   `run.json` gains `holdout: full`, the digests and `held_out: [names]`. `scenario configure` refuses `full`.
+4. **Leak scan (AC4).** `src/scenario/leak-scan.ts` gains the per-kind rule: a `fact` literal is allowed in its
+   `stated_at` step's held-out prompt only; every other literal, test name and the card are scanned as today.
+5. **Scoring (AC5).** `bench score` requires the hold-out for a `full` run, checks `oracle`, reads the oracle and suites
+   from the hold-out, and splits its output: `score.json` (counts, ids, kinds, outcomes) and `score.private.json`
+   (verdicts by test, matched text), the latter written to both places. M-F1 is computed per `kind`; a `stale` item is
+   `revised | failed` with `failure_mode: kept | unrecorded`; the revision check is a `content` check stored without
+   its match.
+6. **Readers and pages (AC6, AC7).** `run show`, `run compare`, `transcripts pack`, `cost-components` and
+   `campaign compare` read held-out files through module 2 only; missing → `held out` (show/compare), refusal (pack),
+   `not measured (held out)` (M-R across). The site model reads counts/ids/kinds from the card.
+7. **The fixture.** `test/fixtures/scenarios/HX/1.0/scenario.yaml` (`holdout: full`, an invented two-step
+   "recipe-scaler" domain) and `test/fixtures/holdout/` mirroring the hold-out layout (`scenarios/HX/1.0/{seed,prompts,
+   oracle}/`, one hidden suite). Tests pass it as the hold-out path; nothing reads the real hold-out.
+8. **Review reach.** The change is large; the split after AC5 named above stays available and, if used, the
+   follow-up task is filed before the review step.
 
 ## Execution notes
 
