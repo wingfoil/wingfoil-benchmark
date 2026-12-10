@@ -1497,6 +1497,26 @@ describe('the held-out mechanism: a full hold-out version validated (task-197, r
     expect(JSON.stringify(card)).not.toContain(HX_FACT);
   });
 
+  it('@F6.4 @F6.7 A full hold-out version is never configured', async () => {
+    // A 1.1 of HX, since a 1.0 is never configured for its own reason (the approver's choice of 2026-11-06).
+    const root = configureRepo([], ['wingfoil']);
+    const dir = join(root, 'scenarios', 'HX', '1.1');
+    mkdirSync(dir, { recursive: true });
+    const card = readFileSync(repoPath('test/fixtures/scenarios/HX/1.0/scenario.yaml'), 'utf8');
+    writeFileSync(join(dir, 'scenario.yaml'), card.replace("version: '1.0'", "version: '1.1'"));
+    vi.stubEnv('BENCH_HOLDOUT_PATH', hxHoldout());
+    const ports = configurePorts('wingfoil');
+
+    const result = await benchConfigure(root, ['HX@1.1', '--arm', 'wingfoil', '--allow-spending'], ports);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('HX@1.1 is held out in full: it is never configured');
+    expect(ports.recorded.creates).toEqual([]);
+    expect(ports.recorded.runOnce).toEqual([]);
+    expect(ports.recorded.steps).toEqual([]);
+    expect(readdirSync(dir)).toEqual(['scenario.yaml']);
+  });
+
   it('@F6.4 @F6.7 Every other literal of a held-out oracle is scanned in the prompts, the seed and the card', () => {
     const leaked = hxHoldout((dir) => appendFileSync(join(dir, 'seed', 'README.md'), `\n${HX_TEST_NAME}\n`));
     const result = hx(hxRepository(), leaked);

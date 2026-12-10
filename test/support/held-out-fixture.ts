@@ -1,6 +1,8 @@
 import { copyFileSync, cpSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { completeCampaignYaml, writeRepo } from './campaign-fixture.js';
+import type { RepoFixture } from './campaign-fixture.js';
 import { repoPath } from './paths.js';
 import { tempDir } from './scenario-fixture.js';
 
@@ -35,6 +37,26 @@ export function hxRepository(change?: (dir: string) => void): string {
   copyFileSync(repoPath('scenarios/leak-scan.yaml'), join(root, 'scenarios', 'leak-scan.yaml'));
   change?.(dir);
   return root;
+}
+
+/**
+ * A campaign of HX in the baseline arm with the fake agent, one repetition, in a repository written by
+ * {@link writeRepo}: its card and the leak-scan declarations, no other scenario.
+ */
+export function hxCampaign(): RepoFixture {
+  const yaml = completeCampaignYaml();
+  yaml.harnesses = {};
+  yaml.arms = ['baseline'];
+  yaml.scenarios = [{ id: HX.id, version: HX.version }];
+  yaml.repetitions = { [HX.id]: 1 };
+  yaml.agent = { name: 'fake', version: '1.0.0' };
+  yaml.models = { default: 'fake-model' };
+  const repo = writeRepo(yaml, []);
+  const dir = join(repo.root, 'scenarios', HX.id, HX.version);
+  mkdirSync(dir, { recursive: true });
+  copyFileSync(repoPath('test/fixtures/scenarios/HX/1.0/scenario.yaml'), join(dir, 'scenario.yaml'));
+  copyFileSync(repoPath('scenarios/leak-scan.yaml'), join(repo.root, 'scenarios', 'leak-scan.yaml'));
+  return repo;
 }
 
 /** A copy of the fixture hold-out in a temporary directory; `change` edits HX's held-out version directory first. */

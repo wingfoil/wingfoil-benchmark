@@ -282,3 +282,18 @@ Feature: Isolated, multi-step runs of a scenario in an arm
     Given a wait that would take hours, whatever sleep was injected
     When the maintainer interrupts
     Then the wait ends at once
+
+  # task-197 (requirements 1.70): a full hold-out run's records and container, on the fixture HX
+  @F6.4 @F6.7
+  Scenario: A full hold-out run commits the closed list and holds out every other file in the private copy
+    Given a campaign that runs a full hold-out version with the hold-out path
+    When the run ends
+    Then its record holds "holdout: full", the card's two digests and the files it holds out
+    And the files the list does not name, such as its transcripts and "setup/log.txt", are git-ignored by the run
+    And each of them is in the private copy at the run's path relative to the repository, as written
+
+  @F6.4 @F6.7
+  Scenario: A full hold-out run's container holds the workspace only
+    Given a campaign that runs a full hold-out version with the hold-out path
+    When the run's container is created
+    Then its one mount is the workspace, which lies outside the hold-out and holds no oracle

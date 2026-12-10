@@ -301,6 +301,12 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     And the fact repeated in step 2's prompt fails it, naming the step and not the literal
     And the fact written in the public card fails it
 
+  @F6.4 @F6.7 @error
+  Scenario: A full hold-out version is never configured
+    Given a full hold-out version
+    When "bench scenario configure" runs on it with spending allowed
+    Then it is refused before any session, naming the version, writes no record and exits 1
+
   @F6.4 @F6.7
   Scenario: Every other literal of a held-out oracle is scanned in the prompts, the seed and the card
     Given a full hold-out version whose hidden test name stands in its seed
