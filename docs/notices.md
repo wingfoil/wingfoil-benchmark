@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed -->
+### N-106 · 2026-12-10 · trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-10T15:26:36Z
+- **Line:** trunk
+- **Element:** trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
+- **Reason:** work-item.approve@task:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed waits for the approver
+- **Ready:** yes
+- **Head:** d0dbec48
+- **Evidence:** run task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed/review/8 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-106 --reason 'Approved work-item.approve@task:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed at d0dbec48: run task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed/review/8 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
