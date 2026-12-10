@@ -1,0 +1,46 @@
+import { copyFileSync, cpSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { repoPath } from './paths.js';
+import { tempDir } from './scenario-fixture.js';
+
+/**
+ * The fixture HX (task-197): a full hold-out version (REQ-FMT-04 as amended in 1.70) invented for the held-out
+ * mechanism's tests, whose card is `test/fixtures/scenarios/HX/1.0/scenario.yaml` and whose seed, prompts and oracle
+ * are the fixture hold-out's `test/fixtures/holdout/scenarios/HX/1.0/`. Nothing here reads the real hold-out.
+ */
+export const HX = { id: 'HX', version: '1.0' } as const;
+
+/** The fixture's card digests, as its card holds them. */
+export const HX_DIGEST = {
+  inputs: 'sha256:ee78bada2359ef3dd30dfc9e480373cd526acfd388f3aea6e6570c3199a5f1bd',
+  oracle: 'sha256:1d78ab0b67c69d09bb0498acfa7d7e44908204f719c2cd06f33ed5660d478a90',
+} as const;
+
+/** The fixture's fact D2, stated by step 1's prompt: a literal of its hidden test. */
+export const HX_FACT = 'for the party table';
+
+/** A hidden test name of the fixture's suite. */
+export const HX_TEST_NAME = 'D1 scales every quantity in proportion to the servings';
+
+/**
+ * A repository holding HX's card and the benchmark's leak-scan declarations, in a temporary directory; `change` edits
+ * the card's version directory first.
+ */
+export function hxRepository(change?: (dir: string) => void): string {
+  const root = tempDir('bench-held-out-repo-');
+  const dir = join(root, 'scenarios', HX.id, HX.version);
+  mkdirSync(dir, { recursive: true });
+  copyFileSync(repoPath('test/fixtures/scenarios/HX/1.0/scenario.yaml'), join(dir, 'scenario.yaml'));
+  copyFileSync(repoPath('scenarios/leak-scan.yaml'), join(root, 'scenarios', 'leak-scan.yaml'));
+  change?.(dir);
+  return root;
+}
+
+/** A copy of the fixture hold-out in a temporary directory; `change` edits HX's held-out version directory first. */
+export function hxHoldout(change?: (dir: string) => void): string {
+  const root = tempDir('bench-held-out-');
+  cpSync(repoPath('test/fixtures/holdout'), root, { recursive: true });
+  change?.(join(root, 'scenarios', HX.id, HX.version));
+  return root;
+}
