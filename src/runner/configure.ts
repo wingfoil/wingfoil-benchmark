@@ -87,6 +87,24 @@ export function configuredName(arm: string): string {
 }
 
 /**
+ * A configuration written from a held-out seed would be committed in the public tree and repeat it (REQ-CLI-14 as
+ * amended in 1.70): a full hold-out version is refused from its public card alone, before the hold-out is opened, so
+ * the command asks this first, before it reads any hold-out (REQ-CLI-10 as amended in 1.70).
+ */
+export function fullHoldoutRefusal(
+  request: Pick<ConfigureRequest, 'id' | 'version'>,
+  root: string,
+): Issue | undefined {
+  if (holdoutModeOf(join(root, 'scenarios'), request.id, request.version) !== 'full') return undefined;
+  return {
+    path: 'scenario',
+    message:
+      `${request.id}@${request.version} is held out in full: it is never configured, since a configuration written ` +
+      'from its held-out seed would be committed in the public tree',
+  };
+}
+
+/**
  * Check a configuring session before anything is built (REQ-RUN-20, REQ-CLI-14), each refusal naming what it refuses:
  * a version 1.0 (the approver's choice); the profile `configuring/profile.yaml`; the scenario version; any run of the
  * version under `results/`, a dry run's included (REQ-FMT-04 as amended in 1.50); the arm, which must be a harness arm
@@ -110,18 +128,8 @@ export function checkConfigure(
       },
     ]);
   }
-  // A configuration written from a held-out seed would be committed in the public tree and repeat it (REQ-CLI-14 as
-  // amended in 1.70): refused before anything is read or run.
-  if (holdoutModeOf(join(root, 'scenarios'), request.id, request.version) === 'full') {
-    return fail([
-      {
-        path: 'scenario',
-        message:
-          `${ref} is held out in full: it is never configured, since a configuration written from its held-out seed ` +
-          'would be committed in the public tree',
-      },
-    ]);
-  }
+  const heldOut = fullHoldoutRefusal(request, root);
+  if (heldOut !== undefined) return fail([heldOut]);
   const profileFile = join(root, CONFIGURING_PROFILE);
   const profile = loadConfiguringProfile(profileFile);
   if (!profile.ok) return profile;

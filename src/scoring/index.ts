@@ -6,10 +6,13 @@ export { SCORE_VERSION, scoreRun, scoreSummary, writeScore } from './score.js';
 export type {
   Census,
   CensusEntry,
+  CheckCounts,
   FinalScore,
+  FullHoldoutScore,
   HoldoutInput,
   HoldoutNotScored,
   HoldoutScore,
+  OutcomeCounts,
   ScoreFile,
   ScoreRequest,
   SeedScore,

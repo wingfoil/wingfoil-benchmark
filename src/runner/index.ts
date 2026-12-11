@@ -1,11 +1,11 @@
 export { checkCampaign, heldOutInputsIssue } from './campaign.js';
-export { HELD_OUT, sealHeldOut } from './held-out-records.js';
+export { addHeldOut, HELD_OUT, sealHeldOut } from './held-out-records.js';
 export type { CheckedCampaign } from './campaign.js';
 export { checkResume, runCampaign, runsLeftToResume } from './run.js';
 export type { RunnerOptions, RunResult, RunSummary } from './run.js';
 export { checkMachine, desktopNotice, realProbes } from './machine.js';
 export type { MachineCheck, MachineProbes } from './machine.js';
-export { checkConfigure, configuredName, runConfigure } from './configure.js';
+export { checkConfigure, configuredName, fullHoldoutRefusal, runConfigure } from './configure.js';
 export type { CheckedConfigure, ConfigureRequest, ConfigureSummary } from './configure.js';
 export { checkDryRun, runDryRun } from './dry-run.js';
 export type { CheckedDryRun, DryRunRequest } from './dry-run.js';

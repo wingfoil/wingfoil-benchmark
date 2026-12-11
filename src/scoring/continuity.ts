@@ -1,4 +1,4 @@
-import { fail, ok } from '../core/index.js';
+import { fail, ok, testsDecision } from '../core/index.js';
 import type { Decision, DecisionKind, Result } from '../core/index.js';
 
 import type { CheckScore } from './checks.js';
@@ -83,7 +83,7 @@ export function mF1(
   checks: readonly CheckScore[],
 ): Result<MF1Score | undefined> {
   if (decisions.length === 0) return ok(undefined);
-  const own = (id: string) => tests.filter((key) => nameOf(key).startsWith(`${id}:`));
+  const own = (id: string) => tests.filter((key) => testsDecision(nameOf(key), id));
   const untested = decisions.find((decision) => own(decision.id).length === 0);
   if (untested !== undefined) {
     return fail([

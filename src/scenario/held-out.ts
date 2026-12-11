@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 
+import { RUN_FILES } from '../core/index.js';
 import type { Scenario } from '../core/index.js';
 
 /**
@@ -12,7 +13,7 @@ import type { Scenario } from '../core/index.js';
  */
 
 /** A hold-out checkout mirrors this repository's `scenarios/<id>/<version>/` (REQ-ARC-03). */
-const SCENARIOS_DIR = 'scenarios';
+export const HOLDOUT_SCENARIOS_DIR = 'scenarios';
 
 /**
  * Where a full hold-out version's content lies under `<hold-out>/scenarios/<id>/<version>/`, at the paths a public
@@ -27,7 +28,7 @@ export const HELD_OUT_LAYOUT = {
 
 /** `<hold-out>/scenarios/<id>/<version>/`. */
 export function heldOutVersionDir(holdoutRoot: string, id: string, version: string): string {
-  return resolve(holdoutRoot, SCENARIOS_DIR, id, version);
+  return resolve(holdoutRoot, HOLDOUT_SCENARIOS_DIR, id, version);
 }
 
 /** The prompt of step `n`, relative to the held-out version directory: `prompts/<NN>.md` (REQ-RUN-05's numbering). */
@@ -102,21 +103,40 @@ export function isFullHoldout(scenario: Pick<Scenario, 'holdout'>): boolean {
  * at the file's path relative to the repository, `results/<campaign-id>/<n>/runs/…` or `results/dry-runs/<n>/runs/…`.
  */
 export function privatePath(holdoutRoot: string, repoRelativePath: string): string {
-  return join(holdoutRoot, repoRelativePath);
+  const root = resolve(holdoutRoot);
+  const target = resolve(root, repoRelativePath);
+  const inside = relative(root, target);
+  // Only a path below `results/` is a run's: anything else, `..` or absolute included, would write outside the copy.
+  if (isAbsolute(repoRelativePath) || inside.startsWith('..') || !inside.startsWith(`results${sep}`)) {
+    throw new Error(
+      `${repoRelativePath} is not a run's path below results/, so it has no place in the private copy`,
+    );
+  }
+  return target;
 }
+
+/** A record's name as a regular expression's literal. */
+const literal = (name: string): string => name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+
+/** An earlier attempt's prefix, `attempts/<k>/`, optional. */
+const ATTEMPT = `(${literal(RUN_FILES.attempts)}\\/[1-9]\\d*\\/)?`;
 
 /**
  * The files of a run's directory that are committed (REQ-RES-06 as amended in 1.70, a closed list), relative to the
- * run's directory: `run.json`, `score.json`, each `usage.json`, `review/loop.json`, the same four of an earlier attempt
- * under `attempts/<k>/`, and the `.gitignore` the run writes, which names files and holds nothing else.
+ * run's directory, derived from the names the writers use ({@link RUN_FILES}): `run.json`, `score.json`, each usage
+ * file (a step's `usage.json`, a review round's `reviewer-usage.json` and `fixer-usage.json`), `review/loop.json`,
+ * the same of an earlier attempt under `attempts/<k>/`, and the `.gitignore` the run writes, which names files and
+ * holds nothing else.
  */
 const COMMITTED = [
-  /^(attempts\/\d+\/)?run\.json$/,
-  /^(attempts\/\d+\/)?score\.json$/,
-  /^(attempts\/\d+\/)?(.+\/)?usage\.json$/,
-  /^(attempts\/\d+\/)?review\/loop\.json$/,
-  /^\.gitignore$/,
-];
+  `${ATTEMPT}${literal(RUN_FILES.run)}`,
+  `${ATTEMPT}${literal(RUN_FILES.score)}`,
+  `${ATTEMPT}(.+\\/)?${literal(RUN_FILES.usage)}`,
+  `${ATTEMPT}${literal(RUN_FILES.reviewDir)}\\/${literal(RUN_FILES.loop)}`,
+  `${ATTEMPT}${literal(RUN_FILES.reviewDir)}\\/[1-9]\\d*\\/${literal(RUN_FILES.reviewerUsage)}`,
+  `${ATTEMPT}${literal(RUN_FILES.reviewDir)}\\/[1-9]\\d*\\/${literal(RUN_FILES.fixerUsage)}`,
+  literal(RUN_FILES.gitignore),
+].map((pattern) => new RegExp(`^${pattern}$`));
 
 /** Whether a file of a run's directory, by its path relative to it, is on REQ-RES-06's committed list. */
 export function isCommittedFile(runRelativePath: string): boolean {
@@ -126,9 +146,12 @@ export function isCommittedFile(runRelativePath: string): boolean {
 
 /** The held-out files of a run's directory: every file not on the committed list, relative to it, sorted. */
 export function heldOutFilesOf(runDir: string): string[] {
-  return filesBelowRoot(runDir)
-    .filter((file) => !isCommittedFile(file))
-    .sort(byCodeUnit);
+  return runFilesOf(runDir).filter((file) => !isCommittedFile(file));
+}
+
+/** Every file of a run's directory, relative to it with `/`, sorted; links are not followed. */
+export function runFilesOf(runDir: string): string[] {
+  return filesBelowRoot(runDir).sort(byCodeUnit);
 }
 
 function filesBelowRoot(dir: string): string[] {

@@ -13,9 +13,10 @@ import {
   writeAggregate,
   writeExecutionRecord,
 } from '../results/index.js';
-import { sealHeldOut } from '../runner/index.js';
-import { checkHoldoutRoot, loadHoldoutAdditions, loadScenario, oracleDigest } from '../scenario/index.js';
+import { addHeldOut } from '../runner/index.js';
+import { checkHoldoutRoot, heldOutDigests, loadHoldoutAdditions, loadScenario } from '../scenario/index.js';
 import {
+  PRIVATE_SCORE_FILE,
   publicScore,
   scoreRun,
   scoreSummary,
@@ -242,8 +243,8 @@ async function scoreOne(
     read: 'all',
   });
   if (!scenario.ok) return scenario;
-  const oracle = heldOutOracleIssue(scenario.value);
-  if (oracle !== undefined) return { ok: false, issues: [oracle] };
+  const digests = heldOutDigestIssues(scenario.value);
+  if (digests.length > 0) return { ok: false, issues: digests };
   const holdout = holdoutInput(scenario.value, context.holdout);
   if (!holdout.ok) return holdout;
   const score = await scoreRun({
@@ -265,42 +266,69 @@ async function scoreOne(
     // recorded in run.json's `held_out`, the run's .gitignore and the hold-out's private copy, as the run's files are.
     writeScore(runDir, publicScore(score.value));
     writePrivateScore(runDir, score.value);
-    sealHeldOut(runDir, scenario.value, root);
+    addHeldOut(runDir, scenario.value, root, [PRIVATE_SCORE_FILE]);
   }
   return { ok: true, line: scoreSummary(score.value) };
 }
 
 /**
- * A full hold-out version whose hold-out's oracle no longer digests to its card's (requirements 1.70): scoring it would
- * measure an oracle other than the one its runs were made for, so it is refused, naming the field.
+ * A full hold-out version whose hold-out no longer digests to its card's (requirements 1.70): scoring reads the oracle
+ * and, for M-D3 and M-Q2, the held-out seed, so either one changed since the runs were made would measure something
+ * other than what they ran. It is refused, naming each field that differs.
  */
-function heldOutOracleIssue(scenario: Scenario): Issue | undefined {
+function heldOutDigestIssues(scenario: Scenario): Issue[] {
   const heldOut = scenario.heldOut;
-  if (heldOut === undefined) return undefined;
+  if (heldOut === undefined) return [];
   const name = `${scenario.id}@${scenario.version}`;
   if (heldOut.digest === undefined)
-    return { path: 'holdout_digest', message: `is missing from ${name}'s card` };
-  const found = oracleDigest(heldOut.dir);
-  if (found === heldOut.digest.oracle) return undefined;
-  return {
-    path: 'holdout_digest.oracle',
-    message: `is ${heldOut.digest.oracle} in ${name}'s card, and the hold-out's oracle digests to ${found}`,
-  };
+    return [{ path: 'holdout_digest', message: `is missing from ${name}'s card` }];
+  const card = heldOut.digest;
+  const found = heldOutDigests(heldOut.dir);
+  return (['inputs', 'oracle'] as const)
+    .filter((part) => found[part] !== card[part])
+    .map((part) => ({
+      path: `holdout_digest.${part}`,
+      message: `is ${card[part]} in ${name}'s card, and the hold-out's ${part} digest to ${found[part]}`,
+    }));
 }
 
 /**
  * The hold-out a scenario version is scored with (task-028): its additions from the hold-out at `path`,
  * or why there are none. A version that expects additions the hold-out lacks, or declares none while it
- * has some, is refused with `bench scenario validate`'s words (task-016).
+ * has some, is refused with `bench scenario validate`'s words (task-016). A full version's hold-out is its
+ * whole oracle (1.70). Every hold-out mode is a case of its own: a new one fails to compile until it is handled.
  */
 function holdoutInput(
   scenario: Scenario,
   path: string | undefined,
 ): { ok: true; value: HoldoutInput } | { ok: false; issues: readonly Issue[] } {
+  const mode = scenario.holdout;
+  switch (mode) {
+    case 'full': {
+      const hash = scenario.heldOut?.digest?.oracle;
+      if (hash === undefined) {
+        const name = `${scenario.id}@${scenario.version}`;
+        return { ok: false, issues: [{ path: 'holdout_digest', message: `is missing from ${name}'s card` }] };
+      }
+      return { ok: true, value: { full: { hash } } };
+    }
+    case 'additions':
+    case 'none':
+      return additionsInput(scenario, path, mode === 'additions');
+    default: {
+      const unknown: never = mode;
+      return unknown;
+    }
+  }
+}
+
+/** The additions a version that is not held out in full is scored with, or why there are none (task-028). */
+function additionsInput(
+  scenario: Scenario,
+  path: string | undefined,
+  expects: boolean,
+): { ok: true; value: HoldoutInput } | { ok: false; issues: readonly Issue[] } {
   const name = `${scenario.id}@${scenario.version}`;
-  // A full hold-out version has no additions: its whole oracle is scored as its public one, then held out (1.70).
-  if (scenario.holdout === 'full') return { ok: true, value: { notScored: 'none declared' } };
-  const expects = scenario.holdout === 'additions';
   if (path === undefined) {
     return { ok: true, value: { notScored: expects ? 'not configured' : 'none declared' } };
   }

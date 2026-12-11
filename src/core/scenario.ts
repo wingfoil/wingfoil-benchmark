@@ -603,6 +603,15 @@ export interface Decision {
 }
 
 /**
+ * Whether a hidden test's name makes it one of decision `id`'s tests (REQ-SCO-12): it starts with `<id>:`. The one
+ * matcher: M-F1's scoring and the leak scan's fact literals (REQ-FMT-08 as amended in 1.70) both ask it, so that a
+ * test is the same decision's for both.
+ */
+export function testsDecision(testName: string, id: string): boolean {
+  return testName.startsWith(`${id}:`);
+}
+
+/**
  * What a full hold-out version holds besides a public one's (REQ-FMT-04 as amended in 1.70): where its held-out content
  * was read (`<hold-out>/scenarios/<id>/<version>/`), what of it was read (`card`: nothing, for the card-only commands;
  * `inputs`, the seed and prompts only, for a run; `all` for validate and scoring), and its card's digests, absent from

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { scrub } from '../agents/index.js';
 import type { SessionUsage, StepOutcome } from '../agents/index.js';
-import { parseFindings, reasonOf } from '../core/index.js';
+import { parseFindings, reasonOf, RUN_FILES } from '../core/index.js';
 import type { ApproverPolicy, Arm, Finding, ReviewLoop, Scenario } from '../core/index.js';
 import { buildReviewCopy, setupAddedPaths } from './review-copy.js';
 import { findingsRecord, fixerUsageRecord, loopRecord, reviewerUsageRecord } from './review-records.js';
@@ -122,9 +122,9 @@ function writeLoop(
   rounds: readonly RoundRecord[],
   secrets: readonly string[],
 ): LoopSummary {
-  const dir = join(outputDir, 'review');
+  const dir = join(outputDir, RUN_FILES.reviewDir);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'loop.json'), loopRecord(loop, summary, rounds, secrets));
+  writeFileSync(join(dir, RUN_FILES.loop), loopRecord(loop, summary, rounds, secrets));
   return summary;
 }
 
@@ -218,7 +218,7 @@ export async function executeReviewLoop(context: LoopContext, options: RunnerOpt
           ceiling: true,
         });
       }
-      const roundDir = join(run.outputDir, 'review', String(n));
+      const roundDir = join(run.outputDir, RUN_FILES.reviewDir, String(n));
       mkdirSync(roundDir, { recursive: true });
       progress(loop.caps.session_cost_eur);
       const reviewed = await reviewRound(
@@ -426,7 +426,7 @@ async function reviewRound(n: number, input: RoundInput, options: RunnerOptions)
   const bounded = killed || outcome === undefined || outcome.costUnknown === true;
   const costEur = bounded && container !== undefined ? Math.max(usage.costEur, boundEur) : usage.costEur;
   writeFileSync(
-    join(roundDir, 'reviewer-usage.json'),
+    join(roundDir, RUN_FILES.reviewerUsage),
     reviewerUsageRecord(usage, bounded && container !== undefined ? boundEur : undefined, waits),
   );
   writeFileSync(
@@ -560,7 +560,7 @@ async function fixRound(n: number, input: FixInput, options: RunnerOptions): Pro
     };
   }
   const costEur = spentEur([result], pins);
-  writeFileSync(join(roundDir, 'fixer-usage.json'), fixerUsageRecord(result, secretsNow(options)));
+  writeFileSync(join(roundDir, RUN_FILES.fixerUsage), fixerUsageRecord(result, secretsNow(options)));
   const ended = (summary: Omit<LoopSummary, 'costEur'>): FixResult => ({ end: summary, costEur });
   switch (result.outcome) {
     case 'completed':

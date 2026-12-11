@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { foldModels, scrub } from '../agents/index.js';
 import type { SessionUsage, StepOutcome } from '../agents/index.js';
+import { RUN_FILES } from '../core/index.js';
 import type { CommitAuthors } from '../core/index.js';
 
 import type { RunnerOptions } from './run.js';
@@ -106,7 +107,7 @@ export function writeCommits(
 
 /** A step's `usage.json` (REQ-RUN-09, REQ-FMT-06). */
 export function writeUsage(stepDir: string, usage: SessionUsage): void {
-  writeFileSync(join(stepDir, 'usage.json'), `${JSON.stringify(usage, undefined, 2)}\n`);
+  writeFileSync(join(stepDir, RUN_FILES.usage), `${JSON.stringify(usage, undefined, 2)}\n`);
 }
 
 /** A transcript, one line of the stream per line (REQ-RES-06); git-ignored, scrubbed by whoever gathered it. */

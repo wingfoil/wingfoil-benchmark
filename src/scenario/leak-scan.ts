@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
-import { leakScanSchema, parseWith, readYamlFile } from '../core/index.js';
+import { leakScanSchema, parseWith, readYamlFile, testsDecision } from '../core/index.js';
 import type { Issue, LeakScanDeclarations, Result, Scenario } from '../core/index.js';
 
 import type { HoldoutAdditions } from './holdout.js';
@@ -90,36 +90,105 @@ const TEST_CALL = /\b(?:it|test)(?:\.\w+)?\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\\n])*
 
 /**
  * The literals of a full hold-out's fact decisions in one oracle file (REQ-FMT-08 as amended in 1.70 (a)): a fact's
- * hidden tests start their name with its id (REQ-SCO-12), and the literals from such a test's call to the next test's
- * are the fact's, its name excepted. Each fact's literals, by fact id; a literal another test holds too stays the
- * file's other content as well.
+ * hidden tests are named as M-F1 reads them ({@link testsDecision}), and the literals inside such a test's call, from
+ * `it(` to its own closing parenthesis, are the fact's, its name excepted. Everything outside a fact's calls (a
+ * `describe` title, a module constant, another test) is the file's other content. Each fact's literals, by fact id; a
+ * literal that also stands outside stays the file's other content as well.
  */
 export function factLiterals(
   text: string,
   facts: readonly string[],
   minLength: number,
 ): { readonly facts: ReadonlyMap<string, readonly string[]>; readonly others: readonly string[] } {
-  const calls = [...text.matchAll(TEST_CALL)].map((match) => ({
-    at: match.index,
-    name: (match[2] ?? '').replace(/\\(.)/g, '$1'),
-  }));
   const byFact = new Map<string, string[]>();
-  const others = new Set<string>(oracleLiterals(text.slice(0, calls[0]?.at ?? text.length), minLength));
-  calls.forEach((call, index) => {
-    const segment = text.slice(call.at, calls[index + 1]?.at ?? text.length);
-    const fact = facts.find((id) => new RegExp(`^${id}\\b`).test(call.name));
-    const literals = oracleLiterals(segment, minLength);
-    if (fact === undefined) {
-      for (const literal of literals) others.add(literal);
-      return;
-    }
-    others.add(call.name);
+  const others = new Set<string>();
+  const outside: string[] = [];
+  let from = 0;
+  for (const match of text.matchAll(TEST_CALL)) {
+    if (match.index < from) continue;
+    const name = (match[2] ?? '').replace(/\\(.)/g, '$1');
+    const fact = facts.find((id) => testsDecision(name, id));
+    if (fact === undefined) continue;
+    const end = callEnd(text, text.indexOf('(', match.index));
+    outside.push(text.slice(from, match.index));
+    others.add(name);
     const own = byFact.get(fact) ?? [];
-    for (const literal of literals) if (literal !== call.name && !own.includes(literal)) own.push(literal);
+    for (const literal of oracleLiterals(text.slice(match.index, end), minLength)) {
+      if (literal !== name && !own.includes(literal)) own.push(literal);
+    }
     byFact.set(fact, own);
-  });
-  if (calls.length === 0) for (const literal of oracleLiterals(text, minLength)) others.add(literal);
+    from = end;
+  }
+  outside.push(text.slice(from));
+  for (const literal of oracleLiterals(outside.join('\n'), minLength)) others.add(literal);
   return { facts: byFact, others: [...others].filter((literal) => literal.length >= minLength) };
+}
+
+/**
+ * Where the call whose `(` is at `open` ends: just past its matching `)`, skipping strings, template literals and
+ * comments; the text's end when it is never closed.
+ */
+export function callEnd(text: string, open: number): number {
+  let depth = 0;
+  let at = open;
+  while (at < text.length) {
+    const char = text[at];
+    if (char === '/' && text[at + 1] === '/') at = lineEnd(text, at);
+    else if (char === '/' && text[at + 1] === '*') at = blockCommentEnd(text, at);
+    else if (char === "'" || char === '"' || char === '`') at = stringEnd(text, at, char);
+    else {
+      if (char === '(') depth += 1;
+      else if (char === ')') {
+        depth -= 1;
+        if (depth === 0) return at + 1;
+      }
+      at += 1;
+    }
+  }
+  return text.length;
+}
+
+function lineEnd(text: string, at: number): number {
+  const end = text.indexOf('\n', at);
+  return end === -1 ? text.length : end;
+}
+
+function blockCommentEnd(text: string, at: number): number {
+  const end = text.indexOf('*/', at + 2);
+  return end === -1 ? text.length : end + 2;
+}
+
+/** Just past the string that opens at `at` with `quote`: escapes skipped, a template's `${…}` read as code. */
+function stringEnd(text: string, at: number, quote: string): number {
+  let index = at + 1;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === '\\') index += 2;
+    else if (char === quote) return index + 1;
+    else if (quote === '`' && char === '$' && text[index + 1] === '{') index = braceEnd(text, index + 1);
+    else index += 1;
+  }
+  return text.length;
+}
+
+/** Just past the `}` matching the `{` at `open`, strings inside skipped. */
+function braceEnd(text: string, open: number): number {
+  let depth = 0;
+  let at = open;
+  while (at < text.length) {
+    const char = text[at];
+    if (char === "'" || char === '"' || char === '`') {
+      at = stringEnd(text, at, char);
+      continue;
+    }
+    if (char === '{') depth += 1;
+    else if (char === '}') {
+      depth -= 1;
+      if (depth === 0) return at + 1;
+    }
+    at += 1;
+  }
+  return text.length;
 }
 
 /** An oracle file's sources: the file's literals, or for a full hold-out version its facts' apart (1.70). */

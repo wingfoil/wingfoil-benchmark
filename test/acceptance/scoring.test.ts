@@ -32,6 +32,7 @@ import { CANCEL, EXECUTION, scoringDocker, storedRun } from '../support/score-fi
 import { tempDir } from '../support/scenario-fixture.js';
 import type { Files } from '../support/score-fixture.js';
 import {
+  HX_DIGEST,
   HX_FACT,
   HX_STEP_1,
   HX_STEP_2,
@@ -1157,6 +1158,9 @@ describe('scoring.feature, a full hold-out version (task-197, requirements 1.70)
     JSON.parse(readFileSync(join(runDir, 'score.json'), 'utf8')) as {
       m_f1: { decisions: Record<string, unknown>[]; by_kind: Record<string, unknown> };
       checks: unknown;
+      steps: unknown;
+      final: unknown;
+      holdout: unknown;
     };
 
   it("@F6.4 @F6.7 Scoring a full hold-out run needs the hold-out path and checks the oracle's digest", async () => {
@@ -1174,6 +1178,12 @@ describe('scoring.feature, a full hold-out version (task-197, requirements 1.70)
     expect(digest.code).toBe(1);
     expect(digest.stderr).toContain('holdout_digest.oracle');
     expect(existsSync(join(runDir, 'score.json'))).toBe(false);
+    // Scoring reads the held-out seed too (M-D3, M-Q2): a seed changed since the card was built is refused as well.
+    const seed = hxHoldout((dir) => appendFileSync(join(dir, 'seed', 'README.md'), '\nchanged\n'));
+    const inputs = await scoreHX(root, seed);
+    expect(inputs.code).toBe(1);
+    expect(inputs.stderr).toContain('holdout_digest.inputs');
+    expect(existsSync(join(runDir, 'score.json'))).toBe(false);
   });
 
   it('@F6.4 @F6.7 The stored score of a full hold-out run holds counts, ids and kinds and no name or path', async () => {
@@ -1190,6 +1200,22 @@ describe('scoring.feature, a full hold-out version (task-197, requirements 1.70)
     expect(score.checks).toEqual([
       { id: 'rounding-revised', kind: 'content', steps: [{ n: 2, passed: true }] },
     ]);
+    // REQ-SCO-09 as amended in 1.70: every result is a hold-out result, in counts; the score's M-Q1 is the hold-out's.
+    expect(score.holdout).toEqual({
+      scored: true,
+      mode: 'full',
+      hash: HX_DIGEST.oracle,
+      m_q1: 'hold-out',
+      steps: score.steps,
+      final: score.final,
+      by_kind: {
+        rule: { respected: 1, revised: 0, failed: 0 },
+        fact: { respected: 1, revised: 0, failed: 0 },
+        stale: { respected: 0, revised: 1, failed: 0 },
+      },
+      checks: [{ id: 'rounding-revised', passed: 1, failed: 0, not_reached: 0 }],
+    });
+    expect(scored.stdout).toContain('M-Q1 is the hold-out');
     for (const secret of [
       HX_TEST_NAME,
       'recipe.test.ts',

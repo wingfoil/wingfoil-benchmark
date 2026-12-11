@@ -200,12 +200,15 @@ Feature: Scoring runs with defined, reproducible metrics
     Then it is refused, naming the scenario, and no aggregate is written
     When it is scored with a hold-out whose oracle changed after the card was built
     Then it is refused, naming the "oracle" digest
+    When it is scored with a hold-out whose seed changed after the card was built
+    Then it is refused, naming the "inputs" digest
 
   @F6.4 @F6.7
   Scenario: The stored score of a full hold-out run holds counts, ids and kinds and no name or path
     Given a stored run of a full hold-out version
     When it is scored with the hold-out path
     Then its score holds counts, the decisions by id and kind with their outcomes, and each check passed, failed or not reached per step
+    And its "holdout" is scored in full: the suites per step, the outcomes per decision kind and each check, counted, and M-Q1 marked "hold-out"
     And it holds no test name, no matched line, no literal and no path of the seed
     And the verdicts by test are in its private score, written to the run's directory and to the private copy
 

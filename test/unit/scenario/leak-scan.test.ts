@@ -11,6 +11,8 @@ import {
   scanConfiguration,
   scanScenario,
 } from '../../../src/scenario/index.js';
+import { testsDecision } from '../../../src/core/index.js';
+import { callEnd, factLiterals } from '../../../src/scenario/leak-scan.js';
 import { writeConfiguration } from '../../support/configured-fixture.js';
 import { repoPath } from '../../support/paths.js';
 import { tempDir } from '../../support/scenario-fixture.js';
@@ -416,5 +418,50 @@ describe("scanConfiguration: the configured arm's findings only (bug-049, task-1
     ]);
 
     expect(scanConfiguration(scenario, DECLARATIONS, 'wingfoil-configured')).toEqual([]);
+  });
+});
+
+describe("factLiterals: a fact's literals are its tests' own calls (REQ-FMT-08 as amended in 1.70, task-197)", () => {
+  const text = [
+    "import { scale } from '../src/recipe.js';",
+    "const SHARED_TABLE = 'a module constant';",
+    "describe('the first group of scaling', () => {",
+    "  it('D2: rounds for the party table', () => {",
+    "    expect(scale('the party table (x2)')).toBe(')( in a string');",
+    '    // a comment with a ) inside',
+    '  });',
+    '});',
+    "describe('a later describe title', () => {",
+    "  it('D2-extra: is not the fact D2', () => {",
+    "    expect(scale('another literal')).toBe(1);",
+    '  });',
+    '});',
+  ].join('\n');
+
+  it("keeps a fact's literals inside its call, and a later describe title or module constant outside", () => {
+    const split = factLiterals(text, ['D2'], 8);
+    expect(split.facts.get('D2')).toEqual(['the party table (x2)', ')( in a string']);
+    expect(split.others).toEqual(
+      expect.arrayContaining([
+        'a module constant',
+        'the first group of scaling',
+        'a later describe title',
+        'D2: rounds for the party table',
+      ]),
+    );
+    expect(split.others).not.toContain('the party table (x2)');
+  });
+
+  it("matches a fact's tests as M-F1 does: `D2-extra:` is not D2's", () => {
+    const split = factLiterals(text, ['D2'], 8);
+    expect(split.others).toEqual(expect.arrayContaining(['D2-extra: is not the fact D2', 'another literal']));
+    expect(split.facts.get('D2')).not.toContain('another literal');
+    expect(testsDecision('D2-extra: is not the fact D2', 'D2')).toBe(false);
+    expect(testsDecision('D2: rounds', 'D2')).toBe(true);
+  });
+
+  it('ends a call at its own closing parenthesis, past strings, templates and comments', () => {
+    const call = "it('x', () => { f(`a ${g(')')} b`); /* ) */ })";
+    expect(callEnd(`${call} + rest`, call.indexOf('('))).toBe(call.length);
   });
 });

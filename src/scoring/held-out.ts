@@ -1,13 +1,15 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { RUN_FILES } from '../core/index.js';
+
 import type { CheckScore } from './checks.js';
 import type { DecisionScore, MD3Score, MF1Score } from './continuity.js';
 import type { MQ2Score } from './quality.js';
 import type { FinalScore, ScoreFile, SeedScore, StepScore, SuiteScore, SuiteTally } from './score.js';
 
 /** The full score of a full hold-out version's run, beside its public `score.json` and never committed. */
-export const PRIVATE_SCORE_FILE = 'score.private.json';
+export const PRIVATE_SCORE_FILE = RUN_FILES.scorePrivate;
 
 /** A check on one step, in the public score of a full hold-out version: its verdict, nothing of where. */
 export type PublicCheckStep =
@@ -42,12 +44,14 @@ export type PublicScoreFile = Omit<
 const tallies = (suites: readonly SuiteScore[]): SuiteTally[] =>
   suites.map(({ id, passed, total }) => ({ id, passed, total }));
 
-/** The public score of a full hold-out version's run: `score` with every name and path taken out. */
+/**
+ * The public score of a full hold-out version's run: `score` with every name and path taken out, its keys in
+ * `score.json`'s fixed order (REQ-SCO-03): each field is replaced where it stands, and `determinism` dropped.
+ */
 export function publicScore(score: ScoreFile): PublicScoreFile {
-  const { seed, steps, final, checks, m_f1, m_d3, m_q2, ...rest } = without(score, ['determinism']);
+  const { seed, steps, final, checks, m_f1, m_d3, m_q2 } = score;
   const reached = (s: FinalScore) => ('not_reached' in s ? s : { ...s, suites: tallies(s.suites) });
-  return {
-    ...rest,
+  const replaced: Partial<Record<keyof ScoreFile, unknown>> = {
     seed: { ...seed, suites: tallies(seed.suites) },
     steps: steps.map((step) => ('not_reached' in step ? step : { ...step, suites: tallies(step.suites) })),
     final: reached(final),
@@ -63,6 +67,12 @@ export function publicScore(score: ScoreFile): PublicScoreFile {
     m_d3: publicMD3(m_d3),
     m_q2: 'measured' in m_q2 ? withoutPaths(m_q2) : m_q2,
   };
+  return Object.fromEntries(
+    Object.entries(without(score, ['determinism'])).map(([key, value]) => [
+      key,
+      key in replaced ? replaced[key as keyof ScoreFile] : value,
+    ]),
+  ) as unknown as PublicScoreFile;
 }
 
 function publicMF1(m_f1: MF1Score): NonNullable<PublicScoreFile['m_f1']> {
