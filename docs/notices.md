@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:lock-trunk-2026-12-11T06:38:51.119Z -->
 ### N-109 · 2026-12-11 · trunk:runner
 
-- **Status:** open
+- **Status:** closed 2026-12-11T06:42:40Z — A loop interrupted with Ctrl-C at 07:38:49 left the lock of its child pid 1298535, which no longer ran; no runner worked on the trunk checkout, the approver removed the lock.
 - **Kind:** lock
 - **Opened:** 2026-12-11T06:39:20Z
 - **Line:** trunk
 - **Element:** trunk:runner
 - **Reason:** stale lock (pid 1298535, since 2026-12-11T06:38:51.119Z)
 - **Unblock:** `check that no runner runs (pgrep -af scripts/runner/run.mjs), then rm <trunk checkout>/.git/wingfoil-runner.lock`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:uncommitted-trunk-task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/build/1 -->
 ### N-108 · 2026-12-10 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
