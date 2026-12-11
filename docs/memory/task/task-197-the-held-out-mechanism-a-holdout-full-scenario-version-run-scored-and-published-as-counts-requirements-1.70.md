@@ -2,7 +2,7 @@
 id: task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 type: task
 title: "The held-out mechanism: a holdout full scenario version run, scored and published as counts (requirements 1.70)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -399,3 +399,57 @@ wrote it here. It holds for round 5 and after.
   `verdicts.json` is held out and `fixer-usage.json`'s replies are redacted. A test checks it.
 - **Review scope.** Round 5 reviews the fix of these points. A new finding in the cross-machine class is out of scope
   under this ruling.
+
+**Review round 4, at `2d16181c`, addressed at the start step of 2026-12-11, under the approver's ruling above.** The
+runner parked the task a fourth time. One red commit, `84a5eaca`, covers every point. Run against the old code it failed
+12 tests, each for its point. The fix commits come after it:
+
+| Fix commit | Points |
+|---|---|
+| `07904500` | SF-G, SF-H, N12, the `interventions[].reply` ruling |
+| `64bff5f4` | N9 |
+| `e1b7a7a2` | N10, N11 |
+| `c66b61fa` | N13 |
+
+- **SF-G, a copy that differs from the records.** `refuseUnsynced` now refuses three more cases, and names the files in
+  each:
+  - a name the top `run.json` lists that the copy holds both at the run's top and under `attempts/<k>/`;
+  - any file of the copy that no record of this checkout names. This covers another machine's later attempt, at the top
+    or under an `attempts/<n>` this checkout lacks;
+  - a `held_out` entry that is not a path below the run (N12).
+
+  A file under `attempts/<k>/` that the top `run.json` lists, with no copy at the top, is still the part-way move, and
+  `moveHeldOutAttempt` finishes it. No code merges, skips or overwrites to reconcile copies.
+  - The round-3 test "a file the copy holds that no record names stays where it is" now expects a refusal. Under the
+    ruling, that file is a divergence. The development rounds wrote that test, not the red phase.
+- **SF-H, the public side first.** When a seal fails (a listed file is nowhere, or an entry is invalid), it first:
+  - writes `held_out` and the `.gitignore` for this attempt's held-out files and every listed name;
+  - copies the files this machine holds.
+
+  Then it throws. The message names the files, says that this attempt's files are listed and copied, and gives the
+  remedy. A test checks that the `.gitignore` names the attempt's files after the throw. Nothing is deleted from the
+  copy on that path.
+- **N9.** `checkResume` runs the resume's held-out refusal for a campaign with a full hold-out version, so
+  `campaign run --resume N --dry-run` refuses before the estimate and the gates. Other campaigns skip it, so their
+  unreadable-record refusal keeps its `not started` wording (`test/unit/cli/main.test.ts`).
+- **N10.** `campaign estimate` is in the full hold-out row, refused, until task-201 changes it. README's table and
+  `PURPOSES` follow. `campaign presets` moved to the commands outside, and the empty "run without the path" list was
+  removed.
+- **N11.** `configure`, `run`, `scenario`, `score` and `transcripts` now read their variable through `variableValue`. A
+  test fails any direct environment read of a row's variable outside `preflight.ts`, and the doc of
+  `RequirementRow.commands` now says so.
+- **N12.** A `held_out` entry that is not a path below the run is named, with the record that lists it, in the resume's
+  refusal and in the seal's failure. The rewritten list keeps it as it was, so the next seal or resume names it again.
+- **N13.** The issue for an unclosed fact test now says that it fails validation, and gives the remedy: balance the
+  call's parentheses outside its strings and regular expressions.
+- **The ruling on `interventions[].reply`.** `REDACTIONS.run` replaces each reply with `held out` and keeps the step and
+  the kind, at the top and in earlier attempts. A test checks it.
+- **AC9, at `c66b61fa`:**
+  - `npm run -s pre-review -- main`: markdown, prettier and eslint pass. tsc is red only on `scripts/exec-bits.mjs`
+    (bug-058, on `main`).
+  - `nice -n 19 npm run test -- <held-out-records, held-out-run, resume, requirement-rows, preflight, main, dry-run, configure, score (cli), leak-scan, held-out> --maxWorkers=2 --coverage.enabled=false`
+    gave `Test Files 11 passed`, after the N9 scoping.
+  - `test/unit/cli`, `test/unit/scoring`, `test/unit/runner/held-out-run`, `resume` and the acceptance files
+    `campaign`, `scenarios` and `scoring` gave `Test Files 37 passed (37)`, `Tests 642 passed | 1 todo (643)`.
+  - `test/unit/runner` with `leak-scan` and `held-out` gave `Test Files 28 passed (28)`, `Tests 432 passed (432)`.
+  - The full suites are the runner's check.
