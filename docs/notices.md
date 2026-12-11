@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:uncommitted-trunk-task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/start/3 -->
 ### N-111 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 
-- **Status:** open
+- **Status:** closed 2026-12-11T10:21:52Z — The start step timed out after 45 minutes with SF-B, N4 and N1 written but uncommitted; the approver's session checked them (prettier, typecheck with only bug-058's known errors, touched tests 51 files 859 passed 10 skipped) and committed them on the task branch as 9bcd4d4f, and the task's notes on main as 84b08713. Both checkouts are clean.
 - **Kind:** uncommitted
 - **Opened:** 2026-12-11T09:53:15Z
 - **Line:** trunk
 - **Element:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 - **Reason:** work-item.start@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 left uncommitted files (it answered error): checkout:docs/memory/task/task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70.md, worktree:README.md, worktree:src/cli/preflight.ts, worktree:src/scoring/held-out.ts, worktree:src/scoring/index.ts, worktree:src/scoring/score.ts
 - **Unblock:** `look at the files (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 -->
 ### N-110 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
