@@ -2,7 +2,7 @@
 id: task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 type: task
 title: "The held-out mechanism: a holdout full scenario version run, scored and published as counts (requirements 1.70)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -319,3 +319,65 @@ point is fixed for its class. The red came first this time (SF-D).
     a background command and was stopped. The full suites are the runner's check.
 - **Left as it is:** `run.json`'s `interventions[].reply` stays committed. Its text is the approver policy's reply or a
   scripted verdict of the public card, and the review did not name it. The reviewer may rule otherwise.
+
+**Review round 3, at `9bcd4d4f`, addressed at the start step of 2026-12-11.** The runner parked the task a third
+time. Each point is fixed for its class, and each fix has a red commit before it. Each red was run against the old
+code by setting the fix's source files aside:
+
+| Red commit | Points | Failed on the old code | Fix commit |
+|---|---|---|---|
+| `fa02b0d6` | SF-E | 5 | `e9a27b40` |
+| `cb14f7b6` | SF-F, N6 | 13 | `07e04f56` |
+| `ce489906` | N7, N8 | 3 | `2d16181c` |
+
+- **SF-E, a mirror updated from a source that may be incomplete.** The copy's move is now driven by the record.
+  - `moveHeldOutAttempt` moves exactly the names the top `run.json` lists to `attempts/<k>/` in the copy. A file the
+    copy holds that no record names stays where it is.
+  - It runs before the run's directory moves its own files, and a name already at its place is skipped. A move that
+    stops part-way leaves the run's directory as it was, so the next resume finishes it at the same `k`.
+  - A listed file this machine holds and the copy lacks is written to the copy from here.
+  - A resume is refused before anything is built, and before the execution's record is touched, when a run it would
+    run again lists a held-out file that is in neither place. The refusal names the files to copy into the private
+    copy. `moveHeldOutAttempt` makes the same check again.
+  - The seal now fails, rather than keep the name in `held_out`, when an earlier attempt's file is in neither place.
+  - The test from the point resumes a run whose copy lacks attempt 1's files. The resume is refused, no step runs, and
+    nothing moves.
+  - **Not changed:** the local rename of `nextAttempt` (task-080) is still not idempotent. If it stops part-way, the
+    next resume counts one attempt more. The copy is complete in that case, and the resume fails closed if a file is
+    missing.
+- **SF-F, documentation copied by hand from code.** The rows are now checked against what the commands do.
+  - `test/unit/cli/requirement-rows.test.ts` runs every command of every row through `main()` without the row's
+    variable, the others set. Each must do what the row's new field `without` says: `refused`, naming the variable,
+    or `additions not scored`.
+  - A command named in a row with no invocation in the test fails it.
+  - The commands REQ-CLI-10 as amended in 1.70 runs without the hold-out path are checked not to refuse for it.
+    Today that is `campaign presets` alone. The rest are task-201's code, kept as a `todo` naming task-201.
+  - Every command of `USAGE` must be classified: in a row, run without the path, task-201's, or outside.
+  - The test found that the rows were wrong beyond the hold-out:
+    - the credential, the fake script and the clones are refused by `scenario dry-run` and `scenario configure` too,
+      not only by `campaign run`;
+    - the additions' path does not refuse `score`: without it, `score` scores the rest and says `hold-out not scored`.
+
+    The rows now name full commands (`BenchCommand`), and README's table follows them.
+  - The test also found a bug. `scenario dry-run` and `scenario configure` read an empty `BENCH_FAKE_SCRIPT` as a path
+    ("cannot be read: ENOENT"), while the preflight reads it as not set. Every command now reads a variable through
+    `variableValue` and refuses it through `notSetRefusal`, the one wording.
+- **Nits.**
+  - N6: the harness rows and their purposes come from one table, keyed by `HARNESS_SOURCE_VARIABLES`' tools. A tool
+    without an entry does not compile.
+  - N7: `inScoreOrder` moved to `score.ts`. `scoreRun` and `writeScore` put every score through it, so
+    `SCORE_FILE_KEYS` is the only place the order is written. The test checks the keys as a set, and checks the
+    written file's order against `SCORE_FILE_KEYS`.
+  - N8: `factLiterals` returns the fact's test whose call it could not close. The scan adds an issue that names the
+    oracle file and the test, and still fails closed.
+- **For the approver** (not a finding): whether a card-sourced `interventions[].reply` in `run.json` stays public, or
+  `REDACTIONS.run` holds it out. Nothing is changed here until the approver rules.
+- **AC9, at `2d16181c`:**
+  - `npm run -s pre-review -- main`: markdown, prettier and eslint pass. tsc is red only on `scripts/exec-bits.mjs`
+    (bug-058, on `main`).
+  - `npm run -s typecheck`: the same errors, none in `src/` or `test/`.
+  - `nice -n 19 npm run test -- <10 files: held-out-records, held-out-run, resume, requirement-rows, preflight, main, dry-run, configure, codex-credential, score (cli)> --maxWorkers=2 --coverage.enabled=false`
+    gave `Test Files 10 passed (10)`, `Tests 249 passed | 1 todo (250)`.
+  - `nice -n 19 npm run test -- test/unit/scenario/leak-scan.test.ts test/unit/scenario/held-out.test.ts test/unit/scoring test/acceptance/scoring.test.ts test/acceptance/campaign.test.ts test/acceptance/scenarios.test.ts --maxWorkers=2 --coverage.enabled=false`
+    gave `Test Files 22 passed (22)`, `Tests 361 passed (361)`.
+  - The full suites are the runner's check.
