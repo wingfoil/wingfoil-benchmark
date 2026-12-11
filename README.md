@@ -112,13 +112,13 @@ It then lists what the campaign's runs need from the machine, one `requires` lin
 
 | Variable | Names | Needed by | When |
 |---|---|---|---|
-| `BENCH_AGENT_TOKEN_FILE` | the file holding the agent's token | `run` | a real agent other than Codex |
-| `BENCH_CODEX_AUTH_FILE` | Codex's `auth.json`, outside every git checkout (dl-019) | `run` | the Codex agent |
-| `BENCH_FAKE_SCRIPT` | the fake agent's script | `run` | the fake agent |
-| `BENCH_WINGFOIL_REPO` | the local WingFoil clone the harness is built from | `run` | a `wingfoil` harness |
-| `BENCH_SPECKIT_REPO` | the local Spec Kit clone (`github/spec-kit`) the harness is built from | `run` | a `speckit` harness |
-| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `score` | a scenario that declares hold-out additions |
-| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `validate`, `run`, `scenario dry-run`, `score` | a scenario held out in full (`holdout: full`) |
+| `BENCH_AGENT_TOKEN_FILE` | the file holding the agent's token | `campaign run`, `scenario dry-run`, `scenario configure` | a real agent other than Codex |
+| `BENCH_CODEX_AUTH_FILE` | Codex's `auth.json`, outside every git checkout (dl-019) | `campaign run`, `scenario dry-run`, `scenario configure` | the Codex agent |
+| `BENCH_FAKE_SCRIPT` | the fake agent's script | `campaign run`, `scenario dry-run`, `scenario configure` | the fake agent |
+| `BENCH_WINGFOIL_REPO` | the local WingFoil clone the harness is built from | `campaign run`, `scenario dry-run`, `scenario configure` | a `wingfoil` harness |
+| `BENCH_SPECKIT_REPO` | the local Spec Kit clone (`github/spec-kit`) the harness is built from | `campaign run`, `scenario dry-run`, `scenario configure` | a `speckit` harness |
+| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `score` | a scenario that declares hold-out additions, which are not scored without it |
+| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `campaign validate`, `scenario validate`, `campaign run`, `scenario dry-run`, `score` | a scenario held out in full (`holdout: full`) |
 
 `run` refuses, before its estimate and naming every one, when a variable it needs is not set, or names the wrong
 kind of path.

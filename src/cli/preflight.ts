@@ -131,21 +131,66 @@ function requirement(
     : { variable, kind, neededBy, state: 'invalid', problem };
 }
 
+/** A `bench` command as {@link USAGE} names it, without its arguments. */
+export type BenchCommand =
+  | 'campaign validate'
+  | 'campaign estimate'
+  | 'campaign run'
+  | 'campaign compare'
+  | 'campaign presets'
+  | 'scenario validate'
+  | 'scenario dry-run'
+  | 'scenario configure'
+  | 'score'
+  | 'run show'
+  | 'run compare'
+  | 'finding'
+  | 'site build'
+  | 'site publish'
+  | 'transcripts pack'
+  | 'cost-components'
+  | 'images prune';
+
 /**
  * One row of what a machine provides through a variable (bug-014): the variable, what it names (`kind`, as `validate`
- * prints it; `names`, as README's table says it), every command that refuses without it, the first of them that a
- * campaign's `validate` line names (`neededBy`), and when a campaign needs it. The preflight builds its requirements
- * from these rows, and README's table is checked against them (task-197's review round 2): no copy of either is kept
- * by hand.
+ * prints it; `names`, as README's table says it), every command that reads it, what each of them does without it
+ * (`without`), the command a campaign's `validate` line names (`neededBy`), and when a campaign needs it. The preflight
+ * builds its requirements from these rows, README's table is checked against them, and a table-driven test runs every
+ * command of every row without the variable (test/unit/cli/requirement-rows.test.ts, task-197's review round 3): a
+ * row that names a command that does not do what `without` says fails it.
  */
 export interface RequirementRow {
   readonly variable: string;
   readonly kind: string;
   readonly names: string;
-  readonly commands: readonly string[];
+  readonly commands: readonly BenchCommand[];
+  /** `refused`: each command refuses without it, naming it; `additions not scored`: `score` scores the rest. */
+  readonly without: 'refused' | 'additions not scored';
   readonly neededBy: Requirement['neededBy'];
   readonly when: string;
 }
+
+/** The commands that run an agent: each refuses without the agent's credential or script and the clones it builds. */
+const AGENT_COMMANDS: readonly BenchCommand[] = ['campaign run', 'scenario dry-run', 'scenario configure'];
+
+/**
+ * What each harness clone names, by tool: every tool of {@link HARNESS_SOURCE_VARIABLES} has its entry, so a tool added
+ * there without its row does not compile (task-197's review round 3, N6).
+ */
+const HARNESS_CLONES: Readonly<
+  Record<keyof typeof HARNESS_SOURCE_VARIABLES, { readonly names: string; readonly purpose: string }>
+> = {
+  wingfoil: {
+    names: 'the local WingFoil clone the harness is built from',
+    purpose: 'it names the local WingFoil clone the WingFoil under test is built from',
+  },
+  speckit: {
+    names: 'the local Spec Kit clone (`github/spec-kit`) the harness is built from',
+    purpose: 'it names the local Spec Kit clone the Spec Kit under test is built from',
+  },
+};
+
+const harnessTools = Object.keys(HARNESS_CLONES) as (keyof typeof HARNESS_SOURCE_VARIABLES)[];
 
 /** The rows, in README's order. */
 export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
@@ -153,7 +198,8 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     variable: TOKEN_VARIABLE,
     kind: 'credential file',
     names: "the file holding the agent's token",
-    commands: ['run'],
+    commands: AGENT_COMMANDS,
+    without: 'refused',
     neededBy: 'run',
     when: 'a real agent other than Codex',
   },
@@ -161,7 +207,8 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     variable: CODEX_AUTH_VARIABLE,
     kind: 'Codex credential file',
     names: "Codex's `auth.json`, outside every git checkout (dl-019)",
-    commands: ['run'],
+    commands: AGENT_COMMANDS,
+    without: 'refused',
     neededBy: 'run',
     when: 'the Codex agent',
   },
@@ -169,41 +216,37 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     variable: FAKE_SCRIPT_VARIABLE,
     kind: 'fake agent script',
     names: "the fake agent's script",
-    commands: ['run'],
+    commands: AGENT_COMMANDS,
+    without: 'refused',
     neededBy: 'run',
     when: 'the fake agent',
   },
-  {
-    variable: HARNESS_SOURCE_VARIABLES.wingfoil,
-    kind: 'harness clone of wingfoil',
-    names: 'the local WingFoil clone the harness is built from',
-    commands: ['run'],
+  ...harnessTools.map((tool): RequirementRow => ({
+    variable: HARNESS_SOURCE_VARIABLES[tool],
+    kind: `harness clone of ${tool}`,
+    names: HARNESS_CLONES[tool].names,
+    commands: AGENT_COMMANDS,
+    without: 'refused',
     neededBy: 'run',
-    when: 'a `wingfoil` harness',
-  },
-  {
-    variable: HARNESS_SOURCE_VARIABLES.speckit,
-    kind: 'harness clone of speckit',
-    names: 'the local Spec Kit clone (`github/spec-kit`) the harness is built from',
-    commands: ['run'],
-    neededBy: 'run',
-    when: 'a `speckit` harness',
-  },
+    when: `a \`${tool}\` harness`,
+  })),
   {
     variable: HOLDOUT_VARIABLE,
     kind: 'hold-out',
     names: 'the hold-out (or `--holdout`)',
     commands: ['score'],
+    without: 'additions not scored',
     neededBy: 'score',
-    when: 'a scenario that declares hold-out additions',
+    when: 'a scenario that declares hold-out additions, which are not scored without it',
   },
   {
     variable: HOLDOUT_VARIABLE,
     kind: 'hold-out',
     names: 'the hold-out (or `--holdout`)',
-    // REQ-CLI-10 as amended in 1.70: a run and a dry run read the seed and prompts there, scoring the oracle, and
-    // validate refuses the version without it.
-    commands: ['validate', 'run', 'scenario dry-run', 'score'],
+    // REQ-CLI-10 as amended in 1.70: a run and a dry run read the seed and prompts there, validate and scoring the
+    // whole hold-out, and `campaign validate` refuses a campaign that runs the version without it.
+    commands: ['campaign validate', 'scenario validate', 'campaign run', 'scenario dry-run', 'score'],
+    without: 'refused',
     neededBy: 'run',
     when: 'a scenario held out in full (`holdout: full`)',
   },
@@ -293,20 +336,35 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   [TOKEN_VARIABLE]: "it names the file holding the agent's token",
   [CODEX_AUTH_VARIABLE]: "it names Codex's auth.json, outside any git checkout (dl-019)",
   [FAKE_SCRIPT_VARIABLE]: "it holds the fake agent's script",
-  [HARNESS_SOURCE_VARIABLES.wingfoil]:
-    'it names the local WingFoil clone the WingFoil under test is built from',
-  [HARNESS_SOURCE_VARIABLES.speckit]:
-    'it names the local Spec Kit clone the Spec Kit under test is built from',
+  ...Object.fromEntries(
+    harnessTools.map((tool) => [HARNESS_SOURCE_VARIABLES[tool], HARNESS_CLONES[tool].purpose]),
+  ),
   [HOLDOUT_VARIABLE]: `it names the hold-out that ${commandsOf(HOLDOUT_VARIABLE)} read`,
 };
 
 /** The refusal of an unmet requirement: `is not set: <purpose>`, or `is invalid: <problem>`. */
 export function refusalOf(r: Requirement): Issue {
-  const message =
-    r.state === 'invalid'
-      ? `is invalid: ${r.problem ?? ''}`
-      : `is not set: ${PURPOSES[r.variable] ?? `it names the ${r.kind}`}`;
-  return { path: r.variable, message };
+  return r.state === 'invalid'
+    ? { path: r.variable, message: `is invalid: ${r.problem ?? ''}` }
+    : notSetRefusal(r.variable, r.kind);
+}
+
+/**
+ * The value of `variable` in `env`, none when it is unset or empty: every command reads a requirement's variable
+ * through it, so that an empty one is refused as not set everywhere, as the preflight refuses it (task-197's review
+ * round 3: `scenario dry-run` read an empty `BENCH_FAKE_SCRIPT` as a path).
+ */
+export function variableValue(variable: string, env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const value = env[variable];
+  return value === undefined || value === '' ? undefined : value;
+}
+
+/** The refusal of a variable that is not set, the one wording every command gives: `is not set: <purpose>`. */
+export function notSetRefusal(variable: string, kind?: string): Issue {
+  return {
+    path: variable,
+    message: `is not set: ${PURPOSES[variable] ?? (kind === undefined ? '' : `it names the ${kind}`)}`,
+  };
 }
 
 /** A requirement as `campaign validate` prints it. */

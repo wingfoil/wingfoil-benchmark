@@ -16,12 +16,19 @@ import {
 import type { BenchCommand, RequirementRow } from '../../../src/cli/preflight.js';
 import { USAGE } from '../../../src/cli/shared.js';
 import { gitCli, systemProcess } from '../../../src/core/index.js';
-import type { Ports } from '../../../src/runner/index.js';
+import type { Ports } from '../../../src/cli/index.js';
 import { writeArmsNamed } from '../../support/arm-fixture.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
 import { configurePorts, configureRepo } from '../../support/configure-fixture.js';
 import { dryRunProfileYaml, writeDryRunProfile } from '../../support/dry-run-fixture.js';
-import { HX, HX_STEP_1, HX_STEP_2, hxCampaign, hxHoldout, hxRepository } from '../../support/held-out-fixture.js';
+import {
+  HX,
+  HX_STEP_1,
+  HX_STEP_2,
+  hxCampaign,
+  hxHoldout,
+  hxRepository,
+} from '../../support/held-out-fixture.js';
 import { repoPath } from '../../support/paths.js';
 import { doubles } from '../../support/runner-doubles.js';
 import { CANCEL, EXECUTION, scoringDocker, storedRun } from '../../support/score-fixture.js';
@@ -111,7 +118,8 @@ function campaignRun(variable: string): Invocation {
   const tool = toolOf(variable);
   const yaml = {
     ...completeCampaignYaml(),
-    harnesses: tool === undefined ? {} : { [tool]: { tool, version: tool === 'speckit' ? 'v1.1.0' : '3df305e' } },
+    harnesses:
+      tool === undefined ? {} : { [tool]: { tool, version: tool === 'speckit' ? 'v1.1.0' : '3df305e' } },
     arms: tool === undefined ? ['baseline'] : ['baseline', tool],
     scenarios: [{ id: 'S1', version: '1.0' }],
     repetitions: { S1: 1 },
@@ -173,7 +181,10 @@ function configure(variable: string): Invocation {
   if (variable === CODEX_AUTH_VARIABLE) {
     const profile = join(root, 'configuring', 'profile.yaml');
     const yaml = parse(readFileSync(profile, 'utf8')) as Record<string, unknown>;
-    writeFileSync(profile, stringify({ ...yaml, agent: agentOf(variable), models: { default: 'fake-model' } }));
+    writeFileSync(
+      profile,
+      stringify({ ...yaml, agent: agentOf(variable), models: { default: 'fake-model' } }),
+    );
   }
   return {
     root,
@@ -201,7 +212,11 @@ function hxDryRun(): Invocation {
   const root = hxRepository();
   writeArmsNamed(root, ['baseline']);
   writeDryRunProfile(root, { ...dryRunProfileYaml(), harnesses: {} });
-  return { root, argv: ['scenario', 'dry-run', `${HX.id}@${HX.version}`, '--arm', 'baseline'], ports: doubles() };
+  return {
+    root,
+    argv: ['scenario', 'dry-run', `${HX.id}@${HX.version}`, '--arm', 'baseline'],
+    ports: doubles(),
+  };
 }
 
 /** How each row's command is run without the row's variable: one entry per variable and command. */
