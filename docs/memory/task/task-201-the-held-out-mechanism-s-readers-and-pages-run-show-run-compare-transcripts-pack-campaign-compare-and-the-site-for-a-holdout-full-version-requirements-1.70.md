@@ -71,6 +71,12 @@ that fails before the code.
   never by building the private path itself (REQ-RES-06 owns the rule).
 - **The site reads the card.** The site model reads counts, ids and kinds from the public card and `score.json`, and
   never reads `score.private.json`.
+- **The card without the hold-out path.** REQ-CLI-10 as amended in 1.70 lets the readers (`run show`, `run compare`,
+  `cost-components`) and the card-only group except `campaign validate` (`campaign estimate`, `finding`,
+  `campaign compare`, `site build`, `site publish`) run without the hold-out path. task-197's loader still refuses a full
+  version without it, even for `read: 'card'`, so `campaign estimate` refuses today: task-197's review round 1, nit (a),
+  handed here. The loader loads the card alone when the command's row allows it, and `HeldOut`'s paths become absent
+  then, never guessed.
 - **Order.** Aggregate (AC1), then readers (AC2), then pages (AC3), then the rows (AC4). Each is red first.
 
 ## Execution notes
