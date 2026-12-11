@@ -1,4 +1,13 @@
-import { chmodSync, copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -232,6 +241,11 @@ async function invocationOf(row: RequirementRow, command: BenchCommand): Promise
       const { root, file } = hxCampaign();
       return { root, argv: ['campaign', 'validate', file] };
     }
+    // Refused today, its loader needing the path; task-201 makes it run on the card and takes it out of this row.
+    if (command === 'campaign estimate') {
+      const { root, file } = hxCampaign();
+      return { root, argv: ['campaign', 'estimate', file] };
+    }
     if (command === 'scenario validate')
       return { root: hxRepository(), argv: ['scenario', 'validate', `${HX.id}@${HX.version}`] };
     if (command === 'campaign run') {
@@ -267,18 +281,10 @@ describe("every command of every requirement row, run without the row's variable
 
 /**
  * The commands REQ-CLI-10 as amended in 1.70 says run for a full hold-out version without the hold-out path: the
- * card-only group and the readers. Those whose code is task-201's (the readers, the pages, and `campaign estimate`, whose
- * loader still needs the path: task-201's Design) are listed there and not run here.
+ * card-only group and the readers. Their code is task-201's (the readers and the pages; `campaign estimate` refuses
+ * today and sits in the full row until task-201 changes it), so none runs here yet (task-197's review round 4, N10).
  */
-const RUN_WITHOUT_HOLDOUT: Partial<Record<BenchCommand, () => Invocation>> = {
-  'campaign presets': () => {
-    const root = tempDir('bench-rows-presets-');
-    mkdirSync(join(root, 'campaigns', 'presets'), { recursive: true });
-    return { root, argv: ['campaign', 'presets'] };
-  },
-};
 const TASK_201: readonly BenchCommand[] = [
-  'campaign estimate',
   'campaign compare',
   'finding',
   'site build',
@@ -290,19 +296,19 @@ const TASK_201: readonly BenchCommand[] = [
 ];
 
 /** The commands that read no scenario's hold-out at all, or refuse a full hold-out version whatever the path. */
-const OUTSIDE: readonly BenchCommand[] = ['scenario configure', 'images prune'];
+const OUTSIDE: readonly BenchCommand[] = ['campaign presets', 'scenario configure', 'images prune'];
 
 describe('the commands REQ-CLI-10 runs without the hold-out path, for a full hold-out version', () => {
-  it.each(Object.entries(RUN_WITHOUT_HOLDOUT))('%s is not refused for it', async (_command, invocationOf) => {
-    vi.stubEnv(HOLDOUT_VARIABLE, '');
-    const result = await bench(invocationOf());
-    expect(result.stderr).not.toContain(HOLDOUT_VARIABLE);
-    expect(result.code).toBe(0);
-  });
-
   it.todo(`runs ${TASK_201.join(', ')} without the hold-out path (task-201)`);
 
-  it('classifies every command of the usage: in a row, run without the path, task-201s, or outside', () => {
+  it('puts campaign estimate in the full row, refused, until task-201 changes it (round 4, N10)', () => {
+    const full = REQUIREMENT_ROWS.find(
+      (row) => row.variable === HOLDOUT_VARIABLE && row.without === 'refused',
+    );
+    expect(full?.commands).toContain('campaign estimate');
+  });
+
+  it('classifies every command of the usage: in a row, task-201s, or outside', () => {
     const usage = [
       ...new Set(
         USAGE.split('\n')
@@ -312,10 +318,54 @@ describe('the commands REQ-CLI-10 runs without the hold-out path, for a full hol
     ].sort();
     const classified = [
       ...REQUIREMENT_ROWS.filter((row) => row.variable === HOLDOUT_VARIABLE).flatMap((row) => row.commands),
-      ...Object.keys(RUN_WITHOUT_HOLDOUT),
       ...TASK_201,
       ...OUTSIDE,
     ];
     expect([...new Set(classified)].sort()).toEqual(usage);
+  });
+});
+
+/** Every `.ts` file below `dir`, relative to the repository, `/`-separated. */
+function sourcesOf(dir: string): string[] {
+  return readdirSync(repoPath(dir), { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory()
+      ? sourcesOf(`${dir}/${entry.name}`)
+      : entry.name.endsWith('.ts')
+        ? [`${dir}/${entry.name}`]
+        : [],
+  );
+}
+
+describe("a row's variable is read through variableValue alone (task-197's review round 4, N11)", () => {
+  it('no source but preflight.ts reads a row variable from the environment directly', () => {
+    const constants: Readonly<Record<string, string>> = {
+      TOKEN_VARIABLE,
+      CODEX_AUTH_VARIABLE,
+      FAKE_SCRIPT_VARIABLE,
+      HOLDOUT_VARIABLE,
+      ...Object.fromEntries(
+        Object.entries(HARNESS_SOURCE_VARIABLES).map(([tool, variable]) => [
+          `HARNESS_SOURCE_VARIABLES.${tool}`,
+          variable,
+        ]),
+      ),
+    };
+    // Every row's variable has its constant here: a row added with a new variable adds it.
+    expect([...new Set(REQUIREMENT_ROWS.map((row) => row.variable))].sort()).toEqual(
+      [...new Set(Object.values(constants))].sort(),
+    );
+    const escape = (name: string) => name.replace(/[.$]/g, (char) => `\\${char}`);
+    const keys = [...Object.keys(constants), ...Object.values(constants)].map(escape).join('|');
+    const values = Object.values(constants).join('|');
+    // `env[NAME]`, `env['BENCH_…']`, `env.BENCH_…`: a direct read of a row's variable, `process.env` or any `env`.
+    const direct = new RegExp(`\\benv\\s*(?:\\[\\s*['"\`]?(?:${keys})\\b|\\.(?:${values})\\b)`);
+    const reads = sourcesOf('src')
+      .filter((file) => file !== 'src/cli/preflight.ts')
+      .flatMap((file) =>
+        readFileSync(repoPath(file), 'utf8')
+          .split('\n')
+          .flatMap((line, index) => (direct.test(line) ? [`${file}:${index + 1}: ${line.trim()}`] : [])),
+      );
+    expect(reads).toEqual([]);
   });
 });

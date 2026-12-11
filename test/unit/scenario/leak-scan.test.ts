@@ -526,8 +526,8 @@ describe("factLiterals: a fact's literals are its tests' own calls (REQ-FMT-08 a
       path: 'oracle/scaling/recipe.test.ts',
       message:
         "the test 'D2: titles a scaled recipe for the table it is served at' of the fact D2 cannot be read to the end " +
-        "of its call: its literals and the rest of the file are scanned as the file's other content, against every " +
-        'prompt',
+        'of its call, and the scenario fails validation until it can: balance the parentheses of the call outside ' +
+        'its strings and regular expressions',
     });
   });
 

@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, w
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { checkCampaign, runCampaign } from '../../../src/runner/index.js';
+import { checkCampaign, checkResume, runCampaign } from '../../../src/runner/index.js';
 import { HELD_OUT } from '../../../src/runner/index.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
 import { HX, hxHoldout } from '../../support/held-out-fixture.js';
@@ -153,6 +153,33 @@ describe("a full hold-out run's files, as a run with a review loop and a resume 
     // The run's directory and the copy are as they were: nothing moved to attempts/.
     expect(filesOf(outputDir).some((path) => path.startsWith('attempts/'))).toBe(false);
     expect(readdirSync(copy).includes('attempts')).toBe(false);
+  });
+
+  it('refuses the same resume in checkResume, which `campaign run --resume --dry-run` runs before its gates (round 4, N9)', async () => {
+    const { root, holdout, checked } = hxLoopCampaign();
+    const first = await runCampaign(checked, {
+      ...doubles({ errorOf: (request) => (request.step === 2 ? 'the network failed' : undefined) }),
+      reviewer: { agent: reviewerDouble(() => findingsMessage()) },
+    });
+    const outputDir = first.runs[0]?.outputDir ?? '';
+    const record = JSON.parse(readFileSync(join(outputDir, 'run.json'), 'utf8')) as { held_out: string[] };
+    const copy = join(holdout, relative(root, outputDir));
+    for (const path of record.held_out) {
+      rmSync(join(outputDir, path));
+      rmSync(join(copy, path));
+    }
+
+    const result = checkResume(checked, `${checked.campaign.id}/${first.execution}`);
+
+    expect(result.ok).toBe(false);
+    expect(result.ok ? [] : result.issues).toEqual([
+      {
+        path: '--resume',
+        message: expect.stringContaining(
+          `${relative(root, outputDir)} cannot be resumed: neither this checkout nor the private copy holds`,
+        ) as unknown as string,
+      },
+    ]);
   });
 
   it("redacts the text of every committed record, an earlier attempt's included", async () => {
