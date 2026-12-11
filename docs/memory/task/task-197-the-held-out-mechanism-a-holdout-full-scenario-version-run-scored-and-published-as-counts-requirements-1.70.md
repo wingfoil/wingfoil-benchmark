@@ -261,3 +261,55 @@ fixed for its class, in `ee50704a` (the blocker) and `d391113d` (the rest).
   - `test/acceptance/scenarios.test.ts` gave `Tests 42 passed (42)`.
   - `npm run test:bin -- -t "exits 2 with the usage"` gave 1 passed.
   - The full suites are the runner's check.
+
+**Review round 2, at `d391113d`, addressed at the start step of 2026-12-11.** The runner parked the task again. Each
+point is fixed for its class. The red came first this time (SF-D).
+
+- **SF-D, red first.** `a36c360b` commits every new test before its fix. Run against `d391113d`, the pre-fix HEAD,
+  they gave 17 failed, each for its point:
+  - SF-A: the first attempt's files were missing from the copy;
+  - SF-B: `REQUIREMENT_ROWS` did not exist, and README's table had no row for it;
+  - SF-C: four tests of `callEnd` and `factLiterals` failed;
+  - N1: `SCORE_FILE_KEYS` did not exist;
+  - N3: no refusal of `results/abc/1`;
+  - N4: two synopses drifted, and the synopsis of `campaign run` was missing;
+  - N5: `attempts/1/run.json` kept its error.
+
+  The fixes followed: `118af0cf` (SF-A, N2, N3, N5), `b6907cbd` (SF-C), then SF-B, N4 and N1.
+  - One test passed before its fix: N2's hand-written list of committed files. That is expected, because N2 asked for
+    a test that is not circular, not for a change of behaviour.
+- **SF-A, a mirror built from an incomplete source.**
+  - The seal no longer empties the private copy.
+  - A resume's move to `attempts/<k>/` is carried over to the copy (`moveHeldOutAttempt`, called by `nextAttempt`).
+  - `held_out` keeps every file that an earlier list (the top `run.json`'s or an attempt's) names and that this
+    machine does not hold.
+  - The only file deleted from the copy is one that an earlier list named, the new list drops, and this machine
+    holds.
+  - The test runs a run whose first attempt failed, deletes its held-out files locally (another machine), resumes it
+    with a review loop, and checks the copy and the list.
+- **SF-B, documentation copied by hand.**
+  - `REQUIREMENT_ROWS` in `preflight.ts` holds, for each variable, what it names, every command that refuses without
+    it, the command that `validate` prints, and when a campaign needs it.
+  - `campaignRequirements` builds every requirement from a row, and `PURPOSES` gets its hold-out sentence from the
+    rows' commands.
+  - A README test holds the table to the rows, row for row.
+  - The table gained the missing `BENCH_CODEX_AUTH_FILE` row. The full row is now `validate`, `run`,
+    `scenario dry-run`, `score`.
+- **SF-C, a tokenizer that fails open.**
+  - `callEnd` skips a regular expression wherever a value is expected. A division stays a division.
+  - Any token that never closes leaves the call without an end, and `factLiterals` then fails closed: nothing is
+    attributed to the fact, and the rest of the file is scanned as other content.
+- **Nits.**
+  - N1: `publicScore` is built as a typed `PublicScoreFile`, with no cast, and ordered by `SCORE_FILE_KEYS`. A
+    compile-time check holds that list to `ScoreFile`'s keys, and a test checks the order.
+  - N2: `run.ts` takes `run.json` and `attempts` from `RUN_FILES`. A new test checks the committed files of a fake run
+    (review loop and resume) against a list written by hand. The old circular test in
+    `test/unit/scenario/held-out.test.ts` is left in place, because the red step wrote that file.
+  - N3: `privateRunDir` and `privatePath` accept only a run's shape,
+    `results/<campaign-id>/<n>/runs/<id>@<version>/<arm>/<model>/r<k>`.
+  - N4: a README line with a bracket must be the usage line, whole. Every command with options that README names
+    must have its synopsis. An example may use only the usage's options, and must use the ones the usage requires.
+  - N5: every committed record is redacted through one table keyed by the committed names of `RUN_FILES`, an earlier
+    attempt's records included. Its type makes a new name declare what it redacts.
+- **Left as it is:** `run.json`'s `interventions[].reply` stays committed. Its text is the approver policy's reply or a
+  scripted verdict of the public card, and the review did not name it. The reviewer may rule otherwise.
