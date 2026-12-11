@@ -448,7 +448,8 @@ runner parked the task a fourth time. One red commit, `84a5eaca`, covers every p
   - `npm run -s pre-review -- main`: markdown, prettier and eslint pass. tsc is red only on `scripts/exec-bits.mjs`
     (bug-058, on `main`).
   - `nice -n 19 npm run test -- <held-out-records, held-out-run, resume, requirement-rows, preflight, main, dry-run, configure, score (cli), leak-scan, held-out> --maxWorkers=2 --coverage.enabled=false`
-    gave `Test Files 11 passed`, after the N9 scoping.
+    gave `Tests 1 failed | 288 passed | 1 todo (290)` before the N9 scoping. The failure was `main.test.ts`'s
+    unreadable-record wording. After the scoping, every one of those files passed in the two runs below.
   - `test/unit/cli`, `test/unit/scoring`, `test/unit/runner/held-out-run`, `resume` and the acceptance files
     `campaign`, `scenarios` and `scoring` gave `Test Files 37 passed (37)`, `Tests 642 passed | 1 todo (643)`.
   - `test/unit/runner` with `leak-scan` and `held-out` gave `Test Files 28 passed (28)`, `Tests 432 passed (432)`.
