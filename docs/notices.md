@@ -19,20 +19,20 @@ runner's home; a notice is never edited by hand.
 - **Reason:** stale lock (pid 1298535, since 2026-12-11T06:38:51.119Z)
 - **Unblock:** `check that no runner runs (pgrep -af scripts/runner/run.mjs), then rm <trunk checkout>/.git/wingfoil-runner.lock`
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:uncommitted-trunk-task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/build/1 -->
 ### N-108 · 2026-12-10 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 
-- **Status:** open
+- **Status:** closed 2026-12-11T06:42:34Z — The build step timed out after 45 minutes with AC5's green written but uncommitted; the approver's session checked it (prettier, typecheck with only bug-058's known errors, AC5's tests 18 files 234 passed) and committed it on the task branch as 911e77e0. The worktree is clean.
 - **Kind:** uncommitted
 - **Opened:** 2026-12-10T20:52:30Z
 - **Line:** trunk
 - **Element:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 - **Reason:** work-item.build@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 left uncommitted files (it answered error): worktree:src/cli/score.ts, worktree:src/scoring/continuity.ts, worktree:src/scoring/index.ts, worktree:src/scoring/score.ts, worktree:src/scoring/held-out.ts
 - **Unblock:** `look at the files (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:blocked-trunk-task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed/done/1 -->
 ### N-107 · 2026-12-10 · trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed
