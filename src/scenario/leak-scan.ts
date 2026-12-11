@@ -268,7 +268,8 @@ function regexEnd(text: string, at: number): number | null {
 /**
  * An oracle file's sources: the file's literals, or for a full hold-out version its facts' apart (1.70). A fact's test
  * whose call cannot be read to its end is an issue of its own, naming the file and the test (task-197's review round
- * 3, N8): its literals are then scanned as the file's other content, and a leak they cause names the file only.
+ * 3, N8) that fails the validation, with its remedy (round 4, N13); its literals are also scanned as the file's other
+ * content, so that a leak they cause is still found, naming the file only.
  */
 function oracleSources(scenario: Scenario, file: string, min: number, issues: Issue[]): Source[] {
   const label = relative(scenario.dir, file);
@@ -286,8 +287,9 @@ function oracleSources(scenario: Scenario, file: string, min: number, issues: Is
     issues.push({
       path: label,
       message:
-        `the test '${split.unclosed.name}' of the fact ${split.unclosed.fact} cannot be read to the end of its call: ` +
-        "its literals and the rest of the file are scanned as the file's other content, against every prompt",
+        `the test '${split.unclosed.name}' of the fact ${split.unclosed.fact} cannot be read to the end of its call, ` +
+        'and the scenario fails validation until it can: balance the parentheses of the call outside its strings and ' +
+        'regular expressions',
     });
   }
   return [
