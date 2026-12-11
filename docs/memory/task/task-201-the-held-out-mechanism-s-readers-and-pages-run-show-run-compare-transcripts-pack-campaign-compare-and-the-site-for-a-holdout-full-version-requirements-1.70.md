@@ -3,27 +3,75 @@ id: task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-tra
 type: task
 title: "The held-out mechanism's readers and pages: run show, run compare, transcripts pack, campaign compare and the site for a holdout full version (requirements 1.70)"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+release: v0.4
+wave: W22
+features: [F6.4, F6.7]
+acceptance: [scoring.feature, results.feature, comparison.feature, runner.feature]
+requirements: [REQ-CLI-08, REQ-CLI-11, REQ-SCO-07, REQ-SCO-13, REQ-RES-02, REQ-RES-03, REQ-RES-06, REQ-RES-07]
+fixes: []
 tags: ["scenario","v0.4"]
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+The follow-up that
+[task-197](task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70.md)'s
+Design allows: "If the change grows beyond one review's reach, the build may stop after AC5 and file the readers and
+pages as a follow-up task". task-197's branch reached about 2,000 changed lines with AC1 to AC5 (format, validate, leak
+scan, run, dry run, records, scoring), and its first build step timed out. task-197 stops after AC5. This task holds
+its AC6, AC7 and AC8.
+
+It builds on what task-197 lands: the fixture HX (`test/fixtures/scenarios/HX/1.0/`) and its fixture hold-out
+(`test/fixtures/holdout/`), `src/scenario/held-out.ts` (where a held-out file lives) and `score.private.json`. It holds
+no S4 or S7 content, reads no real hold-out path, runs no real agent and spends nothing.
+
+**Done** means a `holdout: full` version can be shown, compared, packed, compared across executions and published
+with the scripted fake agent, and every row of requirements 1.70 that task-197 or this task holds names its feature
+file and its scenario.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+Each criterion is **red-first**, except AC5, which is characterization. Each is a scenario of the named feature file
+that fails before the code.
+
+1. **Aggregate across runs (REQ-SCO-07).** The aggregate of two runs of a full hold-out version holds M-R1's counts and
+   the pair's intersection and union. It holds no test name or workspace path. A missing private file gives "not
+   measured". `scoring.feature`.
+2. **Readers (REQ-CLI-08, REQ-CLI-11, REQ-SCO-13).** These are task-197's AC6.
+   - `run show` and `run compare` read held-out files from the private copy and print `held out` for one they cannot
+     read. A file present only in the run's directory is also `held out`.
+   - `transcripts pack` leaves held-out files out, counted, and checks the private copy. It is refused when a file is
+     missing, or when it has no hold-out path.
+   - Across two executions, M-R1 to M-R3 of such a group are `not measured (held out)`.
+   - `cost-components` stores no workspace path.
+
+   `results.feature`, `runner.feature`, `scoring.feature`.
+3. **Pages (REQ-RES-02, REQ-RES-03 for F, REQ-RES-07).** These are task-197's AC7.
+   - The pages show counts, ids and kinds only, read from the card.
+   - F's page shows M-F1 per kind.
+   - The comparison pages show M-R across as not measured.
+
+   `results.feature`, `comparison.feature`.
+4. **Every amended row has its scenario.** This is task-197's AC8. Each row of requirements 1.70 that task-197 or this
+   task holds replaces "scenario written by S4's task" with its feature file and scenario title. Requirements bumps
+   once (doc-versioning). A row that S7's metrics hold (REQ-SCO-17, REQ-SCO-19, the D part of REQ-RES-03) points to
+   task-198. Traceability rows F6.4 and F6.7 agree.
+5. **Checks.**
+   - prettier;
+   - `npm run -s typecheck` (bug-058's red is on `main`);
+   - `node scripts/checks/governance-valid.mjs`;
+   - the touched tests at low priority;
+   - `bash scripts/pre-review.sh main`;
+   - the full suites green (the runner's check);
+   - an independent review (dl-020).
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+- **Readers ask one module.** Every reader resolves a held-out file through `src/scenario/held-out.ts` (task-197),
+  never by building the private path itself (REQ-RES-06 owns the rule).
+- **The site reads the card.** The site model reads counts, ids and kinds from the public card and `score.json`, and
+  never reads `score.private.json`.
+- **Order.** Aggregate (AC1), then readers (AC2), then pages (AC3), then the rows (AC4). Each is red first.
 
 ## Execution notes
 

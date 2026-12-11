@@ -173,3 +173,47 @@ a version's additions by name (`loadHoldoutAdditions`, `checkHoldoutRoot`, `hold
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**Build, 2026-12-10 to 2026-12-11.**
+
+- **Red-first, in order.**
+  - AC1 and AC4: red `09f2fbea`, then `03f9b9d8`.
+  - AC2 and AC3: red `5cf5217b`, then `ff5625b0`.
+  - AC5: red `7f89cc30`, then `911e77e0`.
+  - The scenarios are 17, all tagged `@F6.4 @F6.7`: seven of `scenarios.feature`, five of `campaign.feature`, two of
+    `runner.feature` and three of `scoring.feature`. Each has its test on the fixture HX. The figures come from
+    `git diff main...HEAD -- docs/02_specification/acceptance/<file> | grep -E "^\+ *Scenario"`.
+  - The AC2/AC3 red commit notes one scenario that passed before its code: a campaign with no hold-out path was already
+    refused by AC1's loader.
+- **The first build step timed out** after 45 minutes with AC5's code uncommitted (N-108). The approver's session
+  committed it as `911e77e0`.
+- **The split after AC5 is taken.** The branch's size is from `git diff --stat main...HEAD` before this step's fix:
+  `51 files changed, 2045 insertions(+), 129 deletions(-)`. The Design allows stopping after AC5 when the change
+  grows beyond one review's reach.
+  - AC6 (readers) and AC7 (pages) go to the follow-up
+    [task-201](task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70.md),
+    filed by `wingfoil memory add` before the review step.
+  - So does the part of AC5 that reads across runs: REQ-SCO-07's aggregate of two runs (M-R1's intersection and
+    union, and "not measured" for a missing private file). It needs the readers' private-copy lookup.
+  - **AC8 also goes to task-201.** This goes beyond the Design's wording, which names readers and pages only. AC8
+    rewrites the rows' "scenario written by S4's task" to scenario titles in requirements.md, which needs a version
+    bump. Doing it once, when every scenario exists, avoids two bumps (1.71 here, 1.72 there). The approver rules on
+    it at review: if AC8 must stay here, the review rejects and this task does the rows of AC1 to AC5.
+- **AC9, what this step ran on the branch:**
+  - `npm run -s pre-review -- main` was red at eslint: three unused destructured bindings in
+    `src/scoring/held-out.ts` (AC5's code). They are fixed by a `without()` helper in `ab0198d7`.
+  - The re-run passes markdown, prettier and eslint. It stops at tsc on `scripts/exec-bits.mjs` only (4 errors,
+    bug-058, on `main`).
+  - `npm run -s typecheck` shows the same 4 errors in `scripts/exec-bits.mjs` and none in `src/` or `test/`.
+  - `nice -n 19 npm run test -- test/acceptance/scenarios.test.ts test/acceptance/campaign.test.ts test/acceptance/runner.test.ts test/acceptance/scoring.test.ts test/unit/scenario/held-out.test.ts test/unit/scoring/continuity.test.ts test/unit/cli/dry-run.test.ts test/acceptance/traceability.test.ts --maxWorkers=2 --coverage.enabled=false`
+    gave `Test Files 8 passed (8)`, `Tests 219 passed (219)`.
+  - After the fix,
+    `nice -n 19 npm run test -- test/acceptance/scoring.test.ts test/unit/scoring --maxWorkers=2 --coverage.enabled=false`
+    gave `Test Files 17 passed (17)`, `Tests 230 passed (230)`.
+  - The full suites are the runner's check.
+  - **Not run here:** `npx prettier --write` on the two Memory files and `node scripts/checks/governance-valid.mjs`.
+    This headless step's permissions refused both commands. The branch's own prettier check did run, inside
+    pre-review. Before the review, the runner's checks or the approver's session run both.
+- **`wingfoil memory add --type task --title … --tags scenario,v0.4`** (0.3.2): declared "create a document in its
+  type's initial state from the type's template"; observed as declared. It created task-201 as `draft`, with
+  `release`, `wave`, `features`, `acceptance` and `requirements` empty, filled in the draft afterwards.
