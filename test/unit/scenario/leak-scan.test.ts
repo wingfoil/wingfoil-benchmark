@@ -2,6 +2,9 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { validateScenario } from '../../../src/cli/scenario.js';
+import { HX, hxHoldout, hxRepository } from '../../support/held-out-fixture.js';
+
 import {
   armLines,
   harnessMentions,
@@ -494,6 +497,8 @@ describe("factLiterals: a fact's literals are its tests' own calls (REQ-FMT-08 a
       '});',
     ].join('\n');
     const split = factLiterals(broken, ['D2'], 8);
+    // Round 3, N8: the test it could not close is named, for the scan to say so.
+    expect(split.unclosed).toEqual({ fact: 'D2', name: 'D2: rounds for the party table' });
     expect(split.facts.get('D2') ?? []).toEqual([]);
     expect(split.others).toEqual(
       expect.arrayContaining([
@@ -502,6 +507,28 @@ describe("factLiterals: a fact's literals are its tests' own calls (REQ-FMT-08 a
         'a later test value',
       ]),
     );
+  });
+
+  it("names the oracle file and the fact's test it could not close, in an issue of its own (round 3, N8)", () => {
+    const holdout = hxHoldout((dir) => {
+      const file = join(dir, 'oracle', 'scaling', 'recipe.test.ts');
+      const text = readFileSync(file, 'utf8');
+      writeFileSync(
+        file,
+        text.replace(
+          "    assert.ok(scaleRecipe(RECIPE, 4).title.endsWith('for the party table'));\n",
+          '$&    f((((\n',
+        ),
+      );
+    });
+    const result = validateScenario({ ...HX, holdout }, hxRepository());
+    expect(result.ok ? [] : result.issues).toContainEqual({
+      path: 'oracle/scaling/recipe.test.ts',
+      message:
+        "the test 'D2: titles a scaled recipe for the table it is served at' of the fact D2 cannot be read to the end " +
+        "of its call: its literals and the rest of the file are scanned as the file's other content, against every " +
+        'prompt',
+    });
   });
 
   it('reads a fact test with a regular expression holding a quote and a parenthesis, and the fact test after it', () => {

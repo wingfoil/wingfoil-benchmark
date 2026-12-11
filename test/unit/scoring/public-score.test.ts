@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { publicScore, SCORE_FILE_KEYS } from '../../../src/scoring/index.js';
+import { publicScore, SCORE_FILE_KEYS, writeScore } from '../../../src/scoring/index.js';
+import { tempDir } from '../../support/scenario-fixture.js';
 import type { ScoreFile } from '../../../src/scoring/index.js';
 
 /** A score with every key of `score.json`, its values as small as `publicScore` reads them. */
@@ -25,9 +28,17 @@ const VALUES: Readonly<Record<string, unknown>> = {
 };
 
 describe("the public score's keys (task-197's review round 2, nit N1)", () => {
-  it("names every key of score.json once, in score.json's order (REQ-SCO-03)", () => {
+  it('names every key of score.json once (REQ-SCO-03)', () => {
     expect(new Set(SCORE_FILE_KEYS).size).toBe(SCORE_FILE_KEYS.length);
-    expect([...SCORE_FILE_KEYS]).toEqual(Object.keys(VALUES));
+    expect([...SCORE_FILE_KEYS].sort()).toEqual(Object.keys(VALUES).sort());
+  });
+
+  it('writes a score in that one order whatever the order it is built in (round 3, N7)', () => {
+    const dir = tempDir('bench-score-order-');
+    const reversed = Object.fromEntries(Object.entries(VALUES).reverse()) as unknown as ScoreFile;
+    writeScore(dir, reversed);
+    const written = JSON.parse(readFileSync(join(dir, 'score.json'), 'utf8')) as Record<string, unknown>;
+    expect(Object.keys(written)).toEqual([...SCORE_FILE_KEYS]);
   });
 
   it("keeps score.json's order whatever the order of the score it is given, determinism dropped", () => {
