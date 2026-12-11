@@ -1,5 +1,5 @@
-import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
 
 import { fail, ok, reasonOf } from '../core/index.js';
 import type { GitPort, Result, Scenario } from '../core/index.js';
@@ -73,6 +73,53 @@ export async function rebuildSnapshots(
     snapshots.set(step.n, snapshot);
   }
   return ok(snapshots);
+}
+
+/**
+ * Each snapshot with the shipped suite's directory replaced by the seed's copy (REQ-SCO-17): what the shipped tests run
+ * on, so that the agent's edits to a shipped test file are not what runs. Each copy is `<workDir>/shipped/<NN>`; the
+ * map is by step number, as `snapshots` is.
+ */
+export function withSeedShipped(
+  scenario: Scenario,
+  shippedDir: string,
+  snapshots: ReadonlyMap<number, string>,
+  workDir: string,
+): ReadonlyMap<number, string> {
+  const inSnapshot = relative(scenario.seedDir, shippedDir);
+  const overlaid = new Map<number, string>();
+  for (const [n, snapshot] of snapshots) {
+    const target = join(workDir, 'shipped', String(n).padStart(2, '0'));
+    cpSync(snapshot, target, { recursive: true });
+    rmSync(join(target, inSnapshot), { recursive: true, force: true });
+    cpSync(shippedDir, join(target, inSnapshot), { recursive: true });
+    overlaid.set(n, target);
+  }
+  return overlaid;
+}
+
+/**
+ * How many of the seed's shipped files (REQ-SCO-17) `snapshot` holds changed or no longer holds: a count, since the
+ * paths are seed paths (REQ-SCO-09 as amended in 1.70).
+ */
+export function shippedChanged(scenario: Scenario, shippedDir: string, snapshot: string): number {
+  const inSnapshot = join(snapshot, relative(scenario.seedDir, shippedDir));
+  return filesBelow(shippedDir).filter((file) => {
+    const copy = join(inSnapshot, file);
+    return (
+      !existsSync(copy) ||
+      !statSync(copy).isFile() ||
+      !readFileSync(copy).equals(readFileSync(join(shippedDir, file)))
+    );
+  }).length;
+}
+
+/** Every file below `dir`, relative to it. */
+function filesBelow(dir: string, prefix = ''): string[] {
+  return readdirSync(join(dir, prefix), { withFileTypes: true }).flatMap((entry) => {
+    const path = prefix === '' ? entry.name : join(prefix, entry.name);
+    return entry.isDirectory() ? filesBelow(dir, path) : [path];
+  });
 }
 
 /**

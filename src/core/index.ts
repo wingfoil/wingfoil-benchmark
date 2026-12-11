@@ -23,6 +23,7 @@ export type {
   ContentCheck,
   Decision,
   DecisionKind,
+  OracleItem,
   DependenciesCheck,
   GateCheck,
   HeldOut,

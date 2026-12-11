@@ -89,6 +89,7 @@ export function loadScenario(
   return assemble(spec, dir, {
     hash: scenarioHash(dir),
     checkDecisions: true,
+    checkItemTests: true,
     issues: [...identityIssues(spec, id, version), ...suiteStepIssues(spec)],
   });
 }
@@ -183,11 +184,18 @@ function loadHeldOut(
       checks: all ? card.oracle.checks.map((check) => heldOutCheckFile(check.id)) : [],
       third_party: [],
       decisions: card.oracle.decisions,
+      defects: card.oracle.defects,
+      non_defects: card.oracle.non_defects,
     },
     holdout: 'full',
     ...(card.approver === undefined ? {} : { approver: card.approver }),
   };
-  const loaded = assemble(spec, heldDir, { hash: scenarioHash(dir), checkDecisions: false, issues: [] });
+  const loaded = assemble(spec, heldDir, {
+    hash: scenarioHash(dir),
+    checkDecisions: false,
+    checkItemTests: all,
+    issues: [],
+  });
   if (!loaded.ok) return loaded;
   const kinds = all ? checkKindIssues(card, loaded.value.oracle.checks) : [];
   if (kinds.length > 0) return fail(kinds);
@@ -246,6 +254,8 @@ function cardScenario(card: CardFile, dir: string, heldOut: HeldOut): Scenario {
         ...(statedAt === undefined ? {} : { statedAt }),
         ...(revisedBy === undefined ? {} : { revisedBy }),
       })),
+      defects: card.oracle.defects.map(({ id }) => ({ id })),
+      nonDefects: card.oracle.non_defects.map(({ id }) => ({ id })),
     },
     holdout: 'full',
     heldOut,
@@ -342,12 +352,18 @@ function checkKindIssues(card: CardFile, checks: readonly Check[]): Issue[] {
 /**
  * A parsed version's content, read under `dir` (REQ-FMT-04): a public version's own directory, or a full hold-out
  * version's held-out directory with its card's hash. `checkDecisions` checks the decisions against the loaded checks:
- * a card's are checked against its own declarations instead.
+ * a card's are checked against its own declarations instead. `checkItemTests` looks for each defect's and non-defect's
+ * hidden test in the suites, which a run that reads the inputs only never opens.
  */
 function assemble(
   spec: ScenarioFile,
   dir: string,
-  options: { readonly hash: string; readonly checkDecisions: boolean; readonly issues: readonly Issue[] },
+  options: {
+    readonly hash: string;
+    readonly checkDecisions: boolean;
+    readonly checkItemTests: boolean;
+    readonly issues: readonly Issue[];
+  },
 ): Result<Scenario> {
   const seed: Declared = { path: 'seed', relative: spec.seed, kind: 'directory' };
   const others = otherPaths(spec);
@@ -383,9 +399,66 @@ function assemble(
   const checks = loadChecks(spec, dir);
   if (!checks.ok) return checks;
   const decisions = loadDecisions(spec, options.checkDecisions ? checks.value : undefined);
-  return decisions.ok
-    ? ok(toScenario(spec, dir, armDirs, configurations.value, checks.value, decisions.value, options.hash))
-    : decisions;
+  if (!decisions.ok) return decisions;
+  const items = itemIssues(spec, dir, options.checkItemTests);
+  if (items.length > 0) return fail(items);
+  return ok(
+    toScenario(spec, dir, armDirs, configurations.value, checks.value, decisions.value, options.hash),
+  );
+}
+
+/**
+ * The defects and non-defects (REQ-FMT-04 as amended in 1.70 (c), REQ-SCO-19), and the shipped suite (REQ-SCO-17):
+ * each id once across both lists; with `checkTests`, each id named by some hidden test of the suites, read as text (a
+ * quoted name that starts with `<id>:`, as M-D1 reads it), since validate runs no test; the shipped suite a directory
+ * of the seed. Scoring checks the tests again on the census, where a name is what the test reports.
+ */
+function itemIssues(spec: ScenarioFile, dir: string, checkTests: boolean): Issue[] {
+  const issues: Issue[] = [];
+  const lists = [
+    ['defects', spec.oracle.defects],
+    ['non_defects', spec.oracle.non_defects],
+  ] as const;
+  const declared = lists.flatMap(([field, list]) =>
+    list.map((item, index) => ({ id: item.id, at: `oracle.${field}[${index}]` })),
+  );
+  const texts = checkTests
+    ? spec.oracle.suites.flatMap((suite) => testFilesBelow(resolve(dir, suite.dir)).map(readText))
+    : [];
+  declared.forEach(({ id, at }, index) => {
+    const earlier = declared.findIndex((other) => other.id === id);
+    if (earlier < index) {
+      issues.push({ path: at, message: `repeats the id '${id}' of ${declared[earlier]?.at ?? ''}` });
+      return;
+    }
+    const named = new RegExp(`['"\`]${id}:`);
+    if (checkTests && !texts.some((text) => named.test(text))) {
+      issues.push({ path: at, message: `has no hidden test named '${id}: …' in the suites` });
+    }
+  });
+  const shipped = spec.oracle.shipped;
+  if (shipped !== undefined && !exists(resolve(dir, spec.seed, shipped.dir), 'directory')) {
+    issues.push({
+      path: 'oracle.shipped.dir',
+      message: `directory '${shipped.dir}' does not exist in the seed`,
+    });
+  }
+  return issues;
+}
+
+/** A test file of a suite, as the scoring reads one: `*.test.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs`. */
+const TEST_FILE = /\.test\.[cm]?[jt]s$/;
+
+/** The test files below `dir`, absolute, in code-unit order; none when it does not exist. */
+function testFilesBelow(dir: string): string[] {
+  if (!exists(dir, 'directory')) return [];
+  return filesOf(dir, '')
+    .filter((file) => TEST_FILE.test(file))
+    .map((file) => join(dir, file));
+}
+
+function readText(file: string): string {
+  return readFileSync(file, 'utf8');
 }
 
 /**
@@ -900,6 +973,11 @@ function toScenario(
         }),
       ),
       decisions,
+      defects: spec.oracle.defects.map(({ id }) => ({ id })),
+      nonDefects: spec.oracle.non_defects.map(({ id }) => ({ id })),
+      ...(spec.oracle.shipped === undefined
+        ? {}
+        : { shipped: { dir: resolve(dir, spec.seed, spec.oracle.shipped.dir) } }),
     },
     holdout: spec.holdout,
     ...(spec.approver === undefined ? {} : { approver: spec.approver }),

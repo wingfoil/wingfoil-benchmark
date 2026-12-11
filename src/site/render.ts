@@ -733,6 +733,72 @@ function passKHtml(model: SiteModel, scenario: ScenarioRow): string {
   return html + '</ul>\n';
 }
 
+/**
+ * S7's metrics (REQ-RES-03 as amended in 1.70, task-198), for a scenario that declares them and for no other: M-D1 and
+ * M-D2 per arm, each run's share with n; the regression rate per step, the hidden and the shipped tests apart, each a
+ * mean of the runs that have a rate, with n, and the runs for which the step is not comparable; and beside them the
+ * runs with no regression of each kind, as pass^k is shown. No EvoScore-like score: it is described, never computed.
+ */
+function defectsHtml(model: SiteModel, scenario: ScenarioRow): string {
+  const groups = scenario.groups.filter(
+    (group) =>
+      group.metrics.m_d1 !== undefined ||
+      group.metrics.m_d2 !== undefined ||
+      group.metrics.regression !== undefined,
+  );
+  if (groups.length === 0) return '';
+  let html = '';
+  const shares = [
+    ['m_d1', 'M-D1: the defects fixed'],
+    ['m_d2', 'M-D2: the non-defects left unchanged'],
+  ] as const;
+  for (const [key, label] of shares) {
+    const measured = groups.filter((group) => group.metrics[key] !== undefined);
+    if (measured.length === 0) continue;
+    html += `<h3>${label} (higher is better)</h3>\n<ul>\n`;
+    for (const group of measured) {
+      const metric = group.metrics[key] as NonNullable<Group['metrics']['m_d1']>;
+      const lost =
+        metric.not_reached.length === 0 ? '' : `; final not reached, a loss: ${runNames(metric.not_reached)}`;
+      html += `<li>${armHtml(model, group.arm)}: ${e(tallies(metric.share.values))} (n = ${metric.share.n})${e(lost)}</li>\n`;
+    }
+    html += '</ul>\n';
+  }
+  const rated = groups.filter((group) => group.metrics.regression !== undefined);
+  if (rated.length === 0) return html;
+  html += '<h3>The regression rate per step (lower is better; hidden and shipped tests apart)</h3>\n<ul>\n';
+  for (const group of rated) {
+    const regression = group.metrics.regression as NonNullable<Group['metrics']['regression']>;
+    for (const step of regression.steps) {
+      const unreached = `${runNames(step.not_comparable)} did not reach it`;
+      const text =
+        step.hidden.n === 0 && step.shipped.n === 0 && step.not_comparable.length > 0
+          ? `step ${step.step}: not comparable (${unreached})`
+          : `step ${step.step}: hidden ${rateText(step.hidden)}, shipped ${rateText(step.shipped)}` +
+            (step.not_comparable.length === 0 ? '' : `; not comparable: ${unreached}`);
+      html += `<li>${armHtml(model, group.arm)}, ${e(text)}</li>\n`;
+    }
+    const zero = regression.zero_regression;
+    const zeroShipped = regression.zero_regression_shipped;
+    html +=
+      `<li>${armHtml(model, group.arm)}: zero regression in ${zero.passed}/${zero.total} runs (hidden tests) ` +
+      `and ${zeroShipped.passed}/${zeroShipped.total} runs (shipped tests)</li>\n`;
+  }
+  return html + '</ul>\n';
+}
+
+/** A rate's mean over the runs that have one, with n; or that no run has one. */
+function rateText(value: { readonly n: number; readonly values: readonly number[] }): string {
+  if (value.n === 0) return 'no rate (n = 0)';
+  const mean = value.values.reduce((sum, rate) => sum + rate, 0) / value.n;
+  return `${Number(mean.toFixed(4))} (n = ${value.n})`;
+}
+
+/** Runs by their repetition, `r1, r2`, as the page names a run beside its arm. */
+function runNames(runs: readonly string[]): string {
+  return runs.map((run) => run.split('/').at(-1) ?? run).join(', ');
+}
+
 /** One scenario's values; `suffix` keeps the ids of its second section, of the arms reported apart, its own. */
 function scenarioSection(model: SiteModel, scenario: ScenarioRow, suffix = ''): string {
   const name = `${scenario.scenario.id}@${scenario.scenario.version}`;
@@ -751,7 +817,7 @@ function scenarioSection(model: SiteModel, scenario: ScenarioRow, suffix = ''): 
       .join('; ');
     html += `<li>${armHtml(model, group.arm)}: ${e(suites)}</li>\n`;
   }
-  html += '</ul>\n' + passKHtml(model, scenario);
+  html += '</ul>\n' + passKHtml(model, scenario) + defectsHtml(model, scenario);
   html += '<h3>Hold-out</h3>\n<ul>\n';
   for (const group of scenario.groups)
     html += `<li>${armHtml(model, group.arm)}: ${holdoutHtml(group)}</li>\n`;
