@@ -2,7 +2,7 @@
 id: task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 type: task
 title: "S7's metrics: the regression rate per step, M-D1 and M-D2 (REQ-SCO-17, REQ-SCO-19)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.7]
@@ -63,12 +63,65 @@ All are **red-first** (a scenario of the named feature file, or a unit test, fai
 
 ## Design
 
-- **A fixture of three steps** in `test/fixtures/scenarios/` with two defects, one non-defect and two shipped tests.
-  Its scripted fake agent fixes one defect at step 1, regresses a hidden test at step 2 and repairs it at step 3. A
-  second script changes the non-defect. Every quantity of AC2 and AC3 then has a known value. It holds no S7 content.
-- **Where the code goes.** Next to M-D3's existing scoring, in `src/scoring/`. The stored fields go in `score.json`
-  (counts) and, for a held-out run, the verdicts by test go in `score.private.json` (task-197's REQ-RES-06 module).
-- **No EvoScore.** No field and no page for it until a calibration shows that it separates the arms.
+**Classification of the acceptance criteria (start phase).**
+
+| AC  | Kind               | The test written first, failing before the code                                                                                                                                                                                                               |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC1 | red-first          | `scenarios.feature`: a declared `defects[]`/`non_defects[]` id with no `<id>:` hidden test is refused by `scenario validate`, naming the id; a repeated id is refused; `shipped` naming a file the seed lacks is refused. Unit tests of the schema in `load.ts`. |
+| AC2 | red-first          | `scoring.feature` (REQ-SCO-17's list: a regression at step 3 is counted at step 3 and not at the end; a repair is not netted; an unreached step is not comparable; the flag is false after one regression; a hidden regression does not move the shipped rate) and `scenarios.feature` (a shipped test file the agent edited is scored from the seed's copy and counted). Unit tests of the computation. |
+| AC3 | red-first          | `scoring.feature` (REQ-SCO-19's list: a fixed defect counts; a non-defect changed fails M-D2; an item with no test is refused; a final not reached is "not reached"). Unit tests of the computation.                                                         |
+| AC4 | red-first          | `scoring.feature`: a `holdout: full` fixture's M-D3 is read from the hold-out's suites, and `score.json` holds counts only (no test name, no path).                                                                                                            |
+| AC5 | red-first          | `results.feature`: D's category page shows M-D1, M-D2 and the two regression rates per step and per arm with n, the zero-regression counts beside the means, and no EvoScore-like field; another scenario's page shows no M-D1/M-D2.                          |
+| AC6 | neither (checks)   | No test: the checks of task-197's AC9 are run and their output recorded in the notes.                                                                                                                                                                        |
+
+`fixes: []`: no open bug is about these metrics.
+
+**Dependency on task-197.** On `main` today `oracle.holdout` is still a boolean and `score.private.json` does not
+exist; both come with task-197 (in review at this start, its branch not merged). The red step does not begin until
+task-197 is on `main`; the branch `task/<id>` is then rebased on it. If task-197 is rejected, this task's Design is
+revised first.
+
+**The format (AC1, REQ-FMT-04).** `src/core/scenario.ts`'s oracle schema gains `defects` and `non_defects`
+(`{ id }[]`, default `[]`) and `shipped` (seed-relative test files, default `[]`). `src/scenario/load.ts` checks
+them as it checks `oracle.decisions` (`loadDecisions`): each id once across both lists, every shipped file present in
+the seed. "Every id has a hidden test" needs the suites' test names, so it is checked where the census of the hidden
+tests is taken (the census `score.ts` already builds, `CensusEntry.keys`), and `scenario validate` runs it as it runs
+the decisions' test check; at scoring time the same check is an oracle error, never a zero.
+
+**The regression rate per step (AC2, REQ-SCO-17).** A new pure module `src/scoring/regression.ts`, beside
+`continuity.ts`: input the per-step suite results (passed keys per step, from the census keys minus `failed`), output
+per step k ≥ 2 `{ hidden: { regressed, passed_before, rate } | 'not comparable', shipped: … }`, plus
+`zero_regression` and `zero_regression_shipped`. A step with no test passing at k − 1 has no rate; a step not
+reached is `not comparable`. Repairs are counted nowhere in the rate. The shipped tests run as one more suite put over
+each snapshot from the seed's copy (`snapshot.ts` overlays it as it overlays the hidden suites); a separate helper
+counts the shipped files whose snapshot content differs from the seed's, stored as `shipped_changed: <count>`.
+Deterministic as REQ-SCO-03: sorted inputs, no clock, rates as exact fractions rounded once at the end.
+
+**M-D1 and M-D2 (AC3, REQ-SCO-19).** In the same module (or `continuity.ts` if it stays small): an item passes when
+all of its `<id>:` tests pass on the final snapshot. `score.json` gains `m_d1` and `m_d2` as
+`{ passed, total, items: { id, passed }[] }` or `{ not_reached: true }`. For a `holdout: full` run the items list goes
+to `score.private.json` (task-197's REQ-RES-06 module) and `score.json` keeps counts only. Ids are oracle ids, not
+test names nor paths, so for a public S7 they stay in `score.json` as REQ-SCO-09 as amended in 1.70 allows.
+
+**M-D3 (AC4, REQ-SCO-12).** No new formula: `mD3` in `continuity.ts` reads the hold-out's suites when the version is
+`holdout: full` (the suites task-197 scores), and its stored form holds the count only.
+
+**Aggregation and D's page (AC5, REQ-RES-03).** `src/results/aggregate.ts` gains `m_d1`, `m_d2` (a final not reached
+is a loss, as M-F1) and `regression` (per step: mean hidden rate and mean shipped rate with n; per group: runs with
+`zero_regression` and `zero_regression_shipped` over the runs scored, as `pass_k` is shown). `src/site/model.ts`
+reads them as optional (an aggregate from before has none); `src/site/render.ts` shows them on `category-d.html`
+only, beside M-D3. `bench run show`'s naming of the changed shipped files (REQ-CLI-08 as amended in 1.70) is a reader,
+task-201's scope; this task stores the count.
+
+**The fixture.** `test/fixtures/scenarios/T4/` (the next free id; no S7 content): three steps, two defects, one
+non-defect, two shipped test files. A scripted fake agent fixes defect A at step 1, regresses a hidden test at step 2
+and repairs it at step 3, and edits one shipped test file; a second script changes the non-defect. Expected values:
+M-D1 1/2, M-D2 1/1 (0/1 with the second script), one hidden regression at step 2 (over the hidden tests passing at
+step 1), none at step 3 (the repair is not netted), no shipped regression, `zero_regression` false,
+`zero_regression_shipped` true, `shipped_changed` 1. A `holdout: full` variant of it serves AC4.
+
+**No EvoScore.** No field and no page for it until a calibration shows that it separates the arms (the approver's
+choice of 2026-12-09).
 
 ## Execution notes
 
