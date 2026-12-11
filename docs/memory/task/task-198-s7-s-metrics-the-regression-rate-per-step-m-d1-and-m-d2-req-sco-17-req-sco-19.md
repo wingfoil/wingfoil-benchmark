@@ -134,3 +134,52 @@ choice of 2026-12-09).
   `in-review` and waits for the approver (`work-item.approve`). No code was written and the branch was not rebased.
   Once task-197 is approved and merged, the build step rebases `task/<id>` on `main` and begins with the red tests of
   the Design's table.
+- **2026-12-11, build step, after N-115.** Task-197 is on `main` (`main:src/core/scenario.ts` declares
+  `holdout: holdoutMode`); `git rebase main` moved the branch onto `7de13615` (the branch held no commit of its own).
+  - **Red** (`4646047d`): the fixture `test/fixtures/scenarios/T4/` (three steps, defects DF1 and DF2, non-defect ND1,
+    the shipped suite `seed/test/` of two files), its scoring double and scripted runs
+    (`test/support/regression-fixture.ts`), ten acceptance scenarios (three in `scenarios.feature`, six in
+    `scoring.feature`, one in `results.feature`, written with their tests) and the unit tests
+    `test/unit/scoring/regression.test.ts`. Run before the code with
+    `npm run test -- test/unit/scoring/regression.test.ts test/acceptance/scoring.test.ts test/acceptance/scenarios.test.ts test/acceptance/results.test.ts test/acceptance/traceability.test.ts --maxWorkers=2 --coverage.enabled=false`:
+    every new test failed for its reason (`oracle.defects … is not a known field`, `regressionOf is not a function`,
+    D's page without `M-D1`), except AC4's.
+  - **AC4 is a characterization, not red-first.** Task-197's public score already stores M-D3 as `{ count }` and its
+    private score the test names; the scenario "M-D3 of a full hold-out version is read from the hold-out's suites and
+    stored as a count" passed at its first run, on HX. No code was written for it.
+  - **Green** (`eb180a58`): the schema and the loader (`src/core/scenario.ts`, `src/scenario/load.ts`), the pure
+    module `src/scoring/regression.ts`, the shipped suite run from the seed's copy (`src/scoring/snapshot.ts`
+    `withSeedShipped`, `shippedChanged`; `runSuite` mounts no suite lying in the seed), `score.json`'s `m_d1`, `m_d2`
+    and `regression` (`src/scoring/score.ts`), the aggregate (`src/results/aggregate.ts`) and D's page
+    (`src/site/model.ts`, `src/site/render.ts`). The same command, then on the touched folders
+    `npm run test -- test/unit/scoring test/unit/scenario test/unit/results test/unit/site test/acceptance/scoring.test.ts test/acceptance/scenarios.test.ts test/acceptance/results.test.ts test/acceptance/traceability.test.ts --maxWorkers=2 --coverage.enabled=false`:
+    `Test Files 80 passed (80)`, `Tests 1245 passed | 10 skipped (1255)`.
+  - **Test files changed after red, in the green commit:** `T4/1.0/prompts/03.md` ("Tidy the ledger module." held
+    the hidden suite's literal `the ledger`; the leak scan refused it; now "Tidy the module."), and task-197's
+    `test/unit/scoring/public-score.test.ts`, whose values list every key of `score.json` by design and gained the three
+    new keys. One test was written after the code: `test/unit/scenario/load.test.ts`, a card's defects read by id and
+    looked for in the held-out suites.
+  - **Where the build differs from the Design, for the review:**
+    1. `shipped` is `{ dir }`, a seed directory, as REQ-FMT-04 as amended in 1.70 (c) writes it, not a list of files.
+       `shipped_changed` counts the seed's files under it that the last reached snapshot changed or deleted.
+    2. "Every id has a hidden test" is checked by the loader, so `scenario validate` refuses it with no container: a
+       suite file must hold a quoted name starting with `<id>:`. Scoring checks it again on the census (an oracle
+       error, `oracle.defects[<id>]`).
+    3. `m_d1`, `m_d2` and `regression` are computed only when the oracle declares defects, non-defects and a shipped
+       suite respectively. Every other scenario's `score.json` and aggregate are byte-for-byte what they were.
+    4. For a `holdout: full` run the items stay in `score.json` by id with passed or failed, as REQ-SCO-09 as
+       amended in 1.70 allows; the Design had them in `score.private.json`. They hold no name and no path.
+    5. A card declares `defects` and `non_defects` by id. It declares no `shipped`: the suite's directory is a seed
+       path, which a card must not hold (1.70 (a)). How a held-out S7 names its shipped suite (a layout entry under
+       `HELD_OUT_LAYOUT`, or a held-out file) is open for task-200's Design. Until then a full-holdout version reads
+       no regression rate.
+    6. D's page shows S7's metrics in the scenario's section, beside pass^k: M-D1 and M-D2 per arm with n, the
+       hidden and shipped rates per step with n and the not-comparable runs, and the zero-regression counts. They are
+       not entries of `CATEGORY_MAP`, so no ▲/▼ comparison with the baseline is made for them; adding them would make
+       "not measured" rows on every other D scenario. The approver may want the comparisons: a follow-up, not done
+       here.
+  - **A red I did not cause:** `npm run -s pre-review -- main` stops at `tsc` on `scripts/exec-bits.mjs` (lines 29,
+    33, 38: `string | undefined`), a file this branch does not change (`git diff main --stat -- scripts tsconfig.json package.json`
+    is empty); `npm run -s typecheck` reports the same errors and none in `src` or `test`. Prettier, eslint and the
+    markdown step passed before it.
+  - Not run by this step: the full suites (the runner runs them before review) and the independent review (AC6).
