@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:budget-trunk-2026-W50 -->
+### N-116 · 2026-12-11 · trunk:runner
+
+- **Status:** open
+- **Kind:** budget
+- **Opened:** 2026-12-11T17:07:56Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** the weekly token budget is spent (31409211 of 30000000 weighted tokens, 2026-W50)
+- **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget in config/runner.yaml (governance-evolution, on the trunk)`
+
 ## Closed
 
 <!-- runner:closed -->
