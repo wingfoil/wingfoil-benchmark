@@ -432,7 +432,19 @@ export function checkResume(checked: CheckedCampaign, target: string): Result<nu
     ]);
   }
   const resumable = executionResumable(join(campaign.resultsRoot, id, n));
-  if (resumable.ok) return ok(Number(n));
+  if (resumable.ok) {
+    // What the resume itself refuses for a full hold-out version, refused here too: `campaign run --resume --dry-run`
+    // and the budget gates run after this check and before the resume (task-197's review round 4, N9).
+    if (checked.scenarios.every((scenario) => scenario.heldOut === undefined)) return ok(Number(n));
+    try {
+      const plan = campaignPlan(checked);
+      const resultsDir = join(plan.resultsRoot, plan.key, n);
+      refuseUnsyncedResume(plan, runsToResume(plan, resultsDir, {}).runs, resultsDir);
+    } catch (error) {
+      return fail([{ path: '--resume', message: reasonOf(error) }]);
+    }
+    return ok(Number(n));
+  }
   return fail(
     resumable.issues.map((issue) => ({ path: '--resume', message: `${issue.path} ${issue.message}` })),
   );
