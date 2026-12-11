@@ -381,3 +381,21 @@ code by setting the fix's source files aside:
   - `nice -n 19 npm run test -- test/unit/scenario/leak-scan.test.ts test/unit/scenario/held-out.test.ts test/unit/scoring test/acceptance/scoring.test.ts test/acceptance/campaign.test.ts test/acceptance/scenarios.test.ts --maxWorkers=2 --coverage.enabled=false`
     gave `Test Files 22 passed (22)`, `Tests 361 passed (361)`.
   - The full suites are the runner's check.
+
+**The approver's ruling after review round 4 (N-112, 2026-12-11).** Given in chat to the approver's session, which
+wrote it here. It holds for round 5 and after.
+
+- **No reconciliation across machines.** Resuming a held-out run on a machine whose private copy differs from the
+  run's records is out of this task's scope. The resume fails closed: when the copy lacks a file an earlier `held_out`
+  lists, when a name exists both at its top-level path and under `attempts/<k>/`, or when the copy holds an
+  `attempts/<n>` that this checkout's records lack, it refuses and names the files to sync. No code merges, skips or
+  overwrites to make two copies agree. SF-G is answered by that refusal alone.
+- **SF-H stays.** The seal protects the public side before it throws: `held_out` and `.gitignore` are written for the
+  attempt's local held-out files first, with a test that `.gitignore` names them after the throw.
+- **Nits.** N9 (the refusal also in the `--dry-run` path), N12 (report a dropped `held_out` entry) and N13 (the leak
+  scan's message says it blocks and gives the remedy) are fixed. N10 and N11 are fixed if small; otherwise they go to
+  task-201's notes as follow-ups.
+- **`run.json`'s `interventions[].reply` is held out.** `REDACTIONS.run` drops it from the committed record, as
+  `verdicts.json` is held out and `fixer-usage.json`'s replies are redacted. A test checks it.
+- **Review scope.** Round 5 reviews the fix of these points. A new finding in the cross-machine class is out of scope
+  under this ruling.
