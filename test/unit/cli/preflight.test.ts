@@ -172,7 +172,7 @@ describe("the requirements' rows (task-197's review round 2: one source for the 
           row.variable === variable &&
           row.kind === kind &&
           row.neededBy === neededBy &&
-          row.commands.includes(neededBy),
+          row.commands.includes(neededBy === 'run' ? 'campaign run' : 'score'),
       );
     const full = checkCampaign(hxCampaign().file, { holdout: hxHoldout(), read: 'inputs' });
     if (!full.ok) throw new Error(JSON.stringify(full.issues));
@@ -189,7 +189,15 @@ describe("the requirements' rows (task-197's review round 2: one source for the 
     const commands = REQUIREMENT_ROWS.filter((row) => row.variable === HOLDOUT_VARIABLE).flatMap(
       (row) => row.commands,
     );
-    expect(commands).toEqual(expect.arrayContaining(['validate', 'run', 'scenario dry-run', 'score']));
+    expect(commands).toEqual(
+      expect.arrayContaining([
+        'campaign validate',
+        'scenario validate',
+        'campaign run',
+        'scenario dry-run',
+        'score',
+      ]),
+    );
     for (const command of commands) expect(PURPOSES[HOLDOUT_VARIABLE]).toContain(`\`${command}\``);
   });
 });
