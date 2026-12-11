@@ -69,7 +69,7 @@ import {
   writeTranscript,
   writeUsage,
 } from './records.js';
-import { moveHeldOutAttempt, sealHeldOut } from './held-out-records.js';
+import { moveHeldOutAttempt, refuseUnsynced, sealHeldOut } from './held-out-records.js';
 import { executeReviewLoop, writeNoLoop } from './review-loop.js';
 import type { LoopSummary } from './review-loop.js';
 import { executeWorkflow } from './workflow-run.js';
@@ -557,6 +557,7 @@ export async function runPlan(plan: RunPlan, options: RunnerOptions, resume?: nu
   // Read before the record is touched: a run record that cannot be read leaves the execution as it was.
   const { runs: planned, kept } =
     resume === undefined ? { runs: plan.runs, kept: [] } : runsToResume(plan, resultsDir, options);
+  if (resume !== undefined) refuseUnsyncedResume(plan, planned, resultsDir);
   // What every execution of the campaign spent (REQ-RUN-08, REQ-CLI-02 as amended, task-081): neither a resume nor a
   // new execution gets a fresh ceiling. A dry run is no campaign's execution, and starts from nothing.
   const spentBefore =
@@ -694,20 +695,42 @@ async function refuseLeftovers(plan: RunPlan, execution: number, options: Runner
 function nextAttempt(outputDir: string, scenario: Scenario, repoRoot: string): number {
   if (!existsSync(outputDir)) return 1;
   const attemptsDir = join(outputDir, ATTEMPTS);
-  // The highest number, not the count: a gap must never make an attempt overwrite another.
-  const earlier = Math.max(
+  const earlier = highestAttempt(outputDir);
+  const left = readdirSync(outputDir).filter((name) => name !== ATTEMPTS);
+  if (left.length === 0) return earlier + 1;
+  // The private copy first, from the record still at the top: a move of the copy that stops part-way leaves the run's
+  // directory as it was, so the next resume moves it to the same attempt and finishes it (task-197's review round 3).
+  moveHeldOutAttempt(outputDir, scenario, repoRoot, earlier + 1);
+  const target = join(attemptsDir, String(earlier + 1));
+  mkdirSync(target, { recursive: true });
+  for (const name of left) renameSync(join(outputDir, name), join(target, name));
+  return earlier + 2;
+}
+
+/**
+ * The highest number under a run's `attempts/`, 0 when it has none: the highest, not the count, since a gap must never
+ * make an attempt overwrite another.
+ */
+function highestAttempt(outputDir: string): number {
+  const attemptsDir = join(outputDir, ATTEMPTS);
+  return Math.max(
     0,
     ...(existsSync(attemptsDir) ? readdirSync(attemptsDir) : [])
       .filter((name) => /^[1-9]\d*$/.test(name))
       .map(Number),
   );
-  const left = readdirSync(outputDir).filter((name) => name !== ATTEMPTS);
-  if (left.length === 0) return earlier + 1;
-  const target = join(attemptsDir, String(earlier + 1));
-  mkdirSync(target, { recursive: true });
-  for (const name of left) renameSync(join(outputDir, name), join(target, name));
-  moveHeldOutAttempt(outputDir, scenario, repoRoot, earlier + 1);
-  return earlier + 2;
+}
+
+/**
+ * Refuses a resume, before anything is built or the execution's record is touched, when a run it would run again
+ * lists held-out files that neither this checkout nor the private copy holds (REQ-RES-06 as amended in 1.70,
+ * task-197's review round 3, SF-E): {@link nextAttempt} would refuse it later, after the runs before it.
+ */
+function refuseUnsyncedResume(plan: RunPlan, planned: readonly PlannedRun[], resultsDir: string): void {
+  for (const next of planned) {
+    const dir = runOutputDir(resultsDir, next);
+    if (existsSync(dir)) refuseUnsynced(dir, next.scenario, plan.repoRoot, highestAttempt(dir) + 1);
+  }
 }
 
 /** A run's `run.json`, or an error naming it under `resultsDir` (`results/`): a resume reads every one before it starts. */
