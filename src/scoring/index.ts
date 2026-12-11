@@ -2,7 +2,7 @@ export { parseReport, runSuite, SCORE_ROOT, suiteCommand, suiteTestFiles } from 
 export type { SuiteReport, SuiteRequest, TestResult } from './hidden-tests.js';
 export { scoringImage } from './image.js';
 export type { ScoringImage } from './image.js';
-export { SCORE_VERSION, scoreRun, scoreSummary, writeScore } from './score.js';
+export { SCORE_FILE_KEYS, SCORE_VERSION, scoreRun, scoreSummary, writeScore } from './score.js';
 export type {
   Census,
   CensusEntry,

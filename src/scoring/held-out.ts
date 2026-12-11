@@ -6,6 +6,7 @@ import { RUN_FILES } from '../core/index.js';
 import type { CheckScore } from './checks.js';
 import type { DecisionScore, MD3Score, MF1Score } from './continuity.js';
 import type { MQ2Score } from './quality.js';
+import { SCORE_FILE_KEYS } from './score.js';
 import type { FinalScore, ScoreFile, SeedScore, StepScore, SuiteScore, SuiteTally } from './score.js';
 
 /** The full score of a full hold-out version's run, beside its public `score.json` and never committed. */
@@ -45,34 +46,38 @@ const tallies = (suites: readonly SuiteScore[]): SuiteTally[] =>
   suites.map(({ id, passed, total }) => ({ id, passed, total }));
 
 /**
- * The public score of a full hold-out version's run: `score` with every name and path taken out, its keys in
- * `score.json`'s fixed order (REQ-SCO-03): each field is replaced where it stands, and `determinism` dropped.
+ * The public score of a full hold-out version's run: `score` with every name and path taken out and `determinism`
+ * dropped, built as a {@link PublicScoreFile} so that the compiler checks each field, then put in `score.json`'s
+ * fixed order ({@link SCORE_FILE_KEYS}, REQ-SCO-03).
  */
 export function publicScore(score: ScoreFile): PublicScoreFile {
   const { seed, steps, final, checks, m_f1, m_d3, m_q2 } = score;
-  const reached = (s: FinalScore) => ('not_reached' in s ? s : { ...s, suites: tallies(s.suites) });
-  const replaced: Partial<Record<keyof ScoreFile, unknown>> = {
+  const reached = (s: FinalScore): FinalScore<SuiteTally> =>
+    'not_reached' in s ? s : { ...s, suites: tallies(s.suites) };
+  const built: PublicScoreFile = {
+    ...without(score, ['seed', 'steps', 'final', 'checks', 'm_f1', 'm_d3', 'm_q2', 'determinism']),
     seed: { ...seed, suites: tallies(seed.suites) },
     steps: steps.map((step) => ('not_reached' in step ? step : { ...step, suites: tallies(step.suites) })),
     final: reached(final),
     checks: checks.map((check) => ({
       ...check,
-      steps: check.steps.map((step) =>
-        'not_reached' in step
-          ? { n: step.n, not_reached: true as const }
-          : { n: step.n, passed: step.passed },
+      steps: check.steps.map((step): PublicCheckStep =>
+        'not_reached' in step ? { n: step.n, not_reached: true } : { n: step.n, passed: step.passed },
       ),
     })),
     ...(m_f1 === undefined ? {} : { m_f1: publicMF1(m_f1) }),
     m_d3: publicMD3(m_d3),
     m_q2: 'measured' in m_q2 ? withoutPaths(m_q2) : m_q2,
   };
+  return inScoreOrder(built);
+}
+
+/** `value` with its keys in `score.json`'s order; a key it lacks is left out. */
+function inScoreOrder<T extends object>(value: T): T {
+  const entries = new Map(Object.entries(value));
   return Object.fromEntries(
-    Object.entries(without(score, ['determinism'])).map(([key, value]) => [
-      key,
-      key in replaced ? replaced[key as keyof ScoreFile] : value,
-    ]),
-  ) as unknown as PublicScoreFile;
+    SCORE_FILE_KEYS.filter((key) => entries.has(key)).map((key) => [key, entries.get(key)]),
+  ) as T;
 }
 
 function publicMF1(m_f1: MF1Score): NonNullable<PublicScoreFile['m_f1']> {

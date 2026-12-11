@@ -94,6 +94,7 @@ npx bench campaign validate campaigns/<name>.yaml
 ```
 
 ```bash
+npx bench campaign run <file> [--resume <campaign-id>/<n>] [--allow-spending] [--dry-run]
 BENCH_FAKE_SCRIPT=<script.json> npx bench campaign run campaigns/<name>.yaml
 ```
 
@@ -111,12 +112,13 @@ It then lists what the campaign's runs need from the machine, one `requires` lin
 
 | Variable | Names | Needed by | When |
 |---|---|---|---|
-| `BENCH_AGENT_TOKEN_FILE` | the file holding the agent's token | `run` | a real agent |
+| `BENCH_AGENT_TOKEN_FILE` | the file holding the agent's token | `run` | a real agent other than Codex |
+| `BENCH_CODEX_AUTH_FILE` | Codex's `auth.json`, outside every git checkout (dl-019) | `run` | the Codex agent |
 | `BENCH_FAKE_SCRIPT` | the fake agent's script | `run` | the fake agent |
 | `BENCH_WINGFOIL_REPO` | the local WingFoil clone the harness is built from | `run` | a `wingfoil` harness |
 | `BENCH_SPECKIT_REPO` | the local Spec Kit clone (`github/spec-kit`) the harness is built from | `run` | a `speckit` harness |
 | `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `score` | a scenario that declares hold-out additions |
-| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `validate`, `run` | a scenario held out in full (`holdout: full`) |
+| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `validate`, `run`, `scenario dry-run`, `score` | a scenario held out in full (`holdout: full`) |
 
 `run` refuses, before its estimate and naming every one, when a variable it needs is not set, or names the wrong
 kind of path.
@@ -243,7 +245,7 @@ the ones earlier runs of that campaign left, warns about each with the `docker r
 it, and fails the run whose container name is still taken, with the same command.
 
 ```bash
-npx bench score <campaign-id>/<n> [--final] [--holdout <path>] [--join <campaign-id>/<n>]…
+npx bench score <campaign-id>/<n>|dry-runs/<n> [--final] [--holdout <path>] [--join <campaign-id>/<n>]…
 npx bench score dry-runs/<n>
 ```
 
@@ -276,10 +278,11 @@ it is generated from. One line per run: `T3@1.0 baseline fake-model r1: step 01 
 hold-out final 1/2`.
 
 ```bash
-npx bench run show <campaign-id>/<n>/runs/<scenario>@<ver>/<arm>/<model>/r<k> [--full]
+npx bench run show <run> [--full]
 npx bench run compare <run> <run>
 ```
 
+A `<run>` is a stored run's path below `results/`: `<campaign-id>/<n>/runs/<scenario>@<ver>/<arm>/<model>/r<k>`.
 `run show` prints one stored run: its pins, every step's usage, models, commits, diff and test results. `run compare`
 sets two runs side by side, step by step.
 

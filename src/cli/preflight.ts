@@ -132,9 +132,100 @@ function requirement(
 }
 
 /**
+ * One row of what a machine provides through a variable (bug-014): the variable, what it names (`kind`, as `validate`
+ * prints it; `names`, as README's table says it), every command that refuses without it, the first of them that a
+ * campaign's `validate` line names (`neededBy`), and when a campaign needs it. The preflight builds its requirements
+ * from these rows, and README's table is checked against them (task-197's review round 2): no copy of either is kept
+ * by hand.
+ */
+export interface RequirementRow {
+  readonly variable: string;
+  readonly kind: string;
+  readonly names: string;
+  readonly commands: readonly string[];
+  readonly neededBy: Requirement['neededBy'];
+  readonly when: string;
+}
+
+/** The rows, in README's order. */
+export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
+  {
+    variable: TOKEN_VARIABLE,
+    kind: 'credential file',
+    names: "the file holding the agent's token",
+    commands: ['run'],
+    neededBy: 'run',
+    when: 'a real agent other than Codex',
+  },
+  {
+    variable: CODEX_AUTH_VARIABLE,
+    kind: 'Codex credential file',
+    names: "Codex's `auth.json`, outside every git checkout (dl-019)",
+    commands: ['run'],
+    neededBy: 'run',
+    when: 'the Codex agent',
+  },
+  {
+    variable: FAKE_SCRIPT_VARIABLE,
+    kind: 'fake agent script',
+    names: "the fake agent's script",
+    commands: ['run'],
+    neededBy: 'run',
+    when: 'the fake agent',
+  },
+  {
+    variable: HARNESS_SOURCE_VARIABLES.wingfoil,
+    kind: 'harness clone of wingfoil',
+    names: 'the local WingFoil clone the harness is built from',
+    commands: ['run'],
+    neededBy: 'run',
+    when: 'a `wingfoil` harness',
+  },
+  {
+    variable: HARNESS_SOURCE_VARIABLES.speckit,
+    kind: 'harness clone of speckit',
+    names: 'the local Spec Kit clone (`github/spec-kit`) the harness is built from',
+    commands: ['run'],
+    neededBy: 'run',
+    when: 'a `speckit` harness',
+  },
+  {
+    variable: HOLDOUT_VARIABLE,
+    kind: 'hold-out',
+    names: 'the hold-out (or `--holdout`)',
+    commands: ['score'],
+    neededBy: 'score',
+    when: 'a scenario that declares hold-out additions',
+  },
+  {
+    variable: HOLDOUT_VARIABLE,
+    kind: 'hold-out',
+    names: 'the hold-out (or `--holdout`)',
+    // REQ-CLI-10 as amended in 1.70: a run and a dry run read the seed and prompts there, scoring the oracle, and
+    // validate refuses the version without it.
+    commands: ['validate', 'run', 'scenario dry-run', 'score'],
+    neededBy: 'run',
+    when: 'a scenario held out in full (`holdout: full`)',
+  },
+];
+
+/** The one row `pick` chooses: every requirement is built from a row, never written apart. */
+function rowOf(pick: (row: RequirementRow) => boolean): RequirementRow {
+  const row = REQUIREMENT_ROWS.find(pick);
+  if (row === undefined) throw new Error('no requirement row matches');
+  return row;
+}
+
+/** A row's requirement, with its state in `env`. */
+function fromRow(env: NodeJS.ProcessEnv, row: RequirementRow, check: Check): Requirement {
+  return requirement(env, row.variable, row.kind, row.neededBy, check);
+}
+
+/**
  * What the runs of `campaign` need from the machine, and whether `env` provides it (bug-014): the agent's credential
  * file (or the fake agent's script), the clone of each pinned harness tool, and the hold-out when a scenario declares
- * one. In that order; a set variable is checked for the kind of path it must name.
+ * one. In that order, each from its row of {@link REQUIREMENT_ROWS}; a set variable is checked for the kind of path
+ * it must name.
  */
 export function campaignRequirements(
   campaign: CheckedCampaign,
@@ -143,22 +234,58 @@ export function campaignRequirements(
   const spec = campaign.campaign.spec;
   const requirements =
     spec.agent.name === 'fake'
-      ? [requirement(env, FAKE_SCRIPT_VARIABLE, 'fake agent script', 'run', readableFile)]
+      ? [
+          fromRow(
+            env,
+            rowOf((row) => row.variable === FAKE_SCRIPT_VARIABLE),
+            readableFile,
+          ),
+        ]
       : spec.agent.name === 'codex'
-        ? [requirement(env, CODEX_AUTH_VARIABLE, 'Codex credential file', 'run', codexAuthFile)]
-        : [requirement(env, TOKEN_VARIABLE, 'credential file', 'run', readableFile)];
+        ? [
+            fromRow(
+              env,
+              rowOf((row) => row.variable === CODEX_AUTH_VARIABLE),
+              codexAuthFile,
+            ),
+          ]
+        : [
+            fromRow(
+              env,
+              rowOf((row) => row.variable === TOKEN_VARIABLE),
+              readableFile,
+            ),
+          ];
   const tools = [...new Set(Object.values(spec.harnesses).map((harness) => harness.tool))];
   for (const tool of tools) {
     const variable = harnessSourceVariable(tool);
     if (variable !== undefined)
-      requirements.push(requirement(env, variable, `harness clone of ${tool}`, 'run', directory));
+      requirements.push(
+        fromRow(
+          env,
+          rowOf((row) => row.variable === variable),
+          directory,
+        ),
+      );
   }
   // A full hold-out version's run reads its seed and prompts there (REQ-CLI-10 as amended in 1.70): the run needs it.
+  const holdout = (needed: string) =>
+    rowOf((row) => row.variable === HOLDOUT_VARIABLE && row.neededBy === needed);
   if (campaign.scenarios.some((scenario) => scenario.holdout === 'full'))
-    requirements.push(requirement(env, HOLDOUT_VARIABLE, 'hold-out', 'run', holdoutRoot));
+    requirements.push(fromRow(env, holdout('run'), holdoutRoot));
   else if (campaign.scenarios.some((scenario) => scenario.holdout === 'additions'))
-    requirements.push(requirement(env, HOLDOUT_VARIABLE, 'hold-out', 'score', holdoutRoot));
+    requirements.push(fromRow(env, holdout('score'), holdoutRoot));
   return requirements;
+}
+
+/** The commands the rows of `variable` name, in a sentence: `` `validate`, `run` and `score` ``. */
+function commandsOf(variable: string): string {
+  const commands = [
+    ...new Set(REQUIREMENT_ROWS.filter((row) => row.variable === variable).flatMap((row) => row.commands)),
+  ].map((command) => `\`${command}\``);
+  return commands.length < 2
+    ? (commands[0] ?? '')
+    : `${commands.slice(0, -1).join(', ')} and ${commands.at(-1) ?? ''}`;
 }
 
 /** What each variable is for, as a refusal explains it. */
@@ -170,7 +297,7 @@ export const PURPOSES: Readonly<Record<string, string>> = {
     'it names the local WingFoil clone the WingFoil under test is built from',
   [HARNESS_SOURCE_VARIABLES.speckit]:
     'it names the local Spec Kit clone the Spec Kit under test is built from',
-  [HOLDOUT_VARIABLE]: 'it names the hold-out scoring reads',
+  [HOLDOUT_VARIABLE]: `it names the hold-out that ${commandsOf(HOLDOUT_VARIABLE)} read`,
 };
 
 /** The refusal of an unmet requirement: `is not set: <purpose>`, or `is invalid: <problem>`. */

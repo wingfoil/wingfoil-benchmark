@@ -149,6 +149,32 @@ export interface ScoreFile {
   readonly expected_failure: { readonly missing: readonly string[] } | null;
 }
 
+/** `score.json`'s keys in their fixed order (REQ-SCO-03): what a score derived from it, the public one, keeps. */
+export const SCORE_FILE_KEYS = [
+  'score_version',
+  'scenario',
+  'version',
+  'scenario_hash',
+  'scorer',
+  'seed',
+  'steps',
+  'final',
+  'holdout',
+  'checks',
+  'm_f1',
+  'm_f2',
+  'm_d3',
+  'm_q2',
+  'determinism',
+  'cost',
+  'expected_failure',
+] as const satisfies readonly (keyof ScoreFile)[];
+
+// Every key of ScoreFile is in the list: a key added to the interface and not to the order fails to compile.
+const everyScoreKey: Exclude<keyof ScoreFile, (typeof SCORE_FILE_KEYS)[number]> extends never ? true : never =
+  true;
+void everyScoreKey;
+
 /**
  * A suite's census (task-027 Design): its hidden tests, as `file > name > path` keys, sorted; and those
  * of them the seed itself does not pass (task-039), which M-D3 is measured from.
