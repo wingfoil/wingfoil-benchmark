@@ -454,3 +454,32 @@ runner parked the task a fourth time. One red commit, `84a5eaca`, covers every p
     `campaign`, `scenarios` and `scoring` gave `Test Files 37 passed (37)`, `Tests 642 passed | 1 todo (643)`.
   - `test/unit/runner` with `leak-scan` and `held-out` gave `Test Files 28 passed (28)`, `Tests 432 passed (432)`.
   - The full suites are the runner's check.
+
+**Review round 5, at `c66b61fa`, the reviewer step of 2026-12-11.** An independent read-only subagent re-reviewed the
+fix diff `2d16181c..c66b61fa` only, under the approver's ruling (N-112). It found no blocker and no should-fix.
+
+- **Verdicts.** SF-G, SF-H, N9, N10, N11, N12, N13 and the `interventions[].reply` ruling are all fixed. Each has a test
+  that fails without its fix.
+  - The new refusal does not fire on a legitimate resume on one machine. The reviewer checked a part-way move of the
+    copy, a move of the run's directory that stopped part-way, an attempt killed before its seal, a normal failed
+    attempt, a run with no copy directory, and `score.private.json`.
+  - The reviewer step also read `refuseUnsynced`, `divergedHeldOut`, `sealHeldOut` and `checkResume`. The copy is
+    written only at the seal and by `addHeldOut`, in both cases after the list.
+- **Nits** (the round closes; they are four, none in the cross-machine class). They are handed to task-201's Design as
+  follow-ups, because they touch code that task-201 changes:
+  1. `refuseUnsynced`'s remedy is wrong when the only problem is an invalid entry;
+  2. `listOf` reads a non-array `held_out` as empty, without saying so;
+  3. the N11 scan misses destructuring, `env?.[…]` and an aliased key;
+  4. `campaign presets` lost its "runs without the path" check.
+- **Out of scope by the ruling:** another machine's attempt with no held-out output, synced through the copy only, looks
+  the same as a part-way move on one machine.
+- **Checks at `c66b61fa`:**
+  - `npm run -s typecheck`: 4 errors, all in `scripts/exec-bits.mjs` (bug-058, on `main`).
+  - `npm run -s lint`: green.
+  - `nice -n 19 npm run test -- <held-out-records, held-out-run, resume, requirement-rows, preflight, main, dry-run, configure, leak-scan, held-out, traceability> --maxWorkers=2 --coverage.enabled=false`
+    gave `Test Files 11 passed (11)`, `Tests 287 passed | 1 todo (288)`.
+  - The runner's full suites passed.
+  - `ionice -c3` is not used, because the headless sandbox refuses it.
+- **Traceability.** The features (F6.4, F6.7), the acceptance files and the requirements are unchanged by this round.
+  AC6 to AC8 are in task-201, as round 1 recorded.
+- **`wingfoil` commands:** none in this round. `memory submit` is the runner's.

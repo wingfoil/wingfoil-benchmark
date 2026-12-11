@@ -78,6 +78,20 @@ that fails before the code.
   handed here. The loader loads the card alone when the command's row allows it, and `HeldOut`'s paths become absent
   then, never guessed.
 - **Order.** Aggregate (AC1), then readers (AC2), then pages (AC3), then the rows (AC4). Each is red first.
+- **Follow-ups from task-197's review round 5 (nits, handed here, 2026-12-11).** Each is red first.
+  - `refuseUnsynced` (`src/runner/held-out-records.ts`) gives the "make the private copy … those of the machine that
+    ran the run last" remedy when the only problem is a `held_out` entry that is not a path below the run. The right
+    remedy is the seal's "correct the entries named in those records" (class N12, a message that does not match its
+    cause).
+  - `listOf` reads a `held_out` that is not an array as empty, without saying so, and the seal overwrites it. A resume
+    still fails closed (the copy's files are then unrecorded), but does not name the cause (class N12, an entry dropped
+    unsaid).
+  - The N11 scan in `test/unit/cli/requirement-rows.test.ts` misses destructuring (`const { X } = process.env`),
+    `env?.[…]` and an aliased key. No such read exists today. A structural fix is an eslint `no-restricted-properties`
+    or `no-restricted-syntax` rule on `process.env` outside `preflight.ts`.
+  - `campaign presets` moved to `OUTSIDE`, so no test checks any more that it runs without the hold-out path. When
+    this task lets the card-only group run without the path, restore the "runs without the path" check for
+    `campaign presets` and that group.
 
 ## Execution notes
 
