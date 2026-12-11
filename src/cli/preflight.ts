@@ -163,6 +163,7 @@ export interface RequirementRow {
   readonly variable: string;
   readonly kind: string;
   readonly names: string;
+  /** Every command that reads the variable, each through {@link variableValue} (task-197's review round 4, N11). */
   readonly commands: readonly BenchCommand[];
   /** `refused`: each command refuses without it, naming it; `additions not scored`: `score` scores the rest. */
   readonly without: 'refused' | 'additions not scored';
@@ -244,8 +245,16 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     kind: 'hold-out',
     names: 'the hold-out (or `--holdout`)',
     // REQ-CLI-10 as amended in 1.70: a run and a dry run read the seed and prompts there, validate and scoring the
-    // whole hold-out, and `campaign validate` refuses a campaign that runs the version without it.
-    commands: ['campaign validate', 'scenario validate', 'campaign run', 'scenario dry-run', 'score'],
+    // whole hold-out, and `campaign validate` refuses a campaign that runs the version without it. `campaign estimate`
+    // refuses too, its loader needing the path, until task-201 makes it read the card alone and takes it out of here.
+    commands: [
+      'campaign validate',
+      'campaign estimate',
+      'scenario validate',
+      'campaign run',
+      'scenario dry-run',
+      'score',
+    ],
     without: 'refused',
     neededBy: 'run',
     when: 'a scenario held out in full (`holdout: full`)',
@@ -350,9 +359,10 @@ export function refusalOf(r: Requirement): Issue {
 }
 
 /**
- * The value of `variable` in `env`, none when it is unset or empty: every command reads a requirement's variable
+ * The value of `variable` in `env`, none when it is unset or empty: every source but this file reads a row's variable
  * through it, so that an empty one is refused as not set everywhere, as the preflight refuses it (task-197's review
- * round 3: `scenario dry-run` read an empty `BENCH_FAKE_SCRIPT` as a path).
+ * round 3: `scenario dry-run` read an empty `BENCH_FAKE_SCRIPT` as a path). test/unit/cli/requirement-rows.test.ts
+ * fails a direct read of the environment (round 4, N11).
  */
 export function variableValue(variable: string, env: NodeJS.ProcessEnv = process.env): string | undefined {
   const value = env[variable];

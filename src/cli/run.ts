@@ -32,6 +32,7 @@ import {
   formatRequirement,
   HOLDOUT_VARIABLE,
   refusalOf,
+  variableValue,
 } from './preflight.js';
 import { parseScenarioArguments, validateScenario } from './scenario.js';
 import { scoreCommand } from './score.js';
@@ -188,8 +189,8 @@ function presetsCommand(argv: readonly string[], io: Io, root: string): number {
  * `inputs` for `campaign run`. Without the variable such a version is refused, naming it.
  */
 function holdoutFor(read: 'card' | 'inputs'): { holdout?: string; read: 'card' | 'inputs' } {
-  const path = process.env[HOLDOUT_VARIABLE];
-  return path ? { holdout: path, read } : { read };
+  const path = variableValue(HOLDOUT_VARIABLE);
+  return path === undefined ? { read } : { holdout: path, read };
 }
 
 /** REQ-CLI-01: `bench campaign validate <file>`. */

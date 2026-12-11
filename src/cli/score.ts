@@ -26,6 +26,7 @@ import {
 } from '../scoring/index.js';
 import type { Census, HoldoutInput } from '../scoring/index.js';
 
+import { variableValue } from './preflight.js';
 import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
 import { EXIT, report, USAGE } from './shared.js';
 import type { Io } from './shared.js';
@@ -66,7 +67,7 @@ export async function scoreCommand(
     return EXIT.usage;
   }
   const { final, holdout: holdoutOption } = flags;
-  const variable = process.env[HOLDOUT_VARIABLE] || undefined;
+  const variable = variableValue(HOLDOUT_VARIABLE);
   const holdout = holdoutOption ?? variable;
   if (holdout !== undefined) {
     const checked = checkHoldoutRoot(holdout);

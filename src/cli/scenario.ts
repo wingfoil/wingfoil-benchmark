@@ -16,7 +16,7 @@ import {
 } from '../scenario/index.js';
 import type { HoldoutAdditions } from '../scenario/index.js';
 
-import { HOLDOUT_VARIABLE } from './preflight.js';
+import { HOLDOUT_VARIABLE, variableValue } from './preflight.js';
 
 /** Where the hold-out path comes from when no `--holdout` is given (REQ-CLI-10): one name, the preflight's. */
 export { HOLDOUT_VARIABLE };
@@ -180,8 +180,8 @@ export function configuredHoldout(args: {
   readonly holdout?: string;
 }): { readonly source: string; readonly path: string } | undefined {
   if (args.holdout !== undefined) return { source: HOLDOUT_OPTION, path: args.holdout };
-  const variable = process.env[HOLDOUT_VARIABLE];
-  return variable ? { source: HOLDOUT_VARIABLE, path: variable } : undefined;
+  const variable = variableValue(HOLDOUT_VARIABLE);
+  return variable === undefined ? undefined : { source: HOLDOUT_VARIABLE, path: variable };
 }
 
 /** Whether a loader refused a full hold-out version for want of its hold-out path. */

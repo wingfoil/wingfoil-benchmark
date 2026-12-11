@@ -6,7 +6,7 @@ import type { ConfigureRequest } from '../runner/index.js';
 import { checkHoldoutRoot, loadHoldoutAdditions } from '../scenario/index.js';
 import type { HoldoutAdditions } from '../scenario/index.js';
 
-import { HOLDOUT_VARIABLE } from './preflight.js';
+import { HOLDOUT_VARIABLE, variableValue } from './preflight.js';
 import { parseScenarioRef } from './scenario.js';
 import {
   checkSpending,
@@ -75,8 +75,8 @@ export async function configureCommand(
   if (heldOut !== undefined) return report([heldOut], io);
   // The hold-out's literals are searched for in the prompt when a hold-out is set (REQ-FMT-08 as amended in 1.50).
   let holdout: HoldoutAdditions | undefined;
-  const holdoutPath = process.env[HOLDOUT_VARIABLE];
-  if (holdoutPath !== undefined && holdoutPath !== '') {
+  const holdoutPath = variableValue(HOLDOUT_VARIABLE);
+  if (holdoutPath !== undefined) {
     const checkedRoot = checkHoldoutRoot(holdoutPath);
     if (!checkedRoot.ok) {
       return report(

@@ -4,7 +4,7 @@ import { packTranscripts } from '../results/index.js';
 import type { KnownSecret } from '../results/index.js';
 import { loadAgentToken } from '../agents/index.js';
 
-import { TOKEN_VARIABLE } from './preflight.js';
+import { TOKEN_VARIABLE, variableValue } from './preflight.js';
 import { EXIT, report, USAGE } from './shared.js';
 import type { Io } from './shared.js';
 
@@ -29,8 +29,8 @@ export async function transcriptsCommand(
   }
   if (!CAMPAIGN_EXECUTION.test(execution)) return usage(io);
   const secrets: KnownSecret[] = [];
-  const tokenFile = globalThis.process.env[TOKEN_VARIABLE];
-  if (tokenFile !== undefined && tokenFile !== '') {
+  const tokenFile = variableValue(TOKEN_VARIABLE);
+  if (tokenFile !== undefined) {
     const token = loadAgentToken(tokenFile);
     if (!token.ok) return report(token.issues, io);
     secrets.push({ value: token.value, name: `the agent token (${TOKEN_VARIABLE})` });

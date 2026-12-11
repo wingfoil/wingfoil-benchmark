@@ -118,7 +118,7 @@ It then lists what the campaign's runs need from the machine, one `requires` lin
 | `BENCH_WINGFOIL_REPO` | the local WingFoil clone the harness is built from | `campaign run`, `scenario dry-run`, `scenario configure` | a `wingfoil` harness |
 | `BENCH_SPECKIT_REPO` | the local Spec Kit clone (`github/spec-kit`) the harness is built from | `campaign run`, `scenario dry-run`, `scenario configure` | a `speckit` harness |
 | `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `score` | a scenario that declares hold-out additions, which are not scored without it |
-| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `campaign validate`, `scenario validate`, `campaign run`, `scenario dry-run`, `score` | a scenario held out in full (`holdout: full`) |
+| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `campaign validate`, `campaign estimate`, `scenario validate`, `campaign run`, `scenario dry-run`, `score` | a scenario held out in full (`holdout: full`) |
 
 `run` refuses, before its estimate and naming every one, when a variable it needs is not set, or names the wrong
 kind of path.
