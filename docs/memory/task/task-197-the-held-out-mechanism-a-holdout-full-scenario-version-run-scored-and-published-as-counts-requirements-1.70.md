@@ -2,7 +2,7 @@
 id: task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 type: task
 title: "The held-out mechanism: a holdout full scenario version run, scored and published as counts (requirements 1.70)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -217,3 +217,47 @@ a version's additions by name (`loadHoldoutAdditions`, `checkHoldoutRoot`, `hold
 - **`wingfoil memory add --type task --title … --tags scenario,v0.4`** (0.3.2): declared "create a document in its
   type's initial state from the type's template"; observed as declared. It created task-201 as `draft`, with
   `release`, `wave`, `features`, `acceptance` and `requirements` empty, filled in the draft afterwards.
+
+**Review round 1, at `ab0198d7`, addressed at the start step of 2026-12-11.** The runner parked the task. Each point is
+fixed for its class, in `ee50704a` (the blocker) and `d391113d` (the rest).
+
+- **Blocker, the usage copied by hand.** The bin and unit tests now assert the exported `USAGE`. A unit test in
+  `test/unit/cli/main.test.ts` holds README's `npx bench` lines to it: each names a command of the usage, and a
+  synopsis with options has exactly the usage's options. Fixed with it:
+  - README's dry-run and score synopses;
+  - the `BENCH_HOLDOUT_PATH` rows (additions: `score`; full: `validate`, `run`);
+  - a sentence on the full version's dry run;
+  - `dry-run.ts`'s doc comment, which now points at `USAGE`.
+- **SF1, the hold-out of a full version.** `score.json`'s `holdout` is now
+  `{scored, mode: full, hash, m_q1: hold-out, steps, final, by_kind, checks}`, in counts (REQ-SCO-09 as amended in
+  1.70). The hold-out input is an exhaustive switch over `none | additions | full`, with a never-check, in
+  `bench score` and in `scoreRun`. `scoring.feature` gains the step, and its test asserts it.
+- **SF2, the seal.** The seal now mirrors the run: it empties the run's private copy, then copies `held_out`.
+  `bench score` adds `score.private.json` through `addHeldOut`, which never shrinks the list or the copy.
+- **SF3, the leak scan.**
+  - A fact's literals are read from its test's own call, up to the matching parenthesis.
+  - M-F1 and the scan share one matcher, `testsDecision` in core.
+- **SF4, the closed list.** It is derived from `RUN_FILES` (core), the names the writers use.
+  - `reviewer-usage.json` and `fixer-usage.json` are committed. The fixer's `error` and the approver's replies are
+    held out, as `held out`, so the count stays.
+  - A unit test checks every name the writers produce.
+- **SF5, configure.**
+  - `fullHoldoutRefusal` runs before any hold-out read.
+  - `holdout.ts` asks `heldOutVersionDir`.
+  - The test's hold-out now holds HX@1.1 with a link that a read would refuse.
+- **Nits.**
+  - (b) Scoring checks the `inputs` digest too.
+  - (c) The public score keeps `score.json`'s key order.
+  - (d) `privatePath` refuses a path outside the copy or not below `results/`.
+  - (e) The literal scenario tests the seed, the prompt and the card, and its steps say so.
+  - (a) `campaign estimate` without the path is handed to task-201. The loader refuses a full version without the
+    path even for `read: 'card'`. Letting it load the card alone makes `HeldOut`'s paths optional, and task-201's
+    readers and the rest of the card-only group need that same change. It is written in task-201's Design.
+- **AC9 on this step:**
+  - `npm run -s pre-review -- main`: markdown, prettier and eslint pass. tsc fails only on `scripts/exec-bits.mjs`,
+    bug-058, which is on `main`.
+  - `nice -n 19 npm run test -- test/unit/scenario test/unit/runner test/unit/cli test/unit/scoring test/unit/results test/acceptance/scoring.test.ts test/acceptance/campaign.test.ts test/acceptance/runner.test.ts test/acceptance/traceability.test.ts --maxWorkers=2 --coverage.enabled=false`
+    gave `Test Files 93 passed (93)`, `Tests 1566 passed | 10 skipped`.
+  - `test/acceptance/scenarios.test.ts` gave `Tests 42 passed (42)`.
+  - `npm run test:bin -- -t "exits 2 with the usage"` gave 1 passed.
+  - The full suites are the runner's check.
