@@ -19,10 +19,14 @@ runner's home; a notice is never edited by hand.
 - **Reason:** blocked (run task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/build/1): task-197 is not on main (in-review, waiting for the approver); this task's Design says the red step waits for it to merge
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-115 --how "<what solved it>"`
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 -->
 ### N-114 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 
-- **Status:** open
+- **Status:** closed 2026-12-11T16:05:02Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-11T15:36:22Z
 - **Line:** trunk
@@ -32,10 +36,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** cddadb85
 - **Evidence:** run task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/review/8 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-114 --reason 'Approved work-item.approve@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 at cddadb85: run task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/review/8 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-errors -->
 ### N-113 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
