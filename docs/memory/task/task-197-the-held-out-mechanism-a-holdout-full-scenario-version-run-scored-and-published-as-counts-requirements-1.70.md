@@ -2,7 +2,7 @@
 id: task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 type: task
 title: "The held-out mechanism: a holdout full scenario version run, scored and published as counts (requirements 1.70)"
-status: approved
+status: done
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
