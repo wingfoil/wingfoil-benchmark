@@ -44,7 +44,7 @@ const tallies = (suites: readonly SuiteScore[]): SuiteTally[] =>
 
 /** The public score of a full hold-out version's run: `score` with every name and path taken out. */
 export function publicScore(score: ScoreFile): PublicScoreFile {
-  const { seed, steps, final, checks, m_f1, m_d3, m_q2, determinism: _determinism, ...rest } = score;
+  const { seed, steps, final, checks, m_f1, m_d3, m_q2, ...rest } = without(score, ['determinism']);
   const reached = (s: FinalScore) => ('not_reached' in s ? s : { ...s, suites: tallies(s.suites) });
   return {
     ...rest,
@@ -83,8 +83,14 @@ function publicMD3(m_d3: MD3Score): PublicScoreFile['m_d3'] {
 }
 
 function withoutPaths(m_q2: Extract<MQ2Score, { measured: readonly string[] }>): PublicScoreFile['m_q2'] {
-  const { measured: _measured, coverage_targets: _targets, ...counts } = m_q2;
-  return counts;
+  return without(m_q2, ['measured', 'coverage_targets']);
+}
+
+/** A copy of `value` without `keys`. */
+function without<T extends object, K extends keyof T>(value: T, keys: readonly K[]): Omit<T, K> {
+  return Object.fromEntries(
+    Object.entries(value).filter(([key]) => !(keys as readonly PropertyKey[]).includes(key)),
+  ) as Omit<T, K>;
 }
 
 /** Write the full score of a full hold-out version's run beside its public `score.json`. */
