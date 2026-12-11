@@ -1,5 +1,5 @@
 export { checkCampaign, heldOutInputsIssue } from './campaign.js';
-export { addHeldOut, HELD_OUT, sealHeldOut } from './held-out-records.js';
+export { addHeldOut, HELD_OUT, moveHeldOutAttempt, sealHeldOut } from './held-out-records.js';
 export type { CheckedCampaign } from './campaign.js';
 export { checkResume, runCampaign, runsLeftToResume } from './run.js';
 export type { RunnerOptions, RunResult, RunSummary } from './run.js';

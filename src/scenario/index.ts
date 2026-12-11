@@ -10,6 +10,7 @@ export {
   isFullHoldout,
   oracleDigest,
   privatePath,
+  privateRunDir,
   runFilesOf,
 } from './held-out.js';
 export { scenarioHash } from './hash.js';

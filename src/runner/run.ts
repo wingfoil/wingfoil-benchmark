@@ -23,6 +23,7 @@ import {
   ok,
   reasonOf,
   replyFor,
+  RUN_FILES,
   TOKEN_METHOD,
   WORKSPACE,
 } from '../core/index.js';
@@ -68,7 +69,7 @@ import {
   writeTranscript,
   writeUsage,
 } from './records.js';
-import { sealHeldOut } from './held-out-records.js';
+import { moveHeldOutAttempt, sealHeldOut } from './held-out-records.js';
 import { executeReviewLoop, writeNoLoop } from './review-loop.js';
 import type { LoopSummary } from './review-loop.js';
 import { executeWorkflow } from './workflow-run.js';
@@ -625,7 +626,7 @@ function runsToResume(
   const count = (label: string) => why.set(label, (why.get(label) ?? 0) + 1);
   for (const planned of plan.runs) {
     const dir = runOutputDir(resultsDir, planned);
-    const file = join(dir, 'run.json');
+    const file = join(dir, RUN_FILES.run);
     if (!existsSync(file)) {
       count(existsSync(dir) ? 'left no record' : 'never started');
       runs.push(planned);
@@ -687,9 +688,10 @@ async function refuseLeftovers(plan: RunPlan, execution: number, options: Runner
 
 /**
  * Make room for a run's new attempt (REQ-FMT-06 as amended, task-080): whatever an earlier one left in `outputDir`
- * moves to `attempts/<k>/`, the next number. Returns the attempt about to run: 1 for a first run.
+ * moves to `attempts/<k>/`, the next number, and so does a full hold-out version's private copy of it (REQ-RES-06 as
+ * amended in 1.70). Returns the attempt about to run: 1 for a first run.
  */
-function nextAttempt(outputDir: string): number {
+function nextAttempt(outputDir: string, scenario: Scenario, repoRoot: string): number {
   if (!existsSync(outputDir)) return 1;
   const attemptsDir = join(outputDir, ATTEMPTS);
   // The highest number, not the count: a gap must never make an attempt overwrite another.
@@ -704,6 +706,7 @@ function nextAttempt(outputDir: string): number {
   const target = join(attemptsDir, String(earlier + 1));
   mkdirSync(target, { recursive: true });
   for (const name of left) renameSync(join(outputDir, name), join(target, name));
+  moveHeldOutAttempt(outputDir, scenario, repoRoot, earlier + 1);
   return earlier + 2;
 }
 
@@ -722,8 +725,8 @@ function readRecord(file: string, resultsDir: string): Record<string, unknown> {
   return record as Record<string, unknown>;
 }
 
-/** Where a run's earlier attempts lie, under its own directory (REQ-FMT-06 as amended). */
-const ATTEMPTS = 'attempts';
+/** Where a run's earlier attempts lie, under its own directory (REQ-FMT-06 as amended): the name the records use. */
+const ATTEMPTS = RUN_FILES.attempts;
 
 /** The runs of an execution, and why they stopped before the last one, if they did. */
 async function executeRuns(
@@ -809,7 +812,7 @@ async function executeRuns(
             leftovers,
             spent,
             // Whatever an earlier attempt left moves aside first (task-080): 1 for a first run.
-            attempts: nextAttempt(runOutputDir(resultsDir, next)),
+            attempts: nextAttempt(runOutputDir(resultsDir, next), scenario, plan.repoRoot),
             // Taken above for every arm of the plan, which is where `arm` comes from.
             armDigest: armDigests.get(arm.name) as string,
             ...(arm.requires === undefined ? {} : { harness: harnesses.get(arm.requires) }),
@@ -2163,7 +2166,7 @@ function record(run: RunResult, plan: RunPlan): RunResult {
   mkdirSync(run.outputDir, { recursive: true });
   const { agent, approver_policy } = plan.pins;
   writeFileSync(
-    join(run.outputDir, 'run.json'),
+    join(run.outputDir, RUN_FILES.run),
     `${JSON.stringify(
       {
         // The campaign the run belonged to, or `dry_run: true`: a dry run is never a campaign's (REQ-RES-01).
