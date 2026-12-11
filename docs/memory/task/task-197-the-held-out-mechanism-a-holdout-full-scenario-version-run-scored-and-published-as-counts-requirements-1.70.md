@@ -2,7 +2,7 @@
 id: task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
 type: task
 title: "The held-out mechanism: a holdout full scenario version run, scored and published as counts (requirements 1.70)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -311,5 +311,11 @@ point is fixed for its class. The red came first this time (SF-D).
     must have its synopsis. An example may use only the usage's options, and must use the ones the usage requires.
   - N5: every committed record is redacted through one table keyed by the committed names of `RUN_FILES`, an earlier
     attempt's records included. Its type makes a new name declare what it redacts.
+- **AC9, at `9bcd4d4f`, on the resumed start step:**
+  - `npm run -s typecheck`: the only errors are in `scripts/exec-bits.mjs` (bug-058, on `main`).
+  - `nice -n 19 npm run test -- test/unit/cli/main.test.ts test/unit/cli/preflight.test.ts test/unit/runner/held-out-records.test.ts test/unit/runner/held-out-run.test.ts test/unit/scenario/leak-scan.test.ts test/unit/scoring/public-score.test.ts test/unit/scenario/held-out.test.ts test/acceptance/scoring.test.ts --maxWorkers=2 --coverage.enabled=false`
+    gave `Test Files 8 passed (8)`, `Tests 164 passed (164)`.
+  - A wider run over `test/unit/{scenario,cli,scoring}` and four acceptance files hit this step's 10-minute limit for
+    a background command and was stopped. The full suites are the runner's check.
 - **Left as it is:** `run.json`'s `interventions[].reply` stays committed. Its text is the approver policy's reply or a
   scripted verdict of the public card, and the review did not name it. The reviewer may rule otherwise.
