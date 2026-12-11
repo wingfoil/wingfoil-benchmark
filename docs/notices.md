@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:blocked-trunk-task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/build/1 -->
 ### N-115 · 2026-12-11 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 
-- **Status:** open
+- **Status:** closed 2026-12-11T16:29:36Z — task-197 is approved and merged to main, so task-198's red step can start.
 - **Kind:** blocked
 - **Opened:** 2026-12-11T15:38:53Z
 - **Line:** trunk
 - **Element:** trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 - **Reason:** blocked (run task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/build/1): task-197 is not on main (in-review, waiting for the approver); this task's Design says the red step waits for it to merge
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-115 --how "<what solved it>"`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 -->
 ### N-114 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
