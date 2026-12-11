@@ -127,3 +127,10 @@ choice of 2026-12-09).
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+- **2026-12-11, build step, blocked on task-197.** The Design's dependency holds: the red step does not begin until
+  task-197 is on `main`. Observed at the build step: `git show main:src/core/scenario.ts` still declares
+  `holdout: z.boolean()` (line 363), and `git merge-base --is-ancestor task/task-197-… main` exits 1. Task-197 is
+  `in-review` and waits for the approver (`work-item.approve`). No code was written and the branch was not rebased.
+  Once task-197 is approved and merged, the build step rebases `task/<id>` on `main` and begins with the red tests of
+  the Design's table.
