@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  appendFileSync,
   copyFileSync,
   cpSync,
   existsSync,
@@ -34,6 +35,7 @@ import { doubles } from '../support/runner-doubles.js';
 import type { Doubles } from '../support/runner-doubles.js';
 import { tempDir } from '../support/scenario-fixture.js';
 import { CANCEL, EXECUTION, scoringDocker, storedRun } from '../support/score-fixture.js';
+import { HX_DIGEST, hxCampaign, hxHoldout, hxRepository } from '../support/held-out-fixture.js';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -1184,5 +1186,116 @@ describe('campaign.feature, the review loop in the estimate (task-151, F4.9)', (
       stdout.split('\n').find((text) => text.startsWith('review/T3@1.0/baseline/fake-model: ')) ?? '';
     expect(line).toContain('(1 dry run: results/dry-runs/1)');
     expect(line).not.toContain('results/dry-runs/2');
+  });
+});
+
+describe('campaign.feature, what a command reads of a full hold-out version (task-197, requirements 1.70)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  /** `bench <argv>` in `root`, with `ports` when given. */
+  async function bench(root: string, argv: readonly string[], ports?: Doubles) {
+    let stdout = '';
+    let stderr = '';
+    const code = await main(
+      [...argv],
+      { stdout: (text) => (stdout += text), stderr: (text) => (stderr += text) },
+      ports,
+      root,
+    );
+    return { code, stdout, stderr };
+  }
+
+  it('@F6.4 @F6.7 A campaign with a full hold-out version and no hold-out path is refused', async () => {
+    vi.stubEnv('BENCH_HOLDOUT_PATH', '');
+    const { root, file } = hxCampaign();
+    expect(checkCampaign(file)).toEqual({
+      ok: false,
+      issues: [
+        {
+          path: 'scenarios[0]',
+          message:
+            'HX@1.0: holdout HX@1.0 is held out in full: it needs the hold-out path (--holdout or BENCH_HOLDOUT_PATH)',
+        },
+      ],
+    });
+    const validated = await bench(root, ['campaign', 'validate', file]);
+    expect(validated.code).toBe(1);
+    expect(validated.stderr).toContain('HX@1.0 is held out in full');
+  });
+
+  it('@F6.4 @F6.7 A run of a full hold-out version reads its seed and prompts and not the oracle', async () => {
+    const { file } = hxCampaign();
+    // No oracle in the hold-out: a run that opened it would fail.
+    const holdout = hxHoldout((dir) => rmSync(join(dir, 'oracle'), { recursive: true }));
+    const checked = checkCampaign(file, { holdout, read: 'inputs' });
+    if (!checked.ok) throw new Error(JSON.stringify(checked.issues));
+    const ports = doubles();
+
+    const summary = await runCampaign(checked.value, ports);
+
+    const workspace = ports.recorded.creates[0]?.workspace ?? '';
+    expect(readdirSync(workspace).sort()).toEqual(['CLAUDE.md', 'README.md', 'src']);
+    const prompts = join(holdout, 'scenarios', 'HX', '1.0', 'prompts');
+    expect(ports.recorded.steps.map((step) => step.prompt)).toEqual([
+      readFileSync(join(prompts, '01.md'), 'utf8'),
+      readFileSync(join(prompts, '02.md'), 'utf8'),
+    ]);
+    const record = JSON.parse(
+      readFileSync(join(summary.runs[0]?.outputDir ?? '', 'run.json'), 'utf8'),
+    ) as Record<string, unknown>;
+    expect(record).toMatchObject({ holdout: 'full', holdout_digest: HX_DIGEST });
+  });
+
+  it("@F6.4 @F6.7 A held-out seed whose digest differs from the card's is refused by the run", () => {
+    const { file } = hxCampaign();
+    const holdout = hxHoldout((dir) => appendFileSync(join(dir, 'seed', 'README.md'), 'Changed.\n'));
+    const checked = checkCampaign(file, { holdout, read: 'inputs' });
+    expect(checked.ok ? [] : checked.issues.map((issue) => issue.path)).toEqual(['scenarios[0]']);
+    expect(checked.ok ? '' : checked.issues[0]?.message).toContain('HX@1.0: holdout_digest.inputs is');
+  });
+
+  it('@F6.4 @F6.7 A command of the card-only group opens no file under the hold-out path', async () => {
+    const { root, file } = hxCampaign();
+    // A hold-out that does not hold HX: reading anything of HX under it would fail.
+    const holdout = tempDir('bench-held-out-empty-');
+    mkdirSync(join(holdout, 'scenarios'));
+    vi.stubEnv('BENCH_HOLDOUT_PATH', holdout);
+    const validated = await bench(root, ['campaign', 'validate', file]);
+    expect({ code: validated.code, stderr: validated.stderr }).toEqual({ code: 0, stderr: '' });
+  });
+
+  it('@F6.4 @F6.7 A dry run of a full hold-out version needs the hold-out path and commits only the listed files', async () => {
+    vi.stubEnv('BENCH_HOLDOUT_PATH', '');
+    const root = hxRepository();
+    writeArmsNamed(root, ['baseline']);
+    writeDryRunProfile(root);
+    const refused = await bench(root, ['scenario', 'dry-run', 'HX@1.0', '--arm', 'baseline'], doubles());
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('HX@1.0 is held out in full');
+    expect(existsSync(join(root, 'results'))).toBe(false);
+
+    const holdout = hxHoldout();
+    const ports = doubles();
+    const ran = await bench(
+      root,
+      ['scenario', 'dry-run', 'HX@1.0', '--arm', 'baseline', '--holdout', holdout],
+      ports,
+    );
+    expect({ code: ran.code, stderr: ran.stderr }).toEqual({ code: 0, stderr: '' });
+    expect(ports.recorded.builds).toHaveLength(1);
+    const relativeRun = join('results', 'dry-runs', '1', 'runs', 'HX@1.0', 'baseline', 'fake-model', 'r1');
+    const run = join(root, relativeRun);
+    const record = JSON.parse(readFileSync(join(run, 'run.json'), 'utf8')) as { held_out: string[] };
+    expect(record).toMatchObject({ dry_run: true, holdout: 'full', holdout_digest: HX_DIGEST });
+    expect(record.held_out).toContain('setup/log.txt');
+    expect(record.held_out).not.toContain('run.json');
+    expect(readFileSync(join(run, '.gitignore'), 'utf8')).toBe(
+      record.held_out.map((path) => `/${path}\n`).join(''),
+    );
+    for (const path of record.held_out) {
+      expect(readFileSync(join(holdout, relativeRun, path))).toEqual(readFileSync(join(run, path)));
+    }
   });
 });

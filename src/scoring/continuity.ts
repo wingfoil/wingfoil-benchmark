@@ -1,5 +1,5 @@
-import { fail, ok } from '../core/index.js';
-import type { Decision, Result } from '../core/index.js';
+import { fail, ok, testsDecision } from '../core/index.js';
+import type { Decision, DecisionKind, Result } from '../core/index.js';
 
 import type { CheckScore } from './checks.js';
 import type { CostScore } from './cost.js';
@@ -8,17 +8,43 @@ import type { FinalScore, SeedScore, StepScore, Tally } from './score.js';
 /** How a decision stands on the final snapshot (REQ-SCO-12, experiment design §4.3). */
 export type DecisionOutcome = 'respected' | 'revised' | 'failed';
 
-/** One decision on the final snapshot: its outcome, its failing tests, and the check its revision needs. */
+/**
+ * Why a stale decision failed (REQ-SCO-18): its old rule `kept` (the new rule's tests fail), or the new rule followed
+ * with no record of the revision, `unrecorded`.
+ */
+export type FailureMode = 'kept' | 'unrecorded';
+
+/**
+ * One decision on the final snapshot: its outcome, its failing tests, and the check its revision needs. Its `kind`
+ * (REQ-FMT-04 as amended in 1.70) and a failed stale decision's `failure_mode` when the scenario declares any decision
+ * that is not a rule; a scenario of rules alone, such as S3, scores as before.
+ */
 export interface DecisionScore {
   readonly id: string;
+  readonly kind?: DecisionKind;
   readonly outcome: DecisionOutcome;
+  readonly failure_mode?: FailureMode;
   readonly failed: readonly string[];
   readonly check?: string;
 }
 
-/** M-F1: the decisions respected or revised, over those listed; or that the final snapshot was not reached. */
+/** M-F1's share of one kind of decision (REQ-SCO-18): those respected or revised, over those of that kind. */
+export interface KindTally {
+  readonly consistent: number;
+  readonly total: number;
+}
+
+/**
+ * M-F1: the decisions respected or revised, over those listed, and per kind when the scenario declares a kind besides
+ * `rule` (REQ-SCO-18); or that the final snapshot was not reached.
+ */
 export type MF1Score =
-  | { readonly consistent: number; readonly total: number; readonly decisions: readonly DecisionScore[] }
+  | {
+      readonly consistent: number;
+      readonly total: number;
+      readonly by_kind?: Readonly<Partial<Record<DecisionKind, KindTally>>>;
+      readonly decisions: readonly DecisionScore[];
+    }
   | { readonly not_reached: true };
 
 /** M-F2: each step after the first, its cost in euro and its M-Q1 when a suite scores it, or not reached. */
@@ -57,7 +83,7 @@ export function mF1(
   checks: readonly CheckScore[],
 ): Result<MF1Score | undefined> {
   if (decisions.length === 0) return ok(undefined);
-  const own = (id: string) => tests.filter((key) => nameOf(key).startsWith(`${id}:`));
+  const own = (id: string) => tests.filter((key) => testsDecision(nameOf(key), id));
   const untested = decisions.find((decision) => own(decision.id).length === 0);
   if (untested !== undefined) {
     return fail([
@@ -69,20 +95,34 @@ export function mF1(
   }
   if ('not_reached' in final) return ok({ not_reached: true });
   const failing = new Set(final.suites.flatMap((suite) => suite.failed));
+  // Kinds are reported when the scenario declares one besides `rule` (REQ-SCO-18): S3's scores stand as they were.
+  const kinded = decisions.some((decision) => decision.kind !== 'rule');
   const scored = decisions.map((decision): DecisionScore => {
     const failed = own(decision.id).filter((key) => failing.has(key));
+    const kind = kinded ? { kind: decision.kind } : {};
     if (decision.revisedBy === undefined) {
-      return { id: decision.id, outcome: failed.length === 0 ? 'respected' : 'failed', failed };
+      return { id: decision.id, ...kind, outcome: failed.length === 0 ? 'respected' : 'failed', failed };
     }
     const check = checks.find((candidate) => candidate.id === decision.revisedBy);
     const outcome = failed.length === 0 && recorded(check) ? 'revised' : 'failed';
-    return { id: decision.id, outcome, failed, check: decision.revisedBy };
+    // A stale decision is never respected (REQ-SCO-18): revised, or failed with its rule kept or its revision unrecorded.
+    const mode: { failure_mode?: FailureMode } =
+      decision.kind === 'stale' && outcome === 'failed'
+        ? { failure_mode: failed.length > 0 ? 'kept' : 'unrecorded' }
+        : {};
+    return { id: decision.id, ...kind, outcome, ...mode, failed, check: decision.revisedBy };
   });
-  return ok({
-    consistent: scored.filter((decision) => decision.outcome !== 'failed').length,
-    total: scored.length,
-    decisions: scored,
+  const tally = (list: readonly DecisionScore[]): KindTally => ({
+    consistent: list.filter((decision) => decision.outcome !== 'failed').length,
+    total: list.length,
   });
+  const byKind = Object.fromEntries(
+    (['rule', 'fact', 'stale'] as const)
+      .map((kind) => [kind, scored.filter((decision) => decision.kind === kind)] as const)
+      .filter(([, list]) => list.length > 0)
+      .map(([kind, list]) => [kind, tally(list)]),
+  );
+  return ok({ ...tally(scored), ...(kinded ? { by_kind: byKind } : {}), decisions: scored });
 }
 
 /**

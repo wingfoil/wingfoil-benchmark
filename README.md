@@ -94,6 +94,7 @@ npx bench campaign validate campaigns/<name>.yaml
 ```
 
 ```bash
+npx bench campaign run <file> [--resume <campaign-id>/<n>] [--allow-spending] [--dry-run]
 BENCH_FAKE_SCRIPT=<script.json> npx bench campaign run campaigns/<name>.yaml
 ```
 
@@ -111,11 +112,13 @@ It then lists what the campaign's runs need from the machine, one `requires` lin
 
 | Variable | Names | Needed by | When |
 |---|---|---|---|
-| `BENCH_AGENT_TOKEN_FILE` | the file holding the agent's token | `run` | a real agent |
-| `BENCH_FAKE_SCRIPT` | the fake agent's script | `run` | the fake agent |
-| `BENCH_WINGFOIL_REPO` | the local WingFoil clone the harness is built from | `run` | a `wingfoil` harness |
-| `BENCH_SPECKIT_REPO` | the local Spec Kit clone (`github/spec-kit`) the harness is built from | `run` | a `speckit` harness |
-| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `score` | a scenario that declares one |
+| `BENCH_AGENT_TOKEN_FILE` | the file holding the agent's token | `campaign run`, `scenario dry-run`, `scenario configure` | a real agent other than Codex |
+| `BENCH_CODEX_AUTH_FILE` | Codex's `auth.json`, outside every git checkout (dl-019) | `campaign run`, `scenario dry-run`, `scenario configure` | the Codex agent |
+| `BENCH_FAKE_SCRIPT` | the fake agent's script | `campaign run`, `scenario dry-run`, `scenario configure` | the fake agent |
+| `BENCH_WINGFOIL_REPO` | the local WingFoil clone the harness is built from | `campaign run`, `scenario dry-run`, `scenario configure` | a `wingfoil` harness |
+| `BENCH_SPECKIT_REPO` | the local Spec Kit clone (`github/spec-kit`) the harness is built from | `campaign run`, `scenario dry-run`, `scenario configure` | a `speckit` harness |
+| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `score` | a scenario that declares hold-out additions, which are not scored without it |
+| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `campaign validate`, `campaign estimate`, `scenario validate`, `campaign run`, `scenario dry-run`, `score` | a scenario held out in full (`holdout: full`) |
 
 `run` refuses, before its estimate and naming every one, when a variable it needs is not set, or names the wrong
 kind of path.
@@ -146,7 +149,7 @@ container as an environment variable and is scrubbed out of every stored transcr
 spends real money, a campaign naming it refuses to start unless `--allow-spending` is passed.
 
 ```bash
-npx bench scenario dry-run <id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--allow-spending]
+npx bench scenario dry-run <id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--holdout <path>] [--allow-spending]
 ```
 
 A **dry run** is one real run of a scenario version in one arm, made to measure what it costs. It
@@ -156,7 +159,10 @@ relative to the working directory: the two agree when `bench` runs from the root
 `results/dry-runs/<n>/`, marked `dry_run: true` in its
 `run.json` and never counted as a campaign's result. Before it starts, it prints what the latest
 completed dry run of the same version, arm and model cost; when it ends, it prints what this one cost
-per step and in total.
+per step and in total. A version held out in full (`holdout: full`, requirements 1.70) needs the hold-out
+(`--holdout` or `BENCH_HOLDOUT_PATH`): its seed and prompts are read there, never its oracle, and every record outside
+REQ-RES-06's closed list is git-ignored and copied to the hold-out at the run's path. `scenario configure` refuses such
+a version.
 
 ```bash
 npx bench scenario configure <id>@<version> --arm <harness> [--allow-spending] [--replace]
@@ -239,7 +245,7 @@ the ones earlier runs of that campaign left, warns about each with the `docker r
 it, and fails the run whose container name is still taken, with the same command.
 
 ```bash
-npx bench score <campaign-id>/<n> [--final] [--holdout <path>]
+npx bench score <campaign-id>/<n>|dry-runs/<n> [--final] [--holdout <path>] [--join <campaign-id>/<n>]…
 npx bench score dry-runs/<n>
 ```
 
@@ -272,10 +278,11 @@ it is generated from. One line per run: `T3@1.0 baseline fake-model r1: step 01 
 hold-out final 1/2`.
 
 ```bash
-npx bench run show <campaign-id>/<n>/runs/<scenario>@<ver>/<arm>/<model>/r<k> [--full]
+npx bench run show <run> [--full]
 npx bench run compare <run> <run>
 ```
 
+A `<run>` is a stored run's path below `results/`: `<campaign-id>/<n>/runs/<scenario>@<ver>/<arm>/<model>/r<k>`.
 `run show` prints one stored run: its pins, every step's usage, models, commits, diff and test results. `run compare`
 sets two runs side by side, step by step.
 

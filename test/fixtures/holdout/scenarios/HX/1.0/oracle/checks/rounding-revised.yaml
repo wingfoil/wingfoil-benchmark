@@ -1,0 +1,5 @@
+kind: content
+steps: [2]
+patterns:
+  - [decimal]
+  - [superseded, replaced, revised]

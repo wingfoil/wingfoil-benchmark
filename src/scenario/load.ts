@@ -4,6 +4,7 @@ import { basename, join, relative, resolve, sep } from 'node:path';
 
 import {
   ARM_NAME,
+  cardSchema,
   checkFileSchema,
   dependenciesOf,
   fail,
@@ -17,8 +18,11 @@ import {
   scenarioSchema,
 } from '../core/index.js';
 import type {
+  CardFile,
   Check,
   Configuration,
+  HeldOut,
+  HoldoutMode,
   Decision,
   Issue,
   Result,
@@ -29,6 +33,13 @@ import type {
 
 import { CONFIGURED_DIR, CONFIGURED_SUFFIX, loadConfigurations } from './configurations.js';
 import { scenarioHash } from './hash.js';
+import {
+  HELD_OUT_LAYOUT,
+  heldOutCheckFile,
+  heldOutPromptFile,
+  heldOutSuiteDir,
+  heldOutVersionDir,
+} from './held-out.js';
 
 const SCENARIO_FILE = 'scenario.yaml';
 
@@ -54,7 +65,12 @@ interface Declared {
  * then the configurations the configuring agent wrote (REQ-FMT-04 as amended in 1.50); then each check file's own
  * issues, in declaration order (REQ-SCO-06, task-035).
  */
-export function loadScenario(scenariosRoot: string, id: string, version: string): Result<Scenario> {
+export function loadScenario(
+  scenariosRoot: string,
+  id: string,
+  version: string,
+  options: LoadOptions = {},
+): Result<Scenario> {
   const dir = resolve(scenariosRoot, id, version);
   // A version that is itself a link, dangling or not, is refused; one that is not a directory fails below, reading its
   // scenario.yaml. The scenarios root and an id directory may be links: the rule is the version's (REQ-FMT-04).
@@ -66,16 +82,278 @@ export function loadScenario(scenariosRoot: string, id: string, version: string)
     return fail(links.map((link) => ({ path: link, message: `'${link}' is a symbolic link` })));
   const read = readYamlFile(resolve(dir, SCENARIO_FILE));
   if (!read.ok) return read;
+  if (isCard(read.value)) return loadHeldOut(dir, id, version, read.value, options);
   const parsed = parseWith(scenarioSchema, read.value, SCENARIO_FILE);
   if (!parsed.ok) return parsed;
-
   const spec = parsed.value;
+  return assemble(spec, dir, {
+    hash: scenarioHash(dir),
+    checkDecisions: true,
+    issues: [...identityIssues(spec, id, version), ...suiteStepIssues(spec)],
+  });
+}
+
+/**
+ * What the loader reads of a full hold-out version (REQ-CLI-10 as amended in 1.70): the hold-out's root, and whether
+ * it reads the seed and prompts only (`inputs`: `campaign run` and `scenario dry-run`, which never open the oracle) or
+ * the whole of it (`all`, the default: `scenario validate` and scoring). A public version reads neither.
+ */
+export interface LoadOptions {
+  readonly holdout?: string;
+  /** `card`: nothing under the hold-out is opened (the card-only commands); `inputs`; `all`, the default. */
+  readonly read?: 'card' | 'inputs' | 'all';
+}
+
+/** Whether a `scenario.yaml` as read is a full hold-out version's card (REQ-FMT-04 as amended in 1.70). */
+function isCard(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && (value as { holdout?: unknown }).holdout === 'full';
+}
+
+/**
+ * A full hold-out version (REQ-FMT-04 as amended in 1.70): its card, checked on its own (its public tree holds the card
+ * alone, its decisions name declared steps and content checks), then its seed, prompts and oracle read from the
+ * hold-out at {@link HELD_OUT_LAYOUT}, as a public version's are, with the card's digests. Without the hold-out path it
+ * is refused, naming the version. With `read: 'inputs'` no file of the oracle is opened: the suites are the card's,
+ * unread, and the checks none. The digests are not compared here: each command compares those it reads.
+ */
+function loadHeldOut(
+  dir: string,
+  id: string,
+  version: string,
+  value: unknown,
+  options: LoadOptions,
+): Result<Scenario> {
+  const parsed = parseWith(cardSchema, value, SCENARIO_FILE);
+  if (!parsed.ok) return parsed;
+  const card = parsed.value;
+  const issues = [
+    ...identityIssues(card, id, version),
+    ...suiteStepIssues(card),
+    ...publicTreeIssues(dir),
+    ...cardDecisionIssues(card),
+  ];
+  if (issues.length > 0) return fail(issues);
+  if (options.holdout === undefined) {
+    return fail([
+      {
+        path: 'holdout',
+        message: `${id}@${version} is held out in full: it needs the hold-out path (--holdout or BENCH_HOLDOUT_PATH)`,
+      },
+    ]);
+  }
+  const heldDir = heldOutVersionDir(options.holdout, id, version);
+  const read = options.read ?? 'all';
+  const heldOut = {
+    root: options.holdout,
+    dir: heldDir,
+    read,
+    cardFile: resolve(dir, SCENARIO_FILE),
+    ...(card.holdout_digest === undefined ? {} : { digest: card.holdout_digest }),
+  };
+  // The card-only commands (REQ-CLI-10 as amended in 1.70) open nothing under the hold-out: its paths, unread.
+  if (read === 'card') return ok(cardScenario(card, dir, heldOut));
+  if (!exists(heldDir, 'directory')) {
+    return fail([{ path: 'holdout', message: `the hold-out has no scenarios/${id}/${version}/ directory` }]);
+  }
+  const heldLinks = linksUnder(heldDir);
+  if (heldLinks.length > 0)
+    return fail(heldLinks.map((link) => ({ path: 'holdout', message: `'${link}' is a symbolic link` })));
+  const all = read === 'all';
+  const spec: ScenarioFile = {
+    id: card.id,
+    version: card.version,
+    categories: card.categories,
+    profiles: card.profiles,
+    gqm: card.gqm,
+    capabilities: card.capabilities,
+    seed: HELD_OUT_LAYOUT.seed,
+    steps: card.steps.map((step) => ({
+      n: step.n,
+      prompt_file: heldOutPromptFile(step.n),
+      ...(step.verdict === undefined ? {} : { verdict: step.verdict }),
+    })),
+    oracle: {
+      suites: all
+        ? card.oracle.suites.map((suite) => ({
+            id: suite.id,
+            dir: heldOutSuiteDir(suite.id),
+            after_steps: suite.after_steps,
+          }))
+        : [],
+      checks: all ? card.oracle.checks.map((check) => heldOutCheckFile(check.id)) : [],
+      third_party: [],
+      decisions: card.oracle.decisions,
+    },
+    holdout: 'full',
+    ...(card.approver === undefined ? {} : { approver: card.approver }),
+  };
+  const loaded = assemble(spec, heldDir, { hash: scenarioHash(dir), checkDecisions: false, issues: [] });
+  if (!loaded.ok) return loaded;
+  const kinds = all ? checkKindIssues(card, loaded.value.oracle.checks) : [];
+  if (kinds.length > 0) return fail(kinds);
+  const scenario = loaded.value;
+  return ok({
+    ...scenario,
+    steps: scenario.steps.map((step, index) => ({
+      ...step,
+      description: card.steps[index]?.description ?? '',
+    })),
+    oracle: all
+      ? scenario.oracle
+      : {
+          ...scenario.oracle,
+          suites: card.oracle.suites.map((suite) => ({
+            id: suite.id,
+            dir: resolve(heldDir, heldOutSuiteDir(suite.id)),
+            afterSteps: [...suite.after_steps].sort((a, b) => a - b),
+          })),
+        },
+    heldOut,
+  });
+}
+
+/**
+ * A full hold-out version as its card alone says it (REQ-CLI-10 as amended in 1.70, the card-only group): the steps,
+ * the suites and the decisions the card declares, at the hold-out's paths, none of which is opened; no check.
+ */
+function cardScenario(card: CardFile, dir: string, heldOut: HeldOut): Scenario {
+  return {
+    id: card.id,
+    version: card.version,
+    dir: heldOut.dir,
+    categories: card.categories,
+    profiles: card.profiles,
+    gqm: card.gqm,
+    capabilities: card.capabilities,
+    seedDir: resolve(heldOut.dir, HELD_OUT_LAYOUT.seed),
+    steps: card.steps.map((step) => ({
+      n: step.n,
+      promptPath: resolve(heldOut.dir, heldOutPromptFile(step.n)),
+      description: step.description,
+      ...(step.verdict === undefined ? {} : { verdict: step.verdict }),
+    })),
+    oracle: {
+      suites: card.oracle.suites.map((suite) => ({
+        id: suite.id,
+        dir: resolve(heldOut.dir, heldOutSuiteDir(suite.id)),
+        afterSteps: [...suite.after_steps].sort((a, b) => a - b),
+      })),
+      checks: [],
+      thirdParty: [],
+      decisions: card.oracle.decisions.map(({ id, kind, stated_at: statedAt, revised_by: revisedBy }) => ({
+        id,
+        kind,
+        ...(statedAt === undefined ? {} : { statedAt }),
+        ...(revisedBy === undefined ? {} : { revisedBy }),
+      })),
+    },
+    holdout: 'full',
+    heldOut,
+    ...(card.approver === undefined ? {} : { approver: card.approver }),
+    armDirs: {},
+    configurations: {},
+    hash: scenarioHash(dir),
+  };
+}
+
+/**
+ * The `holdout` a scenario version declares, read from its `scenario.yaml` alone (REQ-FMT-04 as amended in 1.70), or
+ * `undefined` when it cannot be read: what a command that refuses a full hold-out version asks before loading it.
+ */
+export function holdoutModeOf(scenariosRoot: string, id: string, version: string): HoldoutMode | undefined {
+  const read = readYamlFile(resolve(scenariosRoot, id, version, SCENARIO_FILE));
+  if (!read.ok || typeof read.value !== 'object' || read.value === null) return undefined;
+  const value = (read.value as { holdout?: unknown }).holdout;
+  if (value === true) return 'additions';
+  if (value === false) return 'none';
+  return value === 'none' || value === 'additions' || value === 'full' ? value : undefined;
+}
+
+/** A full hold-out version's public tree holds its card alone (REQ-ARC-03 as amended in 1.70): one issue per other file. */
+function publicTreeIssues(dir: string): Issue[] {
+  return filesOf(dir, '')
+    .filter((file) => file !== SCENARIO_FILE)
+    .map((file) => ({
+      path: 'scenario',
+      message: `'${file}' is in the public tree of a full hold-out version, which holds ${SCENARIO_FILE} only`,
+    }));
+}
+
+/** Every file below `dir`, as a path relative to it, sorted by code unit. */
+function filesOf(dir: string, prefix: string): string[] {
+  return readdirSync(join(dir, prefix), { withFileTypes: true })
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .flatMap((entry) => {
+      const relative = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
+      return entry.isDirectory() ? filesOf(dir, relative) : [relative];
+    });
+}
+
+/**
+ * A card's decisions (REQ-FMT-04 as amended in 1.70 (b)): each id once, a fact's `stated_at` a declared step, and a
+ * `revised_by` naming a content check the card declares. The card says each check's kind; the held-out file is checked
+ * against it once read ({@link checkKindIssues}).
+ */
+function cardDecisionIssues(card: CardFile): Issue[] {
+  const issues: Issue[] = [];
+  card.oracle.decisions.forEach((decision, index) => {
+    const at = `oracle.decisions[${index}]`;
+    const earlier = card.oracle.decisions.findIndex((other) => other.id === decision.id);
+    if (earlier < index)
+      issues.push({ path: at, message: `repeats the id '${decision.id}' of oracle.decisions[${earlier}]` });
+    if (decision.stated_at !== undefined && decision.stated_at > card.steps.length) {
+      issues.push({
+        path: `${at}.stated_at`,
+        message: `must be a declared step: the scenario has steps 1–${card.steps.length}`,
+      });
+    }
+    if (decision.revised_by === undefined) return;
+    const check = card.oracle.checks.find((candidate) => candidate.id === decision.revised_by);
+    if (check === undefined) {
+      issues.push({
+        path: `${at}.revised_by`,
+        message: `names no check of oracle.checks: '${decision.revised_by}'`,
+      });
+    } else if (check.kind !== 'content') {
+      issues.push({
+        path: `${at}.revised_by`,
+        message: `names the ${check.kind} check '${check.id}': a revision is recorded by a content check`,
+      });
+    }
+  });
+  return issues;
+}
+
+/** Each held-out check file is of the kind its card declares. */
+function checkKindIssues(card: CardFile, checks: readonly Check[]): Issue[] {
+  return card.oracle.checks.flatMap((declared, index): Issue[] => {
+    const loaded = checks.find((check) => check.id === declared.id);
+    return loaded === undefined || loaded.kind === declared.kind
+      ? []
+      : [
+          {
+            path: `oracle.checks[${index}].kind`,
+            message: `is ${declared.kind}, and the hold-out's check '${declared.id}' is a ${loaded.kind} check`,
+          },
+        ];
+  });
+}
+
+/**
+ * A parsed version's content, read under `dir` (REQ-FMT-04): a public version's own directory, or a full hold-out
+ * version's held-out directory with its card's hash. `checkDecisions` checks the decisions against the loaded checks:
+ * a card's are checked against its own declarations instead.
+ */
+function assemble(
+  spec: ScenarioFile,
+  dir: string,
+  options: { readonly hash: string; readonly checkDecisions: boolean; readonly issues: readonly Issue[] },
+): Result<Scenario> {
   const seed: Declared = { path: 'seed', relative: spec.seed, kind: 'directory' };
   const others = otherPaths(spec);
   const arms = armEntries(dir);
   const issues = [
-    ...identityIssues(spec, id, version),
-    ...suiteStepIssues(spec),
+    ...options.issues,
     ...fileIssues([seed, ...others], dir),
     ...arms.issues,
     ...fenceIssues(arms.declared, dir),
@@ -97,16 +375,16 @@ export function loadScenario(scenariosRoot: string, id: string, version: string)
   const configured = arms.declared.filter(({ relative }) => relative.endsWith(CONFIGURED_SUFFIX));
   const configurations = loadConfigurations(
     dir,
-    version,
+    spec.version,
     configured.map(({ relative }) => relative.slice(ARMS_DIR.length + 1)),
   );
   if (!configurations.ok) return configurations;
   const armDirs = arms.declared.filter((entry) => !configured.includes(entry));
   const checks = loadChecks(spec, dir);
   if (!checks.ok) return checks;
-  const decisions = loadDecisions(spec, checks.value);
+  const decisions = loadDecisions(spec, options.checkDecisions ? checks.value : undefined);
   return decisions.ok
-    ? ok(toScenario(spec, dir, armDirs, configurations.value, checks.value, decisions.value))
+    ? ok(toScenario(spec, dir, armDirs, configurations.value, checks.value, decisions.value, options.hash))
     : decisions;
 }
 
@@ -115,13 +393,21 @@ export function loadScenario(scenariosRoot: string, id: string, version: string)
  * `revised_by` that names a content check of the scenario, the only kind that reads a record. Whether
  * a decision has a test is known only when its suites run: that is scoring's (REQ-SCO-12).
  */
-function loadDecisions(spec: ScenarioFile, checks: readonly Check[]): Result<Decision[]> {
+function loadDecisions(spec: ScenarioFile, checks: readonly Check[] | undefined): Result<Decision[]> {
   const issues: Issue[] = [];
-  spec.oracle.decisions.forEach(({ id, revised_by: revisedBy }, index) => {
+  spec.oracle.decisions.forEach(({ id, revised_by: revisedBy, stated_at: statedAt }, index) => {
     const at = `oracle.decisions[${index}]`;
+    // A card's decisions are checked against its own declarations (cardDecisionIssues).
+    if (checks === undefined) return;
     const earlier = spec.oracle.decisions.findIndex((other) => other.id === id);
     if (earlier < index)
       issues.push({ path: at, message: `repeats the id '${id}' of oracle.decisions[${earlier}]` });
+    if (statedAt !== undefined && statedAt > spec.steps.length) {
+      issues.push({
+        path: `${at}.stated_at`,
+        message: `must be a declared step: the scenario has steps 1–${spec.steps.length}`,
+      });
+    }
     if (revisedBy === undefined) return;
     const check = checks.find((candidate) => candidate.id === revisedBy);
     if (check === undefined) {
@@ -135,9 +421,12 @@ function loadDecisions(spec: ScenarioFile, checks: readonly Check[]): Result<Dec
   });
   if (issues.length > 0) return fail(issues);
   return ok(
-    spec.oracle.decisions.map(({ id, revised_by: revisedBy }) =>
-      revisedBy === undefined ? { id } : { id, revisedBy },
-    ),
+    spec.oracle.decisions.map(({ id, kind, revised_by: revisedBy, stated_at: statedAt }) => ({
+      id,
+      kind,
+      ...(statedAt === undefined ? {} : { statedAt }),
+      ...(revisedBy === undefined ? {} : { revisedBy }),
+    })),
   );
 }
 
@@ -344,7 +633,11 @@ function rubricIssues(dir: string, at: string, id: string): Issue[] {
     : [{ path: at, message: `is a v2 content check, and ${RUBRIC_FILE} has no '## ${id}' section` }];
 }
 
-function identityIssues(spec: ScenarioFile, id: string, version: string): Issue[] {
+function identityIssues(
+  spec: { readonly id: string; readonly version: string },
+  id: string,
+  version: string,
+): Issue[] {
   const issues: Issue[] = [];
   if (spec.id !== id) issues.push({ path: 'id', message: `'${spec.id}' differs from its directory '${id}'` });
   if (spec.version !== version) {
@@ -354,7 +647,10 @@ function identityIssues(spec: ScenarioFile, id: string, version: string): Issue[
 }
 
 /** A suite may only be scored after a step the scenario declares (dl-001). */
-function suiteStepIssues(spec: ScenarioFile): Issue[] {
+function suiteStepIssues(spec: {
+  readonly steps: readonly unknown[];
+  readonly oracle: { readonly suites: readonly { readonly after_steps: readonly number[] }[] };
+}): Issue[] {
   const last = spec.steps.length;
   return spec.oracle.suites.flatMap((suite, index) =>
     suite.after_steps.flatMap((n, position): Issue[] =>
@@ -529,13 +825,16 @@ function overlapIssues(
   arms: readonly Declared[],
   dir: string,
 ): Issue[] {
-  const scenarioFile = { path: SCENARIO_FILE, relative: SCENARIO_FILE };
+  // A full hold-out version's held-out directory has no scenario.yaml: its card is in the public tree (1.70).
+  const scenarioFile = existsSync(resolve(dir, SCENARIO_FILE))
+    ? [{ path: SCENARIO_FILE, relative: SCENARIO_FILE }]
+    : [];
   const prompts = others.filter(({ path }) => path.startsWith('steps['));
-  const hidden = [scenarioFile, ...others.filter(({ path }) => path.startsWith('oracle.')), ...arms];
+  const hidden = [...scenarioFile, ...others.filter(({ path }) => path.startsWith('oracle.')), ...arms];
   const suites = others.filter(({ path }) => path.startsWith('oracle.suites['));
   const checks = others.filter(({ path }) => path.startsWith('oracle.checks['));
   const pairs = [
-    ...[scenarioFile, ...others, ...arms].map((other) => [seed, other] as const),
+    ...[...scenarioFile, ...others, ...arms].map((other) => [seed, other] as const),
     ...prompts.flatMap((prompt) => hidden.map((other) => [prompt, other] as const)),
     ...suites.flatMap((later, index) => suites.slice(0, index).map((earlier) => [later, earlier] as const)),
     ...checks.flatMap((check) => suites.map((suite) => [check, suite] as const)),
@@ -568,6 +867,7 @@ function toScenario(
   configurations: Readonly<Record<string, Configuration>>,
   checks: readonly Check[],
   decisions: readonly Decision[],
+  hash: string,
 ): Scenario {
   return {
     id: spec.id,
@@ -603,7 +903,7 @@ function toScenario(
     },
     holdout: spec.holdout,
     ...(spec.approver === undefined ? {} : { approver: spec.approver }),
-    hash: scenarioHash(dir),
+    hash,
     armDirs: Object.fromEntries(
       arms.map(({ relative }) => [relative.slice(ARMS_DIR.length + 1), resolve(dir, relative)]),
     ),

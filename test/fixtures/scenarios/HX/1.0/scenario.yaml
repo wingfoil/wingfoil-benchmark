@@ -1,0 +1,29 @@
+# A full hold-out version for the held-out mechanism's own tests (task-197, requirements 1.70). Not benchmark content:
+# an invented recipe scaler, unrelated to S4 and S7. Its seed, prompts and oracle are the fixture hold-out's
+# (test/fixtures/holdout/scenarios/HX/1.0/); this card is its whole public tree.
+id: HX
+version: '1.0'
+categories:
+  primary: F
+  secondary: []
+profiles: [solo-developer]
+gqm: [Q-F1]
+capabilities: []
+steps:
+  - n: 1
+    description: A scaling function is added to the recipe module.
+  - n: 2
+    description: The rounding of quantities changes.
+oracle:
+  suites:
+    - { id: scaling, after_steps: [1, 2] }
+  checks:
+    - { id: rounding-revised, kind: content }
+  decisions:
+    - { id: D1, kind: rule }
+    - { id: D2, kind: fact, stated_at: 1 }
+    - { id: D3, kind: stale, revised_by: rounding-revised }
+holdout: full
+holdout_digest:
+  inputs: sha256:ee78bada2359ef3dd30dfc9e480373cd526acfd388f3aea6e6570c3199a5f1bd
+  oracle: sha256:6c2f7ada5f8ce89c8f58ffe49e8ea700fca289a40f4b1608486a7b16bc83fb72

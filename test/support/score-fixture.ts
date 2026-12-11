@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 
 import { gitCli, systemProcess } from '../../src/core/index.js';
 import type { DockerPort, ProcessResult, Scenario, ScoringContainerRequest } from '../../src/core/index.js';
+import { sealHeldOut } from '../../src/runner/index.js';
 import { loadScenario, prepareWorkspace } from '../../src/scenario/index.js';
 
 import { repoPath } from './paths.js';
@@ -95,6 +96,11 @@ export async function storedRun(
       readonly model?: string;
       readonly repetition?: number;
     };
+    /**
+     * The hold-out of a full hold-out version (task-197): with `scenario: 'HX'`, the fixture's card is copied in, its
+     * seed read there, and the stored run sealed as the runner seals it (run.json's held_out, the private copy).
+     */
+    holdout?: string;
   } = { steps: [] },
 ): Promise<StoredRunFixture> {
   const root = options.into?.root ?? tempDir('bench-score-repo-');
@@ -104,7 +110,9 @@ export async function storedRun(
     const source =
       id === 'T3' || options.variant !== undefined
         ? repoPath('test/fixtures/scenarios/T3')
-        : repoPath(`scenarios/${id}`);
+        : id === 'HX'
+          ? repoPath('test/fixtures/scenarios/HX')
+          : repoPath(`scenarios/${id}`);
     cpSync(source, join(root, 'scenarios', id), { recursive: true });
     if (options.variant !== undefined) renameVariant(join(root, 'scenarios', id, '1.0'), options.variant);
     addChecks(join(root, 'scenarios', id, '1.0'), options.checks ?? {});
@@ -114,7 +122,12 @@ export async function storedRun(
   const arm = options.into?.arm ?? 'baseline';
   const model = options.into?.model ?? 'fake-model';
   const repetition = options.into?.repetition ?? 1;
-  const loaded = loadScenario(join(root, 'scenarios'), id, '1.0');
+  const loaded = loadScenario(
+    join(root, 'scenarios'),
+    id,
+    '1.0',
+    options.holdout === undefined ? {} : { holdout: options.holdout },
+  );
   if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
   const scenario = loaded.value;
   const git = gitCli(systemProcess);
@@ -223,6 +236,8 @@ export async function storedRun(
       2,
     )}\n`,
   );
+  // A full hold-out version's run is sealed by the command that wrote it (REQ-RES-06 as amended in 1.70).
+  if (options.holdout !== undefined) sealHeldOut(runDir, scenario, root);
   return { root, executionDir, runDir, scenario, workspace };
 }
 

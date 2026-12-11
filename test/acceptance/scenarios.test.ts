@@ -11,7 +11,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -40,6 +40,14 @@ import { doubles, fakeBuild, invocationOf, NO_USAGE } from '../support/runner-do
 import { localScoringDocker } from '../support/local-scoring.js';
 import { repoPath } from '../support/paths.js';
 import { tempDir, writeScenario } from '../support/scenario-fixture.js';
+import {
+  HX,
+  HX_DIGEST,
+  HX_FACT,
+  HX_TEST_NAME,
+  hxHoldout,
+  hxRepository,
+} from '../support/held-out-fixture.js';
 import {
   CANCEL,
   EXECUTION,
@@ -1375,5 +1383,178 @@ describe('the review prompts against a hold-out (task-148, REQ-FMT-08 as amended
       { path: 'review/prompt.md', message: `holds a literal of the hold-out file ${suiteId}/extra.test.ts` },
     ]);
     expect(JSON.stringify(result)).not.toContain('hidden expectation');
+  });
+});
+
+describe('the held-out mechanism: a full hold-out version validated (task-197, requirements 1.70)', () => {
+  beforeEach(() => {
+    vi.stubEnv('BENCH_HOLDOUT_PATH', '');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const hx = (root: string, holdoutPath?: string) =>
+    validateScenario({ ...HX, ...(holdoutPath === undefined ? {} : { holdout: holdoutPath }) }, root);
+  const paths = (result: ReturnType<typeof hx>) =>
+    result.ok ? [] : result.issues.map((issue) => issue.path);
+
+  it("@F6.4 @F6.7 A full hold-out version's public tree holds its card only", () => {
+    const root = hxRepository((dir) => {
+      mkdirSync(join(dir, 'prompts'));
+      writeFileSync(join(dir, 'prompts', '01.md'), 'Add a scaling function.\n');
+    });
+    expect(hx(root, hxHoldout())).toEqual({
+      ok: false,
+      issues: [
+        {
+          path: 'scenario',
+          message:
+            "'prompts/01.md' is in the public tree of a full hold-out version, which holds scenario.yaml only",
+        },
+      ],
+    });
+  });
+
+  it('@F6.4 @F6.7 A full hold-out version is not validated without the hold-out path', () => {
+    expect(hx(hxRepository())).toEqual({
+      ok: false,
+      issues: [
+        {
+          path: 'holdout',
+          message: 'HX@1.0 is held out in full: it needs the hold-out path (--holdout or BENCH_HOLDOUT_PATH)',
+        },
+      ],
+    });
+  });
+
+  it("@F6.4 @F6.7 Validate reads the seed, prompts and oracle at the hold-out and checks the card's digests", () => {
+    expect(hx(hxRepository(), hxHoldout())).toEqual({
+      ok: true,
+      line: `scenario HX@1.0 is valid (hold-out: full, inputs ${HX_DIGEST.inputs}, oracle ${HX_DIGEST.oracle})`,
+    });
+    const oracleChanged = hxHoldout((dir) =>
+      appendFileSync(join(dir, 'oracle', 'checks', 'rounding-revised.yaml'), '# changed\n'),
+    );
+    expect(paths(hx(hxRepository(), oracleChanged))).toEqual(['holdout_digest.oracle']);
+    const seedChanged = hxHoldout((dir) => appendFileSync(join(dir, 'seed', 'README.md'), 'More.\n'));
+    expect(paths(hx(hxRepository(), seedChanged))).toEqual(['holdout_digest.inputs']);
+    const noDigest = hxRepository((dir) => {
+      const card = parse(readFileSync(join(dir, 'scenario.yaml'), 'utf8')) as Record<string, unknown>;
+      delete card.holdout_digest;
+      writeFileSync(join(dir, 'scenario.yaml'), stringify(card));
+    });
+    expect(hx(noDigest, hxHoldout())).toEqual({
+      ok: false,
+      issues: [
+        {
+          path: 'holdout_digest',
+          message: `is missing: write inputs ${HX_DIGEST.inputs} and oracle ${HX_DIGEST.oracle} into the card`,
+        },
+      ],
+    });
+  });
+
+  it('@F6.4 @F6.7 A fact names the step that states it and a stale decision the check that revises it', () => {
+    const edited = (edit: (decisions: Record<string, unknown>[]) => void) =>
+      hxRepository((dir) => {
+        const card = parse(readFileSync(join(dir, 'scenario.yaml'), 'utf8')) as {
+          oracle: { decisions: Record<string, unknown>[] };
+        };
+        edit(card.oracle.decisions);
+        writeFileSync(join(dir, 'scenario.yaml'), stringify(card));
+      });
+    const noStatedAt = edited((decisions) => delete decisions[1]?.stated_at);
+    const noRevisedBy = edited((decisions) => delete decisions[2]?.revised_by);
+    expect(paths(hx(noStatedAt, hxHoldout()))).toEqual(['oracle.decisions[1].stated_at']);
+    expect(paths(hx(noRevisedBy, hxHoldout()))).toEqual(['oracle.decisions[2].revised_by']);
+  });
+
+  it("@F6.4 @F6.7 A fact's literal is allowed in its stating step's prompt only", () => {
+    // Step 1's prompt states the fact: the fixture as it is validates (the digests test above). The digests are checked
+    // after the leak scan's findings, so that an edited prompt is reported for what it holds.
+    const repeated = hxHoldout((dir) =>
+      appendFileSync(join(dir, 'prompts', '02.md'), `\nKeep the title ${HX_FACT}.\n`),
+    );
+    const later = hx(hxRepository(), repeated);
+    expect(later.ok ? [] : later.issues).toContainEqual({
+      path: 'steps[1].prompt_file',
+      message: 'holds a literal of oracle/scaling/recipe.test.ts (the fact D2, stated at step 1)',
+    });
+    expect(JSON.stringify(later)).not.toContain(HX_FACT);
+    const inCard = hxRepository((dir) => {
+      const card = readFileSync(join(dir, 'scenario.yaml'), 'utf8');
+      writeFileSync(
+        join(dir, 'scenario.yaml'),
+        card.replace('A scaling function is added', `A scaling function ${HX_FACT} is added`),
+      );
+    });
+    const card = hx(inCard, hxHoldout());
+    expect(card.ok ? [] : card.issues).toContainEqual({
+      path: 'scenario.yaml',
+      message: 'holds a literal of oracle/scaling/recipe.test.ts (the fact D2, stated at step 1)',
+    });
+    expect(JSON.stringify(card)).not.toContain(HX_FACT);
+  });
+
+  it('@F6.4 @F6.7 A full hold-out version is never configured', async () => {
+    // A 1.1 of HX, since a 1.0 is never configured for its own reason (the approver's choice of 2026-11-06).
+    const root = configureRepo([], ['wingfoil']);
+    const dir = join(root, 'scenarios', 'HX', '1.1');
+    mkdirSync(dir, { recursive: true });
+    const card = readFileSync(repoPath('test/fixtures/scenarios/HX/1.0/scenario.yaml'), 'utf8');
+    writeFileSync(join(dir, 'scenario.yaml'), card.replace("version: '1.0'", "version: '1.1'"));
+    // The hold-out holds HX@1.1, with a link a read of it would refuse: the refusal comes first, so nothing is read
+    // (REQ-CLI-10 as amended in 1.70: `scenario configure` refuses without reading the hold-out).
+    vi.stubEnv(
+      'BENCH_HOLDOUT_PATH',
+      hxHoldout((held) => {
+        const later = join(dirname(held), '1.1');
+        cpSync(held, later, { recursive: true });
+        symlinkSync(join(later, 'seed', 'README.md'), join(later, 'seed', 'linked.md'));
+      }),
+    );
+    const ports = configurePorts('wingfoil');
+
+    const result = await benchConfigure(root, ['HX@1.1', '--arm', 'wingfoil', '--allow-spending'], ports);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('HX@1.1 is held out in full: it is never configured');
+    expect(ports.recorded.creates).toEqual([]);
+    expect(ports.recorded.runOnce).toEqual([]);
+    expect(ports.recorded.steps).toEqual([]);
+    expect(readdirSync(dir)).toEqual(['scenario.yaml']);
+  });
+
+  it('@F6.4 @F6.7 Every other literal of a held-out oracle is scanned in the prompts, the seed and the card', () => {
+    const leaked = hxHoldout((dir) => {
+      appendFileSync(join(dir, 'seed', 'README.md'), `\n${HX_TEST_NAME}\n`);
+      // Step 1 states the fact D2; a literal of another test is scanned in its prompt all the same.
+      appendFileSync(join(dir, 'prompts', '01.md'), `\n${HX_TEST_NAME}\n`);
+    });
+    const inCard = hxRepository((dir) => {
+      const card = parse(readFileSync(join(dir, 'scenario.yaml'), 'utf8')) as {
+        steps: { description: string }[];
+      };
+      const first = card.steps[0];
+      if (first !== undefined) first.description = `${first.description} ${HX_TEST_NAME}`;
+      // Unfolded, so that the literal stands on one line of the card as a maintainer would write it.
+      writeFileSync(join(dir, 'scenario.yaml'), stringify(card, { lineWidth: 0 }));
+    });
+    const result = hx(inCard, leaked);
+    const issues = result.ok ? [] : result.issues;
+    expect(issues).toContainEqual({
+      path: 'seed',
+      message: 'README.md holds a literal of oracle/scaling/recipe.test.ts',
+    });
+    expect(issues).toContainEqual({
+      path: 'steps[0].prompt_file',
+      message: 'holds a literal of oracle/scaling/recipe.test.ts',
+    });
+    expect(issues).toContainEqual({
+      path: 'scenario.yaml',
+      message: 'holds a literal of oracle/scaling/recipe.test.ts',
+    });
+    expect(JSON.stringify(result)).not.toContain(HX_TEST_NAME);
   });
 });

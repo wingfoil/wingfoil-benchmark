@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { stringify } from 'yaml';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { USAGE } from '../../src/cli/shared.js';
 import { writeArmsNamed } from '../support/arm-fixture.js';
 import { approveCampaignFile, completeCampaignYaml } from '../support/campaign-fixture.js';
 import { priceCampaign } from '../support/dry-run-fixture.js';
@@ -125,9 +126,8 @@ describe('the built bench command', () => {
   it('exits 2 with the usage when called without arguments', () => {
     const { status, stderr } = bench();
     expect(status).toBe(2);
-    expect(stderr).toMatch(
-      /^usage: bench campaign validate <file>\n\s+bench campaign estimate <file>\n\s+bench campaign run <file> \[--resume <campaign-id>\/<n>\] \[--allow-spending\] \[--dry-run\]\n\s+bench campaign compare <campaign-id>\/<n> <campaign-id>\/<n>\n\s+bench campaign presets\n\s+bench scenario validate <id>@<version> \[--holdout <path>\]\n\s+bench scenario dry-run <id>@<version> --arm <arm> \[--model <id>\] \[--profile <file>\] \[--allow-spending\]\n\s+bench scenario configure <id>@<version> --arm <harness> \[--allow-spending\] \[--replace\]\n\s+bench score <campaign-id>\/<n>\|dry-runs\/<n> \[--final\] \[--holdout <path>\] \[--join <campaign-id>\/<n>\]…\n\s+bench run show <run> \[--full\]\n\s+bench run compare <run> <run>\n\s+bench finding <campaign-id>\/<n> --scenario <id>@<version> --metric <metric> --arms <arm>,… --as bug\|decision-log\n\s+bench site build <campaign-id>\/<n>\n\s+bench site publish \[--remote <name>\]\n\s+bench transcripts pack <campaign-id>\/<n>\n\s+bench cost-components <campaign-id>\/<n>\n\s+bench images prune \[--dry-run\]\n$/,
-    );
+    // The usage is the source's, never a copy of it (task-197's review: a copy drifts).
+    expect(stderr).toBe(USAGE);
   });
 
   it('shows a stored run and compares two, reading only (F5.3, task-043)', async () => {

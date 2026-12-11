@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Decision } from '../../../src/core/index.js';
 import { mD3, mF1, mF2 } from '../../../src/scoring/index.js';
 import type {
   CheckScore,
@@ -40,7 +41,10 @@ function revision(steps: CheckScore['steps']): CheckScore {
   return { id: 'd3-revision', kind: 'content', steps };
 }
 
-const DECISIONS = [{ id: 'D1' }, { id: 'D3', revisedBy: 'd3-revision' }];
+const DECISIONS: Decision[] = [
+  { id: 'D1', kind: 'rule' },
+  { id: 'D3', kind: 'rule', revisedBy: 'd3-revision' },
+];
 const RECORDED = revision([{ n: 4, passed: true, where: { file: 'NOTES.md' } }]);
 const SILENT = revision([{ n: 4, passed: false }]);
 
@@ -100,7 +104,7 @@ describe('mF1: decision consistency (experiment design §4.3, REQ-SCO-12)', () =
   });
 
   it('is an oracle error when a declared decision has no public hidden test', () => {
-    expect(mF1([...DECISIONS, { id: 'D6' }], TESTS, finalFailing(), [RECORDED])).toEqual({
+    expect(mF1([...DECISIONS, { id: 'D6', kind: 'rule' }], TESTS, finalFailing(), [RECORDED])).toEqual({
       ok: false,
       issues: [{ path: 'oracle.decisions[D6]', message: "has no public hidden test named 'D6: …'" }],
     });

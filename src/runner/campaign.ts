@@ -7,7 +7,8 @@ import type { Campaign } from '../campaign/index.js';
 import { baseArmOf, fail, harnessCoverage, ok, verdictPolicyIssue } from '../core/index.js';
 import type { Arm, Issue, Result, Scenario } from '../core/index.js';
 import { versionChange } from '../results/index.js';
-import { loadScenario, reviewPromptIssues } from '../scenario/index.js';
+import { inputsDigest, loadScenario, reviewPromptIssues } from '../scenario/index.js';
+import type { LoadOptions } from '../scenario/index.js';
 
 import { configuredIssues } from './configured-pins.js';
 import { harnessPinIssues } from './harness-pins.js';
@@ -27,9 +28,10 @@ export interface CheckedCampaign {
  * Load the campaign file `file` and every scenario and arm it names (REQ-CLI-01, REQ-FMT-05). A
  * scenario or an arm that does not load is one issue at its campaign entry, `scenarios[<i>]` or
  * `arms[<i>]`, naming it and its own issues. Once every arm has loaded, its `requires` decides which
- * harnesses the campaign must pin (REQ-FMT-01).
+ * harnesses the campaign must pin (REQ-FMT-01). `options` say what of a full hold-out version is read, and where
+ * (REQ-CLI-10 as amended in 1.70): without the hold-out path such a version is refused.
  */
-export function checkCampaign(file: string): Result<CheckedCampaign> {
+export function checkCampaign(file: string, options: LoadOptions = {}): Result<CheckedCampaign> {
   const loaded = loadCampaign(file);
   if (!loaded.ok) return loaded;
   const campaign = loaded.value;
@@ -37,10 +39,12 @@ export function checkCampaign(file: string): Result<CheckedCampaign> {
   const scenarios: Scenario[] = [];
   const issues: Issue[] = [];
   campaign.spec.scenarios.forEach(({ id, version }, index) => {
-    const scenario = loadScenario(campaign.scenariosRoot, id, version);
-    // A version that changed since stored results ran it never runs under its old name (REQ-FMT-09).
+    const scenario = loadScenario(campaign.scenariosRoot, id, version, options);
+    // A version that changed since stored results ran it never runs under its old name (REQ-FMT-09); a full hold-out
+    // version read for its run, whose held-out inputs changed since its card was built, never runs either (1.70).
     const changed = scenario.ok
-      ? versionChange(campaign.resultsRoot, campaign.repoRoot, scenario.value)
+      ? (versionChange(campaign.resultsRoot, campaign.repoRoot, scenario.value) ??
+        heldOutInputsIssue(scenario.value))
       : undefined;
     if (changed !== undefined) issues.push({ path: `scenarios[${index}]`, message: changed });
     else if (scenario.ok) {
@@ -171,6 +175,22 @@ function armIssues(armsRoot: string, arm: Arm): string[] {
     if (arm.requires !== undefined) issues.push('docs_of and requires: a docs control runs the plain agent');
   }
   return issues;
+}
+
+/**
+ * A full hold-out version read for its run (REQ-CLI-10 as amended in 1.70): its seed and prompts digest to the card's
+ * `inputs`, or the version is refused, naming the digest; a card with none is refused too. `undefined` when it holds, or
+ * when the version is not read for a run.
+ */
+export function heldOutInputsIssue(scenario: Scenario): string | undefined {
+  const heldOut = scenario.heldOut;
+  if (heldOut === undefined || heldOut.read !== 'inputs') return undefined;
+  const name = `${scenario.id}@${scenario.version}`;
+  const actual = inputsDigest(heldOut.dir);
+  if (heldOut.digest === undefined) return `${name}: holdout_digest is missing from its card`;
+  return heldOut.digest.inputs === actual
+    ? undefined
+    : `${name}: holdout_digest.inputs is ${heldOut.digest.inputs} in the card, and the hold-out's inputs digest to ${actual}`;
 }
 
 /** A loader's issues in one line: `path message; path message`, the path being a field or the file. */

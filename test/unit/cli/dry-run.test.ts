@@ -96,6 +96,15 @@ describe('bench scenario dry-run: its arguments (REQ-CLI-05)', () => {
         'wingfoil',
       ]),
     ).toEqual({ id: 'T3', version: '1.0', arm: 'wingfoil', model: 'claude-haiku-4-5', allowSpending: true });
+    // The hold-out, which a full hold-out version's dry run reads its seed and prompts from (REQ-CLI-05 as amended in
+    // 1.70, task-197).
+    expect(parseDryRunArguments(['T3@1.0', '--arm', 'baseline', '--holdout', '/h'])).toEqual({
+      id: 'T3',
+      version: '1.0',
+      arm: 'baseline',
+      holdout: '/h',
+      allowSpending: false,
+    });
   });
 
   it.each([
@@ -107,7 +116,7 @@ describe('bench scenario dry-run: its arguments (REQ-CLI-05)', () => {
     [['T3@1.0', '--arm', 'baseline', '--arm', 'wingfoil']],
     [['T3@1.0', '--arm', 'baseline', '--model', 'a', '--model', 'b']],
     [['T3@1.0', '--arm', 'baseline', '--allow-spending', '--allow-spending']],
-    [['T3@1.0', '--arm', 'baseline', '--holdout', '/h']],
+    [['T3@1.0', '--arm', 'baseline', '--holdout', '/h', '--holdout', '/i']],
     [['T3@1.0', '--arm', 'baseline', 'extra']],
     [['--arm', 'baseline', 'T3@1.0']],
   ])('exits 2 with the usage on %j', async (argv) => {

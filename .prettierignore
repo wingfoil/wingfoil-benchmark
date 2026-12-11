@@ -15,6 +15,8 @@ test/fixtures/approver/corpus.json
 # Scenario versions are hashed over their bytes (REQ-FMT-09) and hold vendored third-party files as
 # published (dl-002): never reformatted. scenarios/leak-scan.yaml is the benchmark's own and stays formatted.
 scenarios/*/*/
+# The fixture hold-out of task-197 is digested over its bytes (REQ-FMT-04 as amended in 1.70) as a hold-out is.
+test/fixtures/holdout/
 # The external workflow runner's common files, copied unchanged at their tag; their manifest is their check (task-177).
 scripts/runner/
 scripts/checks/

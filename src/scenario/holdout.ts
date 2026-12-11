@@ -1,11 +1,10 @@
 import { existsSync, lstatSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, relative } from 'node:path';
 
 import { fail, ok } from '../core/index.js';
 import type { Issue, Result, Suite } from '../core/index.js';
 
-/** A hold-out checkout mirrors this repository's layout for its additions (REQ-ARC-03). */
-const SCENARIOS_DIR = 'scenarios';
+import { HOLDOUT_SCENARIOS_DIR as SCENARIOS_DIR, heldOutVersionDir } from './held-out.js';
 
 /** A scenario version's hold-out additions: where they are, and their file names — never their content. */
 export interface HoldoutAdditions {
@@ -41,7 +40,7 @@ export function loadHoldoutAdditions(
   id: string,
   version: string,
 ): Result<HoldoutAdditions> {
-  const dir = resolve(holdoutRoot, SCENARIOS_DIR, id, version);
+  const dir = heldOutVersionDir(holdoutRoot, id, version);
   if (!existsSync(dir)) return ok({ dir, files: [] });
   const files: string[] = [];
   const issues: Issue[] = [];

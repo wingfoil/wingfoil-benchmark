@@ -6,7 +6,7 @@ import { findDryRun, harnessKey } from '../results/index.js';
 import { checkDryRun, runDryRun } from '../runner/index.js';
 import type { DryRunRequest } from '../runner/index.js';
 
-import { parseScenarioRef } from './scenario.js';
+import { configuredHoldout, HOLDOUT_OPTION, parseScenarioRef } from './scenario.js';
 import { codexMcpIssues, codexScopeIssues } from './codex-scope.js';
 import {
   checkSpending,
@@ -33,7 +33,8 @@ const MODEL_OPTION = '--model';
 const PROFILE_OPTION = '--profile';
 
 /**
- * `<id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--allow-spending]`, the options in any order, each at
+ * `<id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--holdout <path>] [--allow-spending]`, the options in
+ * any order, each at
  * most once; `undefined` for anything else. `--arm` is required.
  */
 export function parseDryRunArguments(args: readonly string[]): DryRunArguments | undefined {
@@ -49,7 +50,8 @@ export function parseDryRunArguments(args: readonly string[]): DryRunArguments |
       continue;
     }
     const value = rest[index + 1];
-    if (![ARM_OPTION, MODEL_OPTION, PROFILE_OPTION].includes(option) || values.has(option)) return undefined;
+    if (![ARM_OPTION, MODEL_OPTION, PROFILE_OPTION, HOLDOUT_OPTION].includes(option) || values.has(option))
+      return undefined;
     if (value === undefined || value === '' || value.startsWith('-')) return undefined;
     values.set(option, value);
     index += 1;
@@ -58,18 +60,20 @@ export function parseDryRunArguments(args: readonly string[]): DryRunArguments |
   if (arm === undefined) return undefined;
   const model = values.get(MODEL_OPTION);
   const profile = values.get(PROFILE_OPTION);
+  const holdout = values.get(HOLDOUT_OPTION);
   return {
     ...reference,
     arm,
     ...(model === undefined ? {} : { model }),
     ...(profile === undefined ? {} : { profile }),
+    ...(holdout === undefined ? {} : { holdout }),
     allowSpending,
   };
 }
 
 /**
- * REQ-CLI-05: `bench scenario dry-run <id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--allow-spending]`
- * (F3.3). Checks the dry run and whatever spending it needs before anything is built, prints what it
+ * REQ-CLI-05: `bench scenario dry-run`, as {@link USAGE} writes it (F3.3); `--holdout` for a version held out in full
+ * (REQ-CLI-05 as amended in 1.70). Checks the dry run and whatever spending it needs before anything is built, prints what it
  * expects to spend, runs it, and prints what it spent (REQ-NFR-06). Exit 0 when the run completed.
  */
 export async function dryRunCommand(
@@ -83,7 +87,9 @@ export async function dryRunCommand(
     io.stderr(USAGE);
     return EXIT.usage;
   }
-  const checked = checkDryRun(args, root);
+  // The hold-out (REQ-CLI-05 as amended in 1.70): the option, or else the variable, as `scenario validate` reads it.
+  const holdout = configuredHoldout(args);
+  const checked = checkDryRun({ ...args, ...(holdout === undefined ? {} : { holdout: holdout.path }) }, root);
   if (!checked.ok) return report(checked.issues, io);
   const { profile, scenario, arm, arms, model } = checked.value;
 

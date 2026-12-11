@@ -2,24 +2,31 @@ export { fail, formatPath, ok } from './result.js';
 export type { Issue, Result } from './result.js';
 export {
   CATEGORIES,
+  cardSchema,
   checkFileSchema,
+  HOLDOUT_MODES,
   PROFILES,
   SCENARIO_ID,
   SCENARIO_VERSION,
   scenarioSchema,
+  testsDecision,
 } from './scenario.js';
 export type {
   AstCheck,
   Configuration,
   AstRule,
   AttributionCheck,
+  CardFile,
   Category,
   Check,
   CheckFile,
   ContentCheck,
   Decision,
+  DecisionKind,
   DependenciesCheck,
   GateCheck,
+  HeldOut,
+  HoldoutMode,
   Profile,
   Region,
   RejectionCheck,
@@ -114,3 +121,4 @@ export { configuringProfileSchema } from './configuring.js';
 export type { ConfiguringProfile } from './configuring.js';
 export { CONFIGURED_OUTCOMES, configuredRecordSchema, configuredRecordsSchema } from './configured.js';
 export type { ConfiguredRecord } from './configured.js';
+export { RUN_FILES } from './run-files.js';

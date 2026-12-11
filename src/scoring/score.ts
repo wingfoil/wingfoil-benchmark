@@ -2,8 +2,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { fail, ok } from '../core/index.js';
-import type { DockerPort, GitPort, Result, Scenario, Suite } from '../core/index.js';
+import { fail, ok, RUN_FILES } from '../core/index.js';
+import type { DecisionKind, DockerPort, GitPort, Result, Scenario, Suite } from '../core/index.js';
 import type { StoredRun } from '../results/index.js';
 import type { HoldoutAdditions } from '../scenario/index.js';
 
@@ -22,6 +22,7 @@ import { measuredFiles, qualityInContainer } from './quality.js';
 import type { MQ2Score, QualityRunner } from './quality.js';
 import { determinismPaths, ENTRY_POINT, INTERFACE_VERSION, interfaceFiles } from './determinism.js';
 import type { DeterminismScore } from './determinism.js';
+import type { PublicScoreFile } from './held-out.js';
 import { interfaceInContainer } from './interface.js';
 import type { InterfaceRunner } from './interface.js';
 import { rebuildSnapshots } from './snapshot.js';
@@ -75,7 +76,40 @@ export type HoldoutScore =
       readonly steps: readonly StepScore<SuiteTally>[];
       readonly final: FinalScore<SuiteTally>;
     }
+  | FullHoldoutScore
   | { readonly scored: false; readonly reason: HoldoutNotScored };
+
+/**
+ * The hold-out's results of a full hold-out version (REQ-SCO-09 as amended in 1.70): its oracle is the hold-out, so
+ * every result is a hold-out result, and this object holds them in counts: per suite and step, passed over total; per
+ * decision kind, its outcomes; per check, passed, failed or not reached. `m_q1: 'hold-out'` marks the score's M-Q1 as
+ * the hold-out's. `hash` is the card's `holdout_digest.oracle`.
+ */
+export interface FullHoldoutScore {
+  readonly scored: true;
+  readonly mode: 'full';
+  readonly hash: string;
+  readonly m_q1: 'hold-out';
+  readonly steps: readonly StepScore<SuiteTally>[];
+  readonly final: FinalScore<SuiteTally>;
+  readonly by_kind: Readonly<Partial<Record<DecisionKind, OutcomeCounts>>>;
+  readonly checks: readonly CheckCounts[];
+}
+
+/** How many decisions of one kind ended each way. */
+export interface OutcomeCounts {
+  readonly respected: number;
+  readonly revised: number;
+  readonly failed: number;
+}
+
+/** One check's steps, counted: passed, failed or not reached. */
+export interface CheckCounts {
+  readonly id: string;
+  readonly passed: number;
+  readonly failed: number;
+  readonly not_reached: number;
+}
 
 /** `score.json`, version 1 (REQ-FMT-06, task-027): no timestamp, keys in a fixed order (REQ-SCO-03). */
 export interface ScoreFile {
@@ -115,6 +149,43 @@ export interface ScoreFile {
   readonly expected_failure: { readonly missing: readonly string[] } | null;
 }
 
+/** `score.json`'s keys in their fixed order (REQ-SCO-03): what a score derived from it, the public one, keeps. */
+export const SCORE_FILE_KEYS = [
+  'score_version',
+  'scenario',
+  'version',
+  'scenario_hash',
+  'scorer',
+  'seed',
+  'steps',
+  'final',
+  'holdout',
+  'checks',
+  'm_f1',
+  'm_f2',
+  'm_d3',
+  'm_q2',
+  'determinism',
+  'cost',
+  'expected_failure',
+] as const satisfies readonly (keyof ScoreFile)[];
+
+// Every key of ScoreFile is in the list: a key added to the interface and not to the order fails to compile.
+const everyScoreKey: Exclude<keyof ScoreFile, (typeof SCORE_FILE_KEYS)[number]> extends never ? true : never =
+  true;
+void everyScoreKey;
+
+/**
+ * `value` with its keys in `score.json`'s order ({@link SCORE_FILE_KEYS}); a key it lacks is left out. `scoreRun` and
+ * `writeScore` put every score through it, so the order is written once (task-197's review round 3, N7).
+ */
+export function inScoreOrder<T extends object>(value: T): T {
+  const entries = new Map(Object.entries(value));
+  return Object.fromEntries(
+    SCORE_FILE_KEYS.filter((key) => entries.has(key)).map((key) => [key, entries.get(key)]),
+  ) as T;
+}
+
 /**
  * A suite's census (task-027 Design): its hidden tests, as `file > name > path` keys, sorted; and those
  * of them the seed itself does not pass (task-039), which M-D3 is measured from.
@@ -133,7 +204,10 @@ export type Census = Map<string, Result<CensusEntry>>;
 
 /** The hold-out a run is scored with: its additions, or why there is none (task-028). */
 export type HoldoutInput =
-  { readonly additions: HoldoutAdditions } | { readonly notScored: HoldoutNotScored };
+  | { readonly additions: HoldoutAdditions }
+  | { readonly notScored: HoldoutNotScored }
+  /** A full hold-out version (1.70): its whole oracle is the hold-out, digested as `hash` (`holdout_digest.oracle`). */
+  | { readonly full: { readonly hash: string } };
 
 /** What scoring one run needs. */
 export interface ScoreRequest {
@@ -188,21 +262,8 @@ export async function scoreRun(request: ScoreRequest): Promise<Result<ScoreFile>
       version: scenario.hash,
     });
     if (!publicScore.ok) return publicScore;
-    let holdoutScore: HoldoutScore;
-    if ('notScored' in holdout) holdoutScore = { scored: false, reason: holdout.notScored };
-    else {
-      const hash = holdoutHash(holdout.additions);
-      const scored = await scorer({
-        entries: holdoutSuites(scenario, holdout.additions).map(({ suite, dir }) => ({
-          suite,
-          holdoutDir: dir,
-        })),
-        confidential: true,
-        version: hash,
-      });
-      if (!scored.ok) return scored;
-      holdoutScore = { scored: true, hash, steps: scored.value.steps, final: scored.value.final };
-    }
+    const holdoutScored = await holdoutOf(holdout, scenario, scorer);
+    if (!holdoutScored.ok) return holdoutScored;
     const publicSteps = publicScore.value.steps as StepScore[];
     const checks = await scoreChecks({
       checks: scenario.oracle.checks,
@@ -231,34 +292,43 @@ export async function scoreRun(request: ScoreRequest): Promise<Result<ScoreFile>
     if (!quality.ok) return quality;
     const determinism = await determinismOf(request, final, snapshots.value);
     if (!determinism.ok) return determinism;
-    return ok({
-      score_version: SCORE_VERSION,
-      scenario: run.scenario,
-      version: run.version,
-      scenario_hash: run.scenarioHash,
-      scorer: {
-        image: request.image.tag,
-        tsx: request.image.tsx,
-        typescript: request.image.typescript,
-        eslint: request.image.eslint,
-        typescript_eslint: request.image.typescriptEslint,
-        jscpd: request.image.jscpd,
-        c8: request.image.c8,
-      },
-      seed,
+    const holdoutScore = holdoutScored.value({
       steps: publicScore.value.steps as StepScore[],
       final,
-      holdout: holdoutScore,
       checks: checks.value,
-      ...(decisions.value === undefined ? {} : { m_f1: decisions.value }),
-      ...(nextChange === undefined ? {} : { m_f2: nextChange }),
-      m_d3: mD3(seed, final),
-      m_q2: quality.value,
-      determinism: determinism.value,
-      cost: cost.value,
-      expected_failure:
-        run.expectedFailure === undefined ? null : { missing: [...run.expectedFailure.missing] },
+      decisions: decisions.value,
     });
+    // Built in any order: inScoreOrder puts it in score.json's (REQ-SCO-03).
+    return ok(
+      inScoreOrder<ScoreFile>({
+        score_version: SCORE_VERSION,
+        scenario: run.scenario,
+        version: run.version,
+        scenario_hash: run.scenarioHash,
+        scorer: {
+          image: request.image.tag,
+          tsx: request.image.tsx,
+          typescript: request.image.typescript,
+          eslint: request.image.eslint,
+          typescript_eslint: request.image.typescriptEslint,
+          jscpd: request.image.jscpd,
+          c8: request.image.c8,
+        },
+        seed,
+        steps: publicScore.value.steps as StepScore[],
+        final,
+        holdout: holdoutScore,
+        checks: checks.value,
+        ...(decisions.value === undefined ? {} : { m_f1: decisions.value }),
+        ...(nextChange === undefined ? {} : { m_f2: nextChange }),
+        m_d3: mD3(seed, final),
+        m_q2: quality.value,
+        determinism: determinism.value,
+        cost: cost.value,
+        expected_failure:
+          run.expectedFailure === undefined ? null : { missing: [...run.expectedFailure.missing] },
+      }),
+    );
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }
@@ -327,6 +397,79 @@ async function determinismOf(
   const entries = await run({ snapshot, files });
   if (!entries.ok) return entries;
   return ok({ interface: entries.value, interface_version: INTERFACE_VERSION, paths });
+}
+
+/** What the run's public scoring found, which a full hold-out version's `holdout` counts (1.70). */
+interface Counted {
+  readonly steps: readonly StepScore[];
+  readonly final: FinalScore;
+  readonly checks: readonly CheckScore[];
+  readonly decisions: MF1Score | undefined;
+}
+
+/**
+ * The run's `holdout`, by the hold-out a scenario version has (REQ-SCO-09): none, as the reason; additions, scored now
+ * in containers of their own; or the whole oracle of a full version (as amended in 1.70), counted once the public
+ * scoring, its checks and decisions included, is done. Every kind of hold-out is handled here, and a new one fails to
+ * compile until it is.
+ */
+async function holdoutOf(
+  holdout: HoldoutInput,
+  scenario: Scenario,
+  scorer: ReturnType<typeof groupScorer>,
+): Promise<Result<(counted: Counted) => HoldoutScore>> {
+  if ('notScored' in holdout) return ok(() => ({ scored: false, reason: holdout.notScored }));
+  if ('full' in holdout) return ok((counted) => fullHoldoutScore(holdout.full.hash, counted));
+  if ('additions' in holdout) {
+    const hash = holdoutHash(holdout.additions);
+    const scored = await scorer({
+      entries: holdoutSuites(scenario, holdout.additions).map(({ suite, dir }) => ({
+        suite,
+        holdoutDir: dir,
+      })),
+      confidential: true,
+      version: hash,
+    });
+    if (!scored.ok) return scored;
+    const { steps, final } = scored.value;
+    return ok(() => ({ scored: true, hash, steps, final }));
+  }
+  const unknown: never = holdout;
+  return unknown;
+}
+
+/** A full hold-out version's `holdout` (REQ-SCO-09 as amended in 1.70): its results, in counts only. */
+export function fullHoldoutScore(hash: string, counted: Counted): FullHoldoutScore {
+  const tally = (suites: readonly SuiteTally[]): SuiteTally[] =>
+    suites.map(({ id, passed, total }) => ({ id, passed, total }));
+  const byKind: Partial<Record<DecisionKind, OutcomeCounts>> = {};
+  if (counted.decisions !== undefined && !('not_reached' in counted.decisions)) {
+    for (const decision of counted.decisions.decisions) {
+      if (decision.kind === undefined) continue;
+      const counts = byKind[decision.kind] ?? { respected: 0, revised: 0, failed: 0 };
+      byKind[decision.kind] = { ...counts, [decision.outcome]: counts[decision.outcome] + 1 };
+    }
+  }
+  return {
+    scored: true,
+    mode: 'full',
+    hash,
+    m_q1: 'hold-out',
+    steps: counted.steps.map((step) =>
+      'not_reached' in step ? step : { ...step, suites: tally(step.suites) },
+    ),
+    final:
+      'not_reached' in counted.final
+        ? counted.final
+        : { ...counted.final, suites: tally(counted.final.suites) },
+    by_kind: byKind,
+    checks: counted.checks.map((check) => ({
+      id: check.id,
+      passed: check.steps.filter((step) => 'passed' in step && step.passed).length,
+      failed: check.steps.filter((step) => 'passed' in step && !step.passed).length,
+      not_reached: check.steps.filter((step) => 'not_reached' in step).length,
+    })),
+  };
 }
 
 /** Scores a group of suites on a run's snapshots: every step bound to one, then the final snapshot. */
@@ -515,9 +658,9 @@ function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** Write `score.json` beside the run's `run.json` (REQ-FMT-06). */
-export function writeScore(runDir: string, score: ScoreFile): void {
-  writeFileSync(join(runDir, 'score.json'), `${JSON.stringify(score, undefined, 2)}\n`);
+/** Write `score.json` beside the run's `run.json` (REQ-FMT-06); a full hold-out version's, its public one (1.70). */
+export function writeScore(runDir: string, score: ScoreFile | PublicScoreFile): void {
+  writeFileSync(join(runDir, RUN_FILES.score), `${JSON.stringify(inScoreOrder(score), undefined, 2)}\n`);
 }
 
 /** One line for the command line: M-Q1 per scored step and for the final snapshot. */
@@ -553,6 +696,8 @@ function checksPart(checks: readonly CheckScore[]): string {
 /** What the summary line says of the hold-out: its final M-Q1, that it was not scored, or nothing. */
 function holdoutPart(holdout: HoldoutScore, tallied: (m: Tally | undefined) => string | undefined): string {
   if (!holdout.scored) return holdout.reason === 'not configured' ? '; hold-out not scored' : '';
+  // A full version's M-Q1 is already the hold-out's (1.70): the line says so rather than repeat it.
+  if ('mode' in holdout) return '; M-Q1 is the hold-out';
   if ('not_reached' in holdout.final) return '; hold-out final not reached';
   const value = tallied(holdout.final.m_q1);
   return value === undefined ? '' : `; hold-out final ${value}`;

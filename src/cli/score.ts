@@ -13,10 +13,20 @@ import {
   writeAggregate,
   writeExecutionRecord,
 } from '../results/index.js';
-import { checkHoldoutRoot, loadHoldoutAdditions, loadScenario } from '../scenario/index.js';
-import { scoreRun, scoreSummary, scoringImage, writeScore } from '../scoring/index.js';
+import { addHeldOut } from '../runner/index.js';
+import { checkHoldoutRoot, heldOutDigests, loadHoldoutAdditions, loadScenario } from '../scenario/index.js';
+import {
+  PRIVATE_SCORE_FILE,
+  publicScore,
+  scoreRun,
+  scoreSummary,
+  scoringImage,
+  writePrivateScore,
+  writeScore,
+} from '../scoring/index.js';
 import type { Census, HoldoutInput } from '../scoring/index.js';
 
+import { variableValue } from './preflight.js';
 import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
 import { EXIT, report, USAGE } from './shared.js';
 import type { Io } from './shared.js';
@@ -57,7 +67,7 @@ export async function scoreCommand(
     return EXIT.usage;
   }
   const { final, holdout: holdoutOption } = flags;
-  const variable = process.env[HOLDOUT_VARIABLE] || undefined;
+  const variable = variableValue(HOLDOUT_VARIABLE);
   const holdout = holdoutOption ?? variable;
   if (holdout !== undefined) {
     const checked = checkHoldoutRoot(holdout);
@@ -228,8 +238,14 @@ async function scoreOne(
 ): Promise<{ ok: true; line: string } | { ok: false; issues: readonly Issue[] }> {
   const run = readStoredRun(runDir);
   if (!run.ok) return run;
-  const scenario = loadScenario(join(root, 'scenarios'), run.value.scenario, run.value.version);
+  // A full hold-out version is loaded whole from the hold-out, its oracle included (requirements 1.70).
+  const scenario = loadScenario(join(root, 'scenarios'), run.value.scenario, run.value.version, {
+    ...(context.holdout === undefined ? {} : { holdout: context.holdout }),
+    read: 'all',
+  });
   if (!scenario.ok) return scenario;
+  const digests = heldOutDigestIssues(scenario.value);
+  if (digests.length > 0) return { ok: false, issues: digests };
   const holdout = holdoutInput(scenario.value, context.holdout);
   if (!holdout.ok) return holdout;
   const score = await scoreRun({
@@ -245,27 +261,82 @@ async function scoreOne(
     holdout: holdout.value,
   });
   if (!score.ok) return score;
-  writeScore(runDir, score.value);
+  if (scenario.value.heldOut === undefined) writeScore(runDir, score.value);
+  else {
+    // REQ-FMT-06 and REQ-RES-06 as amended in 1.70: the committed score in counts and ids, the full one held out —
+    // recorded in run.json's `held_out`, the run's .gitignore and the hold-out's private copy, as the run's files are.
+    writeScore(runDir, publicScore(score.value));
+    writePrivateScore(runDir, score.value);
+    addHeldOut(runDir, scenario.value, root, [PRIVATE_SCORE_FILE]);
+  }
   return { ok: true, line: scoreSummary(score.value) };
+}
+
+/**
+ * A full hold-out version whose hold-out no longer digests to its card's (requirements 1.70): scoring reads the oracle
+ * and, for M-D3 and M-Q2, the held-out seed, so either one changed since the runs were made would measure something
+ * other than what they ran. It is refused, naming each field that differs.
+ */
+function heldOutDigestIssues(scenario: Scenario): Issue[] {
+  const heldOut = scenario.heldOut;
+  if (heldOut === undefined) return [];
+  const name = `${scenario.id}@${scenario.version}`;
+  if (heldOut.digest === undefined)
+    return [{ path: 'holdout_digest', message: `is missing from ${name}'s card` }];
+  const card = heldOut.digest;
+  const found = heldOutDigests(heldOut.dir);
+  return (['inputs', 'oracle'] as const)
+    .filter((part) => found[part] !== card[part])
+    .map((part) => ({
+      path: `holdout_digest.${part}`,
+      message: `is ${card[part]} in ${name}'s card, and the hold-out's ${part} digest to ${found[part]}`,
+    }));
 }
 
 /**
  * The hold-out a scenario version is scored with (task-028): its additions from the hold-out at `path`,
  * or why there are none. A version that expects additions the hold-out lacks, or declares none while it
- * has some, is refused with `bench scenario validate`'s words (task-016).
+ * has some, is refused with `bench scenario validate`'s words (task-016). A full version's hold-out is its
+ * whole oracle (1.70). Every hold-out mode is a case of its own: a new one fails to compile until it is handled.
  */
 function holdoutInput(
   scenario: Scenario,
   path: string | undefined,
 ): { ok: true; value: HoldoutInput } | { ok: false; issues: readonly Issue[] } {
+  const mode = scenario.holdout;
+  switch (mode) {
+    case 'full': {
+      const hash = scenario.heldOut?.digest?.oracle;
+      if (hash === undefined) {
+        const name = `${scenario.id}@${scenario.version}`;
+        return { ok: false, issues: [{ path: 'holdout_digest', message: `is missing from ${name}'s card` }] };
+      }
+      return { ok: true, value: { full: { hash } } };
+    }
+    case 'additions':
+    case 'none':
+      return additionsInput(scenario, path, mode === 'additions');
+    default: {
+      const unknown: never = mode;
+      return unknown;
+    }
+  }
+}
+
+/** The additions a version that is not held out in full is scored with, or why there are none (task-028). */
+function additionsInput(
+  scenario: Scenario,
+  path: string | undefined,
+  expects: boolean,
+): { ok: true; value: HoldoutInput } | { ok: false; issues: readonly Issue[] } {
   const name = `${scenario.id}@${scenario.version}`;
   if (path === undefined) {
-    return { ok: true, value: { notScored: scenario.holdout ? 'not configured' : 'none declared' } };
+    return { ok: true, value: { notScored: expects ? 'not configured' : 'none declared' } };
   }
   const additions = loadHoldoutAdditions(path, scenario.id, scenario.version);
   if (!additions.ok) return additions;
   const found = additions.value.files.length;
-  if (scenario.holdout && found === 0) {
+  if (expects && found === 0) {
     return {
       ok: false,
       issues: [
@@ -276,7 +347,7 @@ function holdoutInput(
       ],
     };
   }
-  if (!scenario.holdout && found > 0) {
+  if (!expects && found > 0) {
     const files = `${found} file${found === 1 ? '' : 's'}`;
     return {
       ok: false,
@@ -290,7 +361,7 @@ function holdoutInput(
   }
   return {
     ok: true,
-    value: scenario.holdout ? { additions: additions.value } : { notScored: 'none declared' },
+    value: expects ? { additions: additions.value } : { notScored: 'none declared' },
   };
 }
 

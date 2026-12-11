@@ -1,4 +1,18 @@
-export { loadScenario, releaseOf } from './load.js';
+export { holdoutModeOf, loadScenario, releaseOf } from './load.js';
+export type { LoadOptions } from './load.js';
+export {
+  HELD_OUT_LAYOUT,
+  heldOutDigests,
+  heldOutFilesOf,
+  heldOutVersionDir,
+  inputsDigest,
+  isCommittedFile,
+  isFullHoldout,
+  oracleDigest,
+  privatePath,
+  privateRunDir,
+  runFilesOf,
+} from './held-out.js';
 export { scenarioHash } from './hash.js';
 export { checkHoldoutRoot, holdoutSuiteIssues, loadHoldoutAdditions } from './holdout.js';
 export type { HoldoutAdditions } from './holdout.js';

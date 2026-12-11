@@ -1,12 +1,12 @@
 import { relative } from 'node:path';
 
 import { effortRefusal, missingEffort, reasonOf } from '../core/index.js';
-import { checkConfigure, runConfigure } from '../runner/index.js';
+import { checkConfigure, fullHoldoutRefusal, runConfigure } from '../runner/index.js';
 import type { ConfigureRequest } from '../runner/index.js';
 import { checkHoldoutRoot, loadHoldoutAdditions } from '../scenario/index.js';
 import type { HoldoutAdditions } from '../scenario/index.js';
 
-import { HOLDOUT_VARIABLE } from './preflight.js';
+import { HOLDOUT_VARIABLE, variableValue } from './preflight.js';
 import { parseScenarioRef } from './scenario.js';
 import {
   checkSpending,
@@ -70,10 +70,13 @@ export async function configureCommand(
     io.stderr(USAGE);
     return EXIT.usage;
   }
+  // A full hold-out version is refused from its card, before the hold-out is opened (REQ-CLI-10 as amended in 1.70).
+  const heldOut = fullHoldoutRefusal(args, root);
+  if (heldOut !== undefined) return report([heldOut], io);
   // The hold-out's literals are searched for in the prompt when a hold-out is set (REQ-FMT-08 as amended in 1.50).
   let holdout: HoldoutAdditions | undefined;
-  const holdoutPath = process.env[HOLDOUT_VARIABLE];
-  if (holdoutPath !== undefined && holdoutPath !== '') {
+  const holdoutPath = variableValue(HOLDOUT_VARIABLE);
+  if (holdoutPath !== undefined) {
     const checkedRoot = checkHoldoutRoot(holdoutPath);
     if (!checkedRoot.ok) {
       return report(

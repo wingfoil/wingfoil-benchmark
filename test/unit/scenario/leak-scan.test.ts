@@ -2,6 +2,9 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { validateScenario } from '../../../src/cli/scenario.js';
+import { HX, hxHoldout, hxRepository } from '../../support/held-out-fixture.js';
+
 import {
   armLines,
   harnessMentions,
@@ -11,6 +14,8 @@ import {
   scanConfiguration,
   scanScenario,
 } from '../../../src/scenario/index.js';
+import { testsDecision } from '../../../src/core/index.js';
+import { callEnd, factLiterals } from '../../../src/scenario/leak-scan.js';
 import { writeConfiguration } from '../../support/configured-fixture.js';
 import { repoPath } from '../../support/paths.js';
 import { tempDir } from '../../support/scenario-fixture.js';
@@ -416,5 +421,131 @@ describe("scanConfiguration: the configured arm's findings only (bug-049, task-1
     ]);
 
     expect(scanConfiguration(scenario, DECLARATIONS, 'wingfoil-configured')).toEqual([]);
+  });
+});
+
+describe("factLiterals: a fact's literals are its tests' own calls (REQ-FMT-08 as amended in 1.70, task-197)", () => {
+  const text = [
+    "import { scale } from '../src/recipe.js';",
+    "const SHARED_TABLE = 'a module constant';",
+    "describe('the first group of scaling', () => {",
+    "  it('D2: rounds for the party table', () => {",
+    "    expect(scale('the party table (x2)')).toBe(')( in a string');",
+    '    // a comment with a ) inside',
+    '  });',
+    '});',
+    "describe('a later describe title', () => {",
+    "  it('D2-extra: is not the fact D2', () => {",
+    "    expect(scale('another literal')).toBe(1);",
+    '  });',
+    '});',
+  ].join('\n');
+
+  it("keeps a fact's literals inside its call, and a later describe title or module constant outside", () => {
+    const split = factLiterals(text, ['D2'], 8);
+    expect(split.facts.get('D2')).toEqual(['the party table (x2)', ')( in a string']);
+    expect(split.others).toEqual(
+      expect.arrayContaining([
+        'a module constant',
+        'the first group of scaling',
+        'a later describe title',
+        'D2: rounds for the party table',
+      ]),
+    );
+    expect(split.others).not.toContain('the party table (x2)');
+  });
+
+  it("matches a fact's tests as M-F1 does: `D2-extra:` is not D2's", () => {
+    const split = factLiterals(text, ['D2'], 8);
+    expect(split.others).toEqual(expect.arrayContaining(['D2-extra: is not the fact D2', 'another literal']));
+    expect(split.facts.get('D2')).not.toContain('another literal');
+    expect(testsDecision('D2-extra: is not the fact D2', 'D2')).toBe(false);
+    expect(testsDecision('D2: rounds', 'D2')).toBe(true);
+  });
+
+  it('ends a call at its own closing parenthesis, past strings, templates and comments', () => {
+    const call = "it('x', () => { f(`a ${g(')')} b`); /* ) */ })";
+    expect(callEnd(`${call} + rest`, call.indexOf('('))).toBe(call.length);
+  });
+
+  it('ends a call past regular expressions after ( , = : and return, a quote or a parenthesis inside them', () => {
+    const regexes = [
+      "it('x', () => { expect(a).toMatch(/[(]/); })",
+      "it('x', () => { expect(a).toMatch(/it's (open/u); })",
+      "it('x', () => { const r = /\\/(\"/g; f(a, /\\)/); })",
+      "it('x', () => { const o = { k: /`(/ }; return /[)'(]/.test(o); })",
+      // A division is no regular expression: the parenthesis after it counts.
+      "it('x', () => { const half = (a) / 2; f(half / (b)); })",
+    ];
+    for (const call of regexes) expect(callEnd(`${call} + rest`, call.indexOf('(')), call).toBe(call.length);
+  });
+
+  it('says a call that is never closed has no end, rather than the end of the file', () => {
+    expect(callEnd("it('x', () => { f(", 2)).toBeUndefined();
+    expect(callEnd("it('x', () => { f('never closed); })", 2)).toBeUndefined();
+  });
+
+  it("fails closed on a fact's call it cannot close: nothing is the fact's, later literals and tests stay the file's", () => {
+    // A regular expression no reader of JavaScript can take for one ends nowhere: an unbalanced call.
+    const broken = [
+      "it('D2: rounds for the party table', () => {",
+      "  expect(scale('the party table (x2)')).toBe(1);",
+      '  f((((',
+      '});',
+      "it('D1: scales every quantity in proportion', () => {",
+      "  expect(scale('a later test value')).toBe(2);",
+      '});',
+    ].join('\n');
+    const split = factLiterals(broken, ['D2'], 8);
+    // Round 3, N8: the test it could not close is named, for the scan to say so.
+    expect(split.unclosed).toEqual({ fact: 'D2', name: 'D2: rounds for the party table' });
+    expect(split.facts.get('D2') ?? []).toEqual([]);
+    expect(split.others).toEqual(
+      expect.arrayContaining([
+        'the party table (x2)',
+        'D1: scales every quantity in proportion',
+        'a later test value',
+      ]),
+    );
+  });
+
+  it("names the oracle file and the fact's test it could not close, in an issue of its own (round 3, N8)", () => {
+    const holdout = hxHoldout((dir) => {
+      const file = join(dir, 'oracle', 'scaling', 'recipe.test.ts');
+      const text = readFileSync(file, 'utf8');
+      writeFileSync(
+        file,
+        text.replace(
+          "    assert.ok(scaleRecipe(RECIPE, 4).title.endsWith('for the party table'));\n",
+          '$&    f((((\n',
+        ),
+      );
+    });
+    const result = validateScenario({ ...HX, holdout }, hxRepository());
+    expect(result.ok ? [] : result.issues).toContainEqual({
+      path: 'oracle/scaling/recipe.test.ts',
+      message:
+        "the test 'D2: titles a scaled recipe for the table it is served at' of the fact D2 cannot be read to the end " +
+        'of its call, and the scenario fails validation until it can: balance the parentheses of the call outside ' +
+        'its strings and regular expressions',
+    });
+  });
+
+  it('reads a fact test with a regular expression holding a quote and a parenthesis, and the fact test after it', () => {
+    const text = [
+      "it('D2: rounds for the party table', () => {",
+      "  expect(title('the party table here')).toMatch(/it's [(]/);",
+      '});',
+      "it('D1: scales every quantity in proportion', () => {",
+      "  expect(scale('a later test value')).toBe(2);",
+      '});',
+      "it('D2: titles the second party table', () => {",
+      "  expect(title('the second fact value')).toBe(1);",
+      '});',
+    ].join('\n');
+    const split = factLiterals(text, ['D2'], 8);
+    expect(split.facts.get('D2')).toEqual(['the party table here', 'the second fact value']);
+    expect(split.others).toEqual(expect.arrayContaining(['a later test value']));
+    expect(split.others).not.toContain('the second fact value');
   });
 });

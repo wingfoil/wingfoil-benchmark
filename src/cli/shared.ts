@@ -28,8 +28,9 @@ import {
   codexAuthFile,
   FAKE_SCRIPT_VARIABLE,
   HARNESS_SOURCE_VARIABLES,
-  PURPOSES,
+  notSetRefusal,
   TOKEN_VARIABLE,
+  variableValue,
 } from './preflight.js';
 
 /** Where the command writes its output; the bin passes the process streams, tests capture them. */
@@ -70,7 +71,7 @@ export const USAGE =
   '       bench campaign compare <campaign-id>/<n> <campaign-id>/<n>\n' +
   '       bench campaign presets\n' +
   '       bench scenario validate <id>@<version> [--holdout <path>]\n' +
-  '       bench scenario dry-run <id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--allow-spending]\n' +
+  '       bench scenario dry-run <id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--holdout <path>] [--allow-spending]\n' +
   '       bench scenario configure <id>@<version> --arm <harness> [--allow-spending] [--replace]\n' +
   '       bench score <campaign-id>/<n>|dry-runs/<n> [--final] [--holdout <path>] [--join <campaign-id>/<n>]…\n' +
   '       bench run show <run> [--full]\n' +
@@ -129,14 +130,7 @@ export function portsFor(
   }
   if (name === 'codex') {
     // Its credential is a file the runner mounts (dl-019); the adapter reads it only to scrub its values.
-    if (credentialFile === undefined) {
-      return {
-        ok: false,
-        issues: [
-          { path: CODEX_AUTH_VARIABLE, message: `is not set: ${PURPOSES[CODEX_AUTH_VARIABLE] ?? ''}` },
-        ],
-      };
-    }
+    if (credentialFile === undefined) return { ok: false, issues: [notSetRefusal(CODEX_AUTH_VARIABLE)] };
     return {
       ok: true,
       value: {
@@ -147,15 +141,8 @@ export function portsFor(
     };
   }
   name satisfies typeof FREE_AGENT;
-  const script = process.env[FAKE_SCRIPT_VARIABLE];
-  if (script === undefined) {
-    return {
-      ok: false,
-      issues: [
-        { path: FAKE_SCRIPT_VARIABLE, message: `is not set: ${PURPOSES[FAKE_SCRIPT_VARIABLE] ?? ''}` },
-      ],
-    };
-  }
+  const script = variableValue(FAKE_SCRIPT_VARIABLE);
+  if (script === undefined) return { ok: false, issues: [notSetRefusal(FAKE_SCRIPT_VARIABLE)] };
   const loaded = loadFakeScript(script);
   if (!loaded.ok) return loaded;
   return {
@@ -259,10 +246,8 @@ function harnessSourcesOf(builds: readonly string[]): Result<Readonly<Record<str
   for (const tool of [...new Set(builds)].sort()) {
     const variable = (HARNESS_SOURCE_VARIABLES as Readonly<Record<string, string | undefined>>)[tool];
     if (variable === undefined) continue;
-    const clone = process.env[variable];
-    if (clone === undefined || clone === '') {
-      return { ok: false, issues: [{ path: variable, message: `is not set: ${PURPOSES[variable] ?? ''}` }] };
-    }
+    const clone = variableValue(variable);
+    if (clone === undefined) return { ok: false, issues: [notSetRefusal(variable)] };
     sources[tool] = clone;
   }
   return { ok: true, value: sources };
@@ -270,13 +255,8 @@ function harnessSourcesOf(builds: readonly string[]): Result<Readonly<Record<str
 
 /** Codex's credential file (dl-019), checked as the preflight checks it; its content is not read here. */
 function codexCredentialFile(): Result<string> {
-  const file = process.env[CODEX_AUTH_VARIABLE];
-  if (file === undefined || file === '') {
-    return {
-      ok: false,
-      issues: [{ path: CODEX_AUTH_VARIABLE, message: `is not set: ${PURPOSES[CODEX_AUTH_VARIABLE] ?? ''}` }],
-    };
-  }
+  const file = variableValue(CODEX_AUTH_VARIABLE);
+  if (file === undefined) return { ok: false, issues: [notSetRefusal(CODEX_AUTH_VARIABLE)] };
   const problem = codexAuthFile(file);
   // The real path: what Docker mounts (an absolute source) and what its inspection reports for the mount check.
   return problem === undefined
@@ -289,13 +269,8 @@ function codexCredentialFile(): Result<string> {
  * and stripped of the whitespace a paste leaves behind, before any container is created.
  */
 export function agentCredential(): Result<Readonly<Record<string, string>>> {
-  const file = process.env[TOKEN_VARIABLE];
-  if (file === undefined || file === '') {
-    return {
-      ok: false,
-      issues: [{ path: TOKEN_VARIABLE, message: `is not set: ${PURPOSES[TOKEN_VARIABLE] ?? ''}` }],
-    };
-  }
+  const file = variableValue(TOKEN_VARIABLE);
+  if (file === undefined) return { ok: false, issues: [notSetRefusal(TOKEN_VARIABLE)] };
   const token = loadAgentToken(file);
   if (!token.ok) return token;
   return { ok: true, value: { [AGENT_TOKEN_VARIABLE]: token.value } };
@@ -350,15 +325,8 @@ export function reviewerFor(
   name satisfies typeof FREE_AGENT;
   if (options.ports?.reviewerAgent !== undefined)
     return { ok: true, value: { agent: options.ports.reviewerAgent } };
-  const script = process.env[FAKE_SCRIPT_VARIABLE];
-  if (script === undefined) {
-    return {
-      ok: false,
-      issues: [
-        { path: FAKE_SCRIPT_VARIABLE, message: `is not set: ${PURPOSES[FAKE_SCRIPT_VARIABLE] ?? ''}` },
-      ],
-    };
-  }
+  const script = variableValue(FAKE_SCRIPT_VARIABLE);
+  if (script === undefined) return { ok: false, issues: [notSetRefusal(FAKE_SCRIPT_VARIABLE)] };
   const loaded = loadFakeScript(script);
   if (!loaded.ok) return loaded;
   return {

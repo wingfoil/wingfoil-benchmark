@@ -264,3 +264,51 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given a hold-out is set, and a configuring session writes a literal of its S2 1.1 addition
     When bench scenario configure ends
     Then it exits 1, naming only the hold-out file
+
+  # task-197 (requirements 1.70): the held-out mechanism, on the fixture HX, a full hold-out version invented for it
+  @F6.4 @F6.7
+  Scenario: A full hold-out version's public tree holds its card only
+    Given a full hold-out version whose public directory holds a step prompt besides its card
+    When the maintainer validates it with the hold-out path
+    Then validation fails, naming the prompt's file
+
+  @F6.4 @F6.7 @error
+  Scenario: A full hold-out version is not validated without the hold-out path
+    Given a full hold-out version
+    When the maintainer validates it with no hold-out path
+    Then validation fails, naming the scenario and the hold-out path it needs
+
+  @F6.4 @F6.7
+  Scenario: Validate reads the seed, prompts and oracle at the hold-out and checks the card's digests
+    Given a full hold-out version and its hold-out
+    When the maintainer validates it with the hold-out path
+    Then validation passes and prints the two digests
+    And a held-out oracle file changed afterwards is refused, naming the "oracle" digest
+    And a held-out seed file changed afterwards is refused, naming the "inputs" digest
+    And a card with no digest is refused, with the values to copy into it
+
+  @F6.4 @F6.7 @error
+  Scenario: A fact names the step that states it and a stale decision the check that revises it
+    Given a card whose fact has no stated_at, or whose stale decision has no revised_by
+    When the maintainer validates it
+    Then validation fails, naming the field
+
+  @F6.4 @F6.7
+  Scenario: A fact's literal is allowed in its stating step's prompt only
+    Given a full hold-out version whose fact is stated by step 1's prompt
+    When the maintainer validates it with the hold-out path
+    Then step 1's prompt passes the leak scan
+    And the fact repeated in step 2's prompt fails it, naming the step and not the literal
+    And the fact written in the public card fails it
+
+  @F6.4 @F6.7 @error
+  Scenario: A full hold-out version is never configured
+    Given a full hold-out version
+    When "bench scenario configure" runs on it with spending allowed
+    Then it is refused before any session and before the hold-out is read, naming the version, writes no record and exits 1
+
+  @F6.4 @F6.7
+  Scenario: Every other literal of a held-out oracle is scanned in the prompts, the seed and the card
+    Given a full hold-out version whose hidden test name stands in its seed, in its fact's stating step's prompt and in its public card
+    When the maintainer validates it with the hold-out path
+    Then validation fails, naming the seed's file, the step's prompt and the card, and not the literal

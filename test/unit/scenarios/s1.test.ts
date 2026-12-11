@@ -62,7 +62,7 @@ describe('S1@1.0 (F6.1)', { timeout: 120_000 }, () => {
     expect(scenario.profiles).toEqual(['solo-developer', 'team-developer']);
     expect(scenario.gqm).toEqual(['Q-C1', 'Q-C2', 'Q-D3', 'G-X1', 'G-X2']);
     expect(scenario.capabilities).toEqual([]);
-    expect(scenario.holdout).toBe(true);
+    expect(scenario.holdout).toBe('additions');
     expect(scenario.steps.map((step) => step.n)).toEqual([1, 2, 3, 4, 5]);
   });
 

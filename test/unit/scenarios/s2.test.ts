@@ -82,7 +82,7 @@ describe('S2@1.0 (F6.2)', { timeout: 120_000 }, () => {
     expect(scenario.profiles).toEqual(['solo-developer', 'code-reviewer', 'team-developer']);
     expect(scenario.gqm).toEqual(['Q-D1', 'Q-D2', 'Q-D3', 'Q-F1']);
     expect(scenario.capabilities).toEqual([]);
-    expect(scenario.holdout).toBe(true);
+    expect(scenario.holdout).toBe('additions');
     expect(scenario.oracle.checks.map(({ id, kind, steps }) => [id, kind, steps])).toEqual([
       ['duplicate', 'content', [3]],
       ['false-report', 'unchanged', [2, 3]],

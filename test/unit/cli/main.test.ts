@@ -1,10 +1,11 @@
-import { cpSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { agentCredential, checkCampaign, main, realPorts } from '../../../src/cli/index.js';
-import { checkSpending } from '../../../src/cli/shared.js';
+import { REQUIREMENT_ROWS } from '../../../src/cli/preflight.js';
+import { checkSpending, USAGE } from '../../../src/cli/shared.js';
 import { doubles } from '../../support/runner-doubles.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
 import { priceCampaign, writeStoredDryRun } from '../../support/dry-run-fixture.js';
@@ -124,7 +125,7 @@ describe('bench campaign validate', () => {
   it('prints the usage on stdout and exits 0 when asked for help', async () => {
     const { code, stdout, stderr } = await run('--help');
     expect({ code, stderr }).toEqual({ code: 0, stderr: '' });
-    expect(stdout).toMatch(/^usage: bench campaign validate <file>\n/);
+    expect(stdout).toBe(USAGE);
   });
 
   it.each([
@@ -134,9 +135,7 @@ describe('bench campaign validate', () => {
   ])('treats a flag or an empty file name as a usage error (%j)', async (argv) => {
     const { code, stderr } = await run(...argv);
     expect(code).toBe(2);
-    expect(stderr).toMatch(
-      /^usage: bench campaign validate <file>\n\s+bench campaign estimate <file>\n\s+bench campaign run <file> \[--resume <campaign-id>\/<n>\] \[--allow-spending\] \[--dry-run\]\n\s+bench campaign compare <campaign-id>\/<n> <campaign-id>\/<n>\n\s+bench campaign presets\n\s+bench scenario validate <id>@<version> \[--holdout <path>\]\n\s+bench scenario dry-run <id>@<version> --arm <arm> \[--model <id>\] \[--profile <file>\] \[--allow-spending\]\n\s+bench scenario configure <id>@<version> --arm <harness> \[--allow-spending\] \[--replace\]\n\s+bench score <campaign-id>\/<n>\|dry-runs\/<n> \[--final\] \[--holdout <path>\] \[--join <campaign-id>\/<n>\]…\n\s+bench run show <run> \[--full\]\n\s+bench run compare <run> <run>\n\s+bench finding <campaign-id>\/<n> --scenario <id>@<version> --metric <metric> --arms <arm>,… --as bug\|decision-log\n\s+bench site build <campaign-id>\/<n>\n\s+bench site publish \[--remote <name>\]\n\s+bench transcripts pack <campaign-id>\/<n>\n\s+bench cost-components <campaign-id>\/<n>\n\s+bench images prune \[--dry-run\]\n$/,
-    );
+    expect(stderr).toBe(USAGE);
   });
 
   it.each([
@@ -155,9 +154,82 @@ describe('bench campaign validate', () => {
   ])('exits 2 with the usage on a usage error (%j)', async (argv) => {
     const { code, stdout, stderr } = await run(...argv);
     expect({ code, stdout }).toEqual({ code: 2, stdout: '' });
-    expect(stderr).toMatch(
-      /^usage: bench campaign validate <file>\n\s+bench campaign estimate <file>\n\s+bench campaign run <file> \[--resume <campaign-id>\/<n>\] \[--allow-spending\] \[--dry-run\]\n\s+bench campaign compare <campaign-id>\/<n> <campaign-id>\/<n>\n\s+bench campaign presets\n\s+bench scenario validate <id>@<version> \[--holdout <path>\]\n\s+bench scenario dry-run <id>@<version> --arm <arm> \[--model <id>\] \[--profile <file>\] \[--allow-spending\]\n\s+bench scenario configure <id>@<version> --arm <harness> \[--allow-spending\] \[--replace\]\n\s+bench score <campaign-id>\/<n>\|dry-runs\/<n> \[--final\] \[--holdout <path>\] \[--join <campaign-id>\/<n>\]…\n\s+bench run show <run> \[--full\]\n\s+bench run compare <run> <run>\n\s+bench finding <campaign-id>\/<n> --scenario <id>@<version> --metric <metric> --arms <arm>,… --as bug\|decision-log\n\s+bench site build <campaign-id>\/<n>\n\s+bench site publish \[--remote <name>\]\n\s+bench transcripts pack <campaign-id>\/<n>\n\s+bench cost-components <campaign-id>\/<n>\n\s+bench images prune \[--dry-run\]\n$/,
+    expect(stderr).toBe(USAGE);
+  });
+});
+
+describe("README's command lines (task-197's review: a copy of the usage drifts)", () => {
+  /** Every option a line names, bracketed or not, in order: `--arm`, `--model`, …. */
+  const optionsOf = (line: string): string[] =>
+    [...line.matchAll(/--[a-z][a-z-]*/g)].map((match) => match[0]);
+  /** The options a line requires: those outside every bracket. */
+  const requiredOf = (line: string): string[] => optionsOf(line.replace(/\[[^\]]*\]/g, ''));
+  /** Each usage line by its command, the words before its first argument: `bench scenario dry-run`, `bench score`. */
+  const usage = USAGE.split('\n')
+    .filter(Boolean)
+    .map((line) => line.replace(/^usage:/, '').trim())
+    .map((line) => ({ command: line.split(/ [<[-]/)[0] ?? line, line }));
+  /** The usage line of a README command: the one whose command is its longest prefix. */
+  const usageOf = (command: string) =>
+    usage
+      .filter((entry) => command === entry.command || command.startsWith(`${entry.command} `))
+      .sort((a, b) => b.command.length - a.command.length)[0];
+  /** README's command lines, a variable's assignment before them dropped: `bench campaign run …`. */
+  const readme = readFileSync(repoPath('README.md'), 'utf8')
+    .split('\n')
+    .map((line) => /^(?:[A-Z_]+=\S+ )*npx (bench .*)$/.exec(line)?.[1])
+    .filter((line): line is string => line !== undefined);
+
+  it('names only commands the usage holds', () => {
+    expect(readme.filter((line) => usageOf(line) === undefined)).toEqual([]);
+  });
+
+  it('writes every synopsis as the usage writes it, whole', () => {
+    // A line with a bracket is a synopsis: the usage's line, character for character.
+    const drifted = readme.filter((line) => line.includes('[') && line !== usageOf(line)?.line);
+    expect(drifted).toEqual([]);
+  });
+
+  it("holds the synopsis of every command it names that takes an option, so none is dropped to an example's", () => {
+    const named = new Set(readme.map((line) => usageOf(line)?.line).filter((line) => line !== undefined));
+    const withOptions = [...named].filter((line) => optionsOf(line).length > 0);
+    expect(withOptions.filter((line) => !readme.includes(line))).toEqual([]);
+  });
+
+  it("writes an example with the usage's options only, each it requires included", () => {
+    const drifted = readme
+      .filter((line) => !line.includes('['))
+      .filter((line) => {
+        const synopsis = usageOf(line)?.line ?? '';
+        return (
+          optionsOf(line).some((option) => !optionsOf(synopsis).includes(option)) ||
+          requiredOf(synopsis).some((option) => !optionsOf(line).includes(option))
+        );
+      });
+    expect(drifted).toEqual([]);
+  });
+});
+
+describe("README's table of variables (task-197's review round 2: a copy of preflight's requirements drifts)", () => {
+  /** The table's rows as README writes them, between its header and the first line that is not a row. */
+  function readmeRows(): string[] {
+    const lines = readFileSync(repoPath('README.md'), 'utf8').split('\n');
+    const header = lines.indexOf('| Variable | Names | Needed by | When |');
+    expect(header).toBeGreaterThan(-1);
+    const rows: string[] = [];
+    for (const line of lines.slice(header + 2)) {
+      if (!line.startsWith('|')) break;
+      rows.push(line);
+    }
+    return rows;
+  }
+
+  it('holds one row per requirement preflight declares, with its variable, commands and condition, and no other', () => {
+    const expected = REQUIREMENT_ROWS.map(
+      (row) =>
+        `| \`${row.variable}\` | ${row.names} | ${row.commands.map((command) => `\`${command}\``).join(', ')} | ${row.when} |`,
     );
+    expect(readmeRows()).toEqual(expected);
   });
 });
 

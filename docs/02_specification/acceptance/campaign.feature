@@ -292,3 +292,38 @@ Feature: Campaign definition, cost estimate and budget guard
     Then it is not started, and the message names each check that failed and why
     And no results folder is written
     And a dry run prints the same checks
+
+  # task-197 (requirements 1.70): what each command reads of a full hold-out version, on the fixture HX
+  @F6.4 @F6.7 @error
+  Scenario: A campaign with a full hold-out version and no hold-out path is refused
+    Given a campaign that runs a full hold-out version
+    When the maintainer validates it with no hold-out path
+    Then validation fails, naming the scenario and the hold-out path it needs
+
+  @F6.4 @F6.7
+  Scenario: A run of a full hold-out version reads its seed and prompts and not the oracle
+    Given a campaign that runs a full hold-out version, and a hold-out holding its seed and prompts and no oracle
+    When the campaign runs
+    Then the workspace holds the held-out seed, and each step's request is its held-out prompt
+    And the run's record holds the card's two digests
+
+  @F6.4 @F6.7 @error
+  Scenario: A held-out seed whose digest differs from the card's is refused by the run
+    Given a campaign that runs a full hold-out version whose held-out seed changed after its card was built
+    When the campaign is checked for its run
+    Then it is refused, naming the "inputs" digest, before anything runs
+
+  @F6.4 @F6.7
+  Scenario: A command of the card-only group opens no file under the hold-out path
+    Given a campaign that runs a full hold-out version, and a hold-out path set whose hold-out does not hold it
+    When the maintainer validates the campaign
+    Then validation passes, reading the card only
+
+  @F6.4 @F6.7
+  Scenario: A dry run of a full hold-out version needs the hold-out path and commits only the listed files
+    Given a full hold-out version
+    When the maintainer dry-runs it with no hold-out path
+    Then it is refused before an image is built, naming the scenario
+    When the maintainer dry-runs it with the hold-out path
+    Then its run's record holds "holdout: full", the two digests and its held-out files
+    And every other file of its run is git-ignored there and in the private copy at the run's relative path

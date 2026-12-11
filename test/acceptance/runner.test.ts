@@ -20,6 +20,7 @@ import { buildReviewCopy, checkCampaign, runCampaign, setupAddedPaths } from '..
 import { writeArmsNamed } from '../support/arm-fixture.js';
 import { completeCampaignYaml, writeRepo } from '../support/campaign-fixture.js';
 import { doubles, NO_USAGE } from '../support/runner-doubles.js';
+import { hxCampaign, hxHoldout } from '../support/held-out-fixture.js';
 import {
   finding,
   findingsMessage,
@@ -847,6 +848,49 @@ describe('a step that ends with no result event (REQ-RUN-09 as amended in 1.49, 
     expect(dry.outcome).toBe('interrupted');
     expect(dry.steps[0]).toMatchObject({ cost_reported: false });
     expect(stdout).toContain(`step 01 ${(dry.steps[0]?.cost_bound_usd ?? 0).toFixed(4)} USD (at its bound)`);
+  });
+});
+
+describe('runner.feature, a full hold-out run (task-197, requirements 1.70)', () => {
+  /** HX's campaign checked for its run with a copy of the fixture hold-out, and run with the doubles. */
+  async function heldOutRun() {
+    const { root, file } = hxCampaign();
+    const holdout = hxHoldout();
+    const checked = checkCampaign(file, { holdout, read: 'inputs' });
+    if (!checked.ok) throw new Error(JSON.stringify(checked.issues));
+    const ports = doubles();
+    const summary = await runCampaign(checked.value, ports);
+    return { root, holdout, ports, outputDir: summary.runs[0]?.outputDir ?? '' };
+  }
+
+  it('@F6.4 @F6.7 A full hold-out run commits the closed list and holds out every other file in the private copy', async () => {
+    const { root, holdout, outputDir } = await heldOutRun();
+    const record = JSON.parse(readFileSync(join(outputDir, 'run.json'), 'utf8')) as {
+      holdout: string;
+      held_out: string[];
+    };
+    const files = filesUnder(outputDir).map((path) => relative(outputDir, path));
+    const committed = files.filter((path) => !record.held_out.includes(path)).sort();
+    // The closed list (REQ-RES-06 as amended in 1.70): the record, each usage, and the .gitignore that names the rest.
+    expect(committed.filter((path) => !/(^|\/)usage\.json$/.test(path))).toEqual(['.gitignore', 'run.json']);
+    expect(record.held_out).toEqual(expect.arrayContaining(['setup/log.txt', 'steps/01/transcript.jsonl']));
+    expect(readFileSync(join(outputDir, '.gitignore'), 'utf8')).toBe(
+      record.held_out.map((path) => `/${path}\n`).join(''),
+    );
+    const relativeRun = relative(root, outputDir);
+    for (const path of record.held_out) {
+      expect(readFileSync(join(holdout, relativeRun, path))).toEqual(readFileSync(join(outputDir, path)));
+    }
+    expect(readFileSync(join(outputDir, 'run.json'), 'utf8')).not.toContain(holdout);
+  });
+
+  it("@F6.4 @F6.7 A full hold-out run's container holds the workspace only", async () => {
+    const { holdout, ports } = await heldOutRun();
+    const created = ports.recorded.creates[0];
+    expect(created?.workspace.startsWith(holdout)).toBe(false);
+    expect(created?.mounts ?? []).toEqual([]);
+    expect(existsSync(join(created?.workspace ?? '', 'oracle'))).toBe(false);
+    expect(JSON.stringify(created)).not.toContain(holdout);
   });
 });
 
