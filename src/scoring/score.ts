@@ -176,6 +176,17 @@ const everyScoreKey: Exclude<keyof ScoreFile, (typeof SCORE_FILE_KEYS)[number]> 
 void everyScoreKey;
 
 /**
+ * `value` with its keys in `score.json`'s order ({@link SCORE_FILE_KEYS}); a key it lacks is left out. `scoreRun` and
+ * `writeScore` put every score through it, so the order is written once (task-197's review round 3, N7).
+ */
+export function inScoreOrder<T extends object>(value: T): T {
+  const entries = new Map(Object.entries(value));
+  return Object.fromEntries(
+    SCORE_FILE_KEYS.filter((key) => entries.has(key)).map((key) => [key, entries.get(key)]),
+  ) as T;
+}
+
+/**
  * A suite's census (task-027 Design): its hidden tests, as `file > name > path` keys, sorted; and those
  * of them the seed itself does not pass (task-039), which M-D3 is measured from.
  */
@@ -287,34 +298,37 @@ export async function scoreRun(request: ScoreRequest): Promise<Result<ScoreFile>
       checks: checks.value,
       decisions: decisions.value,
     });
-    return ok({
-      score_version: SCORE_VERSION,
-      scenario: run.scenario,
-      version: run.version,
-      scenario_hash: run.scenarioHash,
-      scorer: {
-        image: request.image.tag,
-        tsx: request.image.tsx,
-        typescript: request.image.typescript,
-        eslint: request.image.eslint,
-        typescript_eslint: request.image.typescriptEslint,
-        jscpd: request.image.jscpd,
-        c8: request.image.c8,
-      },
-      seed,
-      steps: publicScore.value.steps as StepScore[],
-      final,
-      holdout: holdoutScore,
-      checks: checks.value,
-      ...(decisions.value === undefined ? {} : { m_f1: decisions.value }),
-      ...(nextChange === undefined ? {} : { m_f2: nextChange }),
-      m_d3: mD3(seed, final),
-      m_q2: quality.value,
-      determinism: determinism.value,
-      cost: cost.value,
-      expected_failure:
-        run.expectedFailure === undefined ? null : { missing: [...run.expectedFailure.missing] },
-    });
+    // Built in any order: inScoreOrder puts it in score.json's (REQ-SCO-03).
+    return ok(
+      inScoreOrder<ScoreFile>({
+        score_version: SCORE_VERSION,
+        scenario: run.scenario,
+        version: run.version,
+        scenario_hash: run.scenarioHash,
+        scorer: {
+          image: request.image.tag,
+          tsx: request.image.tsx,
+          typescript: request.image.typescript,
+          eslint: request.image.eslint,
+          typescript_eslint: request.image.typescriptEslint,
+          jscpd: request.image.jscpd,
+          c8: request.image.c8,
+        },
+        seed,
+        steps: publicScore.value.steps as StepScore[],
+        final,
+        holdout: holdoutScore,
+        checks: checks.value,
+        ...(decisions.value === undefined ? {} : { m_f1: decisions.value }),
+        ...(nextChange === undefined ? {} : { m_f2: nextChange }),
+        m_d3: mD3(seed, final),
+        m_q2: quality.value,
+        determinism: determinism.value,
+        cost: cost.value,
+        expected_failure:
+          run.expectedFailure === undefined ? null : { missing: [...run.expectedFailure.missing] },
+      }),
+    );
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }
@@ -646,7 +660,7 @@ function byCodeUnit(a: string, b: string): number {
 
 /** Write `score.json` beside the run's `run.json` (REQ-FMT-06); a full hold-out version's, its public one (1.70). */
 export function writeScore(runDir: string, score: ScoreFile | PublicScoreFile): void {
-  writeFileSync(join(runDir, RUN_FILES.score), `${JSON.stringify(score, undefined, 2)}\n`);
+  writeFileSync(join(runDir, RUN_FILES.score), `${JSON.stringify(inScoreOrder(score), undefined, 2)}\n`);
 }
 
 /** One line for the command line: M-Q1 per scored step and for the final snapshot. */

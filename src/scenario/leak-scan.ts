@@ -99,10 +99,16 @@ export function factLiterals(
   text: string,
   facts: readonly string[],
   minLength: number,
-): { readonly facts: ReadonlyMap<string, readonly string[]>; readonly others: readonly string[] } {
+): {
+  readonly facts: ReadonlyMap<string, readonly string[]>;
+  readonly others: readonly string[];
+  /** The fact's test whose call could not be read to its end, when one could not: the file's rest is `others`. */
+  readonly unclosed?: { readonly fact: string; readonly name: string };
+} {
   const byFact = new Map<string, string[]>();
   const others = new Set<string>();
   const outside: string[] = [];
+  let unclosed: { fact: string; name: string } | undefined;
   let from = 0;
   for (const match of text.matchAll(TEST_CALL)) {
     if (match.index < from) continue;
@@ -111,8 +117,11 @@ export function factLiterals(
     if (fact === undefined) continue;
     const end = callEnd(text, text.indexOf('(', match.index));
     // Fails closed (task-197's review round 2): a call this reader cannot close gives its fact nothing, and the rest of
-    // the file, that call included, stays the file's other content, scanned against every prompt.
-    if (end === undefined) break;
+    // the file, that call included, stays the file's other content, scanned against every prompt; the caller says so.
+    if (end === undefined) {
+      unclosed = { fact, name };
+      break;
+    }
     outside.push(text.slice(from, match.index));
     others.add(name);
     const own = byFact.get(fact) ?? [];
@@ -124,7 +133,11 @@ export function factLiterals(
   }
   outside.push(text.slice(from));
   for (const literal of oracleLiterals(outside.join('\n'), minLength)) others.add(literal);
-  return { facts: byFact, others: [...others].filter((literal) => literal.length >= minLength) };
+  return {
+    facts: byFact,
+    others: [...others].filter((literal) => literal.length >= minLength),
+    ...(unclosed === undefined ? {} : { unclosed }),
+  };
 }
 
 /**
@@ -252,8 +265,12 @@ function regexEnd(text: string, at: number): number | null {
   return null;
 }
 
-/** An oracle file's sources: the file's literals, or for a full hold-out version its facts' apart (1.70). */
-function oracleSources(scenario: Scenario, file: string, min: number): Source[] {
+/**
+ * An oracle file's sources: the file's literals, or for a full hold-out version its facts' apart (1.70). A fact's test
+ * whose call cannot be read to its end is an issue of its own, naming the file and the test (task-197's review round
+ * 3, N8): its literals are then scanned as the file's other content, and a leak they cause names the file only.
+ */
+function oracleSources(scenario: Scenario, file: string, min: number, issues: Issue[]): Source[] {
   const label = relative(scenario.dir, file);
   const text = readFileSync(file, 'utf8');
   if (scenario.heldOut === undefined) {
@@ -265,6 +282,14 @@ function oracleSources(scenario: Scenario, file: string, min: number): Source[] 
     facts.map((decision) => decision.id),
     min,
   );
+  if (split.unclosed !== undefined) {
+    issues.push({
+      path: label,
+      message:
+        `the test '${split.unclosed.name}' of the fact ${split.unclosed.fact} cannot be read to the end of its call: ` +
+        "its literals and the rest of the file are scanned as the file's other content, against every prompt",
+    });
+  }
   return [
     { label, needles: split.others, verb: 'holds a literal of' as const },
     ...facts.flatMap((decision): Source[] => {
@@ -293,8 +318,9 @@ export function scanScenario(
   holdout?: HoldoutAdditions,
 ): Issue[] {
   const min = declarations.oracle_literal_min_length;
+  const issues: Issue[] = [];
   const oracle: Source[] = [
-    ...oracleFiles(scenario).flatMap((file) => oracleSources(scenario, file, min)),
+    ...oracleFiles(scenario).flatMap((file) => oracleSources(scenario, file, min, issues)),
     ...(holdout === undefined
       ? []
       : holdout.files.map((file) => ({
@@ -326,7 +352,6 @@ export function scanScenario(
   const leaks = (text: string, from: readonly Source[] = sources) =>
     from.filter((source) => source.needles.some((needle) => text.includes(needle)));
 
-  const issues: Issue[] = [];
   scenario.steps.forEach((step, index) => {
     const path = `steps[${index}].prompt_file`;
     const text = readFileSync(step.promptPath, 'utf8');
