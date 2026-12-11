@@ -72,8 +72,8 @@ export function parseDryRunArguments(args: readonly string[]): DryRunArguments |
 }
 
 /**
- * REQ-CLI-05: `bench scenario dry-run <id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--allow-spending]`
- * (F3.3). Checks the dry run and whatever spending it needs before anything is built, prints what it
+ * REQ-CLI-05: `bench scenario dry-run`, as {@link USAGE} writes it (F3.3); `--holdout` for a version held out in full
+ * (REQ-CLI-05 as amended in 1.70). Checks the dry run and whatever spending it needs before anything is built, prints what it
  * expects to spend, runs it, and prints what it spent (REQ-NFR-06). Exit 0 when the run completed.
  */
 export async function dryRunCommand(
