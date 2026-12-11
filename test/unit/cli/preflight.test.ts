@@ -7,10 +7,14 @@ import {
   campaignRequirements,
   formatRequirement,
   HARNESS_SOURCE_VARIABLES,
+  HOLDOUT_VARIABLE,
+  PURPOSES,
+  REQUIREMENT_ROWS,
 } from '../../../src/cli/preflight.js';
 import { checkCampaign } from '../../../src/runner/index.js';
 import type { CheckedCampaign } from '../../../src/runner/index.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
+import { hxCampaign, hxHoldout } from '../../support/held-out-fixture.js';
 import { repoPath } from '../../support/paths.js';
 import { tempDir } from '../../support/scenario-fixture.js';
 
@@ -157,5 +161,35 @@ describe('a requirement as validate prints it', () => {
         problem: '/x is not a readable file',
       }),
     ).toBe('requires BENCH_AGENT_TOKEN_FILE (credential file, for run): invalid, /x is not a readable file');
+  });
+});
+
+describe("the requirements' rows (task-197's review round 2: one source for the refusal, validate and README)", () => {
+  it('builds every requirement a campaign gets from a row, with its kind and the first command that needs it', () => {
+    const fromRows = (variable: string, kind: string, neededBy: string) =>
+      REQUIREMENT_ROWS.some(
+        (row) =>
+          row.variable === variable &&
+          row.kind === kind &&
+          row.neededBy === neededBy &&
+          row.commands.includes(neededBy),
+      );
+    const full = checkCampaign(hxCampaign().file, { holdout: hxHoldout(), read: 'inputs' });
+    if (!full.ok) throw new Error(JSON.stringify(full.issues));
+    const all = [complete(), smoke(), full.value].flatMap((campaign) => campaignRequirements(campaign, {}));
+    expect(all.filter((r) => r.variable === HOLDOUT_VARIABLE).map((r) => r.neededBy)).toEqual([
+      'score',
+      'run',
+    ]);
+    for (const r of all)
+      expect(fromRows(r.variable, r.kind, r.neededBy), `${r.variable} for ${r.neededBy}`).toBe(true);
+  });
+
+  it("explains the hold-out's purpose with every command its rows say needs it", () => {
+    const commands = REQUIREMENT_ROWS.filter((row) => row.variable === HOLDOUT_VARIABLE).flatMap(
+      (row) => row.commands,
+    );
+    expect(commands).toEqual(expect.arrayContaining(['validate', 'run', 'scenario dry-run', 'score']));
+    for (const command of commands) expect(PURPOSES[HOLDOUT_VARIABLE]).toContain(`\`${command}\``);
   });
 });

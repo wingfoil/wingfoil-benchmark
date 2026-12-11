@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { agentCredential, checkCampaign, main, realPorts } from '../../../src/cli/index.js';
+import { REQUIREMENT_ROWS } from '../../../src/cli/preflight.js';
 import { checkSpending, USAGE } from '../../../src/cli/shared.js';
 import { doubles } from '../../support/runner-doubles.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
@@ -158,8 +159,11 @@ describe('bench campaign validate', () => {
 });
 
 describe("README's command lines (task-197's review: a copy of the usage drifts)", () => {
-  /** A line's bracketed options, in order: `[--model <id>]`, …. */
-  const optionsOf = (line: string): string[] => [...line.matchAll(/\[--[^\]]+\]/g)].map((match) => match[0]);
+  /** Every option a line names, bracketed or not, in order: `--arm`, `--model`, …. */
+  const optionsOf = (line: string): string[] =>
+    [...line.matchAll(/--[a-z][a-z-]*/g)].map((match) => match[0]);
+  /** The options a line requires: those outside every bracket. */
+  const requiredOf = (line: string): string[] => optionsOf(line.replace(/\[[^\]]*\]/g, ''));
   /** Each usage line by its command, the words before its first argument: `bench scenario dry-run`, `bench score`. */
   const usage = USAGE.split('\n')
     .filter(Boolean)
@@ -170,23 +174,62 @@ describe("README's command lines (task-197's review: a copy of the usage drifts)
     usage
       .filter((entry) => command === entry.command || command.startsWith(`${entry.command} `))
       .sort((a, b) => b.command.length - a.command.length)[0];
+  /** README's command lines, a variable's assignment before them dropped: `bench campaign run …`. */
   const readme = readFileSync(repoPath('README.md'), 'utf8')
     .split('\n')
-    .filter((line) => line.startsWith('npx bench '))
-    .map((line) => line.replace(/^npx /, ''));
+    .map((line) => /^(?:[A-Z_]+=\S+ )*npx (bench .*)$/.exec(line)?.[1])
+    .filter((line): line is string => line !== undefined);
 
   it('names only commands the usage holds', () => {
     expect(readme.filter((line) => usageOf(line) === undefined)).toEqual([]);
   });
 
-  it("writes a command's synopsis with exactly the usage's options", () => {
-    // A line with options is a synopsis: its options are the usage's, in its order. A line without is an example.
-    const drifted = readme.filter(
-      (line) =>
-        optionsOf(line).length > 0 &&
-        optionsOf(line).join(' ') !== optionsOf(usageOf(line)?.line ?? '').join(' '),
-    );
+  it('writes every synopsis as the usage writes it, whole', () => {
+    // A line with a bracket is a synopsis: the usage's line, character for character.
+    const drifted = readme.filter((line) => line.includes('[') && line !== usageOf(line)?.line);
     expect(drifted).toEqual([]);
+  });
+
+  it("holds the synopsis of every command it names that takes an option, so none is dropped to an example's", () => {
+    const named = new Set(readme.map((line) => usageOf(line)?.line).filter((line) => line !== undefined));
+    const withOptions = [...named].filter((line) => optionsOf(line).length > 0);
+    expect(withOptions.filter((line) => !readme.includes(line))).toEqual([]);
+  });
+
+  it("writes an example with the usage's options only, each it requires included", () => {
+    const drifted = readme
+      .filter((line) => !line.includes('['))
+      .filter((line) => {
+        const synopsis = usageOf(line)?.line ?? '';
+        return (
+          optionsOf(line).some((option) => !optionsOf(synopsis).includes(option)) ||
+          requiredOf(synopsis).some((option) => !optionsOf(line).includes(option))
+        );
+      });
+    expect(drifted).toEqual([]);
+  });
+});
+
+describe("README's table of variables (task-197's review round 2: a copy of preflight's requirements drifts)", () => {
+  /** The table's rows as README writes them, between its header and the first line that is not a row. */
+  function readmeRows(): string[] {
+    const lines = readFileSync(repoPath('README.md'), 'utf8').split('\n');
+    const header = lines.indexOf('| Variable | Names | Needed by | When |');
+    expect(header).toBeGreaterThan(-1);
+    const rows: string[] = [];
+    for (const line of lines.slice(header + 2)) {
+      if (!line.startsWith('|')) break;
+      rows.push(line);
+    }
+    return rows;
+  }
+
+  it('holds one row per requirement preflight declares, with its variable, commands and condition, and no other', () => {
+    const expected = REQUIREMENT_ROWS.map(
+      (row) =>
+        `| \`${row.variable}\` | ${row.names} | ${row.commands.map((command) => `\`${command}\``).join(', ')} | ${row.when} |`,
+    );
+    expect(readmeRows()).toEqual(expected);
   });
 });
 

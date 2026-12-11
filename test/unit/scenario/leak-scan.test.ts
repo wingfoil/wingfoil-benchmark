@@ -464,4 +464,61 @@ describe("factLiterals: a fact's literals are its tests' own calls (REQ-FMT-08 a
     const call = "it('x', () => { f(`a ${g(')')} b`); /* ) */ })";
     expect(callEnd(`${call} + rest`, call.indexOf('('))).toBe(call.length);
   });
+
+  it('ends a call past regular expressions after ( , = : and return, a quote or a parenthesis inside them', () => {
+    const regexes = [
+      "it('x', () => { expect(a).toMatch(/[(]/); })",
+      "it('x', () => { expect(a).toMatch(/it's (open/u); })",
+      "it('x', () => { const r = /\\/(\"/g; f(a, /\\)/); })",
+      "it('x', () => { const o = { k: /`(/ }; return /[)'(]/.test(o); })",
+      // A division is no regular expression: the parenthesis after it counts.
+      "it('x', () => { const half = (a) / 2; f(half / (b)); })",
+    ];
+    for (const call of regexes) expect(callEnd(`${call} + rest`, call.indexOf('(')), call).toBe(call.length);
+  });
+
+  it('says a call that is never closed has no end, rather than the end of the file', () => {
+    expect(callEnd("it('x', () => { f(", 2)).toBeUndefined();
+    expect(callEnd("it('x', () => { f('never closed); })", 2)).toBeUndefined();
+  });
+
+  it("fails closed on a fact's call it cannot close: nothing is the fact's, later literals and tests stay the file's", () => {
+    // A regular expression no reader of JavaScript can take for one ends nowhere: an unbalanced call.
+    const broken = [
+      "it('D2: rounds for the party table', () => {",
+      "  expect(scale('the party table (x2)')).toBe(1);",
+      '  f((((',
+      '});',
+      "it('D1: scales every quantity in proportion', () => {",
+      "  expect(scale('a later test value')).toBe(2);",
+      '});',
+    ].join('\n');
+    const split = factLiterals(broken, ['D2'], 8);
+    expect(split.facts.get('D2') ?? []).toEqual([]);
+    expect(split.others).toEqual(
+      expect.arrayContaining([
+        'the party table (x2)',
+        'D1: scales every quantity in proportion',
+        'a later test value',
+      ]),
+    );
+  });
+
+  it('reads a fact test with a regular expression holding a quote and a parenthesis, and the fact test after it', () => {
+    const text = [
+      "it('D2: rounds for the party table', () => {",
+      "  expect(title('the party table here')).toMatch(/it's [(]/);",
+      '});',
+      "it('D1: scales every quantity in proportion', () => {",
+      "  expect(scale('a later test value')).toBe(2);",
+      '});',
+      "it('D2: titles the second party table', () => {",
+      "  expect(title('the second fact value')).toBe(1);",
+      '});',
+    ].join('\n');
+    const split = factLiterals(text, ['D2'], 8);
+    expect(split.facts.get('D2')).toEqual(['the party table here', 'the second fact value']);
+    expect(split.others).toEqual(expect.arrayContaining(['a later test value']));
+    expect(split.others).not.toContain('the second fact value');
+  });
 });
