@@ -8,9 +8,100 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/build/1 -->
+### N-115 · 2026-12-11 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-11T15:38:53Z
+- **Line:** trunk
+- **Element:** trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
+- **Reason:** blocked (run task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/build/1): task-197 is not on main (in-review, waiting for the approver); this task's Design says the red step waits for it to merge
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-115 --how "<what solved it>"`
+
 ## Closed
 
 <!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 -->
+### N-114 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+
+- **Status:** closed 2026-12-11T16:05:02Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-11T15:36:22Z
+- **Line:** trunk
+- **Element:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+- **Reason:** work-item.approve@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 waits for the approver
+- **Ready:** yes
+- **Head:** cddadb85
+- **Evidence:** run task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/review/8 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-114 --reason 'Approved work-item.approve@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 at cddadb85: run task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/review/8 completed'`
+
+<!-- key:halt-trunk-errors -->
+### N-113 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+
+- **Status:** closed 2026-12-11T14:59:14Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-11T14:36:31Z
+- **Line:** trunk
+- **Element:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+- **Reason:** 3 errors in a row, the last: exit 1: Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE CODE OAUTH TOKEN for unattended jobs; fix the cause first (npx wingfoil agent list)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:halt-trunk-rejected-task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 -->
+### N-112 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+
+- **Status:** closed 2026-12-11T12:43:51Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-11T12:37:57Z
+- **Line:** trunk
+- **Element:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+- **Reason:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 rejected 2 times in review: rule it first (npx wingfoil memory history task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:uncommitted-trunk-task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/start/3 -->
+### N-111 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+
+- **Status:** closed 2026-12-11T10:21:52Z — The start step timed out after 45 minutes with SF-B, N4 and N1 written but uncommitted; the approver's session checked them (prettier, typecheck with only bug-058's known errors, touched tests 51 files 859 passed 10 skipped) and committed them on the task branch as 9bcd4d4f, and the task's notes on main as 84b08713. Both checkouts are clean.
+- **Kind:** uncommitted
+- **Opened:** 2026-12-11T09:53:15Z
+- **Line:** trunk
+- **Element:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+- **Reason:** work-item.start@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 left uncommitted files (it answered error): checkout:docs/memory/task/task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70.md, worktree:README.md, worktree:src/cli/preflight.ts, worktree:src/scoring/held-out.ts, worktree:src/scoring/index.ts, worktree:src/scoring/score.ts
+- **Unblock:** `look at the files (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
+
+<!-- key:halt-trunk-rejected-task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 -->
+### N-110 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+
+- **Status:** closed 2026-12-11T08:57:56Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-11T08:26:04Z
+- **Line:** trunk
+- **Element:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+- **Reason:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 rejected 2 times in review: rule it first (npx wingfoil memory history task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:lock-trunk-2026-12-11T06:38:51.119Z -->
+### N-109 · 2026-12-11 · trunk:runner
+
+- **Status:** closed 2026-12-11T06:42:40Z — A loop interrupted with Ctrl-C at 07:38:49 left the lock of its child pid 1298535, which no longer ran; no runner worked on the trunk checkout, the approver removed the lock.
+- **Kind:** lock
+- **Opened:** 2026-12-11T06:39:20Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** stale lock (pid 1298535, since 2026-12-11T06:38:51.119Z)
+- **Unblock:** `check that no runner runs (pgrep -af scripts/runner/run.mjs), then rm <trunk checkout>/.git/wingfoil-runner.lock`
+
+<!-- key:uncommitted-trunk-task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/build/1 -->
+### N-108 · 2026-12-10 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+
+- **Status:** closed 2026-12-11T06:42:34Z — The build step timed out after 45 minutes with AC5's green written but uncommitted; the approver's session checked it (prettier, typecheck with only bug-058's known errors, AC5's tests 18 files 234 passed) and committed it on the task branch as 911e77e0. The worktree is clean.
+- **Kind:** uncommitted
+- **Opened:** 2026-12-10T20:52:30Z
+- **Line:** trunk
+- **Element:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+- **Reason:** work-item.build@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 left uncommitted files (it answered error): worktree:src/cli/score.ts, worktree:src/scoring/continuity.ts, worktree:src/scoring/index.ts, worktree:src/scoring/score.ts, worktree:src/scoring/held-out.ts
+- **Unblock:** `look at the files (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
 
 <!-- key:blocked-trunk-task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed/done/1 -->
 ### N-107 · 2026-12-10 · trunk:task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed

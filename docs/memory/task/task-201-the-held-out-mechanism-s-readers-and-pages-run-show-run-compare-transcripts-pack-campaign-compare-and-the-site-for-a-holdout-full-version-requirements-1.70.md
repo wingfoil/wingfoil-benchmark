@@ -1,0 +1,99 @@
+---
+id: task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+type: task
+title: "The held-out mechanism's readers and pages: run show, run compare, transcripts pack, campaign compare and the site for a holdout full version (requirements 1.70)"
+status: draft
+release: v0.4
+wave: W22
+features: [F6.4, F6.7]
+acceptance: [scoring.feature, results.feature, comparison.feature, runner.feature]
+requirements: [REQ-CLI-08, REQ-CLI-11, REQ-SCO-07, REQ-SCO-13, REQ-RES-02, REQ-RES-03, REQ-RES-06, REQ-RES-07]
+fixes: []
+tags: ["scenario","v0.4"]
+---
+
+## Context
+
+The follow-up that
+[task-197](task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70.md)'s
+Design allows: "If the change grows beyond one review's reach, the build may stop after AC5 and file the readers and
+pages as a follow-up task". task-197's branch reached about 2,000 changed lines with AC1 to AC5 (format, validate, leak
+scan, run, dry run, records, scoring), and its first build step timed out. task-197 stops after AC5. This task holds
+its AC6, AC7 and AC8.
+
+It builds on what task-197 lands: the fixture HX (`test/fixtures/scenarios/HX/1.0/`) and its fixture hold-out
+(`test/fixtures/holdout/`), `src/scenario/held-out.ts` (where a held-out file lives) and `score.private.json`. It holds
+no S4 or S7 content, reads no real hold-out path, runs no real agent and spends nothing.
+
+**Done** means a `holdout: full` version can be shown, compared, packed, compared across executions and published
+with the scripted fake agent, and every row of requirements 1.70 that task-197 or this task holds names its feature
+file and its scenario.
+
+## Acceptance criteria
+
+Each criterion is **red-first**, except AC5, which is characterization. Each is a scenario of the named feature file
+that fails before the code.
+
+1. **Aggregate across runs (REQ-SCO-07).** The aggregate of two runs of a full hold-out version holds M-R1's counts and
+   the pair's intersection and union. It holds no test name or workspace path. A missing private file gives "not
+   measured". `scoring.feature`.
+2. **Readers (REQ-CLI-08, REQ-CLI-11, REQ-SCO-13).** These are task-197's AC6.
+   - `run show` and `run compare` read held-out files from the private copy and print `held out` for one they cannot
+     read. A file present only in the run's directory is also `held out`.
+   - `transcripts pack` leaves held-out files out, counted, and checks the private copy. It is refused when a file is
+     missing, or when it has no hold-out path.
+   - Across two executions, M-R1 to M-R3 of such a group are `not measured (held out)`.
+   - `cost-components` stores no workspace path.
+
+   `results.feature`, `runner.feature`, `scoring.feature`.
+3. **Pages (REQ-RES-02, REQ-RES-03 for F, REQ-RES-07).** These are task-197's AC7.
+   - The pages show counts, ids and kinds only, read from the card.
+   - F's page shows M-F1 per kind.
+   - The comparison pages show M-R across as not measured.
+
+   `results.feature`, `comparison.feature`.
+4. **Every amended row has its scenario.** This is task-197's AC8. Each row of requirements 1.70 that task-197 or this
+   task holds replaces "scenario written by S4's task" with its feature file and scenario title. Requirements bumps
+   once (doc-versioning). A row that S7's metrics hold (REQ-SCO-17, REQ-SCO-19, the D part of REQ-RES-03) points to
+   task-198. Traceability rows F6.4 and F6.7 agree.
+5. **Checks.**
+   - prettier;
+   - `npm run -s typecheck` (bug-058's red is on `main`);
+   - `node scripts/checks/governance-valid.mjs`;
+   - the touched tests at low priority;
+   - `bash scripts/pre-review.sh main`;
+   - the full suites green (the runner's check);
+   - an independent review (dl-020).
+
+## Design
+
+- **Readers ask one module.** Every reader resolves a held-out file through `src/scenario/held-out.ts` (task-197),
+  never by building the private path itself (REQ-RES-06 owns the rule).
+- **The site reads the card.** The site model reads counts, ids and kinds from the public card and `score.json`, and
+  never reads `score.private.json`.
+- **The card without the hold-out path.** REQ-CLI-10 as amended in 1.70 lets the readers (`run show`, `run compare`,
+  `cost-components`) and the card-only group except `campaign validate` (`campaign estimate`, `finding`,
+  `campaign compare`, `site build`, `site publish`) run without the hold-out path. task-197's loader still refuses a full
+  version without it, even for `read: 'card'`, so `campaign estimate` refuses today: task-197's review round 1, nit (a),
+  handed here. The loader loads the card alone when the command's row allows it, and `HeldOut`'s paths become absent
+  then, never guessed.
+- **Order.** Aggregate (AC1), then readers (AC2), then pages (AC3), then the rows (AC4). Each is red first.
+- **Follow-ups from task-197's review round 5 (nits, handed here, 2026-12-11).** Each is red first.
+  - `refuseUnsynced` (`src/runner/held-out-records.ts`) gives the "make the private copy … those of the machine that
+    ran the run last" remedy when the only problem is a `held_out` entry that is not a path below the run. The right
+    remedy is the seal's "correct the entries named in those records" (class N12, a message that does not match its
+    cause).
+  - `listOf` reads a `held_out` that is not an array as empty, without saying so, and the seal overwrites it. A resume
+    still fails closed (the copy's files are then unrecorded), but does not name the cause (class N12, an entry dropped
+    unsaid).
+  - The N11 scan in `test/unit/cli/requirement-rows.test.ts` misses destructuring (`const { X } = process.env`),
+    `env?.[…]` and an aliased key. No such read exists today. A structural fix is an eslint `no-restricted-properties`
+    or `no-restricted-syntax` rule on `process.env` outside `preflight.ts`.
+  - `campaign presets` moved to `OUTSIDE`, so no test checks any more that it runs without the hold-out path. When
+    this task lets the card-only group run without the path, restore the "runs without the path" check for
+    `campaign presets` and that group.
+
+## Execution notes
+
+<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
+     here). For every `wingfoil` command: declared vs observed behaviour. -->
