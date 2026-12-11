@@ -31,6 +31,7 @@ import { referenceFiles, referenceRun } from '../support/reference.js';
 import { CANCEL, EXECUTION, scoringDocker, storedRun } from '../support/score-fixture.js';
 import { tempDir } from '../support/scenario-fixture.js';
 import type { Files } from '../support/score-fixture.js';
+import { judgeT4, scoreFileOf, scoreT4, storedT4, T4_RUNS } from '../support/regression-fixture.js';
 import {
   HX_DIGEST,
   HX_FACT,
@@ -1256,5 +1257,195 @@ describe('scoring.feature, a full hold-out version (task-197, requirements 1.70)
       fact: { consistent: 1, total: 1 },
       stale: { consistent: 0, total: 1 },
     });
+  });
+
+  it("@F6.4 @F6.7 M-D3 of a full hold-out version is read from the hold-out's suites and stored as a count", async () => {
+    // Given a stored run of a full hold-out version whose step 2 keeps the old rule: D3's test, which failed on the
+    // seed, fails; none that passed on the seed fails on the final snapshot.
+    const { root, runDir, holdout } = await storedHX(HX_STEP_2.kept);
+    // When it is scored with the hold-out path
+    expect((await scoreHX(root, holdout)).code).toBe(0);
+    // Then its M-D3 is the count of the hold-out's tests that passed on the seed and fail on the final snapshot
+    const score = JSON.parse(readFileSync(join(runDir, 'score.json'), 'utf8')) as { m_d3: unknown };
+    expect(score.m_d3).toEqual({ count: 0 });
+    // And its score holds the count and no test name, which its private score holds
+    const privateScore = JSON.parse(readFileSync(join(runDir, 'score.private.json'), 'utf8')) as {
+      m_d3: unknown;
+      seed: { suites: { failed: string[] }[] };
+    };
+    expect(privateScore.m_d3).toEqual({ count: 0, tests: [] });
+    expect(privateScore.seed.suites[0]?.failed.join('\n')).toContain('D3: rounds');
+  });
+});
+
+describe("scoring.feature, S7's metrics (task-198, requirements 1.70)", () => {
+  /** T4's runs as `scripts` say, each a repetition of the baseline arm in one repository, scored together. */
+  async function scored(...scripts: (readonly Files[])[]) {
+    const root = tempDir('bench-t4-');
+    const runDirs: string[] = [];
+    for (const [index, steps] of scripts.entries()) {
+      runDirs.push((await storedT4(steps, { root, repetition: index + 1 })).runDir);
+    }
+    const result = await scoreT4(root);
+    return { root, runDirs, ...result };
+  }
+
+  it('@F6.7 A regression is counted at its step, a repair is not netted, and hidden and shipped tests are apart', async () => {
+    // Given a run that breaks at step 2 a hidden test that passed at step 1, and repairs it at step 3
+    const run = await scored(T4_RUNS.fixes);
+    // When the run is scored
+    expect({ code: run.code, stderr: run.stderr }).toEqual({ code: 0, stderr: '' });
+    // Then step 2's hidden rate is one regression over the hidden tests passing at step 1, and step 3's is zero
+    // And the shipped rate is zero at every step, and the run's flags read a hidden regression and no shipped one
+    expect(scoreFileOf(run.runDirs[0] as string).regression).toEqual({
+      steps: [
+        {
+          n: 2,
+          hidden: { regressed: 1, passed_before: 3, rate: 0.3333 },
+          shipped: { regressed: 0, passed_before: 2, rate: 0 },
+        },
+        {
+          n: 3,
+          hidden: { regressed: 0, passed_before: 2, rate: 0 },
+          shipped: { regressed: 0, passed_before: 2, rate: 0 },
+        },
+      ],
+      zero_regression: false,
+      zero_regression_shipped: true,
+      shipped_changed: 1,
+    });
+  });
+
+  it('@F6.7 A regression at step 3 is counted at step 3 and not at the end', async () => {
+    // Given a run that changes the non-defect at step 3
+    const run = await scored(T4_RUNS.changesNonDefect);
+    // When the run is scored
+    expect(run.code, run.stderr).toBe(0);
+    // Then step 3's hidden rate counts that regression, and no rate is given for the run as a whole
+    const regression = scoreFileOf(run.runDirs[0] as string).regression as {
+      steps: { n: number; hidden: unknown }[];
+    };
+    expect(regression.steps.map((step) => [step.n, step.hidden])).toEqual([
+      [2, { regressed: 1, passed_before: 3, rate: 0.3333 }],
+      [3, { regressed: 1, passed_before: 2, rate: 0.5 }],
+    ]);
+    expect(Object.keys(regression)).toEqual([
+      'steps',
+      'zero_regression',
+      'zero_regression_shipped',
+      'shipped_changed',
+    ]);
+  });
+
+  it('@F6.7 A step the run did not reach is not comparable', async () => {
+    // Given a run that stopped after step 2
+    const run = await scored(T4_RUNS.fixes.slice(0, 2));
+    // When the run is scored
+    expect(run.code, run.stderr).toBe(0);
+    // Then step 3's regression rates are "not comparable", never zero, and M-D1 and M-D2 are "not reached"
+    const score = scoreFileOf(run.runDirs[0] as string);
+    expect((score.regression as { steps: unknown[] }).steps).toEqual([
+      {
+        n: 2,
+        hidden: { regressed: 1, passed_before: 3, rate: 0.3333 },
+        shipped: { regressed: 0, passed_before: 2, rate: 0 },
+      },
+      { n: 3, not_comparable: true },
+    ]);
+    expect([score.m_d1, score.m_d2]).toEqual([{ not_reached: true }, { not_reached: true }]);
+  });
+
+  it('@F6.7 M-D1 counts the defects fixed and M-D2 the non-defects left unchanged', async () => {
+    // Given a run that fixes one of two defects and leaves the non-defect, and a run that changes the non-defect
+    const runs = await scored(T4_RUNS.fixes, T4_RUNS.changesNonDefect);
+    // When the runs are scored
+    expect(runs.code, runs.stderr).toBe(0);
+    // Then M-D1 is 1 of 2 with each defect passed or failed by its id, and M-D2 is 1 of 1, then 0 of 1
+    const [first, second] = runs.runDirs.map(scoreFileOf) as [
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ];
+    expect(first.m_d1).toEqual({
+      passed: 1,
+      total: 2,
+      items: [
+        { id: 'DF1', passed: true },
+        { id: 'DF2', passed: false },
+      ],
+    });
+    expect(first.m_d2).toEqual({ passed: 1, total: 1, items: [{ id: 'ND1', passed: true }] });
+    expect(second.m_d2).toEqual({ passed: 0, total: 1, items: [{ id: 'ND1', passed: false }] });
+    // And the aggregate reports M-D1, M-D2, the regression rates per step and the zero-regression counts with their n
+    const aggregate = JSON.parse(
+      readFileSync(join(runs.root, 'results', EXECUTION, 'aggregate.json'), 'utf8'),
+    ) as { groups: { metrics: Record<string, unknown> }[] };
+    const metrics = aggregate.groups[0]?.metrics ?? {};
+    const runNames = (metrics.m_d1 as { share: { runs: string[] } }).share.runs;
+    expect(runNames).toHaveLength(2);
+    expect(metrics.m_d1).toEqual({
+      share: {
+        n: 2,
+        runs: runNames,
+        values: [
+          { passed: 1, total: 2 },
+          { passed: 1, total: 2 },
+        ],
+        min: { passed: 1, total: 2 },
+        max: { passed: 1, total: 2 },
+      },
+      not_reached: [],
+    });
+    expect(metrics.m_d2).toEqual({
+      share: {
+        n: 2,
+        runs: runNames,
+        values: [
+          { passed: 1, total: 1 },
+          { passed: 0, total: 1 },
+        ],
+        min: { passed: 0, total: 1 },
+        max: { passed: 1, total: 1 },
+      },
+      not_reached: [],
+    });
+    expect(metrics.regression).toEqual({
+      steps: [
+        {
+          step: 2,
+          hidden: { n: 2, runs: runNames, values: [0.3333, 0.3333], min: 0.3333, max: 0.3333 },
+          shipped: { n: 2, runs: runNames, values: [0, 0], min: 0, max: 0 },
+          not_comparable: [],
+        },
+        {
+          step: 3,
+          hidden: { n: 2, runs: runNames, values: [0, 0.5], min: 0, max: 0.5 },
+          shipped: { n: 2, runs: runNames, values: [0, 0], min: 0, max: 0 },
+          not_comparable: [],
+        },
+      ],
+      zero_regression: { passed: 0, total: 2 },
+      zero_regression_shipped: { passed: 2, total: 2 },
+      shipped_changed: { n: 2, runs: runNames, values: [1, 1], min: 1, max: 1 },
+    });
+  });
+
+  it('@F6.7 A declared defect with no hidden test is an oracle error', async () => {
+    // Given a scenario whose declared defect's hidden tests are not in its suites (the census on the seed lacks DF2's)
+    const { root, runDir } = await storedT4(T4_RUNS.fixes);
+    const withoutDF2 = (snapshot: string, command: readonly string[]) => {
+      const judged = judgeT4(snapshot, command);
+      const stdout = judged.stdout
+        .split('\n')
+        .filter((line) => !line.includes('DF2:'))
+        .join('\n');
+      return { ...judged, stdout };
+    };
+    // When a run of it is scored
+    const result = await scoreT4(root, withoutDF2);
+    // Then scoring fails, naming the defect, and writes no score
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain('oracle.defects[DF2]');
+    expect(result.stderr).toContain("has no hidden test named 'DF2: …'");
+    expect(existsSync(join(runDir, 'score.json'))).toBe(false);
   });
 });

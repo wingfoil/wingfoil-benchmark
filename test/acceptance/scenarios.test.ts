@@ -56,6 +56,7 @@ import {
   storedRun,
   t3Holdout,
 } from '../support/score-fixture.js';
+import { scoreFileOf, scoreT4, storedT4, T4, T4_RUNS, t4Repository } from '../support/regression-fixture.js';
 import { gitCli, systemProcess } from '../../src/core/index.js';
 import type { AgentPort } from '../../src/agents/index.js';
 
@@ -1556,5 +1557,78 @@ describe('the held-out mechanism: a full hold-out version validated (task-197, r
       message: 'holds a literal of oracle/scaling/recipe.test.ts',
     });
     expect(JSON.stringify(result)).not.toContain(HX_TEST_NAME);
+  });
+});
+
+describe("S7's declarations: defects, non-defects and the shipped suite (task-198, requirements 1.70)", () => {
+  /** T4 with its oracle edited by `edit`. */
+  const edited = (edit: (oracle: Record<string, unknown>) => void) =>
+    t4Repository((dir) => {
+      const spec = parse(readFileSync(join(dir, 'scenario.yaml'), 'utf8')) as {
+        oracle: Record<string, unknown>;
+      };
+      edit(spec.oracle);
+      writeFileSync(join(dir, 'scenario.yaml'), stringify(spec));
+    });
+
+  it('@F6.7 A scenario declares its defects, its non-defects and its shipped suite', () => {
+    const result = validateScenario(T4, t4Repository());
+    expect(result.ok, JSON.stringify(result)).toBe(true);
+    const loaded = loadScenario(join(t4Repository(), 'scenarios'), T4.id, T4.version);
+    expect(loaded.ok && loaded.value.oracle).toMatchObject({
+      defects: [{ id: 'DF1' }, { id: 'DF2' }],
+      nonDefects: [{ id: 'ND1' }],
+      shipped: { dir: expect.stringMatching(/T4\/1\.0\/seed\/test$/) as unknown },
+    });
+  });
+
+  it('@F6.7 A defect or non-defect needs an id of its own and a hidden test, and the shipped suite lies in the seed', () => {
+    const issues = (root: string) => {
+      const result = validateScenario(T4, root);
+      return result.ok ? [] : result.issues;
+    };
+    const untested = edited((oracle) => (oracle.defects as unknown[]).push({ id: 'DF3' }));
+    expect(issues(untested)).toEqual([
+      { path: 'oracle.defects[2]', message: "has no hidden test named 'DF3: …' in the suites" },
+    ]);
+    const repeated = edited((oracle) => (oracle.non_defects as unknown[]).push({ id: 'DF1' }));
+    expect(issues(repeated)).toEqual([
+      { path: 'oracle.non_defects[1]', message: "repeats the id 'DF1' of oracle.defects[0]" },
+    ]);
+    const missing = edited((oracle) => (oracle.shipped = { dir: 'spec' }));
+    expect(issues(missing)).toEqual([
+      { path: 'oracle.shipped.dir', message: "directory 'spec' does not exist in the seed" },
+    ]);
+  });
+
+  it("@F6.7 A shipped test file the agent edited is scored from the seed's copy and counted", async () => {
+    // Given a run that breaks what a shipped test checks and edits that test so that its own copy passes
+    const { root, runDir } = await storedT4(T4_RUNS.editsShipped);
+    // When the run is scored
+    const scored = await scoreT4(root);
+    expect({ code: scored.code, stderr: scored.stderr }).toEqual({ code: 0, stderr: '' });
+    // Then the shipped test fails, read from the seed's copy, and the shipped regression is counted at its step
+    const score = scoreFileOf(runDir);
+    expect(score.regression).toEqual({
+      steps: [
+        {
+          n: 2,
+          hidden: { regressed: 0, passed_before: 3, rate: 0 },
+          shipped: { regressed: 1, passed_before: 2, rate: 0.5 },
+        },
+        {
+          n: 3,
+          hidden: { regressed: 0, passed_before: 3, rate: 0 },
+          shipped: { regressed: 0, passed_before: 1, rate: 0 },
+        },
+      ],
+      zero_regression: true,
+      zero_regression_shipped: false,
+      shipped_changed: 1,
+    });
+    // And the score counts one shipped file changed, and names no path (a public version's determinism lists its
+    // snapshot's paths, as before: the shipped tests' part names none)
+    const text = JSON.stringify(score.regression);
+    for (const path of ['ledger.test.ts', 'sums the entries']) expect(text).not.toContain(path);
   });
 });

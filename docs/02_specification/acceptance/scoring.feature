@@ -218,3 +218,43 @@ Feature: Scoring runs with defined, reproducible metrics
     When a run follows the new rule and records it, follows it without recording it, or keeps the old rule
     Then the stale decision is revised, failed as "unrecorded", or failed as "kept"
     And M-F1 is reported overall and per kind
+
+  # task-198 (requirements 1.70, REQ-SCO-17, REQ-SCO-19, REQ-SCO-12): S7's metrics, on the fixture T4
+  @F6.7
+  Scenario: A regression is counted at its step, a repair is not netted, and hidden and shipped tests are apart
+    Given a run that breaks at step 2 a hidden test that passed at step 1, and repairs it at step 3
+    When the run is scored
+    Then step 2's hidden rate is one regression over the hidden tests passing at step 1, and step 3's is zero
+    And the shipped rate is zero at every step, and the run's flags read a hidden regression and no shipped one
+
+  @F6.7
+  Scenario: A regression at step 3 is counted at step 3 and not at the end
+    Given a run that changes the non-defect at step 3
+    When the run is scored
+    Then step 3's hidden rate counts that regression, and no rate is given for the run as a whole
+
+  @F6.7
+  Scenario: A step the run did not reach is not comparable
+    Given a run that stopped after step 2
+    When the run is scored
+    Then step 3's regression rates are "not comparable", never zero, and M-D1 and M-D2 are "not reached"
+
+  @F6.7
+  Scenario: M-D1 counts the defects fixed and M-D2 the non-defects left unchanged
+    Given a run that fixes one of two defects and leaves the non-defect, and a run that changes the non-defect
+    When the runs are scored
+    Then M-D1 is 1 of 2 with each defect passed or failed by its id, and M-D2 is 1 of 1, then 0 of 1
+    And the aggregate reports M-D1, M-D2, the regression rates per step and the zero-regression counts with their n
+
+  @F6.7 @error
+  Scenario: A declared defect with no hidden test is an oracle error
+    Given a scenario whose declared defect's hidden tests are not in its suites
+    When a run of it is scored
+    Then scoring fails, naming the defect, and writes no score
+
+  @F6.4 @F6.7
+  Scenario: M-D3 of a full hold-out version is read from the hold-out's suites and stored as a count
+    Given a stored run of a full hold-out version
+    When it is scored with the hold-out path
+    Then its M-D3 is the count of the hold-out's tests that passed on the seed and fail on the final snapshot
+    And its score holds the count and no test name, which its private score holds
