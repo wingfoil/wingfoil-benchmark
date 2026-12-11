@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 -->
+### N-114 · 2026-12-11 · trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-11T15:36:22Z
+- **Line:** trunk
+- **Element:** trunk:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70
+- **Reason:** work-item.approve@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 waits for the approver
+- **Ready:** yes
+- **Head:** cddadb85
+- **Evidence:** run task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/review/8 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-114 --reason 'Approved work-item.approve@task:task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70 at cddadb85: run task-197-the-held-out-mechanism-a-holdout-full-scenario-version-run-scored-and-published-as-counts-requirements-1.70/review/8 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
