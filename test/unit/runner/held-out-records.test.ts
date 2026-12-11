@@ -30,14 +30,18 @@ function scenarioWith(holdoutRoot: string): Scenario {
 }
 
 describe('sealing a full hold-out run (REQ-RES-06 as amended in 1.70, task-197)', () => {
-  it("carries a resume's move to the private copy: what the copy held at the run's top goes to attempts/<k>/", () => {
+  it("carries a resume's move to the private copy: what the top record lists goes to attempts/<k>/", () => {
     const repo = tempDir('bench-seal-repo-');
     const holdout = tempDir('bench-seal-holdout-');
-    // The private copy as the first attempt's seal left it, one earlier attempt already under attempts/1/.
+    // The private copy as the second attempt's seal left it, one earlier attempt already under attempts/1/.
     write(join(holdout, RUN), {
       'steps/02/transcript.jsonl': 'second attempt\n',
       'launches.json': '[]\n',
       'attempts/1/launches.json': '[1]\n',
+    });
+    // The run's directory on a machine that holds none of them: its committed records only.
+    write(join(repo, RUN), {
+      'run.json': `${JSON.stringify({ held_out: ['attempts/1/launches.json', 'launches.json', 'steps/02/transcript.jsonl'] })}\n`,
     });
 
     moveHeldOutAttempt(join(repo, RUN), scenarioWith(holdout), repo, 2);
@@ -49,6 +53,73 @@ describe('sealing a full hold-out run (REQ-RES-06 as amended in 1.70, task-197)'
     );
     expect(readFileSync(join(holdout, RUN, 'attempts/2/launches.json'), 'utf8')).toBe('[]\n');
     expect(readFileSync(join(holdout, RUN, 'attempts/1/launches.json'), 'utf8')).toBe('[1]\n');
+  });
+
+  it('moves only what the record lists: a file the copy holds that no record names stays where it is', () => {
+    const repo = tempDir('bench-seal-repo-');
+    const holdout = tempDir('bench-seal-holdout-');
+    write(join(holdout, RUN), { 'launches.json': '[]\n', 'stray.txt': 'not this run\n' });
+    write(join(repo, RUN), { 'run.json': `${JSON.stringify({ held_out: ['launches.json'] })}\n` });
+
+    moveHeldOutAttempt(join(repo, RUN), scenarioWith(holdout), repo, 1);
+
+    expect(readFileSync(join(holdout, RUN, 'attempts/1/launches.json'), 'utf8')).toBe('[]\n');
+    expect(readFileSync(join(holdout, RUN, 'stray.txt'), 'utf8')).toBe('not this run\n');
+    expect(existsSync(join(holdout, RUN, 'attempts/1/stray.txt'))).toBe(false);
+  });
+
+  it('refuses the move, naming the files to synchronise, when a listed file is neither here nor in the copy', () => {
+    const repo = tempDir('bench-seal-repo-');
+    const holdout = tempDir('bench-seal-holdout-');
+    write(join(holdout, RUN), { 'launches.json': '[]\n' });
+    write(join(repo, RUN), {
+      'run.json': `${JSON.stringify({ held_out: ['launches.json', 'steps/01/transcript.jsonl'] })}\n`,
+    });
+
+    expect(() => moveHeldOutAttempt(join(repo, RUN), scenarioWith(holdout), repo, 1)).toThrow(
+      `${RUN} cannot be resumed: neither this checkout nor the private copy holds the held-out files its records ` +
+        `list: steps/01/transcript.jsonl. Copy them to the private copy at ${RUN}/ from the machine that ran it, ` +
+        'then resume',
+    );
+    // Nothing moved: the copy is as it was.
+    expect(readFileSync(join(holdout, RUN, 'launches.json'), 'utf8')).toBe('[]\n');
+    expect(existsSync(join(holdout, RUN, 'attempts'))).toBe(false);
+  });
+
+  it('finishes a move that stopped part-way, and writes from here a listed file the copy lacks', () => {
+    const repo = tempDir('bench-seal-repo-');
+    const holdout = tempDir('bench-seal-holdout-');
+    // launches.json already moved by a move that stopped; the transcript still at the top; the notes in no copy.
+    write(join(holdout, RUN), {
+      'attempts/1/launches.json': '[]\n',
+      'steps/01/transcript.jsonl': 'first attempt\n',
+    });
+    write(join(repo, RUN), {
+      'run.json': `${JSON.stringify({ held_out: ['launches.json', 'notes.md', 'steps/01/transcript.jsonl'] })}\n`,
+      'notes.md': 'held here\n',
+    });
+
+    moveHeldOutAttempt(join(repo, RUN), scenarioWith(holdout), repo, 1);
+
+    expect(readFileSync(join(holdout, RUN, 'attempts/1/launches.json'), 'utf8')).toBe('[]\n');
+    expect(readFileSync(join(holdout, RUN, 'attempts/1/steps/01/transcript.jsonl'), 'utf8')).toBe(
+      'first attempt\n',
+    );
+    expect(readFileSync(join(holdout, RUN, 'attempts/1/notes.md'), 'utf8')).toBe('held here\n');
+    expect(existsSync(join(holdout, RUN, 'steps'))).toBe(false);
+  });
+
+  it('fails the seal, rather than list it, when an earlier held-out file is neither here nor in the copy', () => {
+    const repo = tempDir('bench-seal-repo-');
+    const holdout = tempDir('bench-seal-holdout-');
+    write(join(repo, RUN), {
+      'run.json': '{}\n',
+      'attempts/1/run.json': `${JSON.stringify({ held_out: ['steps/02/transcript.jsonl'] })}\n`,
+    });
+
+    expect(() => sealHeldOut(join(repo, RUN), scenarioWith(holdout), repo)).toThrow(
+      `the private copy of ${RUN} lost held-out files its records list: attempts/1/steps/02/transcript.jsonl`,
+    );
   });
 
   it("keeps in the copy and the list an earlier attempt's held-out files this machine does not hold", () => {

@@ -123,6 +123,38 @@ describe("a full hold-out run's files, as a run with a review loop and a resume 
     );
   });
 
+  it("refuses a resume, before anything runs, where neither the checkout nor the copy holds attempt 1's files (round 3, SF-E)", async () => {
+    const { root, holdout, checked } = hxLoopCampaign();
+    const first = await runCampaign(checked, {
+      ...doubles({ errorOf: (request) => (request.step === 2 ? 'the network failed' : undefined) }),
+      reviewer: { agent: reviewerDouble(() => findingsMessage()) },
+    });
+    const outputDir = first.runs[0]?.outputDir ?? '';
+    const record = JSON.parse(readFileSync(join(outputDir, 'run.json'), 'utf8')) as { held_out: string[] };
+    // Another machine whose copy lacks attempt 1: its files are in neither place.
+    const copy = join(holdout, relative(root, outputDir));
+    for (const path of record.held_out) {
+      rmSync(join(outputDir, path));
+      rmSync(join(copy, path));
+    }
+    const ports = doubles();
+
+    await expect(
+      runCampaign(
+        checked,
+        { ...ports, reviewer: { agent: reviewerDouble(() => findingsMessage()) } },
+        { resume: first.execution },
+      ),
+    ).rejects.toThrow(
+      `${relative(root, outputDir)} cannot be resumed: neither this checkout nor the private copy holds the held-out ` +
+        `files its records list: ${record.held_out.join(', ')}.`,
+    );
+    expect(ports.recorded.steps).toEqual([]);
+    // The run's directory and the copy are as they were: nothing moved to attempts/.
+    expect(filesOf(outputDir).some((path) => path.startsWith('attempts/'))).toBe(false);
+    expect(readdirSync(copy).includes('attempts')).toBe(false);
+  });
+
   it("redacts the text of every committed record, an earlier attempt's included", async () => {
     const { outputDir } = await resumedElsewhere();
     const earlier = JSON.parse(readFileSync(join(outputDir, 'attempts', '1', 'run.json'), 'utf8')) as {
