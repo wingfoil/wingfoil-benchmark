@@ -1,4 +1,6 @@
 export { fail, formatPath, ok } from './result.js';
+export { callEnd, testCalls } from './js-source.js';
+export type { TestCall } from './js-source.js';
 export type { Issue, Result } from './result.js';
 export {
   CATEGORIES,
@@ -9,7 +11,6 @@ export {
   SCENARIO_ID,
   SCENARIO_VERSION,
   scenarioSchema,
-  TEST_CALL,
   TEST_KEY_SEPARATOR,
   testNameOf,
   testNamesIn,

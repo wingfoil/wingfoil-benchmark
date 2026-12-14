@@ -1,10 +1,13 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
-import { leakScanSchema, parseWith, readYamlFile, TEST_CALL, testsDecision } from '../core/index.js';
+import { callEnd, leakScanSchema, parseWith, readYamlFile, testCalls, testsDecision } from '../core/index.js';
 import type { Issue, LeakScanDeclarations, Result, Scenario } from '../core/index.js';
 
 import type { HoldoutAdditions } from './holdout.js';
+
+// The call reader lives in core, beside the one test-call reader; it stays importable from here.
+export { callEnd };
 
 /**
  * The leak scan (REQ-FMT-08, task-017 Design): what a run's agent sees — the step prompts and the seed —
@@ -107,22 +110,23 @@ export function factLiterals(
   const outside: string[] = [];
   let unclosed: { fact: string; name: string } | undefined;
   let from = 0;
-  for (const match of text.matchAll(TEST_CALL)) {
-    if (match.index < from) continue;
-    const name = (match[2] ?? '').replace(/\\(.)/g, '$1');
+  // The calls are the ones validate and scoring read (testCalls): a commented-out or quoted `it('F1: …')` is no call.
+  for (const call of testCalls(text)) {
+    if (call.index < from) continue;
+    const name = call.name;
     const fact = facts.find((id) => testsDecision(name, id));
     if (fact === undefined) continue;
-    const end = callEnd(text, text.indexOf('(', match.index));
+    const end = callEnd(text, text.indexOf('(', call.index));
     // Fails closed (task-197's review round 2): a call this reader cannot close gives its fact nothing, and the rest of
     // the file, that call included, stays the file's other content, scanned against every prompt; the caller says so.
     if (end === undefined) {
       unclosed = { fact, name };
       break;
     }
-    outside.push(text.slice(from, match.index));
+    outside.push(text.slice(from, call.index));
     others.add(name);
     const own = byFact.get(fact) ?? [];
-    for (const literal of oracleLiterals(text.slice(match.index, end), minLength)) {
+    for (const literal of oracleLiterals(text.slice(call.index, end), minLength)) {
       if (literal !== name && !own.includes(literal)) own.push(literal);
     }
     byFact.set(fact, own);
@@ -135,131 +139,6 @@ export function factLiterals(
     others: [...others].filter((literal) => literal.length >= minLength),
     ...(unclosed === undefined ? {} : { unclosed }),
   };
-}
-
-/**
- * Where the call whose `(` is at `open` ends: just past its matching `)`, skipping comments, strings, template literals
- * and regular expressions. Undefined when it is never closed, or a token inside it is not (task-197's review round 2):
- * the caller then fails closed, never reading the file's end as the call's.
- */
-export function callEnd(text: string, open: number): number | undefined {
-  return pairEnd(text, open, '(', ')');
-}
-
-/** Just past the `close` matching the `open` character at `at`, tokens inside skipped; undefined when there is none. */
-function pairEnd(text: string, at: number, open: string, close: string): number | undefined {
-  let depth = 0;
-  let index = at;
-  while (index < text.length) {
-    const skipped = tokenEnd(text, index);
-    if (skipped === null) return undefined;
-    if (skipped !== undefined) {
-      index = skipped;
-      continue;
-    }
-    const char = text[index];
-    if (char === open) depth += 1;
-    else if (char === close) {
-      depth -= 1;
-      if (depth === 0) return index + 1;
-    }
-    index += 1;
-  }
-  return undefined;
-}
-
-/**
- * Just past the token that opens at `at`, when one does: a comment, a string, a template literal or a regular
- * expression. `null` when it opens there and never closes; undefined when none opens there.
- */
-function tokenEnd(text: string, at: number): number | null | undefined {
-  const char = text[at];
-  if (char === '/' && text[at + 1] === '/') {
-    const end = text.indexOf('\n', at);
-    return end === -1 ? text.length : end;
-  }
-  if (char === '/' && text[at + 1] === '*') {
-    const end = text.indexOf('*/', at + 2);
-    return end === -1 ? null : end + 2;
-  }
-  if (char === "'" || char === '"' || char === '`') return stringEnd(text, at, char);
-  if (char === '/' && opensRegex(text, at)) return regexEnd(text, at);
-  return undefined;
-}
-
-/**
- * Just past the string that opens at `at` with `quote`: escapes skipped, a template's `${…}` read as code. `null` when
- * it never closes, or a quoted string meets the end of its line.
- */
-function stringEnd(text: string, at: number, quote: string): number | null {
-  let index = at + 1;
-  while (index < text.length) {
-    const char = text[index];
-    if (char === '\\') index += 2;
-    else if (char === quote) return index + 1;
-    else if (char === '\n' && quote !== '`') return null;
-    else if (quote === '`' && char === '$' && text[index + 1] === '{') {
-      const end = pairEnd(text, index + 1, '{', '}');
-      if (end === undefined) return null;
-      index = end;
-    } else index += 1;
-  }
-  return null;
-}
-
-/** The words after which a `/` starts a regular expression, not a division. */
-const BEFORE_REGEX = new Set([
-  'return',
-  'typeof',
-  'case',
-  'do',
-  'else',
-  'in',
-  'of',
-  'void',
-  'yield',
-  'await',
-  'delete',
-  'throw',
-  'new',
-]);
-
-/**
- * Whether the `/` at `at` starts a regular expression: when what stands before it, blanks aside, is the text's start, an
- * operator or punctuation that a value follows (`(`, `,`, `=`, `:`, `[`, `!`, `&`, `|`, `?`, `{`, `}`, `;`, an
- * arithmetic or comparison sign), or a word such as `return`. After a name, a number, `)` or `]` it is a division.
- */
-function opensRegex(text: string, at: number): boolean {
-  let index = at - 1;
-  while (index >= 0 && /\s/.test(text[index] ?? '')) index -= 1;
-  if (index < 0) return true;
-  const before = text[index] ?? '';
-  if ('(,=:[!&|?{};+-*%<>~^'.includes(before)) return true;
-  if (!/[\w$]/.test(before)) return false;
-  const word = /[\w$]+$/.exec(text.slice(0, index + 1))?.[0] ?? '';
-  return BEFORE_REGEX.has(word);
-}
-
-/** Just past the regular expression that opens at `at`, its flags included: `null` when its line ends first. */
-function regexEnd(text: string, at: number): number | null {
-  let inClass = false;
-  let index = at + 1;
-  while (index < text.length) {
-    const char = text[index];
-    if (char === '\\') index += 2;
-    else if (char === '\n') return null;
-    else {
-      if (char === '[') inClass = true;
-      else if (char === ']') inClass = false;
-      else if (char === '/' && !inClass) {
-        index += 1;
-        while (/[a-z]/i.test(text[index] ?? '')) index += 1;
-        return index;
-      }
-      index += 1;
-    }
-  }
-  return null;
 }
 
 /**

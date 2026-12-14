@@ -2,6 +2,7 @@ import { isAbsolute, posix } from 'node:path';
 import { z } from 'zod';
 
 import type { ConfiguredRecord } from './configured.js';
+import { testCalls } from './js-source.js';
 
 /** The benchmark categories A–G (09_experiment-design.md). */
 export const CATEGORIES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
@@ -637,51 +638,13 @@ export function testNameOf(key: string): string {
 }
 
 /**
- * A test's call and its name: `it('…'`, `test("…"`, with any modifier such as `it.skip(`. The call is not a method of
- * something (`/re/.test('…')`, `obj.it('…')`). A table (`it.each(rows)('D1: %s')`) is not matched: its names are the
- * runner's expansion of a template, which text cannot give, so a decision named only by one is refused by validate.
- */
-export const TEST_CALL = /(?<![\w$.])(?:it|test)(?:\.\w+)?\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
-
-/** Source text with its comments blanked, for {@link testNamesIn} (a `//` inside a quoted string stays). */
-function withoutComments(text: string): string {
-  let out = '';
-  let quote = '';
-  for (let at = 0; at < text.length; at += 1) {
-    const char = text.charAt(at);
-    const next = text.charAt(at + 1);
-    if (quote !== '') {
-      out += char;
-      if (char === '\\') {
-        out += next;
-        at += 1;
-      } else if (char === quote || (char === '\n' && quote !== '`')) {
-        quote = '';
-      }
-    } else if (char === '/' && next === '/') {
-      while (at < text.length && text.charAt(at) !== '\n') at += 1;
-      out += '\n';
-    } else if (char === '/' && next === '*') {
-      const end = text.indexOf('*/', at + 2);
-      at = end === -1 ? text.length : end + 1;
-      out += ' ';
-    } else {
-      if (char === "'" || char === '"' || char === '`') quote = char;
-      out += char;
-    }
-  }
-  return out;
-}
-
-/**
  * The names of the tests a suite file declares, read as text (no test runs): what `scenario validate` reads where
- * scoring reads the names the runner reports, both through {@link testsDecision}. A `describe` title, a message, a
- * commented-out test or a method call is not a test's name.
+ * scoring reads the names the runner reports, both through {@link testsDecision}. The calls are {@link testCalls}': a
+ * `describe` title, a message, a commented-out test, a quote or a backtick inside a regular expression, or a method
+ * call is not a test's name. An `it.each(rows)('D1: %s')` is not read (see there).
  */
 export function testNamesIn(text: string): string[] {
-  return [...withoutComments(text).matchAll(TEST_CALL)].map((match) =>
-    (match[2] ?? '').replace(/\\(.)/g, '$1'),
-  );
+  return testCalls(text).map((call) => call.name);
 }
 
 /** The separator of a test key (`file > describe > name`): a name holding it would be read by {@link testNameOf} as its last part. */

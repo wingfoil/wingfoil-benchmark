@@ -431,24 +431,24 @@ function itemIssues(spec: ScenarioFile, dir: string, checkTests: boolean): Issue
     list.map((item, index) => ({ id: item.id, at: `oracle.${field}[${index}]` })),
   );
   // The names the suites' tests declare, through the matcher scoring uses (testsDecision): not any quoted text.
-  const names = checkTests
-    ? spec.oracle.suites.flatMap((suite) =>
+  const perSuite = checkTests
+    ? spec.oracle.suites.map((suite) =>
         testFilesBelow(resolve(dir, suite.dir)).flatMap((file) => testNamesIn(readText(file))),
       )
     : [];
-  if (checkTests) {
-    spec.oracle.suites.forEach((suite, index) => {
-      const named = testFilesBelow(resolve(dir, suite.dir))
-        .flatMap((file) => testNamesIn(readText(file)))
-        .filter((name) => name.includes(TEST_KEY_SEPARATOR));
-      for (const name of named) {
+  const names = perSuite.flat();
+  // A name of a declared id must not hold the key separator: scoring would read its last part (the other tests of the
+  // suites, which no declared id names, are not checked: nothing reads their names).
+  perSuite.forEach((suiteNames, index) => {
+    for (const name of suiteNames) {
+      if (name.includes(TEST_KEY_SEPARATOR) && declared.some(({ id }) => testsDecision(name, id))) {
         issues.push({
           path: `oracle.suites[${index}].dir`,
           message: `holds a test named '${name}': a name must not contain '${TEST_KEY_SEPARATOR}', which scoring reads as the end of a describe title`,
         });
       }
-    });
-  }
+    }
+  });
   declared.forEach(({ id, at }, index) => {
     const earlier = declared.findIndex((other) => other.id === id);
     if (earlier < index) {
@@ -477,12 +477,17 @@ function shippedIssues(spec: ScenarioFile, dir: string, shippedDir: string): Iss
     return [{ path, message: `directory '${shippedDir}' does not exist in the seed` }];
   }
   const inSeed = relative(seed, target);
-  if (inSeed === '' || inSeed === '..' || inSeed.startsWith(`..${sep}`) || isAbsolute(inSeed)) {
+  if (inSeed === '') {
     return [
       {
         path,
         message: `directory '${shippedDir}' must be a directory below the seed's root, not the root itself`,
       },
+    ];
+  }
+  if (inSeed === '..' || inSeed.startsWith(`..${sep}`) || isAbsolute(inSeed)) {
+    return [
+      { path, message: `directory '${shippedDir}' lies outside the seed: it must be a directory below it` },
     ];
   }
   const files = filesOf(target, '');
@@ -495,9 +500,20 @@ function shippedIssues(spec: ScenarioFile, dir: string, shippedDir: string): Iss
       },
     ];
   }
-  // An empty census would read zero shipped regression with no test behind it.
-  return files.length === 0
-    ? [{ path, message: `directory '${shippedDir}' holds no test file: the shipped suite would be empty` }]
+  // An empty census would read zero shipped regression with no test behind it: files with no test call are no census.
+  if (files.length === 0) {
+    return [
+      { path, message: `directory '${shippedDir}' holds no test file: the shipped suite would be empty` },
+    ];
+  }
+  const tests = files.flatMap((file) => testNamesIn(readText(resolve(target, file))));
+  return tests.length === 0
+    ? [
+        {
+          path,
+          message: `directory '${shippedDir}' declares no test (no it or test call): the shipped suite would be empty`,
+        },
+      ]
     : [];
 }
 
