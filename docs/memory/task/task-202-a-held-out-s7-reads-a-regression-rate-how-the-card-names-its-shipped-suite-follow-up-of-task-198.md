@@ -2,7 +2,7 @@
 id: task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198
 type: task
 title: "A held-out S7 reads a regression rate: how the card names its shipped suite (follow-up of task-198)"
-status: draft
+status: pending
 release: v0.4
 wave: W22
 features: [F6.7]
