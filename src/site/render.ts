@@ -782,10 +782,12 @@ function defectsHtml(model: SiteModel, scenario: ScenarioRow): string {
     const zeroShipped = regression.zero_regression_shipped;
     const left = regression.no_comparable_step ?? [];
     html +=
-      `<li>${armHtml(model, group.arm)}: zero regression in ${zero.passed}/${zero.total} runs (hidden tests) ` +
-      `and ${zeroShipped.passed}/${zeroShipped.total} runs (shipped tests)` +
-      (left.length === 0 ? '' : e(`; left out, no step comparable: ${runNames(left)}`)) +
-      '</li>\n';
+      zero.total === 0
+        ? `<li>${armHtml(model, group.arm)}: ${e(`no run compared a step; left out: ${runNames(left)}`)}</li>\n`
+        : `<li>${armHtml(model, group.arm)}: zero regression in ${zero.passed}/${zero.total} runs (hidden tests) ` +
+          `and ${zeroShipped.passed}/${zeroShipped.total} runs (shipped tests)` +
+          (left.length === 0 ? '' : e(`; left out, no step comparable: ${runNames(left)}`)) +
+          '</li>\n';
   }
   return html + '</ul>\n';
 }

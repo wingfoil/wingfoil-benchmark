@@ -633,20 +633,59 @@ export function testsDecision(testName: string, id: string): boolean {
 
 /** The last element of a test key (`file > describe > name`): the test's own name, which {@link testsDecision} reads. */
 export function testNameOf(key: string): string {
-  return key.slice(key.lastIndexOf(' > ') + 3);
+  return key.slice(key.lastIndexOf(TEST_KEY_SEPARATOR) + TEST_KEY_SEPARATOR.length);
 }
 
-/** A test's call and its name: `it('…'`, `test("…"`, with any modifier such as `it.skip(`. */
-export const TEST_CALL = /\b(?:it|test)(?:\.\w+)?\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+/**
+ * A test's call and its name: `it('…'`, `test("…"`, with any modifier such as `it.skip(`. The call is not a method of
+ * something (`/re/.test('…')`, `obj.it('…')`). A table (`it.each(rows)('D1: %s')`) is not matched: its names are the
+ * runner's expansion of a template, which text cannot give, so a decision named only by one is refused by validate.
+ */
+export const TEST_CALL = /(?<![\w$.])(?:it|test)(?:\.\w+)?\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+
+/** Source text with its comments blanked, for {@link testNamesIn} (a `//` inside a quoted string stays). */
+function withoutComments(text: string): string {
+  let out = '';
+  let quote = '';
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text.charAt(at);
+    const next = text.charAt(at + 1);
+    if (quote !== '') {
+      out += char;
+      if (char === '\\') {
+        out += next;
+        at += 1;
+      } else if (char === quote || (char === '\n' && quote !== '`')) {
+        quote = '';
+      }
+    } else if (char === '/' && next === '/') {
+      while (at < text.length && text.charAt(at) !== '\n') at += 1;
+      out += '\n';
+    } else if (char === '/' && next === '*') {
+      const end = text.indexOf('*/', at + 2);
+      at = end === -1 ? text.length : end + 1;
+      out += ' ';
+    } else {
+      if (char === "'" || char === '"' || char === '`') quote = char;
+      out += char;
+    }
+  }
+  return out;
+}
 
 /**
  * The names of the tests a suite file declares, read as text (no test runs): what `scenario validate` reads where
- * scoring reads the names the runner reports, both through {@link testsDecision}. A `describe` title or a message is
- * not a test's name.
+ * scoring reads the names the runner reports, both through {@link testsDecision}. A `describe` title, a message, a
+ * commented-out test or a method call is not a test's name.
  */
 export function testNamesIn(text: string): string[] {
-  return [...text.matchAll(TEST_CALL)].map((match) => (match[2] ?? '').replace(/\\(.)/g, '$1'));
+  return [...withoutComments(text).matchAll(TEST_CALL)].map((match) =>
+    (match[2] ?? '').replace(/\\(.)/g, '$1'),
+  );
 }
+
+/** The separator of a test key (`file > describe > name`): a name holding it would be read by {@link testNameOf} as its last part. */
+export const TEST_KEY_SEPARATOR = ' > ';
 
 /**
  * What a full hold-out version holds besides a public one's (REQ-FMT-04 as amended in 1.70): where its held-out content

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { basename, join, relative, resolve, sep } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import {
   ARM_NAME,
@@ -16,6 +16,7 @@ import {
   satisfies,
   satisfiesWords,
   scenarioSchema,
+  TEST_KEY_SEPARATOR,
   testNamesIn,
   testsDecision,
 } from '../core/index.js';
@@ -92,7 +93,11 @@ export function loadScenario(
     hash: scenarioHash(dir),
     checkDecisions: true,
     checkItemTests: true,
-    issues: [...identityIssues(spec, id, version), ...suiteStepIssues(spec)],
+    issues: [
+      ...identityIssues(spec, id, version),
+      ...suiteStepIssues(spec),
+      ...everyStepIssues(spec, spec.oracle.shipped !== undefined),
+    ],
   });
 }
 
@@ -132,6 +137,7 @@ function loadHeldOut(
   const issues = [
     ...identityIssues(card, id, version),
     ...suiteStepIssues(card),
+    ...everyStepIssues(card, false),
     ...publicTreeIssues(dir),
     ...cardDecisionIssues(card),
   ];
@@ -430,6 +436,19 @@ function itemIssues(spec: ScenarioFile, dir: string, checkTests: boolean): Issue
         testFilesBelow(resolve(dir, suite.dir)).flatMap((file) => testNamesIn(readText(file))),
       )
     : [];
+  if (checkTests) {
+    spec.oracle.suites.forEach((suite, index) => {
+      const named = testFilesBelow(resolve(dir, suite.dir))
+        .flatMap((file) => testNamesIn(readText(file)))
+        .filter((name) => name.includes(TEST_KEY_SEPARATOR));
+      for (const name of named) {
+        issues.push({
+          path: `oracle.suites[${index}].dir`,
+          message: `holds a test named '${name}': a name must not contain '${TEST_KEY_SEPARATOR}', which scoring reads as the end of a describe title`,
+        });
+      }
+    });
+  }
   declared.forEach(({ id, at }, index) => {
     const earlier = declared.findIndex((other) => other.id === id);
     if (earlier < index) {
@@ -442,20 +461,6 @@ function itemIssues(spec: ScenarioFile, dir: string, checkTests: boolean): Issue
   });
   const shipped = spec.oracle.shipped;
   if (shipped !== undefined) issues.push(...shippedIssues(spec, dir, shipped.dir));
-  // REQ-SCO-17 and REQ-SCO-19 read the tests of both steps k − 1 and k, and the final's: a suite not bound to every step
-  // would leave some tests out of a rate, so a scenario that declares any of them binds every suite to every step.
-  if (declared.length > 0 || shipped !== undefined) {
-    const every = spec.steps.map((_, index) => index + 1);
-    spec.oracle.suites.forEach((suite, index) => {
-      const missing = every.filter((n) => !suite.after_steps.includes(n));
-      if (missing.length > 0) {
-        issues.push({
-          path: `oracle.suites[${index}].after_steps`,
-          message: `must hold every step (a scenario with defects, non-defects or a shipped suite scores every suite at each step); missing ${missing.join(', ')}`,
-        });
-      }
-    });
-  }
   return issues;
 }
 
@@ -472,7 +477,7 @@ function shippedIssues(spec: ScenarioFile, dir: string, shippedDir: string): Iss
     return [{ path, message: `directory '${shippedDir}' does not exist in the seed` }];
   }
   const inSeed = relative(seed, target);
-  if (inSeed === '' || inSeed.startsWith('..')) {
+  if (inSeed === '' || inSeed === '..' || inSeed.startsWith(`..${sep}`) || isAbsolute(inSeed)) {
     return [
       {
         path,
@@ -480,15 +485,20 @@ function shippedIssues(spec: ScenarioFile, dir: string, shippedDir: string): Iss
       },
     ];
   }
-  const others = filesOf(target, '').filter((file) => !TEST_FILE.test(file));
-  return others.length === 0
-    ? []
-    : [
-        {
-          path,
-          message: `directory '${shippedDir}' holds files that are not test files: ${others.join(', ')}`,
-        },
-      ];
+  const files = filesOf(target, '');
+  const others = files.filter((file) => !TEST_FILE.test(file));
+  if (others.length > 0) {
+    return [
+      {
+        path,
+        message: `directory '${shippedDir}' holds files that are not test files: ${others.join(', ')}`,
+      },
+    ];
+  }
+  // An empty census would read zero shipped regression with no test behind it.
+  return files.length === 0
+    ? [{ path, message: `directory '${shippedDir}' holds no test file: the shipped suite would be empty` }]
+    : [];
 }
 
 /** A test file of a suite, as the scoring reads one: `*.test.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs`. */
@@ -762,6 +772,37 @@ function identityIssues(
     issues.push({ path: 'version', message: `'${spec.version}' differs from its directory '${version}'` });
   }
   return issues;
+}
+
+/**
+ * REQ-SCO-17 and REQ-SCO-19 read the tests of both steps k − 1 and k, and the final's: a suite not bound to every step
+ * would leave some tests out of a rate, so a scenario that declares any defect, non-defect or shipped suite binds every
+ * suite to every step. It needs the declarations only, so a card is checked on every read, as a public version is.
+ */
+function everyStepIssues(
+  spec: {
+    readonly steps: readonly unknown[];
+    readonly oracle: {
+      readonly suites: readonly { readonly after_steps: readonly number[] }[];
+      readonly defects: readonly unknown[];
+      readonly non_defects: readonly unknown[];
+    };
+  },
+  hasShipped: boolean,
+): Issue[] {
+  if (spec.oracle.defects.length === 0 && spec.oracle.non_defects.length === 0 && !hasShipped) return [];
+  const every = spec.steps.map((_, index) => index + 1);
+  return spec.oracle.suites.flatMap((suite, index): Issue[] => {
+    const missing = every.filter((n) => !suite.after_steps.includes(n));
+    return missing.length === 0
+      ? []
+      : [
+          {
+            path: `oracle.suites[${index}].after_steps`,
+            message: `must hold every step (a scenario with defects, non-defects or a shipped suite scores every suite at each step); missing ${missing.join(', ')}`,
+          },
+        ];
+  });
 }
 
 /** A suite may only be scored after a step the scenario declares (dl-001). */

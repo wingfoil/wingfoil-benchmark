@@ -47,7 +47,7 @@ describe('S7 declarations, review round 2 of task-198', () => {
     expect(issues[0]?.message).toContain('no test file');
   });
 
-  it("D: accepts a seed subdirectory whose name starts with two dots; it is not outside the seed", () => {
+  it('D: accepts a seed subdirectory whose name starts with two dots; it is not outside the seed', () => {
     const issues = issuesOf((dir) => {
       mkdirSync(join(dir, 'seed', '..shipped'));
       writeFileSync(join(dir, 'seed', '..shipped', 'a.test.ts'), "it('a', () => {});\n");
@@ -71,7 +71,10 @@ describe('S7 declarations, review round 2 of task-198', () => {
       const loaded = loadScenario(join(root, 'scenarios'), HX.id, HX.version, { holdout, read });
       expect(loaded.ok, read).toBe(false);
       const issues = loaded.ok ? [] : loaded.issues;
-      expect(issues.map((issue) => issue.path), read).toContain('oracle.suites[0].after_steps');
+      expect(
+        issues.map((issue) => issue.path),
+        read,
+      ).toContain('oracle.suites[0].after_steps');
     }
   });
 

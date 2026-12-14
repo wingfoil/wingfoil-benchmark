@@ -10,6 +10,7 @@ export {
   SCENARIO_VERSION,
   scenarioSchema,
   TEST_CALL,
+  TEST_KEY_SEPARATOR,
   testNameOf,
   testNamesIn,
   testsDecision,
