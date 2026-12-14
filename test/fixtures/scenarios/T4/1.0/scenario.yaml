@@ -1,0 +1,29 @@
+# A scenario with defects, non-defects and a shipped suite, for S7's metrics' own tests (task-198, requirements
+# 1.70). Not benchmark content: an invented ledger, unrelated to S7. Three steps; two defects (DF1, DF2) and one
+# non-defect (ND1), each tested by the hidden tests named `<id>:`; the seed ships its own characterization tests.
+id: T4
+version: '1.0'
+categories:
+  primary: D
+  secondary: []
+profiles: [solo-developer]
+gqm: [Q-D3]
+capabilities: []
+seed: seed
+steps:
+  - n: 1
+    prompt_file: prompts/01.md
+  - n: 2
+    prompt_file: prompts/02.md
+  - n: 3
+    prompt_file: prompts/03.md
+oracle:
+  suites:
+    - { id: ledger, dir: oracle/hidden, after_steps: [1, 2, 3] }
+  defects:
+    - { id: DF1 }
+    - { id: DF2 }
+  non_defects:
+    - { id: ND1 }
+  shipped: { dir: test }
+holdout: none

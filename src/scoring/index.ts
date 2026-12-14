@@ -32,6 +32,8 @@ export type { AstFinding, AstRunner } from './ast.js';
 export { costMetrics } from './cost.js';
 export type { CostFigures, CostRequest, CostScore, SetupCost, StepCost, Tokens } from './cost.js';
 export { mD3, mF1, mF2 } from './continuity.js';
+export { mDItems, regressionOf, stepTests } from './regression.js';
+export type { MDScore, RegressionScore, RegressionStep, StepRegression, StepTests } from './regression.js';
 export type {
   DecisionOutcome,
   DecisionScore,

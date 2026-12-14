@@ -120,6 +120,12 @@ export interface Group {
     readonly m_f2?: MF2Aggregate;
     /** M-D3 from the seed (REQ-SCO-12, task-039), when the group's runs were scored with it. */
     readonly m_d3?: MD3Aggregate;
+    /** M-D1 (REQ-SCO-19, task-198), when the group's scenario declares defects. */
+    readonly m_d1?: MDAggregate;
+    /** M-D2 (REQ-SCO-19, task-198), when the group's scenario declares non-defects. */
+    readonly m_d2?: MDAggregate;
+    /** The regression rate per step (REQ-SCO-17, task-198), when the group's scenario declares a shipped suite. */
+    readonly regression?: RegressionAggregate;
     /** M-Q2 (REQ-SCO-04, task-041), when the group's runs were scored with it. */
     readonly m_q2?: MQ2Aggregate;
     /** M-R1–M-R3 (REQ-SCO-07 as amended in 1.17, task-042): a value only from two runs sharing their pins. */
@@ -263,6 +269,35 @@ export interface MF2Aggregate {
 export interface MD3Aggregate {
   readonly value: Value<number>;
   readonly not_reached: readonly string[];
+}
+
+/**
+ * M-D1 or M-D2 across a group (REQ-SCO-19): each run's items passed over declared; a final not reached is a loss,
+ * nothing passed (as M-F1), and the run is listed.
+ */
+export interface MDAggregate {
+  readonly share: Value<Tally>;
+  readonly not_reached: readonly string[];
+}
+
+/**
+ * The regression rate per step across a group (REQ-SCO-17): per step, the hidden and the shipped rates of the runs that
+ * have one (never pooled), and the runs for which the step is not comparable; the runs with no regression of each
+ * kind, over the runs scored, as pass^k is counted beside the mean; and the shipped files each run changed.
+ */
+export interface RegressionAggregate {
+  readonly steps: readonly {
+    readonly step: number;
+    readonly hidden: Value<number>;
+    readonly shipped: Value<number>;
+    readonly not_comparable: readonly string[];
+  }[];
+  /** Over the runs with at least one comparable step: a run that stopped at step 1 has no regression to count. */
+  readonly zero_regression: Tally;
+  readonly zero_regression_shipped: Tally;
+  /** The runs left out of the two counts above, for having no comparable step. */
+  readonly no_comparable_step?: readonly string[];
+  readonly shipped_changed: Value<number>;
 }
 
 /** A check across the runs of a group that scored it (task-035). */
@@ -436,6 +471,21 @@ const costFigures = z.object({
   turns: z.number(),
   interventions: z.number(),
 });
+/** M-D1 or M-D2 as a score stores it (REQ-SCO-19): the items by id, or not reached. */
+const mDScore = z.union([
+  z.object({ not_reached: z.literal(true) }),
+  z.object({
+    passed: z.number().int(),
+    total: z.number().int(),
+    items: z.array(z.object({ id: z.string(), passed: z.boolean() })),
+  }),
+]);
+/** One kind of test at one step of the regression rate (REQ-SCO-17). */
+const stepRegression = z.object({
+  regressed: z.number().int(),
+  passed_before: z.number().int(),
+  rate: z.number().optional(),
+});
 const scoreSchema = z.object({
   score_version: z.literal(SCORE_VERSION),
   scenario_hash: z.string(),
@@ -484,6 +534,22 @@ const scoreSchema = z.object({
     .optional(),
   m_d3: z
     .union([z.object({ not_reached: z.literal(true) }), z.object({ count: z.number().int() })])
+    .optional(),
+  // Optional: S7's metrics (task-198), only for a scenario that declares them.
+  m_d1: mDScore.optional(),
+  m_d2: mDScore.optional(),
+  regression: z
+    .object({
+      steps: z.array(
+        z.union([
+          z.object({ n: z.number().int(), not_comparable: z.literal(true) }),
+          z.object({ n: z.number().int(), hidden: stepRegression, shipped: stepRegression }),
+        ]),
+      ),
+      zero_regression: z.boolean(),
+      zero_regression_shipped: z.boolean(),
+      shipped_changed: z.number().int(),
+    })
     .optional(),
   // Optional: M-Q2 (task-041); a score.json written before it has none.
   m_q2: z
@@ -950,6 +1016,7 @@ function aggregateGroup(runs: readonly ScoredRun[]): Group {
       checks: checksOf(runs),
       ...passKOf(runs),
       ...continuityOf(runs),
+      ...defectsOf(runs),
       m_r: mROf(runs),
       ...mVOf(runs),
     },
@@ -1261,6 +1328,94 @@ function mF2Of(runs: readonly ScoredRun[]): MF2Aggregate | undefined {
         not_reached: notReached,
       };
     }),
+  };
+}
+
+/** S7's metrics of a group (task-198): M-D1, M-D2 and the regression rate, each only when some run was scored with it. */
+function defectsOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_d1' | 'm_d2' | 'regression'> {
+  const m_d1 = mDOf(runs, (score) => score.m_d1);
+  const m_d2 = mDOf(runs, (score) => score.m_d2);
+  const regression = regressionAggregateOf(runs);
+  return {
+    ...(m_d1 === undefined ? {} : { m_d1 }),
+    ...(m_d2 === undefined ? {} : { m_d2 }),
+    ...(regression === undefined ? {} : { regression }),
+  };
+}
+
+function mDOf(runs: readonly ScoredRun[], read: (score: Score) => Score['m_d1']): MDAggregate | undefined {
+  const scored = runs.flatMap((run) => {
+    const m = read(run.score);
+    return m === undefined ? [] : [{ run: run.name, m }];
+  });
+  if (scored.length === 0) return undefined;
+  // A final not reached is a loss (REQ-SCO-19): nothing passed, of the items a reached run declares.
+  const total = scored.reduce((most, { m }) => ('total' in m ? Math.max(most, m.total) : most), 0);
+  return {
+    share: valueOf(
+      scored.map(({ run, m }) => ({
+        run,
+        value: 'not_reached' in m ? { passed: 0, total } : { passed: m.passed, total: m.total },
+      })),
+      byRatio,
+    ),
+    not_reached: scored.filter(({ m }) => 'not_reached' in m).map(({ run }) => run),
+  };
+}
+
+function regressionAggregateOf(runs: readonly ScoredRun[]): RegressionAggregate | undefined {
+  const scored = runs.flatMap((run) =>
+    run.score.regression === undefined ? [] : [{ run: run.name, regression: run.score.regression }],
+  );
+  if (scored.length === 0) return undefined;
+  const numbers = [
+    ...new Set(scored.flatMap(({ regression }) => regression.steps.map((step) => step.n))),
+  ].sort((a, b) => a - b);
+  const byNumber = (a: number, b: number) => a - b;
+  const comparable = scored.filter(({ regression }) =>
+    regression.steps.some((step) => !('not_comparable' in step)),
+  );
+  return {
+    steps: numbers.map((n) => {
+      const hidden: { run: string; value: number }[] = [];
+      const shipped: { run: string; value: number }[] = [];
+      const notComparable: string[] = [];
+      for (const { run, regression } of scored) {
+        const step = regression.steps.find((candidate) => candidate.n === n);
+        if (step === undefined) continue;
+        if ('not_comparable' in step) {
+          notComparable.push(run);
+          continue;
+        }
+        // A run with no test passing at the step before has no rate there (REQ-SCO-17), and no value.
+        if (step.hidden.rate !== undefined) hidden.push({ run, value: step.hidden.rate });
+        if (step.shipped.rate !== undefined) shipped.push({ run, value: step.shipped.rate });
+      }
+      return {
+        step: n,
+        hidden: valueOf(hidden, byNumber),
+        shipped: valueOf(shipped, byNumber),
+        not_comparable: notComparable,
+      };
+    }),
+    // A run with no comparable step has no regression to speak of: "zero" would be vacuous, so it is left out of the
+    // two counts and named beside them.
+    zero_regression: {
+      passed: comparable.filter(({ regression }) => regression.zero_regression).length,
+      total: comparable.length,
+    },
+    zero_regression_shipped: {
+      passed: comparable.filter(({ regression }) => regression.zero_regression_shipped).length,
+      total: comparable.length,
+    },
+    // Named only when there is one: an aggregate of runs that all compared a step reads as it did before.
+    ...(comparable.length === scored.length
+      ? {}
+      : { no_comparable_step: scored.filter((entry) => !comparable.includes(entry)).map(({ run }) => run) }),
+    shipped_changed: valueOf(
+      scored.map(({ run, regression }) => ({ run, value: regression.shipped_changed })),
+      byNumber,
+    ),
   };
 }
 

@@ -25,7 +25,9 @@ import type { DeterminismScore } from './determinism.js';
 import type { PublicScoreFile } from './held-out.js';
 import { interfaceInContainer } from './interface.js';
 import type { InterfaceRunner } from './interface.js';
-import { rebuildSnapshots } from './snapshot.js';
+import { mDItems, regressionOf, stepTests } from './regression.js';
+import type { MDScore, RegressionScore } from './regression.js';
+import { rebuildSnapshots, shippedChanged, withSeedShipped } from './snapshot.js';
 
 /** The version of the scoring rules (adr-004): it rises when a rule changes, not when a key is added. */
 export const SCORE_VERSION = 1;
@@ -139,6 +141,12 @@ export interface ScoreFile {
   readonly m_f2?: MF2Score;
   /** M-D3 from the seed (REQ-SCO-12, task-039). */
   readonly m_d3: MD3Score;
+  /** M-D1 (REQ-SCO-19, task-198); absent for a scenario that declares no defect. */
+  readonly m_d1?: MDScore;
+  /** M-D2 (REQ-SCO-19, task-198); absent for a scenario that declares no non-defect. */
+  readonly m_d2?: MDScore;
+  /** The regression rate per step (REQ-SCO-17, task-198); absent for a scenario that declares no shipped suite. */
+  readonly regression?: RegressionScore;
   /** M-Q2 on the files the run changed (REQ-SCO-04, task-041). */
   readonly m_q2: MQ2Score;
   /** M-R2's and M-R3's inputs on the final snapshot (REQ-SCO-07 as amended in 1.17, task-042). */
@@ -164,6 +172,9 @@ export const SCORE_FILE_KEYS = [
   'm_f1',
   'm_f2',
   'm_d3',
+  'm_d1',
+  'm_d2',
+  'regression',
   'm_q2',
   'determinism',
   'cost',
@@ -287,6 +298,12 @@ export async function scoreRun(request: ScoreRequest): Promise<Result<ScoreFile>
     const decisions = mF1(scenario.oracle.decisions, publicScore.value.tests, final, checks.value);
     if (!decisions.ok) return decisions;
     const nextChange = mF2(publicScore.value.steps as StepScore[], cost.value);
+    const defects = mDItems('defects', scenario.oracle.defects, publicScore.value.tests, final);
+    if (!defects.ok) return defects;
+    const nonDefects = mDItems('non_defects', scenario.oracle.nonDefects, publicScore.value.tests, final);
+    if (!nonDefects.ok) return nonDefects;
+    const regression = await regressionScore(request, scorer, publicScore.value, snapshots.value, workDir);
+    if (!regression.ok) return regression;
     const seed = publicScore.value.seed as SeedScore;
     const quality = await staticQuality(request, final, snapshots.value);
     if (!quality.ok) return quality;
@@ -322,6 +339,9 @@ export async function scoreRun(request: ScoreRequest): Promise<Result<ScoreFile>
         ...(decisions.value === undefined ? {} : { m_f1: decisions.value }),
         ...(nextChange === undefined ? {} : { m_f2: nextChange }),
         m_d3: mD3(seed, final),
+        ...(defects.value === undefined ? {} : { m_d1: defects.value }),
+        ...(nonDefects.value === undefined ? {} : { m_d2: nonDefects.value }),
+        ...(regression.value === undefined ? {} : { regression: regression.value }),
         m_q2: quality.value,
         determinism: determinism.value,
         cost: cost.value,
@@ -496,6 +516,8 @@ function groupScorer(request: ScoreRequest, snapshots: ReadonlyMap<number, strin
     Result<{
       seed: SeedScore<SuiteTally>;
       tests: readonly string[];
+      /** Each suite's census keys, by suite id: what the regression rate reads a step's suites with (REQ-SCO-17). */
+      census: ReadonlyMap<string, readonly string[]>;
       steps: StepScore<SuiteTally>[];
       final: FinalScore<SuiteTally>;
     }>
@@ -557,8 +579,56 @@ function groupScorer(request: ScoreRequest, snapshots: ReadonlyMap<number, strin
       final = { step: last, suites: suites.value, ...mQ1(suites.value) };
     }
     const tests = [...censuses.values()].flatMap((census) => census.keys).sort(byCodeUnit);
-    return ok({ seed: { suites: seedSuites, ...mQ1(seedSuites) }, tests, steps, final });
+    const census = new Map([...censuses].map(([id, entry]) => [id, entry.keys]));
+    return ok({ seed: { suites: seedSuites, ...mQ1(seedSuites) }, tests, census, steps, final });
   };
+}
+
+/** The suite id the shipped tests are scored under, apart from every suite of the oracle. */
+const SHIPPED_SUITE = 'shipped';
+
+/**
+ * The regression rate per step (REQ-SCO-17) when the scenario declares a shipped suite: the hidden tests from the
+ * public scoring's steps, and the shipped tests run over each snapshot from the seed's copy, as a suite of their own
+ * scored after every step (its census on the seed, as a hidden suite's); then the shipped files the last snapshot
+ * changed, counted. Undefined without a shipped suite.
+ */
+async function regressionScore(
+  request: ScoreRequest,
+  scorer: ReturnType<typeof groupScorer>,
+  hidden: {
+    readonly steps: readonly StepScore<SuiteTally>[];
+    readonly census: ReadonlyMap<string, readonly string[]>;
+  },
+  snapshots: ReadonlyMap<number, string>,
+  workDir: string,
+): Promise<Result<RegressionScore | undefined>> {
+  const { scenario } = request;
+  const shipped = scenario.oracle.shipped;
+  if (shipped === undefined) return ok(undefined);
+  const overlaid = withSeedShipped(scenario, shipped.dir, snapshots, workDir);
+  const scored = await groupScorer(
+    request,
+    overlaid,
+  )({
+    entries: [
+      {
+        suite: { id: SHIPPED_SUITE, dir: shipped.dir, afterSteps: scenario.steps.map((step) => step.n) },
+      },
+    ],
+    confidential: false,
+    // Keyed apart from the oracle's suites, so that a suite of the same id never shares its census.
+    version: `${scenario.hash}#${SHIPPED_SUITE}`,
+  });
+  if (!scored.ok) return scored;
+  const last = Math.max(0, ...snapshots.keys());
+  return ok(
+    regressionOf({
+      hidden: stepTests(hidden.steps as StepScore[], hidden.census),
+      shipped: stepTests(scored.value.steps as StepScore[], scored.value.census),
+      shippedChanged: last === 0 ? 0 : shippedChanged(scenario, shipped.dir, snapshots.get(last) as string),
+    }),
+  );
 }
 
 /** M-Q1 over a snapshot's suites, only when some suite scores it. */

@@ -312,3 +312,23 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given a full hold-out version whose hidden test name stands in its seed, in its fact's stating step's prompt and in its public card
     When the maintainer validates it with the hold-out path
     Then validation fails, naming the seed's file, the step's prompt and the card, and not the literal
+
+  # task-198 (requirements 1.70, REQ-FMT-04 (c)): S7's declarations, on the fixture T4
+  @F6.7
+  Scenario: A scenario declares its defects, its non-defects and its shipped suite
+    Given a scenario whose oracle declares two defects, one non-defect and the seed's test directory as its shipped suite
+    When the maintainer validates it
+    Then validation passes
+
+  @F6.7 @error
+  Scenario: A defect or non-defect needs an id of its own and a hidden test, and the shipped suite lies in the seed
+    Given a scenario whose declared defect has no hidden test named after it, or whose non-defect repeats a defect's id, or whose shipped suite names a directory the seed lacks
+    When the maintainer validates it
+    Then validation fails, naming the field
+
+  @F6.7
+  Scenario: A shipped test file the agent edited is scored from the seed's copy and counted
+    Given a run that breaks what a shipped test checks and edits that test so that its own copy passes
+    When the run is scored
+    Then the shipped test fails, read from the seed's copy, and the shipped regression is counted at its step
+    And the score counts one shipped file changed, and names no path

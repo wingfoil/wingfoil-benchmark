@@ -21,6 +21,10 @@ const VALUES: Readonly<Record<string, unknown>> = {
   m_f1: { not_reached: true },
   m_f2: { not_reached: true },
   m_d3: { count: 0, names: ['an interface name'] },
+  // S7's metrics (task-198): ids, counts and rates only, kept whole in the public score (REQ-SCO-09 as amended in 1.70).
+  m_d1: { passed: 1, total: 1, items: [{ id: 'DF1', passed: true }] },
+  m_d2: { not_reached: true },
+  regression: { steps: [], zero_regression: true, zero_regression_shipped: true, shipped_changed: 0 },
   m_q2: { measured: ['src/a.ts'], coverage_targets: ['src/a.ts'], lint_errors: 0 },
   determinism: { files: ['src/a.ts'] },
   cost: { steps: [] },

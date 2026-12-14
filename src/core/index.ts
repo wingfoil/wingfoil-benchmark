@@ -1,4 +1,6 @@
 export { fail, formatPath, ok } from './result.js';
+export { callEnd, testCalls } from './js-source.js';
+export type { TestCall } from './js-source.js';
 export type { Issue, Result } from './result.js';
 export {
   CATEGORIES,
@@ -8,7 +10,11 @@ export {
   PROFILES,
   SCENARIO_ID,
   SCENARIO_VERSION,
+  namesId,
   scenarioSchema,
+  TEST_KEY_SEPARATOR,
+  testNameOf,
+  testNamesIn,
   testsDecision,
 } from './scenario.js';
 export type {
@@ -23,6 +29,7 @@ export type {
   ContentCheck,
   Decision,
   DecisionKind,
+  OracleItem,
   DependenciesCheck,
   GateCheck,
   HeldOut,

@@ -61,7 +61,7 @@ export async function storedRun(
     checks?: Readonly<Record<string, string>>;
     /**
      * A scenario of the repository's own `scenarios/` to store a run of, in place of the fixture T3
-     * (task-039), such as `S3`: its steps are then its reference's. With `into`, the one already there,
+     * (task-039), such as `S3`: its steps are then its reference's. `HX` and `T4` are fixtures (task-197, task-198). With `into`, the one already there,
      * or copied in when the repository has none (task-042).
      */
     scenario?: string;
@@ -110,8 +110,8 @@ export async function storedRun(
     const source =
       id === 'T3' || options.variant !== undefined
         ? repoPath('test/fixtures/scenarios/T3')
-        : id === 'HX'
-          ? repoPath('test/fixtures/scenarios/HX')
+        : id === 'HX' || id === 'T4'
+          ? repoPath(`test/fixtures/scenarios/${id}`)
           : repoPath(`scenarios/${id}`);
     cpSync(source, join(root, 'scenarios', id), { recursive: true });
     if (options.variant !== undefined) renameVariant(join(root, 'scenarios', id, '1.0'), options.variant);

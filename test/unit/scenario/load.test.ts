@@ -1,8 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative } from 'node:path';
+import { parse, stringify } from 'yaml';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { loadScenario } from '../../../src/scenario/index.js';
+import { hxHoldout, hxRepository } from '../../support/held-out-fixture.js';
 import { repoPath } from '../../support/paths.js';
 import {
   COMPLETE_FILES,
@@ -90,6 +92,26 @@ describe('loadScenario', () => {
     const result = loadScenario(writeScenario(yaml), 'S9', '1.0');
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.value.oracle).toMatchObject({ checks: [], thirdParty: [] });
+  });
+
+  it("reads a full hold-out card's defects by id, and looks for their tests in the held-out suites (task-198)", () => {
+    const withDefects = (ids: string[]) =>
+      hxRepository((dir) => {
+        const card = parse(readFileSync(join(dir, 'scenario.yaml'), 'utf8')) as {
+          oracle: Record<string, unknown>;
+        };
+        card.oracle.defects = ids.map((id) => ({ id }));
+        writeFileSync(join(dir, 'scenario.yaml'), stringify(card));
+      });
+    const load = (root: string) =>
+      loadScenario(join(root, 'scenarios'), 'HX', '1.0', { holdout: hxHoldout() });
+    const loaded = load(withDefects(['D1']));
+    expect(loaded.ok && loaded.value.oracle.defects).toEqual([{ id: 'D1' }]);
+    expect(loaded.ok && loaded.value.oracle.shipped).toBeUndefined();
+    expect(load(withDefects(['D9']))).toEqual({
+      ok: false,
+      issues: [{ path: 'oracle.defects[0]', message: "has no hidden test named 'D9: …' in the suites" }],
+    });
   });
 
   it('reports a missing scenario directory', () => {

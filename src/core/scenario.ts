@@ -2,6 +2,7 @@ import { isAbsolute, posix } from 'node:path';
 import { z } from 'zod';
 
 import type { ConfiguredRecord } from './configured.js';
+import { testCalls } from './js-source.js';
 
 /** The benchmark categories A–G (09_experiment-design.md). */
 export const CATEGORIES = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
@@ -384,6 +385,14 @@ function numberedSteps<T extends z.ZodType<{ n: number }>>(item: T) {
   );
 }
 
+/**
+ * A defect or a non-defect the oracle declares (REQ-FMT-04 as amended in 1.70 (c), REQ-SCO-19): its id, which its
+ * hidden tests start their name with (`<id>:`). Each id once across both lists, and its tests, are the loader's.
+ */
+const oracleItem = z.strictObject({
+  id: z.string().regex(/^[A-Z][A-Za-z0-9]*$/, 'must be a capitalised word, such as DF1'),
+});
+
 /** A separate approver (task-118, open question 1 option (b1)): then the agent never holds the approver role. */
 const approverSchema = z.strictObject({
   name: z.string().refine((text) => text.trim() !== '', 'must not be empty'),
@@ -422,6 +431,10 @@ export const scenarioSchema = z.strictObject({
       .default([]),
     third_party: thirdParties.default([]),
     decisions: z.array(decision).default([]),
+    // REQ-FMT-04 as amended in 1.70 (c): S7's items, and the seed's own test directory, run from the seed's copy.
+    defects: z.array(oracleItem).default([]),
+    non_defects: z.array(oracleItem).default([]),
+    shipped: z.strictObject({ dir: relativePath }).optional(),
   }),
   // A `scenario.yaml` with `holdout: full` is a card ({@link cardSchema}), which the loader reads instead of this.
   holdout: holdoutMode,
@@ -479,6 +492,9 @@ export const cardSchema = z.strictObject({
       )
       .default([]),
     decisions: z.array(decision).default([]),
+    // By id only, as every declaration of a card (1.70 (a)). The shipped suite's path is a seed path: not here.
+    defects: z.array(oracleItem).default([]),
+    non_defects: z.array(oracleItem).default([]),
   }),
   holdout: z.literal('full'),
   holdout_digest: z.strictObject({ inputs: heldOutDigest, oracle: heldOutDigest }).optional(),
@@ -602,6 +618,11 @@ export interface Decision {
   readonly revisedBy?: string;
 }
 
+/** A defect or a non-defect (REQ-SCO-19): its id, which its hidden tests are named after ({@link testsDecision}). */
+export interface OracleItem {
+  readonly id: string;
+}
+
 /**
  * Whether a hidden test's name makes it one of decision `id`'s tests (REQ-SCO-12): it starts with `<id>:`. The one
  * matcher: M-F1's scoring and the leak scan's fact literals (REQ-FMT-08 as amended in 1.70) both ask it, so that a
@@ -610,6 +631,33 @@ export interface Decision {
 export function testsDecision(testName: string, id: string): boolean {
   return testName.startsWith(`${id}:`);
 }
+
+/** The last element of a test key (`file > describe > name`): the test's own name, which {@link testsDecision} reads. */
+export function testNameOf(key: string): string {
+  return key.slice(key.lastIndexOf(TEST_KEY_SEPARATOR) + TEST_KEY_SEPARATOR.length);
+}
+
+/**
+ * Whether a name makes a test decision `id`'s under either reading (REQ-SCO-12, REQ-SCO-17, REQ-SCO-19): the whole name,
+ * as validate and the leak scan read it, or its last part after a `' > '`, as scoring reads a key through
+ * {@link testNameOf}. The one function validate asks to refuse a name the two readings would split.
+ */
+export function namesId(name: string, id: string): boolean {
+  return testsDecision(name, id) || testsDecision(testNameOf(name), id);
+}
+
+/**
+ * The names of the tests a suite file declares, read as text (no test runs): what `scenario validate` reads where
+ * scoring reads the names the runner reports, both through {@link testsDecision}. The calls are {@link testCalls}': a
+ * `describe` title, a message, a commented-out test, a quote or a backtick inside a regular expression, or a method
+ * call is not a test's name. An `it.each(rows)('D1: %s')` is not read (see there).
+ */
+export function testNamesIn(text: string): string[] {
+  return testCalls(text).map((call) => call.name);
+}
+
+/** The separator of a test key (`file > describe > name`): a name holding it would be read by {@link testNameOf} as its last part. */
+export const TEST_KEY_SEPARATOR = ' > ';
 
 /**
  * What a full hold-out version holds besides a public one's (REQ-FMT-04 as amended in 1.70): where its held-out content
@@ -666,6 +714,15 @@ export interface Scenario {
     readonly thirdParty: readonly ThirdParty[];
     /** The decisions M-F1 checks (REQ-SCO-12, task-039), in declaration order; none by default. */
     readonly decisions: readonly Decision[];
+    /** The defects M-D1 reads (REQ-SCO-19, task-198), in declaration order; none by default. */
+    readonly defects: readonly OracleItem[];
+    /** The non-defects M-D2 reads (REQ-SCO-19, task-198), in declaration order; none by default. */
+    readonly nonDefects: readonly OracleItem[];
+    /**
+     * The shipped suite (REQ-SCO-17, task-198): the seed's own test directory, absolute, whose seed copy runs over
+     * each snapshot. Absent when the scenario declares none: then no regression rate is computed.
+     */
+    readonly shipped?: { readonly dir: string };
   };
   readonly holdout: HoldoutMode;
   /**

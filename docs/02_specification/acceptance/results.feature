@@ -178,3 +178,12 @@ Feature: Stored results, run detail, finding notes and the published site
     Given a group of three runs where one check fails once
     When the site is built
     Then the scenario's section reports two of three runs passing every check, and the check not passed in every run
+
+  # task-198 (requirements 1.70, REQ-RES-03 as amended in 1.70): S7's metrics on D's page
+  @F6.7
+  Scenario: D's page shows M-D1, M-D2 and the regression rates for the scenario that declares them
+    Given an execution whose scenario of category D declares defects, non-defects and a shipped suite
+    When the site is built
+    Then D's page shows M-D1, M-D2 and the hidden and shipped regression rates per step and per arm, each with n
+    And the zero-regression counts beside them, and no EvoScore-like score
+    And the page of another scenario shows no M-D1 and no M-D2

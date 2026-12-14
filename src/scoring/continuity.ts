@@ -1,4 +1,4 @@
-import { fail, ok, testsDecision } from '../core/index.js';
+import { fail, ok, testNameOf, testsDecision } from '../core/index.js';
 import type { Decision, DecisionKind, Result } from '../core/index.js';
 
 import type { CheckScore } from './checks.js';
@@ -59,11 +59,6 @@ export interface MF2Score {
 export type MD3Score =
   { readonly count: number; readonly tests: readonly string[] } | { readonly not_reached: true };
 
-/** The last element of a test key (`file > describe > name`): the test's own name. */
-function nameOf(key: string): string {
-  return key.slice(key.lastIndexOf(' > ') + 3);
-}
-
 /** Whether a check passed at the last of its steps: a revision recorded, read where the scenario puts it. */
 function recorded(check: CheckScore | undefined): boolean {
   const last = check?.steps[check.steps.length - 1];
@@ -83,7 +78,7 @@ export function mF1(
   checks: readonly CheckScore[],
 ): Result<MF1Score | undefined> {
   if (decisions.length === 0) return ok(undefined);
-  const own = (id: string) => tests.filter((key) => testsDecision(nameOf(key), id));
+  const own = (id: string) => tests.filter((key) => testsDecision(testNameOf(key), id));
   const untested = decisions.find((decision) => own(decision.id).length === 0);
   if (untested !== undefined) {
     return fail([

@@ -193,6 +193,24 @@ const groupShape = z.object({
       )
       .optional(),
     m_d3: z.object({ value: number }).optional(),
+    // S7's metrics (task-198): absent in an aggregate written before them, and for a scenario that declares none.
+    m_d1: z.object({ share: tally, not_reached: z.array(z.string()) }).optional(),
+    m_d2: z.object({ share: tally, not_reached: z.array(z.string()) }).optional(),
+    regression: z
+      .object({
+        steps: z.array(
+          z.object({
+            step: z.number(),
+            hidden: number,
+            shipped: number,
+            not_comparable: z.array(z.string()),
+          }),
+        ),
+        zero_regression: z.object({ passed: z.number(), total: z.number() }),
+        zero_regression_shipped: z.object({ passed: z.number(), total: z.number() }),
+        no_comparable_step: z.array(z.string()).optional(),
+      })
+      .optional(),
     m_f1: z.object({ share: tally }).optional(),
     // Absent in an aggregate written before dl-040, or when no run was scored with checks: no pass^k then.
     pass_k: z

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { basename, join, relative, resolve, sep } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import {
   ARM_NAME,
@@ -16,6 +16,11 @@ import {
   satisfies,
   satisfiesWords,
   scenarioSchema,
+  namesId,
+  TEST_KEY_SEPARATOR,
+  testCalls,
+  testNamesIn,
+  testsDecision,
 } from '../core/index.js';
 import type {
   CardFile,
@@ -89,7 +94,12 @@ export function loadScenario(
   return assemble(spec, dir, {
     hash: scenarioHash(dir),
     checkDecisions: true,
-    issues: [...identityIssues(spec, id, version), ...suiteStepIssues(spec)],
+    checkItemTests: true,
+    issues: [
+      ...identityIssues(spec, id, version),
+      ...suiteStepIssues(spec),
+      ...everyStepIssues(spec, spec.oracle.shipped !== undefined),
+    ],
   });
 }
 
@@ -129,6 +139,7 @@ function loadHeldOut(
   const issues = [
     ...identityIssues(card, id, version),
     ...suiteStepIssues(card),
+    ...everyStepIssues(card, false),
     ...publicTreeIssues(dir),
     ...cardDecisionIssues(card),
   ];
@@ -183,11 +194,18 @@ function loadHeldOut(
       checks: all ? card.oracle.checks.map((check) => heldOutCheckFile(check.id)) : [],
       third_party: [],
       decisions: card.oracle.decisions,
+      defects: card.oracle.defects,
+      non_defects: card.oracle.non_defects,
     },
     holdout: 'full',
     ...(card.approver === undefined ? {} : { approver: card.approver }),
   };
-  const loaded = assemble(spec, heldDir, { hash: scenarioHash(dir), checkDecisions: false, issues: [] });
+  const loaded = assemble(spec, heldDir, {
+    hash: scenarioHash(dir),
+    checkDecisions: false,
+    checkItemTests: all,
+    issues: [],
+  });
   if (!loaded.ok) return loaded;
   const kinds = all ? checkKindIssues(card, loaded.value.oracle.checks) : [];
   if (kinds.length > 0) return fail(kinds);
@@ -246,6 +264,8 @@ function cardScenario(card: CardFile, dir: string, heldOut: HeldOut): Scenario {
         ...(statedAt === undefined ? {} : { statedAt }),
         ...(revisedBy === undefined ? {} : { revisedBy }),
       })),
+      defects: card.oracle.defects.map(({ id }) => ({ id })),
+      nonDefects: card.oracle.non_defects.map(({ id }) => ({ id })),
     },
     holdout: 'full',
     heldOut,
@@ -342,12 +362,18 @@ function checkKindIssues(card: CardFile, checks: readonly Check[]): Issue[] {
 /**
  * A parsed version's content, read under `dir` (REQ-FMT-04): a public version's own directory, or a full hold-out
  * version's held-out directory with its card's hash. `checkDecisions` checks the decisions against the loaded checks:
- * a card's are checked against its own declarations instead.
+ * a card's are checked against its own declarations instead. `checkItemTests` looks for each defect's and non-defect's
+ * hidden test in the suites, which a run that reads the inputs only never opens.
  */
 function assemble(
   spec: ScenarioFile,
   dir: string,
-  options: { readonly hash: string; readonly checkDecisions: boolean; readonly issues: readonly Issue[] },
+  options: {
+    readonly hash: string;
+    readonly checkDecisions: boolean;
+    readonly checkItemTests: boolean;
+    readonly issues: readonly Issue[];
+  },
 ): Result<Scenario> {
   const seed: Declared = { path: 'seed', relative: spec.seed, kind: 'directory' };
   const others = otherPaths(spec);
@@ -383,9 +409,131 @@ function assemble(
   const checks = loadChecks(spec, dir);
   if (!checks.ok) return checks;
   const decisions = loadDecisions(spec, options.checkDecisions ? checks.value : undefined);
-  return decisions.ok
-    ? ok(toScenario(spec, dir, armDirs, configurations.value, checks.value, decisions.value, options.hash))
-    : decisions;
+  if (!decisions.ok) return decisions;
+  const items = itemIssues(spec, dir, options.checkItemTests);
+  if (items.length > 0) return fail(items);
+  return ok(
+    toScenario(spec, dir, armDirs, configurations.value, checks.value, decisions.value, options.hash),
+  );
+}
+
+/**
+ * The defects and non-defects (REQ-FMT-04 as amended in 1.70 (c), REQ-SCO-19), and the shipped suite (REQ-SCO-17):
+ * each id once across both lists; with `checkTests`, each id named by some hidden test of the suites, read as text (a
+ * quoted name that starts with `<id>:`, as M-D1 reads it), since validate runs no test; the shipped suite a directory
+ * of the seed. Scoring checks the tests again on the census, where a name is what the test reports.
+ */
+function itemIssues(spec: ScenarioFile, dir: string, checkTests: boolean): Issue[] {
+  const issues: Issue[] = [];
+  const lists = [
+    ['defects', spec.oracle.defects],
+    ['non_defects', spec.oracle.non_defects],
+  ] as const;
+  const declared = lists.flatMap(([field, list]) =>
+    list.map((item, index) => ({ id: item.id, at: `oracle.${field}[${index}]` })),
+  );
+  // The calls the suites' tests make, through the one reader every rule uses (testCalls): not any quoted text.
+  const perSuite = checkTests
+    ? spec.oracle.suites.map((suite) =>
+        testFilesBelow(resolve(dir, suite.dir)).flatMap((file) => testCalls(readText(file))),
+      )
+    : [];
+  const names = perSuite.flat().map((call) => call.name);
+  // Every id a hidden test may name: a defect, a non-defect or a decision (M-F1 reads a decision's tests as M-D1 reads a
+  // defect's). A name that names one, under either reading (namesId: scoring reads the last part after the separator,
+  // validate the whole name), must hold no key separator.
+  const ids = [...declared.map(({ id }) => id), ...spec.oracle.decisions.map(({ id }) => id)];
+  perSuite.forEach((calls, index) => {
+    for (const { name } of calls) {
+      if (name.includes(TEST_KEY_SEPARATOR) && ids.some((id) => namesId(name, id))) {
+        issues.push({
+          path: `oracle.suites[${index}].dir`,
+          message: `holds a test named '${name}': a name must not contain '${TEST_KEY_SEPARATOR}', which scoring reads as the end of a describe title`,
+        });
+      }
+    }
+  });
+  declared.forEach(({ id, at }, index) => {
+    const earlier = declared.findIndex((other) => other.id === id);
+    if (earlier < index) {
+      issues.push({ path: at, message: `repeats the id '${id}' of ${declared[earlier]?.at ?? ''}` });
+      return;
+    }
+    if (checkTests && !names.some((name) => testsDecision(name, id))) {
+      issues.push({ path: at, message: `has no hidden test named '${id}: …' in the suites` });
+    }
+  });
+  const shipped = spec.oracle.shipped;
+  if (shipped !== undefined) issues.push(...shippedIssues(spec, dir, shipped.dir));
+  return issues;
+}
+
+/**
+ * The shipped suite's directory (REQ-SCO-17): a directory of the seed below its root (its seed copy replaces what the
+ * snapshot holds there, so the root would replace the whole snapshot), holding test files only (a source file in it
+ * would be counted as a changed shipped test, and replaced by its seed copy).
+ */
+function shippedIssues(spec: ScenarioFile, dir: string, shippedDir: string): Issue[] {
+  const path = 'oracle.shipped.dir';
+  const seed = resolve(dir, spec.seed);
+  const target = resolve(seed, shippedDir);
+  if (!exists(target, 'directory')) {
+    return [{ path, message: `directory '${shippedDir}' does not exist in the seed` }];
+  }
+  const inSeed = relative(seed, target);
+  if (inSeed === '') {
+    return [
+      {
+        path,
+        message: `directory '${shippedDir}' must be a directory below the seed's root, not the root itself`,
+      },
+    ];
+  }
+  if (inSeed === '..' || inSeed.startsWith(`..${sep}`) || isAbsolute(inSeed)) {
+    return [
+      { path, message: `directory '${shippedDir}' lies outside the seed: it must be a directory below it` },
+    ];
+  }
+  const files = filesOf(target, '');
+  const others = files.filter((file) => !TEST_FILE.test(file));
+  if (others.length > 0) {
+    return [
+      {
+        path,
+        message: `directory '${shippedDir}' holds files that are not test files: ${others.join(', ')}`,
+      },
+    ];
+  }
+  // An empty census would read zero shipped regression with no test behind it: files with no test call are no census.
+  if (files.length === 0) {
+    return [
+      { path, message: `directory '${shippedDir}' holds no test file: the shipped suite would be empty` },
+    ];
+  }
+  const tests = files.flatMap((file) => testNamesIn(readText(resolve(target, file))));
+  return tests.length === 0
+    ? [
+        {
+          path,
+          message: `directory '${shippedDir}' declares no test (no it or test call): the shipped suite would be empty`,
+        },
+      ]
+    : [];
+}
+
+/** A test file of a suite, as the scoring reads one: `*.test.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs`. */
+const TEST_FILE = /\.test\.[cm]?[jt]s$/;
+
+/** The test files below `dir`, absolute, in code-unit order; none when it does not exist. */
+function testFilesBelow(dir: string): string[] {
+  if (!exists(dir, 'directory')) return [];
+  return filesOf(dir, '')
+    .filter((file) => TEST_FILE.test(file))
+    .map((file) => join(dir, file));
+}
+
+function readText(file: string): string {
+  return readFileSync(file, 'utf8');
 }
 
 /**
@@ -646,6 +794,37 @@ function identityIssues(
   return issues;
 }
 
+/**
+ * REQ-SCO-17 and REQ-SCO-19 read the tests of both steps k − 1 and k, and the final's: a suite not bound to every step
+ * would leave some tests out of a rate, so a scenario that declares any defect, non-defect or shipped suite binds every
+ * suite to every step. It needs the declarations only, so a card is checked on every read, as a public version is.
+ */
+function everyStepIssues(
+  spec: {
+    readonly steps: readonly unknown[];
+    readonly oracle: {
+      readonly suites: readonly { readonly after_steps: readonly number[] }[];
+      readonly defects: readonly unknown[];
+      readonly non_defects: readonly unknown[];
+    };
+  },
+  hasShipped: boolean,
+): Issue[] {
+  if (spec.oracle.defects.length === 0 && spec.oracle.non_defects.length === 0 && !hasShipped) return [];
+  const every = spec.steps.map((_, index) => index + 1);
+  return spec.oracle.suites.flatMap((suite, index): Issue[] => {
+    const missing = every.filter((n) => !suite.after_steps.includes(n));
+    return missing.length === 0
+      ? []
+      : [
+          {
+            path: `oracle.suites[${index}].after_steps`,
+            message: `must hold every step (a scenario with defects, non-defects or a shipped suite scores every suite at each step); missing ${missing.join(', ')}`,
+          },
+        ];
+  });
+}
+
 /** A suite may only be scored after a step the scenario declares (dl-001). */
 function suiteStepIssues(spec: {
   readonly steps: readonly unknown[];
@@ -900,6 +1079,11 @@ function toScenario(
         }),
       ),
       decisions,
+      defects: spec.oracle.defects.map(({ id }) => ({ id })),
+      nonDefects: spec.oracle.non_defects.map(({ id }) => ({ id })),
+      ...(spec.oracle.shipped === undefined
+        ? {}
+        : { shipped: { dir: resolve(dir, spec.seed, spec.oracle.shipped.dir) } }),
     },
     holdout: spec.holdout,
     ...(spec.approver === undefined ? {} : { approver: spec.approver }),

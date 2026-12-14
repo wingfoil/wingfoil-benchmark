@@ -144,13 +144,15 @@ export async function runSuite(request: SuiteRequest): Promise<Result<SuiteRepor
       : testFilesUnder(holdoutDir, `${suitePath}${HOLDOUT_SUFFIX}`);
   if (files.length === 0) return ok({ tests: [], failedFiles: [] });
   const inside = (path: string) => `${SCORE_ROOT}/${relative(scenario.dir, path).split('\\').join('/')}`;
+  // The shipped suite lies in the seed (REQ-SCO-17): it arrives with the snapshot, which holds the seed's copy of it.
+  const inSeed = !relative(scenario.seedDir, suite.dir).startsWith('..');
   const container = await docker.createScoring({
     image: request.image,
     name: request.container,
     user: SCORE_USER,
     workdir: SCORE_ROOT,
     readOnly: [
-      { source: suite.dir, target: inside(suite.dir) },
+      ...(inSeed ? [] : [{ source: suite.dir, target: inside(suite.dir) }]),
       ...(holdoutDir === undefined
         ? []
         : [{ source: holdoutDir, target: `${SCORE_ROOT}/${suitePath}${HOLDOUT_SUFFIX}` }]),

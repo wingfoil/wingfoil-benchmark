@@ -1258,3 +1258,53 @@ describe(
     });
   },
 );
+
+describe("results.feature, S7's metrics on D's page (task-198, requirements 1.70)", () => {
+  it("@F6.7 D's page shows M-D1, M-D2 and the regression rates for the scenario that declares them", async () => {
+    // Given an execution whose scenario of category D declares defects, non-defects and a shipped suite (TD's groups
+    // given S7's metrics as `bench score` aggregates them)
+    const { root, executionDir } = await siteExecution();
+    const file = join(executionDir, 'aggregate.json');
+    const aggregate = JSON.parse(readFileSync(file, 'utf8')) as {
+      groups: { scenario: string; runs: string[]; metrics: Record<string, unknown> }[];
+    };
+    for (const group of aggregate.groups.filter((candidate) => candidate.scenario === 'TD')) {
+      const value = <T>(values: T[]) => ({
+        n: values.length,
+        runs: values.length === 0 ? [] : group.runs,
+        values,
+      });
+      group.metrics.m_d1 = { share: value([{ passed: 1, total: 2 }]), not_reached: [] };
+      group.metrics.m_d2 = { share: value([{ passed: 1, total: 1 }]), not_reached: [] };
+      group.metrics.regression = {
+        steps: [
+          { step: 2, hidden: value([0.3333]), shipped: value([0]), not_comparable: [] },
+          { step: 3, hidden: value([]), shipped: value([]), not_comparable: group.runs },
+        ],
+        zero_regression: { passed: 0, total: 1 },
+        zero_regression_shipped: { passed: 1, total: 1 },
+        shipped_changed: value([1]),
+      };
+    }
+    writeFileSync(file, JSON.stringify(aggregate));
+    // When the site is built
+    const built = await benchSite(root, 'site', 'build', EXECUTION);
+    expect(built.code, built.stderr).toBe(0);
+    // Then D's page shows M-D1, M-D2 and the hidden and shipped regression rates per step and per arm, each with n
+    const page = readFileSync(join(root, 'site', 'abcdef012345', '1', 'category-d.html'), 'utf8');
+    expect(page).toContain('M-D1: the defects fixed');
+    expect(page).toContain('M-D2: the non-defects left unchanged');
+    expect(page).toContain('1/2 (n = 1)');
+    expect(page).toContain('1/1 (n = 1)');
+    expect(page).toContain('The regression rate per step');
+    expect(page).toContain('step 2: hidden 0.3333 (n = 1), shipped 0 (n = 1)');
+    expect(page).toContain('step 3: not comparable (r1 did not reach it)');
+    // And the zero-regression counts beside them, and no EvoScore-like score
+    expect(page).toContain('zero regression in 0/1 runs (hidden tests) and 1/1 runs (shipped tests)');
+    expect(page).not.toMatch(/evoscore/i);
+    // And the page of another scenario shows no M-D1 and no M-D2
+    const other = readFileSync(join(root, 'site', 'abcdef012345', '1', 'category-c.html'), 'utf8');
+    expect(other).not.toContain('M-D1');
+    expect(other).not.toContain('M-D2');
+  });
+});
