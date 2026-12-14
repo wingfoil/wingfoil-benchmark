@@ -183,3 +183,45 @@ choice of 2026-12-09).
     is empty); `npm run -s typecheck` reports the same errors and none in `src` or `test`. Prettier, eslint and the
     markdown step passed before it.
   - Not run by this step: the full suites (the runner runs them before review) and the independent review (AC6).
+- **2026-12-14, review round 1 (parked by the runner), the answers.** Each should-fix is answered for its class, in
+  `<worktree>` (commit `3fb95457`); the new tests are in files of their own, since the red step's files stay untouched.
+  1. **Shipped dir that degenerates** (class: unvalidated path). `scenario validate` refuses a `shipped.dir` that is the
+     seed's root (`.`; the schema's path rule already refuses the other spellings of it) and one holding any file that
+     is not a test file (`shippedIssues`, `src/scenario/load.ts`). `test/unit/scenario/s7-declarations.test.ts`.
+  2. **Validate and scoring disagree** (class: one rule, two readers). One matcher in `src/core/scenario.ts`:
+     `testNamesIn(text)` reads the names of the `it`/`test` calls (the leak scan's `TEST_CALL`, moved there) and
+     `testNameOf(key)` the name of a reported key; both validate and scoring go through `testsDecision`. The two
+     private `nameOf` copies (`continuity.ts`, `regression.ts`) are gone. A describe title or a message no longer
+     passes validate.
+  3. **Metric reading only step-bound suites** (class). Chosen: `validate` refuses a scenario that declares
+     defects, non-defects or a shipped suite when some hidden suite's `after_steps` omits a step, so every rate reads
+     every hidden test at k − 1 and k. Not scoring them all: a suite bound to a step is how the scenario says it is
+     not scored there. Test with a suite bound to `[1, 3]`.
+  4. **Vacuous zero-regression flag** (class). The aggregate leaves a run with no comparable step out of the two
+     counts (`zero_regression`, `zero_regression_shipped`) and names it in `no_comparable_step`, shown on D's page
+     ("left out, no step comparable: r2"). The key is absent when every run compared a step, so an aggregate that had
+     none reads as it did. The run's own stored flag stays as REQ-SCO-17 gives it. Tested from T4's scored output
+     (`test/acceptance/s7-page.test.ts`), which also replaces the hand-made values of the first page test for the
+     `evoscore` check (now two lower-cased absences) and the final-not-reached text.
+  5. **Deferred scope in the notes** (class). Filed as elements: [task-202](task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198.md)
+     (deviation 5: how a card names its shipped suite, so that a held-out S7 reads a regression rate; its AC3 amends
+     task-200's AC2 and AC4) and [task-203](task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198.md)
+     (deviation 6: the ▲/▼ comparisons). Task-198's Done line holds for a public S7 and, for a held-out one, for M-D1,
+     M-D2 and M-D3, not the regression rate until task-202. Deviation 6's placement of the rates after pass^k, not
+     beside M-D3, is stated here: D's page has one section per scenario and the rates are that scenario's own.
+  6. **The held-out path** (class: stated path with no test). `test/acceptance/s7-holdout.test.ts` scores HX with a
+     card that declares defect D1 and non-defect D3 and the hold-out's suites: M-D1 and M-D2 are read from the
+     hold-out's tests, and `score.json` holds ids and outcomes and neither a test name nor an oracle path (the private
+     score holds the name). It uses HX, not a T4 variant: a T4 hold-out would need new digests; HX's card digests do
+     not cover the card's `defects`.
+  - **Nits.** Taken: the shared `nameOf`; the `evoscore` check that could not fail; the test that used hand-made values.
+    Not taken: aggregate's "0/0 when no run reaches the final" (the store holds no total beside `not_reached`; the
+    page says "final not reached, a loss", which is what REQ-SCO-19 asks); a defect id equal to a decision id counts
+    one test for both M-F1 and M-D1 (the HX test above uses that overlap, as its digests are fixed; refusing it is a
+    rule for the approver: a decision-log if wanted).
+  - **Checks.** `npm run -s lint` (eslint, prettier) green; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as
+    before and not in `src` or `test`; the touched folders and files (`test/unit/scoring`, `scenario`, `results`,
+    `site`, the four acceptance files and the new ones): first run 82 of 83 files passed, 1255 tests; the one failure
+    (D's page test, `no_comparable_step` absent from a hand-made aggregate) was a defect of mine in `render.ts`, fixed
+    (the key is optional); the re-run of results, site, `s7-page` and `s7-declarations` (27 files, 329 tests) passed.
+    The full suites are the runner's.
