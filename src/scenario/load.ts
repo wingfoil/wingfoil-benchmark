@@ -16,7 +16,9 @@ import {
   satisfies,
   satisfiesWords,
   scenarioSchema,
+  namesId,
   TEST_KEY_SEPARATOR,
+  testCalls,
   testNamesIn,
   testsDecision,
 } from '../core/index.js';
@@ -430,21 +432,30 @@ function itemIssues(spec: ScenarioFile, dir: string, checkTests: boolean): Issue
   const declared = lists.flatMap(([field, list]) =>
     list.map((item, index) => ({ id: item.id, at: `oracle.${field}[${index}]` })),
   );
-  // The names the suites' tests declare, through the matcher scoring uses (testsDecision): not any quoted text.
+  // The calls the suites' tests make, through the one reader every rule uses (testCalls): not any quoted text.
   const perSuite = checkTests
     ? spec.oracle.suites.map((suite) =>
-        testFilesBelow(resolve(dir, suite.dir)).flatMap((file) => testNamesIn(readText(file))),
+        testFilesBelow(resolve(dir, suite.dir)).flatMap((file) => testCalls(readText(file))),
       )
     : [];
-  const names = perSuite.flat();
-  // A name of a declared id must not hold the key separator: scoring would read its last part (the other tests of the
-  // suites, which no declared id names, are not checked: nothing reads their names).
-  perSuite.forEach((suiteNames, index) => {
-    for (const name of suiteNames) {
-      if (name.includes(TEST_KEY_SEPARATOR) && declared.some(({ id }) => testsDecision(name, id))) {
+  const names = perSuite.flat().map((call) => call.name);
+  // Every id a hidden test may name: a defect, a non-defect or a decision (M-F1 reads a decision's tests as M-D1 reads a
+  // defect's). A name that names one, under either reading (namesId: scoring reads the last part after the separator,
+  // validate the whole name), must hold no key separator, and must be one string literal (a name joined with a plus or
+  // holding a template placeholder cannot be read as text: the rest of it could be anything).
+  const ids = [...declared.map(({ id }) => id), ...spec.oracle.decisions.map(({ id }) => id)];
+  perSuite.forEach((calls, index) => {
+    for (const { name, complete } of calls) {
+      if (!ids.some((id) => namesId(name, id))) continue;
+      const problem = !complete
+        ? 'a name must be one string literal, which validate reads as text'
+        : name.includes(TEST_KEY_SEPARATOR)
+          ? `a name must not contain '${TEST_KEY_SEPARATOR}', which scoring reads as the end of a describe title`
+          : undefined;
+      if (problem !== undefined) {
         issues.push({
           path: `oracle.suites[${index}].dir`,
-          message: `holds a test named '${name}': a name must not contain '${TEST_KEY_SEPARATOR}', which scoring reads as the end of a describe title`,
+          message: `holds a test named '${name}': ${problem}`,
         });
       }
     }

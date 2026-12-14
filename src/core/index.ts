@@ -10,6 +10,7 @@ export {
   PROFILES,
   SCENARIO_ID,
   SCENARIO_VERSION,
+  namesId,
   scenarioSchema,
   TEST_KEY_SEPARATOR,
   testNameOf,

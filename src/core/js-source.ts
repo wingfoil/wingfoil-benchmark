@@ -134,14 +134,16 @@ function regexEnd(text: string, at: number): number | null {
 export interface TestCall {
   readonly index: number;
   readonly name: string;
+  /** False when the name is not the whole literal (`'D1: ' + x`, a template's `${…}`): text cannot give the rest. */
+  readonly complete: boolean;
 }
 
 /**
- * A test's call and its name: `it('…'`, `test("…"`, with any modifier such as `it.skip(`. A table
+ * A test's call and its name: `it('…'`, `test("…"`, with any chain of modifiers such as `it.skip(` or `test.concurrent.skip(`. A table
  * (`it.each(rows)('D1: %s')`) is not matched: its names are the runner's expansion of a template, which text cannot
  * give, so a decision named only by one is refused by validate.
  */
-const TEST_CALL = /(?:it|test)(?:\.\w+)?\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/y;
+const TEST_CALL = /(?:it|test)(?:\.\w+)*\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/y;
 
 /**
  * The test calls of a source text, in order: a call outside every comment, string, template literal and regular
@@ -168,7 +170,10 @@ export function testCalls(text: string): TestCall[] {
       TEST_CALL.lastIndex = index;
       const match = TEST_CALL.exec(text);
       if (match !== null) {
-        calls.push({ index, name: (match[2] ?? '').replace(/\\(.)/g, '$1') });
+        const raw = match[2] ?? '';
+        const dynamic = match[1] === '`' && raw.includes('${');
+        const joined = /^\s*\+/.test(text.slice(index + match[0].length));
+        calls.push({ index, name: raw.replace(/\\(.)/g, '$1'), complete: !dynamic && !joined });
         index += match[0].length;
         continue;
       }

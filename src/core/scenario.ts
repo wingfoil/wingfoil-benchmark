@@ -638,6 +638,15 @@ export function testNameOf(key: string): string {
 }
 
 /**
+ * Whether a name makes a test decision `id`'s under either reading (REQ-SCO-12, REQ-SCO-17, REQ-SCO-19): the whole name,
+ * as validate and the leak scan read it, or its last part after a `' > '`, as scoring reads a key through
+ * {@link testNameOf}. The one function validate asks to refuse a name the two readings would split.
+ */
+export function namesId(name: string, id: string): boolean {
+  return testsDecision(name, id) || testsDecision(testNameOf(name), id);
+}
+
+/**
  * The names of the tests a suite file declares, read as text (no test runs): what `scenario validate` reads where
  * scoring reads the names the runner reports, both through {@link testsDecision}. The calls are {@link testCalls}': a
  * `describe` title, a message, a commented-out test, a quote or a backtick inside a regular expression, or a method
