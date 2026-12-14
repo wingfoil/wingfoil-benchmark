@@ -303,3 +303,17 @@ wrote it here. It holds for round 5 and after.
   - **Check.** Touched folders (test/unit/scenario, scoring, core, docs): 57 files, 855 tests passed, 10 skipped;
     `npm run -s lint` green after `npm run -s format`; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as
     before. Red-first: not observed (code before tests), stated as in round 3. The full suites are the runner's.
+- **2026-12-14, review round 5 (reviewer, independent session, read-only on code): accepted, no finding.** Scope as the
+  approver's ruling (N-118): the diff `7eacca07..4f19ccca`.
+  - `namesId` (`src/core/scenario.ts`) reads a name whole and through `testNameOf`, the function scoring applies to a
+    key; `itemIssues` (`src/scenario/load.ts`) asks it for every id of `defects[]`, `non_defects[]` and
+    `oracle.decisions`, and runs on a public version and on a card's (`checkItemTests: all`), so a decisions-only
+    scenario is covered too. With such names refused, validate's "has a hidden test" check and scoring read the same
+    test for each id.
+  - `requirements.md` is 1.71 (Date 2026-12-14) with "Amendment 1.71 (task-198)"; REQ-FMT-04's author rules are marked
+    as amended in 1.71, cover decision ids and state the unsupported forms. No code handles them, as the ruling asks.
+    The other "requirements 1.70" citations name what 1.70 amended and stay as they are.
+  - Tests: `s7-review-round-4.test.ts` covers the defect case, the decision case and a `' > '` name that names no id.
+  - Checks, at low priority: `nice -n 19 npm run test -- test/unit/scenario test/unit/core test/unit/scoring test/acceptance/scenarios.test.ts --maxWorkers=2 --coverage.enabled=false`:
+    `Test Files 50 passed (50)`, `Tests 841 passed | 10 skipped (851)`; `npm run -s lint` green; `npm run -s typecheck`:
+    only `scripts/exec-bits.mjs`, as before. The runner's full suites passed. This step ran no `wingfoil` command.
