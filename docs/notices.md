@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:budget-trunk-2026-W50 -->
 ### N-116 · 2026-12-11 · trunk:runner
 
-- **Status:** open
+- **Status:** closed 2026-12-14T07:57:30Z — Waited for the next ISO week (2026-W51), as the approver chose; the line's weekly token budget is available again.
 - **Kind:** budget
 - **Opened:** 2026-12-11T17:07:56Z
 - **Line:** trunk
 - **Element:** trunk:runner
 - **Reason:** the weekly token budget is spent (31409211 of 30000000 weighted tokens, 2026-W50)
 - **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget in config/runner.yaml (governance-evolution, on the trunk)`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:blocked-trunk-task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/build/1 -->
 ### N-115 · 2026-12-11 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
