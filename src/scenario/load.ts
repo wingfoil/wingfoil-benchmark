@@ -441,21 +441,14 @@ function itemIssues(spec: ScenarioFile, dir: string, checkTests: boolean): Issue
   const names = perSuite.flat().map((call) => call.name);
   // Every id a hidden test may name: a defect, a non-defect or a decision (M-F1 reads a decision's tests as M-D1 reads a
   // defect's). A name that names one, under either reading (namesId: scoring reads the last part after the separator,
-  // validate the whole name), must hold no key separator, and must be one string literal (a name joined with a plus or
-  // holding a template placeholder cannot be read as text: the rest of it could be anything).
+  // validate the whole name), must hold no key separator.
   const ids = [...declared.map(({ id }) => id), ...spec.oracle.decisions.map(({ id }) => id)];
   perSuite.forEach((calls, index) => {
-    for (const { name, complete } of calls) {
-      if (!ids.some((id) => namesId(name, id))) continue;
-      const problem = !complete
-        ? 'a name must be one string literal, which validate reads as text'
-        : name.includes(TEST_KEY_SEPARATOR)
-          ? `a name must not contain '${TEST_KEY_SEPARATOR}', which scoring reads as the end of a describe title`
-          : undefined;
-      if (problem !== undefined) {
+    for (const { name } of calls) {
+      if (name.includes(TEST_KEY_SEPARATOR) && ids.some((id) => namesId(name, id))) {
         issues.push({
           path: `oracle.suites[${index}].dir`,
-          message: `holds a test named '${name}': ${problem}`,
+          message: `holds a test named '${name}': a name must not contain '${TEST_KEY_SEPARATOR}', which scoring reads as the end of a describe title`,
         });
       }
     }

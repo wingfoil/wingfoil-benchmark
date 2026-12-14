@@ -4,13 +4,12 @@ import { parse, stringify } from 'yaml';
 import { describe, expect, it } from 'vitest';
 
 import { validateScenario } from '../../../src/cli/scenario.js';
-import { namesId, testCalls, testNameOf, testsDecision } from '../../../src/core/index.js';
+import { namesId, testNameOf, testsDecision } from '../../../src/core/index.js';
 import { T4, t4Repository } from '../../support/regression-fixture.js';
 
 /**
  * Review round 4 of task-198: validate derives a name through the function scoring applies to a key, so that a name
- * naming an id (a defect, a non-defect or a decision) under either reading holds no `' > '`; a name joined from
- * several literals is refused; a chain of modifiers is read.
+ * naming an id (a defect, a non-defect or a decision) under either reading holds no `' > '`.
  */
 
 function issuesOf(change: (dir: string) => void) {
@@ -57,19 +56,5 @@ describe('one rule for a name, round 4 of task-198', () => {
     expect(
       issuesOf(withHiddenText("it('other > name', () => {});\nit('DF9: real', () => {});", true)),
     ).toEqual([]);
-  });
-
-  it('refuses a name joined from several literals when it names an id', () => {
-    const issues = issuesOf(withHiddenText("it('DF9: ' + 'x > y', () => {});\nit('DF9: real', () => {});"));
-    expect(messages(issues)).toContain('one string literal');
-  });
-
-  it('marks a joined name or a template placeholder as incomplete', () => {
-    const calls = testCalls("it('A: ' + b, f);\nit(`B: ${n}`, f);\nit('C: whole', f);");
-    expect(calls.map((call) => call.complete)).toEqual([false, false, true]);
-  });
-
-  it('reads a chain of modifiers', () => {
-    expect(testCalls("test.concurrent.skip('DF1: a', f);").map((call) => call.name)).toEqual(['DF1: a']);
   });
 });

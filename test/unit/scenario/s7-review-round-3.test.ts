@@ -65,7 +65,7 @@ describe('one reader of test calls, round 3 of task-198', () => {
 
   it('gives where each call starts', () => {
     const text = "// no\nit('DF1: a', () => {});";
-    expect(testCalls(text)).toEqual([{ index: text.indexOf('it('), name: 'DF1: a', complete: true }]);
+    expect(testCalls(text)).toEqual([{ index: text.indexOf('it('), name: 'DF1: a' }]);
   });
 
   it('validate refuses an id that only a commented-out call names, after a regular expression with a quote', () => {
