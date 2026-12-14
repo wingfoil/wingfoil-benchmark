@@ -268,3 +268,20 @@ choice of 2026-12-09).
   - **Check.** `npm run -s lint` green; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as before; touched
     tests green (test/unit/scenario, scoring, core, docs, architecture, scripts/doc-versions; acceptance scenarios,
     scoring, s7-holdout, s7-page, traceability: 63 files). The full suites are the runner's.
+
+**The approver's ruling after review round 4 (N-118, 2026-12-14).** Given in chat to the approver's session, which
+wrote it here. It holds for round 5 and after.
+
+- **One reader of test names.** `validate` derives every hidden test's name through exactly the function scoring
+  applies to a key (`testNameOf`, or one shared function both call), never a reading of its own. It refuses a name
+  holding `' > '` whenever that name names a declared id under either reading, for every declared id: `defects[]`,
+  `non_defects[]` and `oracle.decisions`. A test covers the decision case and the defect case (should-fixes 1 and 2).
+- **Should-fix 3 stays.** `requirements.md` moves to 1.71 with its Date and an "Amendment 1.71 (task-198)" entry; the
+  author rules added to REQ-FMT-04 are marked as amended in 1.71 and cover decision ids.
+- **Should-fix 4 stays.** The notes' test counts come from a quoted command.
+- **Unsupported forms are stated, not handled.** REQ-FMT-04 says, for scenario authors, that a test name must be a
+  single string literal: a concatenated or computed name, `it.each`, and more than one modifier (`test.concurrent.skip`)
+  are not supported. No code handles them. The tokenizer's `x++ / 2` reading is left as it is.
+- **Review scope.** Round 5 reviews the fix of these points. A new finding about another syntactic form of a test name
+  is out of scope under this ruling; if the reviewer thinks one matters, it goes to a follow-up element, not to a
+  should-fix of this task.
