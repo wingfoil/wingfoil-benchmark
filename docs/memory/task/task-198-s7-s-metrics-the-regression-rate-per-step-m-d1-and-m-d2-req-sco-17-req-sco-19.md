@@ -225,3 +225,27 @@ choice of 2026-12-09).
     (D's page test, `no_comparable_step` absent from a hand-made aggregate) was a defect of mine in `render.ts`, fixed
     (the key is optional); the re-run of results, site, `s7-page` and `s7-declarations` (27 files, 329 tests) passed.
     The full suites are the runner's.
+- **2026-12-14, review round 2 (parked by the runner), the answers.** Red first, in new files
+  (`test/unit/scenario/s7-review-round-2.test.ts`, `test/acceptance/s7-review-round-2-page.test.ts`: 7 failing); the
+  fix is in `<worktree>`.
+  - **A. Shipped dir with no test file** (class: degenerate path). `shippedIssues` (`src/scenario/load.ts`) refuses a
+    directory holding no file at all (the others-than-test-files check already refused any non-test file), so the
+    census cannot be empty.
+  - **B. Every-step rule on one read path** (class: a rule checked on one path). The rule needs the declarations only:
+    `everyStepIssues(spec, hasShipped)` replaces the block in `itemIssues` and is called beside `suiteStepIssues` for a
+    public version and, with the card, in `loadHeldOut`, so `card`, `inputs` and `all` reads (and `bench run`) refuse
+    it before any run. A card has no shipped suite (task-202), so the shipped trigger applies to public versions.
+  - **C. One rule, two readers** (class). `testNamesIn` blanks comments (a scanner that keeps a `//` inside a string)
+    and `TEST_CALL` no longer matches a call after a dot (`/re/.test('D1: x')`); validate refuses a test name holding
+    `' > '` (`TEST_KEY_SEPARATOR`, also used by `testNameOf`), which scoring would read as its last part. Documented, not
+    changed: `it.each(rows)('D1: %s')` is not read (its names are a runner's expansion of a template, which text
+    cannot give), so an id named only by one is refused by validate with the message that names the missing test.
+    Limit: a regular-expression literal holding a quote can confuse the comment scanner.
+  - **D. Prefix check** (class: path by string prefix). `inSeed === '..'`, `startsWith('..' + sep)` or `isAbsolute`;
+    a seed subdirectory `..shipped` is accepted. `scoring/hidden-tests.ts` line 148 has the same prefix form on a
+    suite dir: not touched (a suite dir is outside the seed's tree by the layout, and the task does not change it).
+  - **E. No run compared a step.** D's page reads "no run compared a step; left out: r1, r2" when the counts' total is
+    0, not "0/0 runs". The stored flag stays as REQ-SCO-17 gives it.
+  - **Check.** The touched folders and acceptance files passed (40 files, 575 tests); `npm run -s lint` green after
+    `npm run -s format`; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as before. The full suites are the
+    runner's, and must complete green at the final HEAD.
