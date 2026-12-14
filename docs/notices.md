@@ -8,10 +8,14 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 -->
 ### N-119 · 2026-12-14 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 
-- **Status:** open
+- **Status:** closed 2026-12-14T18:46:03Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-14T16:32:35Z
 - **Line:** trunk
@@ -21,10 +25,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** 03b95f77
 - **Evidence:** run task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/review/5 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-119 --reason 'Approved work-item.approve@task:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 at 03b95f77: run task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/review/5 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 -->
 ### N-118 · 2026-12-14 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
