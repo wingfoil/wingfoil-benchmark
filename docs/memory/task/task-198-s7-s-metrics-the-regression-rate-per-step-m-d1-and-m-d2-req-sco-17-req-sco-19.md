@@ -2,7 +2,7 @@
 id: task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 type: task
 title: "S7's metrics: the regression rate per step, M-D1 and M-D2 (REQ-SCO-17, REQ-SCO-19)"
-status: in-progress
+status: approved
 release: v0.4
 wave: W22
 features: [F6.7]
@@ -134,3 +134,186 @@ choice of 2026-12-09).
   `in-review` and waits for the approver (`work-item.approve`). No code was written and the branch was not rebased.
   Once task-197 is approved and merged, the build step rebases `task/<id>` on `main` and begins with the red tests of
   the Design's table.
+- **2026-12-11, build step, after N-115.** Task-197 is on `main` (`main:src/core/scenario.ts` declares
+  `holdout: holdoutMode`); `git rebase main` moved the branch onto `7de13615` (the branch held no commit of its own).
+  - **Red** (`4646047d`): the fixture `test/fixtures/scenarios/T4/` (three steps, defects DF1 and DF2, non-defect ND1,
+    the shipped suite `seed/test/` of two files), its scoring double and scripted runs
+    (`test/support/regression-fixture.ts`), ten acceptance scenarios (three in `scenarios.feature`, six in
+    `scoring.feature`, one in `results.feature`, written with their tests) and the unit tests
+    `test/unit/scoring/regression.test.ts`. Run before the code with
+    `npm run test -- test/unit/scoring/regression.test.ts test/acceptance/scoring.test.ts test/acceptance/scenarios.test.ts test/acceptance/results.test.ts test/acceptance/traceability.test.ts --maxWorkers=2 --coverage.enabled=false`:
+    every new test failed for its reason (`oracle.defects … is not a known field`, `regressionOf is not a function`,
+    D's page without `M-D1`), except AC4's.
+  - **AC4 is a characterization, not red-first.** Task-197's public score already stores M-D3 as `{ count }` and its
+    private score the test names; the scenario "M-D3 of a full hold-out version is read from the hold-out's suites and
+    stored as a count" passed at its first run, on HX. No code was written for it.
+  - **Green** (`eb180a58`): the schema and the loader (`src/core/scenario.ts`, `src/scenario/load.ts`), the pure
+    module `src/scoring/regression.ts`, the shipped suite run from the seed's copy (`src/scoring/snapshot.ts`
+    `withSeedShipped`, `shippedChanged`; `runSuite` mounts no suite lying in the seed), `score.json`'s `m_d1`, `m_d2`
+    and `regression` (`src/scoring/score.ts`), the aggregate (`src/results/aggregate.ts`) and D's page
+    (`src/site/model.ts`, `src/site/render.ts`). The same command, then on the touched folders
+    `npm run test -- test/unit/scoring test/unit/scenario test/unit/results test/unit/site test/acceptance/scoring.test.ts test/acceptance/scenarios.test.ts test/acceptance/results.test.ts test/acceptance/traceability.test.ts --maxWorkers=2 --coverage.enabled=false`:
+    `Test Files 80 passed (80)`, `Tests 1245 passed | 10 skipped (1255)`.
+  - **Test files changed after red, in the green commit:** `T4/1.0/prompts/03.md` ("Tidy the ledger module." held
+    the hidden suite's literal `the ledger`; the leak scan refused it; now "Tidy the module."), and task-197's
+    `test/unit/scoring/public-score.test.ts`, whose values list every key of `score.json` by design and gained the three
+    new keys. One test was written after the code: `test/unit/scenario/load.test.ts`, a card's defects read by id and
+    looked for in the held-out suites.
+  - **Where the build differs from the Design, for the review:**
+    1. `shipped` is `{ dir }`, a seed directory, as REQ-FMT-04 as amended in 1.70 (c) writes it, not a list of files.
+       `shipped_changed` counts the seed's files under it that the last reached snapshot changed or deleted.
+    2. "Every id has a hidden test" is checked by the loader, so `scenario validate` refuses it with no container: a
+       suite file must hold a quoted name starting with `<id>:`. Scoring checks it again on the census (an oracle
+       error, `oracle.defects[<id>]`).
+    3. `m_d1`, `m_d2` and `regression` are computed only when the oracle declares defects, non-defects and a shipped
+       suite respectively. Every other scenario's `score.json` and aggregate are byte-for-byte what they were.
+    4. For a `holdout: full` run the items stay in `score.json` by id with passed or failed, as REQ-SCO-09 as
+       amended in 1.70 allows; the Design had them in `score.private.json`. They hold no name and no path.
+    5. A card declares `defects` and `non_defects` by id. It declares no `shipped`: the suite's directory is a seed
+       path, which a card must not hold (1.70 (a)). How a held-out S7 names its shipped suite (a layout entry under
+       `HELD_OUT_LAYOUT`, or a held-out file) is open for task-200's Design. Until then a full-holdout version reads
+       no regression rate.
+    6. D's page shows S7's metrics in the scenario's section, beside pass^k: M-D1 and M-D2 per arm with n, the
+       hidden and shipped rates per step with n and the not-comparable runs, and the zero-regression counts. They are
+       not entries of `CATEGORY_MAP`, so no ▲/▼ comparison with the baseline is made for them; adding them would make
+       "not measured" rows on every other D scenario. The approver may want the comparisons: a follow-up, not done
+       here.
+  - **A red I did not cause:** `npm run -s pre-review -- main` stops at `tsc` on `scripts/exec-bits.mjs` (lines 29,
+    33, 38: `string | undefined`), a file this branch does not change (`git diff main --stat -- scripts tsconfig.json package.json`
+    is empty); `npm run -s typecheck` reports the same errors and none in `src` or `test`. Prettier, eslint and the
+    markdown step passed before it.
+  - Not run by this step: the full suites (the runner runs them before review) and the independent review (AC6).
+- **2026-12-14, review round 1 (parked by the runner), the answers.** Each should-fix is answered for its class, in
+  `<worktree>` (commit `3fb95457`); the new tests are in files of their own, since the red step's files stay untouched.
+  1. **Shipped dir that degenerates** (class: unvalidated path). `scenario validate` refuses a `shipped.dir` that is the
+     seed's root (`.`; the schema's path rule already refuses the other spellings of it) and one holding any file that
+     is not a test file (`shippedIssues`, `src/scenario/load.ts`). `test/unit/scenario/s7-declarations.test.ts`.
+  2. **Validate and scoring disagree** (class: one rule, two readers). One matcher in `src/core/scenario.ts`:
+     `testNamesIn(text)` reads the names of the `it`/`test` calls (the leak scan's `TEST_CALL`, moved there) and
+     `testNameOf(key)` the name of a reported key; both validate and scoring go through `testsDecision`. The two
+     private `nameOf` copies (`continuity.ts`, `regression.ts`) are gone. A describe title or a message no longer
+     passes validate.
+  3. **Metric reading only step-bound suites** (class). Chosen: `validate` refuses a scenario that declares
+     defects, non-defects or a shipped suite when some hidden suite's `after_steps` omits a step, so every rate reads
+     every hidden test at k − 1 and k. Not scoring them all: a suite bound to a step is how the scenario says it is
+     not scored there. Test with a suite bound to `[1, 3]`.
+  4. **Vacuous zero-regression flag** (class). The aggregate leaves a run with no comparable step out of the two
+     counts (`zero_regression`, `zero_regression_shipped`) and names it in `no_comparable_step`, shown on D's page
+     ("left out, no step comparable: r2"). The key is absent when every run compared a step, so an aggregate that had
+     none reads as it did. The run's own stored flag stays as REQ-SCO-17 gives it. Tested from T4's scored output
+     (`test/acceptance/s7-page.test.ts`), which also replaces the hand-made values of the first page test for the
+     `evoscore` check (now two lower-cased absences) and the final-not-reached text.
+  5. **Deferred scope in the notes** (class). Filed as elements: [task-202](task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198.md)
+     (deviation 5: how a card names its shipped suite, so that a held-out S7 reads a regression rate; its AC3 amends
+     task-200's AC2 and AC4) and [task-203](task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198.md)
+     (deviation 6: the ▲/▼ comparisons). Task-198's Done line holds for a public S7 and, for a held-out one, for M-D1,
+     M-D2 and M-D3, not the regression rate until task-202. Deviation 6's placement of the rates after pass^k, not
+     beside M-D3, is stated here: D's page has one section per scenario and the rates are that scenario's own.
+  6. **The held-out path** (class: stated path with no test). `test/acceptance/s7-holdout.test.ts` scores HX with a
+     card that declares defect D1 and non-defect D3 and the hold-out's suites: M-D1 and M-D2 are read from the
+     hold-out's tests, and `score.json` holds ids and outcomes and neither a test name nor an oracle path (the private
+     score holds the name). It uses HX, not a T4 variant: a T4 hold-out would need new digests; HX's card digests do
+     not cover the card's `defects`.
+  - **Nits.** Taken: the shared `nameOf`; the `evoscore` check that could not fail; the test that used hand-made values.
+    Not taken: aggregate's "0/0 when no run reaches the final" (the store holds no total beside `not_reached`; the
+    page says "final not reached, a loss", which is what REQ-SCO-19 asks); a defect id equal to a decision id counts
+    one test for both M-F1 and M-D1 (the HX test above uses that overlap, as its digests are fixed; refusing it is a
+    rule for the approver: a decision-log if wanted).
+  - **Checks.** `npm run -s lint` (eslint, prettier) green; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as
+    before and not in `src` or `test`; the touched folders and files (`test/unit/scoring`, `scenario`, `results`,
+    `site`, the four acceptance files and the new ones): first run 82 of 83 files passed, 1255 tests; the one failure
+    (D's page test, `no_comparable_step` absent from a hand-made aggregate) was a defect of mine in `render.ts`, fixed
+    (the key is optional); the re-run of results, site, `s7-page` and `s7-declarations` (27 files, 329 tests) passed.
+    The full suites are the runner's.
+- **2026-12-14, review round 2 (parked by the runner), the answers.** Red first, in new files
+  (`test/unit/scenario/s7-review-round-2.test.ts`, `test/acceptance/s7-review-round-2-page.test.ts`: 7 failing); the
+  fix is in `<worktree>`.
+  - **A. Shipped dir with no test file** (class: degenerate path). `shippedIssues` (`src/scenario/load.ts`) refuses a
+    directory holding no file at all (the others-than-test-files check already refused any non-test file), so the
+    census cannot be empty.
+  - **B. Every-step rule on one read path** (class: a rule checked on one path). The rule needs the declarations only:
+    `everyStepIssues(spec, hasShipped)` replaces the block in `itemIssues` and is called beside `suiteStepIssues` for a
+    public version and, with the card, in `loadHeldOut`, so `card`, `inputs` and `all` reads (and `bench run`) refuse
+    it before any run. A card has no shipped suite (task-202), so the shipped trigger applies to public versions.
+  - **C. One rule, two readers** (class). `testNamesIn` blanks comments (a scanner that keeps a `//` inside a string)
+    and `TEST_CALL` no longer matches a call after a dot (`/re/.test('D1: x')`); validate refuses a test name holding
+    `' > '` (`TEST_KEY_SEPARATOR`, also used by `testNameOf`), which scoring would read as its last part. Documented, not
+    changed: `it.each(rows)('D1: %s')` is not read (its names are a runner's expansion of a template, which text
+    cannot give), so an id named only by one is refused by validate with the message that names the missing test.
+    Limit: a regular-expression literal holding a quote can confuse the comment scanner.
+  - **D. Prefix check** (class: path by string prefix). `inSeed === '..'`, `startsWith('..' + sep)` or `isAbsolute`;
+    a seed subdirectory `..shipped` is accepted. `scoring/hidden-tests.ts` line 148 has the same prefix form on a
+    suite dir: not touched (a suite dir is outside the seed's tree by the layout, and the task does not change it).
+  - **E. No run compared a step.** D's page reads "no run compared a step; left out: r1, r2" when the counts' total is
+    0, not "0/0 runs". The stored flag stays as REQ-SCO-17 gives it.
+  - **Check.** The touched folders and acceptance files passed (40 files, 575 tests); `npm run -s lint` green after
+    `npm run -s format`; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as before. The full suites are the
+    runner's, and must complete green at the final HEAD.
+- **2026-12-14, review round 3 (parked by the runner), the answers.** Fix in `<worktree>` (commit `7eacca07`). The
+  new tests are in `test/unit/scenario/s7-review-round-3.test.ts` (11 tests: `grep -c "^  it("` on the file, corrected in round 4). I wrote the code before the tests, so
+  their red was not observed first: a deviation from red-first, stated here; the tests hold the reviewer's lines.
+  - **C1. One reader of test calls, on the JS-aware tokenizer** (class: one rule, two readers; a second hand-rolled
+    tokenizer). The leak scan's tokenizer (`tokenEnd`, `stringEnd`, `opensRegex`, `regexEnd`, `callEnd`) moved to
+    `src/core/js-source.ts`, with `testCalls(text)`: the calls of `it`/`test` outside every comment, string, template
+    literal and regular expression, not a method of something. `testNamesIn` (validate, scoring's `testsDecision`) and
+    `factLiterals` (the leak scan's fact literals) both read through it; `withoutComments` and the `TEST_CALL` export
+    are gone (`callEnd` stays importable from `leak-scan.ts`). Covered: the two lines of the reviewer (a regex holding
+    a quote before a `//` comment; a backtick regex across lines), `/a\/*$/` no longer opens a block comment, a
+    commented-out or quoted fact call is no call of fact F1.
+  - **A2.** `shippedIssues` also requires `testNamesIn` over the shipped files to be non-empty ("declares no test").
+  - **C3.** The `' > '` refusal applies only to a name some declared id names, and the suites' names are read once.
+  - **C4.** REQ-FMT-04 (amended 1.70 (c)) now states for the scenario's author: the reader's rules, `it.each` not
+    read, the `' > '` rule, the every-step binding and the shipped dir's rules.
+  - **D2.** A shipped dir outside the seed gets "lies outside the seed"; "not the root itself" stays for the root.
+  - **Check.** `npm run -s lint` green; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as before; touched
+    tests green (test/unit/scenario, scoring, core, docs, architecture, scripts/doc-versions; acceptance scenarios,
+    scoring, s7-holdout, s7-page, traceability: 63 files). The full suites are the runner's.
+
+**The approver's ruling after review round 4 (N-118, 2026-12-14).** Given in chat to the approver's session, which
+wrote it here. It holds for round 5 and after.
+
+- **One reader of test names.** `validate` derives every hidden test's name through exactly the function scoring
+  applies to a key (`testNameOf`, or one shared function both call), never a reading of its own. It refuses a name
+  holding `' > '` whenever that name names a declared id under either reading, for every declared id: `defects[]`,
+  `non_defects[]` and `oracle.decisions`. A test covers the decision case and the defect case (should-fixes 1 and 2).
+- **Should-fix 3 stays.** `requirements.md` moves to 1.71 with its Date and an "Amendment 1.71 (task-198)" entry; the
+  author rules added to REQ-FMT-04 are marked as amended in 1.71 and cover decision ids.
+- **Should-fix 4 stays.** The notes' test counts come from a quoted command.
+- **Unsupported forms are stated, not handled.** REQ-FMT-04 says, for scenario authors, that a test name must be a
+  single string literal: a concatenated or computed name, `it.each`, and more than one modifier (`test.concurrent.skip`)
+  are not supported. No code handles them. The tokenizer's `x++ / 2` reading is left as it is.
+- **Review scope.** Round 5 reviews the fix of these points. A new finding about another syntactic form of a test name
+  is out of scope under this ruling; if the reviewer thinks one matters, it goes to a follow-up element, not to a
+  should-fix of this task.
+
+- **2026-12-14, review round 4 (parked by the runner), the answers.** Fix in `<worktree>` (commits `7b076600`,
+  `4f19ccca`), under the approver's ruling above.
+  - **1 and 2. One reader of names, for every id.** `namesId(name, id)` in `src/core/scenario.ts`: the whole name
+    (`testsDecision`, as validate and the leak scan read it) or its last part after `' > '` (`testNameOf`, as scoring
+    reads a key). `itemIssues` asks it for `defects[]`, `non_defects[]` and `oracle.decisions`, and refuses a name that
+    holds `' > '` when it names any of them under either reading. Tests in `test/unit/scenario/s7-review-round-4.test.ts`:
+    `it('note > DF9: stray')` (defect) and `it('F1: b > c')` (decision) are refused; `it('other > name')` is not.
+  - **3. Stale document.** `requirements.md` is 1.71 (Date 2026-12-14) with "Amendment 1.71 (task-198)"; the author
+    rules round 3 had put under "Amended in 1.70" are now marked "Amended in 1.71" and cover decision ids.
+  - **4. Typed figure.** Round 3's file holds 11 tests (`grep -c "^  it("`); corrected above.
+  - **Nits, stated not handled (the ruling).** REQ-FMT-04 states: a concatenated or computed name, more than one
+    modifier, an `it.each`-only shipped dir and the `x++ / 2` reading are unsupported. I first coded the concatenation
+    refusal and the modifier chain, then reverted them (`js-source.ts` is as in round 3) because the ruling says no
+    code handles them.
+  - **Check.** Touched folders (test/unit/scenario, scoring, core, docs): 57 files, 855 tests passed, 10 skipped;
+    `npm run -s lint` green after `npm run -s format`; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as
+    before. Red-first: not observed (code before tests), stated as in round 3. The full suites are the runner's.
+- **2026-12-14, review round 5 (reviewer, independent session, read-only on code): accepted, no finding.** Scope as the
+  approver's ruling (N-118): the diff `7eacca07..4f19ccca`.
+  - `namesId` (`src/core/scenario.ts`) reads a name whole and through `testNameOf`, the function scoring applies to a
+    key; `itemIssues` (`src/scenario/load.ts`) asks it for every id of `defects[]`, `non_defects[]` and
+    `oracle.decisions`, and runs on a public version and on a card's (`checkItemTests: all`), so a decisions-only
+    scenario is covered too. With such names refused, validate's "has a hidden test" check and scoring read the same
+    test for each id.
+  - `requirements.md` is 1.71 (Date 2026-12-14) with "Amendment 1.71 (task-198)"; REQ-FMT-04's author rules are marked
+    as amended in 1.71, cover decision ids and state the unsupported forms. No code handles them, as the ruling asks.
+    The other "requirements 1.70" citations name what 1.70 amended and stay as they are.
+  - Tests: `s7-review-round-4.test.ts` covers the defect case, the decision case and a `' > '` name that names no id.
+  - Checks, at low priority: `nice -n 19 npm run test -- test/unit/scenario test/unit/core test/unit/scoring test/acceptance/scenarios.test.ts --maxWorkers=2 --coverage.enabled=false`:
+    `Test Files 50 passed (50)`, `Tests 841 passed | 10 skipped (851)`; `npm run -s lint` green; `npm run -s typecheck`:
+    only `scripts/exec-bits.mjs`, as before. The runner's full suites passed. This step ran no `wingfoil` command.

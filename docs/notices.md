@@ -12,6 +12,53 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 -->
+### N-119 · 2026-12-14 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
+
+- **Status:** closed 2026-12-14T18:46:03Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-14T16:32:35Z
+- **Line:** trunk
+- **Element:** trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
+- **Reason:** work-item.approve@task:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 waits for the approver
+- **Ready:** yes
+- **Head:** 03b95f77
+- **Evidence:** run task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/review/5 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-119 --reason 'Approved work-item.approve@task:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 at 03b95f77: run task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/review/5 completed'`
+
+<!-- key:halt-trunk-rejected-task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 -->
+### N-118 · 2026-12-14 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
+
+- **Status:** closed 2026-12-14T15:25:15Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-14T13:13:18Z
+- **Line:** trunk
+- **Element:** trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
+- **Reason:** trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 rejected 2 times in review: rule it first (npx wingfoil memory history task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:halt-trunk-rejected-task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 -->
+### N-117 · 2026-12-14 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
+
+- **Status:** closed 2026-12-14T11:12:03Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-14T10:28:15Z
+- **Line:** trunk
+- **Element:** trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
+- **Reason:** trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 rejected 2 times in review: rule it first (npx wingfoil memory history task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:budget-trunk-2026-W50 -->
+### N-116 · 2026-12-11 · trunk:runner
+
+- **Status:** closed 2026-12-14T07:57:30Z — Waited for the next ISO week (2026-W51), as the approver chose; the line's weekly token budget is available again.
+- **Kind:** budget
+- **Opened:** 2026-12-11T17:07:56Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** the weekly token budget is spent (31409211 of 30000000 weighted tokens, 2026-W50)
+- **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget in config/runner.yaml (governance-evolution, on the trunk)`
+
 <!-- key:blocked-trunk-task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19/build/1 -->
 ### N-115 · 2026-12-11 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 
