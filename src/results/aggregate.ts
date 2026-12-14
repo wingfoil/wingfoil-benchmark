@@ -292,8 +292,11 @@ export interface RegressionAggregate {
     readonly shipped: Value<number>;
     readonly not_comparable: readonly string[];
   }[];
+  /** Over the runs with at least one comparable step: a run that stopped at step 1 has no regression to count. */
   readonly zero_regression: Tally;
   readonly zero_regression_shipped: Tally;
+  /** The runs left out of the two counts above, for having no comparable step. */
+  readonly no_comparable_step?: readonly string[];
   readonly shipped_changed: Value<number>;
 }
 
@@ -1369,6 +1372,9 @@ function regressionAggregateOf(runs: readonly ScoredRun[]): RegressionAggregate 
     ...new Set(scored.flatMap(({ regression }) => regression.steps.map((step) => step.n))),
   ].sort((a, b) => a - b);
   const byNumber = (a: number, b: number) => a - b;
+  const comparable = scored.filter(({ regression }) =>
+    regression.steps.some((step) => !('not_comparable' in step)),
+  );
   return {
     steps: numbers.map((n) => {
       const hidden: { run: string; value: number }[] = [];
@@ -1392,14 +1398,20 @@ function regressionAggregateOf(runs: readonly ScoredRun[]): RegressionAggregate 
         not_comparable: notComparable,
       };
     }),
+    // A run with no comparable step has no regression to speak of: "zero" would be vacuous, so it is left out of the
+    // two counts and named beside them.
     zero_regression: {
-      passed: scored.filter(({ regression }) => regression.zero_regression).length,
-      total: scored.length,
+      passed: comparable.filter(({ regression }) => regression.zero_regression).length,
+      total: comparable.length,
     },
     zero_regression_shipped: {
-      passed: scored.filter(({ regression }) => regression.zero_regression_shipped).length,
-      total: scored.length,
+      passed: comparable.filter(({ regression }) => regression.zero_regression_shipped).length,
+      total: comparable.length,
     },
+    // Named only when there is one: an aggregate of runs that all compared a step reads as it did before.
+    ...(comparable.length === scored.length
+      ? {}
+      : { no_comparable_step: scored.filter((entry) => !comparable.includes(entry)).map(({ run }) => run) }),
     shipped_changed: valueOf(
       scored.map(({ run, regression }) => ({ run, value: regression.shipped_changed })),
       byNumber,

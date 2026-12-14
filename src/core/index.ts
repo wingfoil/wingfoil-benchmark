@@ -9,6 +9,9 @@ export {
   SCENARIO_ID,
   SCENARIO_VERSION,
   scenarioSchema,
+  TEST_CALL,
+  testNameOf,
+  testNamesIn,
   testsDecision,
 } from './scenario.js';
 export type {

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
-import { leakScanSchema, parseWith, readYamlFile, testsDecision } from '../core/index.js';
+import { leakScanSchema, parseWith, readYamlFile, TEST_CALL, testsDecision } from '../core/index.js';
 import type { Issue, LeakScanDeclarations, Result, Scenario } from '../core/index.js';
 
 import type { HoldoutAdditions } from './holdout.js';
@@ -84,9 +84,6 @@ interface Source {
   readonly verb: 'holds a literal of' | 'repeats a line of';
   readonly statedAt?: number;
 }
-
-/** A test's call and its name: `it('…'`, `test("…"`, with any modifier such as `it.skip(`. */
-const TEST_CALL = /\b(?:it|test)(?:\.\w+)?\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
 
 /**
  * The literals of a full hold-out's fact decisions in one oracle file (REQ-FMT-08 as amended in 1.70 (a)): a fact's

@@ -631,6 +631,23 @@ export function testsDecision(testName: string, id: string): boolean {
   return testName.startsWith(`${id}:`);
 }
 
+/** The last element of a test key (`file > describe > name`): the test's own name, which {@link testsDecision} reads. */
+export function testNameOf(key: string): string {
+  return key.slice(key.lastIndexOf(' > ') + 3);
+}
+
+/** A test's call and its name: `it('…'`, `test("…"`, with any modifier such as `it.skip(`. */
+export const TEST_CALL = /\b(?:it|test)(?:\.\w+)?\s*\(\s*(['"`])((?:\\.|(?!\1)[^\\\n])*)\1/g;
+
+/**
+ * The names of the tests a suite file declares, read as text (no test runs): what `scenario validate` reads where
+ * scoring reads the names the runner reports, both through {@link testsDecision}. A `describe` title or a message is
+ * not a test's name.
+ */
+export function testNamesIn(text: string): string[] {
+  return [...text.matchAll(TEST_CALL)].map((match) => (match[2] ?? '').replace(/\\(.)/g, '$1'));
+}
+
 /**
  * What a full hold-out version holds besides a public one's (REQ-FMT-04 as amended in 1.70): where its held-out content
  * was read (`<hold-out>/scenarios/<id>/<version>/`), what of it was read (`card`: nothing, for the card-only commands;

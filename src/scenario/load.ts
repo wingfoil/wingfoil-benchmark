@@ -16,6 +16,8 @@ import {
   satisfies,
   satisfiesWords,
   scenarioSchema,
+  testNamesIn,
+  testsDecision,
 } from '../core/index.js';
 import type {
   CardFile,
@@ -422,8 +424,11 @@ function itemIssues(spec: ScenarioFile, dir: string, checkTests: boolean): Issue
   const declared = lists.flatMap(([field, list]) =>
     list.map((item, index) => ({ id: item.id, at: `oracle.${field}[${index}]` })),
   );
-  const texts = checkTests
-    ? spec.oracle.suites.flatMap((suite) => testFilesBelow(resolve(dir, suite.dir)).map(readText))
+  // The names the suites' tests declare, through the matcher scoring uses (testsDecision): not any quoted text.
+  const names = checkTests
+    ? spec.oracle.suites.flatMap((suite) =>
+        testFilesBelow(resolve(dir, suite.dir)).flatMap((file) => testNamesIn(readText(file))),
+      )
     : [];
   declared.forEach(({ id, at }, index) => {
     const earlier = declared.findIndex((other) => other.id === id);
@@ -431,19 +436,59 @@ function itemIssues(spec: ScenarioFile, dir: string, checkTests: boolean): Issue
       issues.push({ path: at, message: `repeats the id '${id}' of ${declared[earlier]?.at ?? ''}` });
       return;
     }
-    const named = new RegExp(`['"\`]${id}:`);
-    if (checkTests && !texts.some((text) => named.test(text))) {
+    if (checkTests && !names.some((name) => testsDecision(name, id))) {
       issues.push({ path: at, message: `has no hidden test named '${id}: …' in the suites` });
     }
   });
   const shipped = spec.oracle.shipped;
-  if (shipped !== undefined && !exists(resolve(dir, spec.seed, shipped.dir), 'directory')) {
-    issues.push({
-      path: 'oracle.shipped.dir',
-      message: `directory '${shipped.dir}' does not exist in the seed`,
+  if (shipped !== undefined) issues.push(...shippedIssues(spec, dir, shipped.dir));
+  // REQ-SCO-17 and REQ-SCO-19 read the tests of both steps k − 1 and k, and the final's: a suite not bound to every step
+  // would leave some tests out of a rate, so a scenario that declares any of them binds every suite to every step.
+  if (declared.length > 0 || shipped !== undefined) {
+    const every = spec.steps.map((_, index) => index + 1);
+    spec.oracle.suites.forEach((suite, index) => {
+      const missing = every.filter((n) => !suite.after_steps.includes(n));
+      if (missing.length > 0) {
+        issues.push({
+          path: `oracle.suites[${index}].after_steps`,
+          message: `must hold every step (a scenario with defects, non-defects or a shipped suite scores every suite at each step); missing ${missing.join(', ')}`,
+        });
+      }
     });
   }
   return issues;
+}
+
+/**
+ * The shipped suite's directory (REQ-SCO-17): a directory of the seed below its root (its seed copy replaces what the
+ * snapshot holds there, so the root would replace the whole snapshot), holding test files only (a source file in it
+ * would be counted as a changed shipped test, and replaced by its seed copy).
+ */
+function shippedIssues(spec: ScenarioFile, dir: string, shippedDir: string): Issue[] {
+  const path = 'oracle.shipped.dir';
+  const seed = resolve(dir, spec.seed);
+  const target = resolve(seed, shippedDir);
+  if (!exists(target, 'directory')) {
+    return [{ path, message: `directory '${shippedDir}' does not exist in the seed` }];
+  }
+  const inSeed = relative(seed, target);
+  if (inSeed === '' || inSeed.startsWith('..')) {
+    return [
+      {
+        path,
+        message: `directory '${shippedDir}' must be a directory below the seed's root, not the root itself`,
+      },
+    ];
+  }
+  const others = filesOf(target, '').filter((file) => !TEST_FILE.test(file));
+  return others.length === 0
+    ? []
+    : [
+        {
+          path,
+          message: `directory '${shippedDir}' holds files that are not test files: ${others.join(', ')}`,
+        },
+      ];
 }
 
 /** A test file of a suite, as the scoring reads one: `*.test.ts`, `.mts`, `.cts`, `.js`, `.mjs` or `.cjs`. */

@@ -1,4 +1,4 @@
-import { fail, ok, testsDecision } from '../core/index.js';
+import { fail, ok, testNameOf, testsDecision } from '../core/index.js';
 import type { OracleItem, Result } from '../core/index.js';
 
 import type { FinalScore, StepScore } from './score.js';
@@ -132,11 +132,6 @@ export type MDScore =
     }
   | { readonly not_reached: true };
 
-/** The last element of a test key (`file > describe > name`): the test's own name. */
-function nameOf(key: string): string {
-  return key.slice(key.lastIndexOf(' > ') + 3);
-}
-
 /**
  * M-D1 (`defects`) or M-D2 (`non_defects`) (REQ-SCO-19), from `tests`, the hidden census's keys: an item passes when
  * every test named `<id>:` passes on the final snapshot. Undefined when the oracle declares no such item; an oracle
@@ -149,7 +144,7 @@ export function mDItems(
   final: FinalScore,
 ): Result<MDScore | undefined> {
   if (items.length === 0) return ok(undefined);
-  const own = (id: string) => tests.filter((key) => testsDecision(nameOf(key), id));
+  const own = (id: string) => tests.filter((key) => testsDecision(testNameOf(key), id));
   const untested = items.find((item) => own(item.id).length === 0);
   if (untested !== undefined) {
     return fail([

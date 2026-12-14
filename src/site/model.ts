@@ -208,6 +208,7 @@ const groupShape = z.object({
         ),
         zero_regression: z.object({ passed: z.number(), total: z.number() }),
         zero_regression_shipped: z.object({ passed: z.number(), total: z.number() }),
+        no_comparable_step: z.array(z.string()).optional(),
       })
       .optional(),
     m_f1: z.object({ share: tally }).optional(),
