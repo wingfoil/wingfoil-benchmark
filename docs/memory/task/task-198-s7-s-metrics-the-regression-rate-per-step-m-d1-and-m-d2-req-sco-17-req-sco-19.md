@@ -249,3 +249,22 @@ choice of 2026-12-09).
   - **Check.** The touched folders and acceptance files passed (40 files, 575 tests); `npm run -s lint` green after
     `npm run -s format`; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as before. The full suites are the
     runner's, and must complete green at the final HEAD.
+- **2026-12-14, review round 3 (parked by the runner), the answers.** Fix in `<worktree>` (commit `7eacca07`). The
+  new tests are in `test/unit/scenario/s7-review-round-3.test.ts` (12 tests). I wrote the code before the tests, so
+  their red was not observed first: a deviation from red-first, stated here; the tests hold the reviewer's lines.
+  - **C1. One reader of test calls, on the JS-aware tokenizer** (class: one rule, two readers; a second hand-rolled
+    tokenizer). The leak scan's tokenizer (`tokenEnd`, `stringEnd`, `opensRegex`, `regexEnd`, `callEnd`) moved to
+    `src/core/js-source.ts`, with `testCalls(text)`: the calls of `it`/`test` outside every comment, string, template
+    literal and regular expression, not a method of something. `testNamesIn` (validate, scoring's `testsDecision`) and
+    `factLiterals` (the leak scan's fact literals) both read through it; `withoutComments` and the `TEST_CALL` export
+    are gone (`callEnd` stays importable from `leak-scan.ts`). Covered: the two lines of the reviewer (a regex holding
+    a quote before a `//` comment; a backtick regex across lines), `/a\/*$/` no longer opens a block comment, a
+    commented-out or quoted fact call is no call of fact F1.
+  - **A2.** `shippedIssues` also requires `testNamesIn` over the shipped files to be non-empty ("declares no test").
+  - **C3.** The `' > '` refusal applies only to a name some declared id names, and the suites' names are read once.
+  - **C4.** REQ-FMT-04 (amended 1.70 (c)) now states for the scenario's author: the reader's rules, `it.each` not
+    read, the `' > '` rule, the every-step binding and the shipped dir's rules.
+  - **D2.** A shipped dir outside the seed gets "lies outside the seed"; "not the root itself" stays for the root.
+  - **Check.** `npm run -s lint` green; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as before; touched
+    tests green (test/unit/scenario, scoring, core, docs, architecture, scripts/doc-versions; acceptance scenarios,
+    scoring, s7-holdout, s7-page, traceability: 63 files). The full suites are the runner's.
