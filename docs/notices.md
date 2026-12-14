@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:halt-trunk-rejected-task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 -->
 ### N-117 · 2026-12-14 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 
-- **Status:** open
+- **Status:** closed 2026-12-14T11:12:03Z — resumed by the approver
 - **Kind:** halt
 - **Opened:** 2026-12-14T10:28:15Z
 - **Line:** trunk
 - **Element:** trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 - **Reason:** trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 rejected 2 times in review: rule it first (npx wingfoil memory history task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:budget-trunk-2026-W50 -->
 ### N-116 · 2026-12-11 · trunk:runner
