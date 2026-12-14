@@ -2,7 +2,7 @@
 id: task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 type: task
 title: "S7's metrics: the regression rate per step, M-D1 and M-D2 (REQ-SCO-17, REQ-SCO-19)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.7]
@@ -250,7 +250,7 @@ choice of 2026-12-09).
     `npm run -s format`; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as before. The full suites are the
     runner's, and must complete green at the final HEAD.
 - **2026-12-14, review round 3 (parked by the runner), the answers.** Fix in `<worktree>` (commit `7eacca07`). The
-  new tests are in `test/unit/scenario/s7-review-round-3.test.ts` (12 tests). I wrote the code before the tests, so
+  new tests are in `test/unit/scenario/s7-review-round-3.test.ts` (11 tests: `grep -c "^  it("` on the file, corrected in round 4). I wrote the code before the tests, so
   their red was not observed first: a deviation from red-first, stated here; the tests hold the reviewer's lines.
   - **C1. One reader of test calls, on the JS-aware tokenizer** (class: one rule, two readers; a second hand-rolled
     tokenizer). The leak scan's tokenizer (`tokenEnd`, `stringEnd`, `opensRegex`, `regexEnd`, `callEnd`) moved to
@@ -285,3 +285,21 @@ wrote it here. It holds for round 5 and after.
 - **Review scope.** Round 5 reviews the fix of these points. A new finding about another syntactic form of a test name
   is out of scope under this ruling; if the reviewer thinks one matters, it goes to a follow-up element, not to a
   should-fix of this task.
+
+- **2026-12-14, review round 4 (parked by the runner), the answers.** Fix in `<worktree>` (commits `7b076600`,
+  `4f19ccca`), under the approver's ruling above.
+  - **1 and 2. One reader of names, for every id.** `namesId(name, id)` in `src/core/scenario.ts`: the whole name
+    (`testsDecision`, as validate and the leak scan read it) or its last part after `' > '` (`testNameOf`, as scoring
+    reads a key). `itemIssues` asks it for `defects[]`, `non_defects[]` and `oracle.decisions`, and refuses a name that
+    holds `' > '` when it names any of them under either reading. Tests in `test/unit/scenario/s7-review-round-4.test.ts`:
+    `it('note > DF9: stray')` (defect) and `it('F1: b > c')` (decision) are refused; `it('other > name')` is not.
+  - **3. Stale document.** `requirements.md` is 1.71 (Date 2026-12-14) with "Amendment 1.71 (task-198)"; the author
+    rules round 3 had put under "Amended in 1.70" are now marked "Amended in 1.71" and cover decision ids.
+  - **4. Typed figure.** Round 3's file holds 11 tests (`grep -c "^  it("`); corrected above.
+  - **Nits, stated not handled (the ruling).** REQ-FMT-04 states: a concatenated or computed name, more than one
+    modifier, an `it.each`-only shipped dir and the `x++ / 2` reading are unsupported. I first coded the concatenation
+    refusal and the modifier chain, then reverted them (`js-source.ts` is as in round 3) because the ruling says no
+    code handles them.
+  - **Check.** Touched folders (test/unit/scenario, scoring, core, docs): 57 files, 855 tests passed, 10 skipped;
+    `npm run -s lint` green after `npm run -s format`; `npm run -s typecheck`: only `scripts/exec-bits.mjs`, as
+    before. Red-first: not observed (code before tests), stated as in round 3. The full suites are the runner's.
