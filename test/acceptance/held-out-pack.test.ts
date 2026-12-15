@@ -96,7 +96,8 @@ describe("runner.feature, packing a full hold-out run's transcripts (task-201, r
 
   it('@F6.4 @F6.7 a run marked held out with no `held_out` at all is refused', async () => {
     const { root, holdout } = await withHeldOutRun();
-    rewriteRecord(root, ({ held_out: _list, ...record }) => ({ ...record, holdout: 'full' }));
+    // (an undefined member is not written: the record then has no `held_out`)
+    rewriteRecord(root, (record) => ({ ...record, holdout: 'full', held_out: undefined }));
     const refused = await pack(root, holdout);
     expect(refused.code).toBe(1);
     expect(refused.stderr).toContain('held_out');

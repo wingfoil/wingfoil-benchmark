@@ -42,6 +42,39 @@ export default tseslint.config(
     },
   },
   {
+    // A row of REQUIREMENT_ROWS' variable is read through `variableValue` alone (task-197's review round 4, N11), which
+    // the textual scan in test/unit/cli/requirement-rows.test.ts only partly sees (a destructuring, an alias): no source
+    // reads `process.env` at all, but preflight.ts and the four that read a variable no row names (the child
+    // processes' environment, the git configuration the publication port refuses, the notification and the
+    // sleep-inhibit switches of the machine). A new reader of the environment is one more name below, said and reviewed.
+    files: ['src/**/*.{ts,mts,cts,tsx}'],
+    ignores: [
+      'src/cli/preflight.ts',
+      'src/core/ports/process.ts',
+      'src/core/ports/publish.ts',
+      'src/arms/history.ts',
+      'src/runner/machine.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[property.name='env'][object.name='process']",
+          message: "Read a row's variable through variableValue (src/cli/preflight.ts), not process.env.",
+        },
+        {
+          selector: "MemberExpression[computed=true][property.value='env'][object.name='process']",
+          message: "Read a row's variable through variableValue (src/cli/preflight.ts), not process['env'].",
+        },
+        {
+          selector: "MemberExpression[property.name='env'][object.property.name='process']",
+          message:
+            "Read a row's variable through variableValue (src/cli/preflight.ts), not globalThis.process.env.",
+        },
+      ],
+    },
+  },
+  {
     files: ['src/**/*.{ts,mts,cts,tsx}'],
     plugins: { bench: { rules: { 'module-boundaries': moduleBoundaries } } },
     rules: { 'bench/module-boundaries': ['error', { srcRoot: join(import.meta.dirname, 'src') }] },

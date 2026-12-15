@@ -81,8 +81,9 @@ describe("results.feature, a full hold-out run's readers (task-201, requirements
     // Given a sealed run whose `held_out` list is gone from its record, with its files still in the run's directory
     const run = await sealedRun();
     const file = join(run.runDir, 'run.json');
-    const { held_out: _list, ...record } = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
-    writeFileSync(file, JSON.stringify({ ...record, holdout: 'full' }));
+    const record = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    // (an undefined member is not written: the record then has no `held_out`)
+    writeFileSync(file, JSON.stringify({ ...record, holdout: 'full', held_out: undefined }));
     // When it is shown without the hold-out path
     const shown = await bench(run.root, undefined, 'run', 'show', run.runDir);
     // Then its files are held out, and none of the run directory's is printed

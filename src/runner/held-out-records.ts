@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 
-import { heldOutPaths, RUN_FILES } from '../core/index.js';
+import { heldOutPaths, isRunPath, RUN_FILES } from '../core/index.js';
 import type { Scenario } from '../core/index.js';
 import {
   heldOutFilesOf,
@@ -249,12 +249,16 @@ export function refuseUnsynced(
   if (problems.length === 0) return;
   const run = relative(repoRoot, outputDir).split(sep).join('/');
   const onlyMissing = missing.length > 0 && problems.length === 1;
+  // The remedy is the problem's own: a record's bad entry is corrected there, as the seal says (round 5, nit 1).
+  const onlyInvalid = invalid.length > 0 && problems.length === 1;
   throw new Error(
     `${run} cannot be resumed: ${problems.join('; ')}. ` +
       (onlyMissing
         ? `Copy them to the private copy at ${run}/ from the machine that ran it, then resume`
-        : `Make the private copy at ${run}/ and this checkout's results those of the machine that ran the run last ` +
-          '(its copy and its committed records), then resume'),
+        : onlyInvalid
+          ? 'Correct the entries named in those records, then resume'
+          : `Make the private copy at ${run}/ and this checkout's results those of the machine that ran the run last ` +
+            '(its copy and its committed records), then resume'),
   );
 }
 
@@ -336,14 +340,11 @@ function listOf(file: string): { paths: string[]; invalidEntries: unknown[] } {
   } catch {
     return none;
   }
+  // A list that is not a list is never read as empty unsaid: it is the one invalid entry, named as it was found.
+  if (list !== undefined && !Array.isArray(list)) return { paths: [], invalidEntries: [{ held_out: list }] };
   if (!Array.isArray(list)) return none;
   const valid = (entry: unknown): entry is string => typeof entry === 'string' && isRunPath(entry);
   return { paths: list.filter(valid), invalidEntries: list.filter((entry) => !valid(entry)) };
-}
-
-/** A path below a run's directory as its records write it: `/`-separated, with no empty, `.` or `..` segment. */
-function isRunPath(path: string): boolean {
-  return path.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
 }
 
 /**

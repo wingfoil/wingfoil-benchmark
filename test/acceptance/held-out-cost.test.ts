@@ -89,11 +89,9 @@ describe('scoring.feature, the cost by component of a full hold-out run (task-20
     const { root, executionDir, runs } = await heldOutExecution();
     for (const run of executionRuns(executionDir)) {
       const file = join(run, 'run.json');
-      const { held_out: _list, ...record } = JSON.parse(readFileSync(file, 'utf8')) as Record<
-        string,
-        unknown
-      >;
-      writeFileSync(file, JSON.stringify({ ...record, holdout: 'full' }));
+      const record = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+      // (an undefined member is not written: the record then has no `held_out`)
+      writeFileSync(file, JSON.stringify({ ...record, holdout: 'full', held_out: undefined }));
     }
     // When the cost by component is written without the hold-out path
     const written = await costComponents(root, undefined);
