@@ -156,3 +156,25 @@ The approver ruled (N-120) that task-201 continues in further build steps, one a
 - **Not done, left for further steps:** AC3 (pages), AC4 (requirement rows), and review round 5 nits 1 to 3 (`refuseUnsynced`
   remedy, `listOf` non-array `held_out`, the N11 scan or an eslint rule on `process.env`). The comparison page's own
   `not measured (held out)` rendering is AC3.
+
+### Resume after review round 1 (developer)
+
+Each point of the park, against the branch (`<worktree>`):
+
+- **Build incomplete (blocker).** All four acceptance criteria are built: AC1 `b4fff098`, AC2 `3c1560b4` to `aa30d49f`, AC3
+  `55f923cc` (the pages show M-F1 by kind and M-R across as held out), AC4 `ad90584c` (requirements rows name their
+  feature scenarios, traceability F6.4 and F6.7 agree). The review round 5 nits 1 to 3 are in `eb12fd3e` (the resume's
+  remedy, a `held_out` that is no list, `process.env` in one place).
+- **Should-fix 1 and 2 (the run's marker).** `294f4290`: `heldOutMark` (`src/core/private-copy.ts`) says a run is held out
+  from `holdout: full` or a present `held_out`, never from a well-formed list. The pack refuses a held-out run whose list
+  is unreadable or not a list; `detail`, `runs`, the aggregate and the cost components ask the same function. The aggregate
+  reads a held-out run's private score from the copy, and says `not_measured` when it cannot.
+- **Should-fix 3 (hold-out root).** `checkHoldoutRoot(path, repoRoot)` refuses the repository itself or a directory holding
+  it; `readerHoldout` (`src/cli/preflight.ts`) validates the root for `run show`, `run compare`, `transcripts pack` and
+  `cost-components`.
+- **Nits.** (a) entries that leave the run are filtered by `isRunPath` and refused by name; (c) `run compare` says held out
+  when only a transcript could not be read. (b) the tests added in `294f4290` cover the missing private score and the
+  hold-out without `scenarios/`.
+- **Gate.** The docker suite's missing summary is the runner's to rerun; this step did not start the full suites.
+- **Checks run.** prettier and `npm run -s lint`: green. Targeted acceptance and unit suites (held-out readers, pack,
+  cost, scoring, comparison, `test/unit/{cli,scenario,results,docs}`): see the answer's evidence.
