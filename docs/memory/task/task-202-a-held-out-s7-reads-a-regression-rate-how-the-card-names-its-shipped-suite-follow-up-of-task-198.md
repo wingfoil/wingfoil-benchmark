@@ -67,4 +67,17 @@ under `test/`, `scenarios.feature` and `scoring.feature` steps, task-200's AC2 a
 
 ## Execution notes
 
-<!-- What happened while building. -->
+- **AC1 (red-first).** The red commit adds `test/acceptance/s7-shipped-holdout.test.ts` (5 of 6 tests failed on the old
+  code; the sixth, a card with `shipped: { dir }`, was already refused by the strict schema). The code then adds
+  `shipped: true` to the card's oracle (`src/core/scenario.ts`), `heldOutShippedFile()` (`src/scenario/held-out.ts`),
+  and `heldOutShippedDir` in `src/scenario/load.ts`: read on `read: 'all'` only; a flag with no `oracle/shipped.yaml`,
+  or a file with no flag, is refused naming the version; the directory goes through `shippedIssues` as a public one's.
+  `everyStepIssues` gets the flag.
+- **AC2.** On the HX fixture (a shipped test added to the fixture hold-out's seed in the test), `score.json` holds
+  `regression` with `zero_regression_shipped` and `shipped_changed: 0` and names no `seed/`, `tests/` or `oracle/`
+  path. Scoring code needed no change.
+- **AC3.** task-200's AC2, AC3 and AC4 name `shipped: true` and `oracle/shipped.yaml`.
+- **Checks.** `nice -n 19 npm run test -- test/acceptance/s7-shipped-holdout.test.ts test/unit/scenario
+  test/acceptance/s7-holdout.test.ts test/acceptance/scenarios.test.ts --maxWorkers=2`: 24 files, 417 passed, 10
+  skipped. `npm run -s typecheck` reports errors only in `scripts/exec-bits.mjs` and one more under `scripts/`, none in
+  `src/` or `test/`; not touched here.
