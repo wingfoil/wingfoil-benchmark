@@ -104,6 +104,24 @@ describe("runner.feature, packing a full hold-out run's transcripts (task-201, r
     expect(existsSync(archive(root))).toBe(false);
   }, 120_000);
 
+  it.each([
+    ['an empty list', [] as string[]],
+    ['a list that omits the step transcript', ['steps/01/diff.patch']],
+  ])(
+    "@F6.4 @F6.7 a held run whose `held_out` is %s still packs none of its directory's transcripts",
+    async (_name, held) => {
+      // Given a run marked `holdout: full` whose list does not name its transcript, which is on disk
+      const { root, holdout } = await withHeldOutRun();
+      rewriteRecord(root, (record) => ({ ...record, holdout: 'full', held_out: held }));
+      // When packed, the asset holds the other run's transcript only: a held run's directory gives the pack nothing
+      const packed = await pack(root, holdout);
+      expect(packed.code, packed.stderr).toBe(0);
+      const listing = execFileSync('tar', ['-tzf', archive(root)], { encoding: 'utf8' });
+      expect(listing).toBe('runs/TD@1.0/wingfoil/fake-model/r1/steps/01/transcript.jsonl\n');
+    },
+    120_000,
+  );
+
   it('@F6.4 @F6.7 a `held_out` entry that leaves the run is refused, and checks no sibling run file', async () => {
     // Given an entry that names the other run's transcript through `..`, which the private copy holds
     const { root, holdout } = await withHeldOutRun();

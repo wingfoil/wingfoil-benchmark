@@ -190,11 +190,9 @@ function heldOutCheck(
   run: string,
   listed: readonly string[],
   holdout: string | undefined,
-): { readonly left: ReadonlySet<string>; readonly issues: readonly Issue[] } {
-  const left = new Set(listed.map((entry) => `${run}/${entry}`));
+): { readonly issues: readonly Issue[] } {
   if (holdout === undefined) {
     return {
-      left,
       issues: [
         {
           path: `${where}/${run}`,
@@ -214,7 +212,7 @@ function heldOutCheck(
       return [{ path, message: (error as Error).message }];
     }
   });
-  return { left, issues };
+  return { issues };
 }
 
 /** The pack itself: what it collects, then `packCopies` on copies of it. */
@@ -269,7 +267,10 @@ async function packExecution(
       unreadable.push(...record.problems, ...heldOut.issues);
       leftOut += record.listed.length;
     }
-    const kept = (path: string) => heldOut?.left.has(path) !== true;
+    // Task-201's review round 2 (SF A): a held run's directory gives the pack nothing but its closed committed list, so
+    // none of its transcripts is collected, whatever its `held_out` lists: a list that is empty, or omits a transcript,
+    // cannot make one public.
+    const keep = heldOut === undefined;
     // The run's earlier attempts first (REQ-CLI-11 as amended in 1.26, task-080), in their order, then its own.
     const attemptsDir = join(executionDir, relativeRun(run), 'attempts');
     const attempts = (existsSync(attemptsDir) ? readdirSync(attemptsDir) : [])
@@ -284,7 +285,7 @@ async function packExecution(
           (step) => `${dir}/steps/${step}/${TRANSCRIPT}`,
         );
       })
-      .filter((path) => kept(path) && present(join(executionDir, path)));
+      .filter((path) => keep && present(join(executionDir, path)));
     kinds.steps += own.length;
     for (const path of own) sources.set(path, join(executionDir, path));
     let held = own.length > 0;
@@ -294,10 +295,10 @@ async function packExecution(
         unreadable.push(...review.issues);
         continue;
       }
-      const reviewed = review.value.present.filter(kept);
+      const reviewed = keep ? review.value.present : [];
       kinds.reviewLoops += reviewed.length;
       for (const path of reviewed) sources.set(path, join(executionDir, path));
-      for (const path of review.value.absent.filter(kept)) missing.add(`${where}/${path}`);
+      if (keep) for (const path of review.value.absent) missing.add(`${where}/${path}`);
       held ||= reviewed.length > 0;
     }
     const configuration = configurationRead(executionDir, relativeRun(run));
