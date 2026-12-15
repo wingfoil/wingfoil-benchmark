@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { SCENARIO_ID, SCENARIO_VERSION } from '../core/index.js';
+import { heldOutPaths, SCENARIO_ID, SCENARIO_VERSION } from '../core/index.js';
 import { versionChange } from '../results/index.js';
 import type { Issue, Scenario } from '../core/index.js';
 import {
@@ -205,7 +205,7 @@ function validateHeldOut(scenario: Scenario, root: string): ScenarioValidation {
   const declarations = loadLeakScanDeclarations(join(root, 'scenarios', 'leak-scan.yaml'));
   if (!declarations.ok) return { ok: false, issues: declarations.issues };
   const issues = [...scanScenario(scenario, declarations.value)];
-  const actual = heldOutDigests(heldOut.dir);
+  const actual = heldOutDigests(heldOutPaths(heldOut).dir);
   const stated = heldOut.digest;
   if (stated === undefined) {
     issues.push({

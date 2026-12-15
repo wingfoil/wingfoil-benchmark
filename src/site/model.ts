@@ -439,7 +439,8 @@ export function siteModel(root: string, execution: string): Result<SiteModel> {
   const issues: Issue[] = [];
   for (const key of versions) {
     const [id, version] = key.split('@') as [string, string];
-    const loaded = loadScenario(join(root, 'scenarios'), id, version);
+    // The card alone: the site never reads the hold-out (REQ-CLI-10 as amended in 1.70).
+    const loaded = loadScenario(join(root, 'scenarios'), id, version, { read: 'card' });
     if (!loaded.ok) {
       const reason = loaded.issues.map((issue) => issue.message).join('; ');
       issues.push({ path: key, message: `cannot be read from scenarios/${id}/${version}: ${reason}` });
@@ -714,7 +715,7 @@ function primaryCategories(
   for (const key of [...new Set(notRun.map((run) => run.split('/')[0] ?? ''))].sort()) {
     if (key in out) continue;
     const [id, version] = key.split('@') as [string, string];
-    const loaded = loadScenario(join(root, 'scenarios'), id, version);
+    const loaded = loadScenario(join(root, 'scenarios'), id, version, { read: 'card' });
     if (loaded.ok) out[key] = loaded.value.categories.primary as Category;
     else {
       const reason = loaded.issues.map((issue) => issue.message).join('; ');

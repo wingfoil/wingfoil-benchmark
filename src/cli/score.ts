@@ -1,7 +1,7 @@
 import { existsSync, rmSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
-import { dockerCli, gitCli, systemProcess } from '../core/index.js';
+import { dockerCli, gitCli, heldOutPaths, systemProcess } from '../core/index.js';
 import type { DockerPort, GitPort, Issue, Scenario } from '../core/index.js';
 import {
   AGGREGATE_FILE,
@@ -285,7 +285,7 @@ function heldOutDigestIssues(scenario: Scenario): Issue[] {
   if (heldOut.digest === undefined)
     return [{ path: 'holdout_digest', message: `is missing from ${name}'s card` }];
   const card = heldOut.digest;
-  const found = heldOutDigests(heldOut.dir);
+  const found = heldOutDigests(heldOutPaths(heldOut).dir);
   return (['inputs', 'oracle'] as const)
     .filter((part) => found[part] !== card[part])
     .map((part) => ({

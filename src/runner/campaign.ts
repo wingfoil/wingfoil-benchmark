@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { docsGeneratorOf } from '../arms/index.js';
 import { loadCampaign } from '../campaign/index.js';
 import type { Campaign } from '../campaign/index.js';
-import { baseArmOf, fail, harnessCoverage, ok, verdictPolicyIssue } from '../core/index.js';
+import { baseArmOf, fail, harnessCoverage, heldOutPaths, ok, verdictPolicyIssue } from '../core/index.js';
 import type { Arm, Issue, Result, Scenario } from '../core/index.js';
 import { versionChange } from '../results/index.js';
 import { inputsDigest, loadScenario, reviewPromptIssues } from '../scenario/index.js';
@@ -186,7 +186,7 @@ export function heldOutInputsIssue(scenario: Scenario): string | undefined {
   const heldOut = scenario.heldOut;
   if (heldOut === undefined || heldOut.read !== 'inputs') return undefined;
   const name = `${scenario.id}@${scenario.version}`;
-  const actual = inputsDigest(heldOut.dir);
+  const actual = inputsDigest(heldOutPaths(heldOut).dir);
   if (heldOut.digest === undefined) return `${name}: holdout_digest is missing from its card`;
   return heldOut.digest.inputs === actual
     ? undefined

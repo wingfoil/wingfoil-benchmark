@@ -197,6 +197,20 @@ function holdoutFor(read: 'card' | 'inputs'): { holdout?: string; read: 'card' |
 function validateCampaign(file: string, io: Io): number {
   const result = checkCampaign(file, holdoutFor('card'));
   if (!result.ok) return report(result.issues, io);
+  // The card alone loads without the hold-out path (the card-only commands), but a campaign that runs a full hold-out
+  // version is refused without it, naming the version (REQ-CLI-10 as amended in 1.70).
+  if (variableValue(HOLDOUT_VARIABLE) === undefined) {
+    const full = result.value.scenarios.filter((scenario) => scenario.holdout === 'full');
+    if (full.length > 0) {
+      return report(
+        full.map((scenario) => ({
+          path: HOLDOUT_VARIABLE,
+          message: `is not set: ${scenario.id}@${scenario.version} is held out in full and the campaign runs it`,
+        })),
+        io,
+      );
+    }
+  }
   const { id, spec } = result.value.campaign;
   io.stdout(
     `campaign ${id} is valid (${count(spec.scenarios.length, 'scenario')}, ${count(spec.arms.length, 'arm')})\n`,

@@ -246,15 +246,8 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     names: 'the hold-out (or `--holdout`)',
     // REQ-CLI-10 as amended in 1.70: a run and a dry run read the seed and prompts there, validate and scoring the
     // whole hold-out, and `campaign validate` refuses a campaign that runs the version without it. `campaign estimate`
-    // refuses too, its loader needing the path, until task-201 makes it read the card alone and takes it out of here.
-    commands: [
-      'campaign validate',
-      'campaign estimate',
-      'scenario validate',
-      'campaign run',
-      'scenario dry-run',
-      'score',
-    ],
+    // reads the card alone (task-201), so it runs without the path and is not in this row.
+    commands: ['campaign validate', 'scenario validate', 'campaign run', 'scenario dry-run', 'score'],
     without: 'refused',
     neededBy: 'run',
     when: 'a scenario held out in full (`holdout: full`)',

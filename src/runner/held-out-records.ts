@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 
-import { RUN_FILES } from '../core/index.js';
+import { heldOutPaths, RUN_FILES } from '../core/index.js';
 import type { Scenario } from '../core/index.js';
 import {
   heldOutFilesOf,
@@ -19,6 +19,15 @@ import {
   privateRunDir,
   runFilesOf,
 } from '../scenario/index.js';
+
+/**
+ * The version's held-out record with its paths: these commands write a run's held-out files to the private copy, so they
+ * run with the hold-out path (a card-only load has none, and `heldOutPaths` says so).
+ */
+function heldOutOf(scenario: Scenario): (Scenario['heldOut'] & { root: string; dir: string }) | undefined {
+  const heldOut = scenario.heldOut;
+  return heldOut === undefined ? undefined : { ...heldOut, ...heldOutPaths(heldOut) };
+}
 
 /** What a committed field that would quote held-out text holds instead (REQ-RES-06 as amended in 1.70). */
 export const HELD_OUT = 'held out';
@@ -47,7 +56,7 @@ export const HELD_OUT = 'held out';
  * resume names it again.
  */
 export function sealHeldOut(outputDir: string, scenario: Scenario, repoRoot: string): void {
-  const heldOut = scenario.heldOut;
+  const heldOut = heldOutOf(scenario);
   if (heldOut === undefined || !existsSync(join(outputDir, RUN_FILES.run))) return;
   const run = relative(repoRoot, outputDir);
   // A directory that is not a run's is refused before anything is changed, here or in the copy.
@@ -109,7 +118,7 @@ export function moveHeldOutAttempt(
   repoRoot: string,
   attempt: number,
 ): void {
-  const heldOut = scenario.heldOut;
+  const heldOut = heldOutOf(scenario);
   if (heldOut === undefined) return;
   refuseUnsynced(outputDir, scenario, repoRoot, attempt);
   const run = relative(repoRoot, outputDir);
@@ -146,7 +155,7 @@ export function unsyncedHeldOut(
   repoRoot: string,
   attempt: number,
 ): string[] {
-  const heldOut = scenario.heldOut;
+  const heldOut = heldOutOf(scenario);
   if (heldOut === undefined) return [];
   const run = relative(repoRoot, outputDir);
   // A directory that is not a run's is refused before anything is read in the copy.
@@ -207,7 +216,7 @@ export function refuseUnsynced(
   repoRoot: string,
   attempt: number,
 ): void {
-  const heldOut = scenario.heldOut;
+  const heldOut = heldOutOf(scenario);
   if (heldOut === undefined) return;
   const invalid = listedHeldOut(outputDir).invalid;
   const missing = unsyncedHeldOut(outputDir, scenario, repoRoot, attempt);
@@ -268,7 +277,7 @@ export function addHeldOut(
   repoRoot: string,
   files: readonly string[],
 ): void {
-  const heldOut = scenario.heldOut;
+  const heldOut = heldOutOf(scenario);
   if (heldOut === undefined) return;
   const added = files.filter((file) => !isCommittedFile(file));
   const top = listOf(join(outputDir, RUN_FILES.run));

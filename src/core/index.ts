@@ -6,6 +6,7 @@ export {
   CATEGORIES,
   cardSchema,
   checkFileSchema,
+  heldOutPaths,
   HOLDOUT_MODES,
   PROFILES,
   SCENARIO_ID,
