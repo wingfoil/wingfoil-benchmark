@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198 -->
+### N-124 · 2026-12-15 · trunk:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-15T16:11:08Z
+- **Line:** trunk
+- **Element:** trunk:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198
+- **Reason:** work-item.approve@task:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198 waits for the approver
+- **Ready:** yes
+- **Head:** b173517d
+- **Evidence:** run task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-124 --reason 'Approved work-item.approve@task:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198 at b173517d: run task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198/review/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
