@@ -217,3 +217,33 @@ Each point of the park and of N-122, against the branch (`<worktree>`):
 - **Checks run.** `npm run -s lint` and the typecheck of `src` and `test`: green (the only red is
   `scripts/exec-bits.mjs`, bug-058, on main). Targeted suites (docs, cli, scenario, results, held-out pack, site,
   readers, cost, campaign): green. The full suites are the runner's.
+
+### Review round 3 (reviewer, 2026-12-15)
+
+Scope per N-122: the fix diff `ad90584c..2dfc7d44` (should-fix A and B, nits 1 to 5), read by a fresh reviewer session
+that edited no code.
+
+- **Should-fix A: closed.** `packExecution` collects no step, attempt or review transcript of a held run (`keep`), and
+  the two red tests (`held_out: []`, a list omitting the step transcript) pack only the other run's transcript.
+  REQ-RES-06's 1.72 text says the same.
+- **Should-fix B: closed.** `checkHoldoutRoot(path, repoRoot)` takes the root as required (the type system holds every
+  caller: `configure`, `scenario`, `score`, `readerHoldout`, `campaignRequirements`); `campaign validate` and `campaign
+  run` pass the campaign's `repoRoot`; `scenario dry-run` already passed its root. Red test in `preflight.test.ts`
+  for the run and the score rows. REQ-CLI-10's 1.72 text lists the commands.
+- **Nits 1 to 5: closed.** The eslint rule covers destructuring and aliasing of `process` and imports of
+  `node:process` (`process-env-rule.test.ts`, four forms); stale comments updated; "Three behaviours"; REQ-RES-03's
+  1.72 marker; the site test removes every `score.private.json` from `results/` and compares pages; the row-title
+  check resolves every cited title.
+- **New findings (nits, none blocking):**
+  - nit (class N12, a message that does not match its cause): after should-fix A the pack's "held-out files left out"
+    count still adds the length of `held_out`, so a held run with an empty or short list prints 0 or a short count while
+    its transcripts are left out. Recorded as bug-069 (a follow-up per N-122), with the related "no step transcript on
+    this machine" message for a held run.
+  - nit, not filed: the site test does not assert that it removed at least one `score.private.json`; it does remove
+    them today (`bench score` writes one in each run's directory), so the check is not vacuous. A `const { env } =
+    globalThis.process` form is not caught by the eslint rule; no such read exists (N-122: nit 1 only if small).
+- **Checks run (worktree, niced).** `npm run -s lint`: green. `npm run -s typecheck`: red only on
+  `scripts/exec-bits.mjs` (bug-058, on main). `npm run test` of the seven touched test files, 2 workers: 7 files, 64
+  tests, green. The full suites: passed (the runner's check).
+- **Outcome.** No blocker and no should-fix: the review closes; the round's nits are listed above and the one that
+  changes behaviour is bug-069.
