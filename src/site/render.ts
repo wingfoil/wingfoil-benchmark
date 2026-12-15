@@ -804,6 +804,35 @@ function runNames(runs: readonly string[]): string {
   return runs.map((run) => run.split('/').at(-1) ?? run).join(', ');
 }
 
+/**
+ * M-F1 by kind for a full hold-out version (REQ-RES-02 and REQ-RES-03 as amended in 1.70, task-201): per arm, each kind
+ * the card declares with its decisions' ids and the decisions held (respected or revised) of those scored over the
+ * group's runs. Counts, ids and kinds only: the ids and kinds are the card's, the counts the aggregate's; nothing a
+ * hold-out holds is read. Nothing for a version that is not held out in full.
+ */
+function heldOutKindsHtml(model: SiteModel, scenario: ScenarioRow): string {
+  const declared = scenario.scenario.heldOutDecisions ?? [];
+  const groups = scenario.groups.filter((group) => group.metrics.m_f1 !== undefined);
+  if (declared.length === 0 || groups.length === 0) return '';
+  const kinds = [...new Set(declared.map((decision) => decision.kind))];
+  let html = '<h3>M-F1 by kind (higher is better)</h3>\n<ul>\n';
+  for (const group of groups) {
+    const decisions = (group.metrics.m_f1 as NonNullable<Group['metrics']['m_f1']>).decisions;
+    const parts = kinds.map((kind) => {
+      const ids = declared.filter((decision) => decision.kind === kind).map((decision) => decision.id);
+      const counts = decisions.filter((decision) => ids.includes(decision.id));
+      const held = counts.reduce((sum, d) => sum + d.outcomes.respected + d.outcomes.revised, 0);
+      const total = counts.reduce(
+        (sum, d) => sum + d.outcomes.respected + d.outcomes.revised + d.outcomes.failed,
+        0,
+      );
+      return `${kind} ${ids.join(', ')} ${held}/${total}`;
+    });
+    html += `<li>${armHtml(model, group.arm)}: ${e(parts.join('; '))} <span class="n">n = ${group.n}</span></li>\n`;
+  }
+  return html + '</ul>\n';
+}
+
 /** One scenario's values; `suffix` keeps the ids of its second section, of the arms reported apart, its own. */
 function scenarioSection(model: SiteModel, scenario: ScenarioRow, suffix = ''): string {
   const name = `${scenario.scenario.id}@${scenario.scenario.version}`;
@@ -814,6 +843,7 @@ function scenarioSection(model: SiteModel, scenario: ScenarioRow, suffix = ''): 
       html += `<li>${armHtml(model, value.arm)}: ${valueHtml(metric.entry.id, value)}${againstHtml(metric.entry.id, value)}</li>\n`;
     html += '</ul>\n';
   }
+  html += heldOutKindsHtml(model, scenario);
   if (scenario.review !== undefined) html += reviewHtml(model, scenario, `${name}${suffix}`);
   html += '<h3>Each suite on the final snapshot</h3>\n<ul>\n';
   for (const group of scenario.groups) {

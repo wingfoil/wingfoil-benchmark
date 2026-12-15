@@ -36,6 +36,11 @@ export interface ScenarioInfo {
   readonly secondary: readonly Category[];
   /** Its content hash (REQ-FMT-09), the one every run of it recorded. */
   readonly hash: string;
+  /**
+   * For a full hold-out version (REQ-RES-02 as amended in 1.70, task-201): the decisions its card declares, by id and
+   * kind, which M-F1 by kind reads with the aggregate's counts. Absent for any other version.
+   */
+  readonly heldOutDecisions?: readonly { readonly id: string; readonly kind: string }[];
 }
 
 /** What a run's `run.json` records that the method page states (task-046): its manual and its harness. */
@@ -484,6 +489,11 @@ export function siteModel(root: string, execution: string): Result<SiteModel> {
       primary: loaded.value.categories.primary,
       secondary: loaded.value.categories.secondary,
       hash: loaded.value.hash,
+      ...(loaded.value.holdout === 'full'
+        ? {
+            heldOutDecisions: loaded.value.oracle.decisions.map(({ id, kind }) => ({ id, kind })),
+          }
+        : {}),
     });
   }
   if (issues.length > 0) return fail(issues);
