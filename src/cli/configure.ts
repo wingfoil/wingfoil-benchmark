@@ -77,7 +77,7 @@ export async function configureCommand(
   let holdout: HoldoutAdditions | undefined;
   const holdoutPath = variableValue(HOLDOUT_VARIABLE);
   if (holdoutPath !== undefined) {
-    const checkedRoot = checkHoldoutRoot(holdoutPath);
+    const checkedRoot = checkHoldoutRoot(holdoutPath, root);
     if (!checkedRoot.ok) {
       return report(
         checkedRoot.issues.map((issue) => ({

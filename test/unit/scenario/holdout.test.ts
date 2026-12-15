@@ -38,6 +38,25 @@ describe('checkHoldoutRoot (REQ-CLI-10, REQ-ARC-03)', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.issues).toEqual([{ path, message: reason }]);
   });
+
+  it('refuses the repository itself and a directory that holds it, with or without a scenarios/ directory', () => {
+    // Given a repository at <outer>/repo, both of which have a scenarios/ directory (the repository's own)
+    const outer = holdout();
+    const repo = join(outer, 'repo');
+    mkdirSync(join(repo, 'scenarios'), { recursive: true });
+    // When either is given as the hold-out of that repository
+    for (const path of [repo, outer]) {
+      const result = checkHoldoutRoot(path, repo);
+      // Then it is refused, naming the repository
+      expect(result.ok).toBe(false);
+      if (!result.ok)
+        expect(result.issues).toEqual([{ path, message: 'is, or holds, the repository itself' }]);
+    }
+    // And a hold-out beside or inside the repository is not
+    expect(checkHoldoutRoot(holdout(), repo).ok).toBe(true);
+    mkdirSync(join(repo, 'fixtures', 'scenarios'), { recursive: true });
+    expect(checkHoldoutRoot(join(repo, 'fixtures'), repo).ok).toBe(true);
+  });
 });
 
 describe('loadHoldoutAdditions (REQ-ARC-03)', () => {

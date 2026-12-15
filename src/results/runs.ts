@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 
-import { fail, ok, parseWith, readYamlFile } from '../core/index.js';
+import { fail, heldOutMark, ok, parseWith, readYamlFile } from '../core/index.js';
 import type { Result } from '../core/index.js';
 
 const RUN_FILE = 'run.json';
@@ -62,7 +62,9 @@ const storedRunSchema = z.object({
   docs_of: z.string().optional(),
   configured: z.object({ of: z.string(), records: z.number(), cost_eur: z.number() }).optional(),
   expected_failure: z.object({ missing: z.array(z.string()) }).optional(),
-  held_out: z.array(z.string()).optional(),
+  // Whether the run is held out is `heldOutMark`'s to say, from the record and not from this list's shape.
+  holdout: z.unknown().optional(),
+  held_out: z.unknown().optional(),
   steps: z.array(
     z.object({
       n: z.number().int(),
@@ -97,8 +99,8 @@ export interface StoredRun {
   readonly configuredEur?: number;
   /** The capabilities the run's harness lacked (F3.6), when it was marked an expected failure. */
   readonly expectedFailure?: { readonly missing: readonly string[] };
-  /** The held-out files `run.json` lists (REQ-RES-06 as amended in 1.70); absent for a run with none. */
-  readonly heldOut?: readonly string[];
+  /** Set for a run of a full hold-out version (REQ-RES-06 as amended in 1.70): its `run.json` marks it, whatever it lists. */
+  readonly heldOut?: true;
   readonly steps: readonly StoredStep[];
 }
 
@@ -149,7 +151,7 @@ export function readStoredRun(runDir: string): Result<StoredRun> {
       ...(run.docs_of === undefined ? {} : { docsOf: run.docs_of }),
       ...(run.configured === undefined ? {} : { configuredEur: run.configured.cost_eur }),
       ...(run.expected_failure === undefined ? {} : { expectedFailure: run.expected_failure }),
-      ...(run.held_out === undefined ? {} : { heldOut: run.held_out }),
+      ...(heldOutMark(data).held ? { heldOut: true as const } : {}),
       steps: run.steps.map((step) => ({
         n: step.n,
         ...(step.tree === undefined ? {} : { tree: step.tree }),

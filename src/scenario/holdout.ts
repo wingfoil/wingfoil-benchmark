@@ -1,5 +1,5 @@
-import { existsSync, lstatSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { isAbsolute, join, relative } from 'node:path';
 
 import { fail, ok } from '../core/index.js';
 import type { Issue, Result, Suite } from '../core/index.js';
@@ -18,15 +18,27 @@ export interface HoldoutAdditions {
  * layout it mirrors. The issue's path is the hold-out path itself — naming a path prints no content —
  * and the caller says where it came from.
  */
-export function checkHoldoutRoot(path: string): Result<string> {
+export function checkHoldoutRoot(path: string, repoRoot?: string): Result<string> {
   const problem = !existsSync(path)
     ? 'does not exist'
     : !statSync(path).isDirectory()
       ? 'is not a directory'
       : !existsSync(join(path, SCENARIOS_DIR)) || !statSync(join(path, SCENARIOS_DIR)).isDirectory()
         ? `has no ${SCENARIOS_DIR}/ directory`
-        : undefined;
+        : repoRoot !== undefined && holdsRepository(path, repoRoot)
+          ? 'is, or holds, the repository itself'
+          : undefined;
   return problem === undefined ? ok(path) : fail([{ path, message: problem }]);
+}
+
+/**
+ * Whether `holdout` is the repository at `repoRoot` or a directory above it (task-201's review round 1): the repository
+ * has a `scenarios/` of its own and a `results/`, so taken for the hold-out it makes the private copy the run's own
+ * directory, and a held-out file is then read from, and checked in, the very place it is held out of.
+ */
+function holdsRepository(holdout: string, repoRoot: string): boolean {
+  const inside = relative(realpathSync(holdout), realpathSync(repoRoot));
+  return inside === '' || (!inside.startsWith('..') && !isAbsolute(inside));
 }
 
 /**

@@ -969,9 +969,11 @@ function readScored(
   }
   const loop = readLoop(runDir, () => executionRate(executionDir));
   if (!loop.ok) return fail(loop.issues.map((issue) => ({ ...issue, path: `${at}/${issue.path}` })));
-  const privateScore = run.value.heldOut?.includes(RUN_FILES.scorePrivate)
-    ? readPrivateScore(holdoutRoot, `results/${campaign}/${execution}/${at}`)
-    : undefined;
+  // A held-out run is read from its private score, or is not measured: never from its public score (task-201, round 1).
+  const privateScore =
+    run.value.heldOut === true
+      ? readPrivateScore(holdoutRoot, `results/${campaign}/${execution}/${at}`)
+      : undefined;
   return ok({
     name: `${campaign}/${execution}/${at}`,
     scenario: run.value.scenario,

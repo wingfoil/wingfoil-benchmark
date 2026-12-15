@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { COST_COMPONENTS_FILE, componentsOfExecution, writeCostComponents } from '../scoring/index.js';
 
-import { HOLDOUT_VARIABLE, variableValue } from './preflight.js';
+import { readerHoldout } from './preflight.js';
 import { EXIT, report, USAGE } from './shared.js';
 import type { Io } from './shared.js';
 
@@ -26,11 +26,12 @@ export function costComponentsCommand(argv: readonly string[], io: Io, root: str
   if (!existsSync(executionDir)) {
     return report([{ path: `results/${campaign}/${n}`, message: 'does not exist' }], io);
   }
-  const holdout = variableValue(HOLDOUT_VARIABLE);
+  const holdout = readerHoldout(root);
+  if (!holdout.ok) return report(holdout.issues, io);
   const read = componentsOfExecution(executionDir, {
     campaign,
     execution: Number(n),
-    ...(holdout === undefined ? {} : { holdout }),
+    ...(holdout.value === undefined ? {} : { holdout: holdout.value }),
   });
   if (!read.ok) return report(read.issues, io);
   writeCostComponents(executionDir, read.value);

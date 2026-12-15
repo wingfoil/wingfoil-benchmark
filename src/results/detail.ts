@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { z } from 'zod';
 
-import { fail, ok, parseWith, privatePath } from '../core/index.js';
+import { fail, heldOutMark, ok, parseWith, privatePath } from '../core/index.js';
 import type { Result } from '../core/index.js';
 
 import type { StepUsage } from './runs.js';
@@ -58,7 +58,9 @@ const runSchema = z.object({
   setup: z.object({ duration_ms: z.number().optional(), usage: usage.optional() }).passthrough().optional(),
   outcome: z.string(),
   error: z.string().optional(),
-  held_out: z.array(z.string()).optional(),
+  // Whether the run is held out is `heldOutMark`'s to say, from the record and not from this list's shape.
+  holdout: z.unknown().optional(),
+  held_out: z.unknown().optional(),
   steps: z.array(
     z
       .object({
@@ -294,7 +296,7 @@ export function readRunDetail(runDir: string, holdoutRoot?: string): Result<RunD
     } else score = scored.value;
   }
   const { name, origin } = nameOf(runDir);
-  const heldOut = run.held_out !== undefined;
+  const heldOut = heldOutMark(data.value).held;
   // The directory a step's files are read from: for a held-out run the private copy's, when there is one to read.
   const stepDir = (n: number): string | undefined => {
     const number = String(n).padStart(2, '0');

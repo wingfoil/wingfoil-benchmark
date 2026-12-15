@@ -70,7 +70,7 @@ export async function scoreCommand(
   const variable = variableValue(HOLDOUT_VARIABLE);
   const holdout = holdoutOption ?? variable;
   if (holdout !== undefined) {
-    const checked = checkHoldoutRoot(holdout);
+    const checked = checkHoldoutRoot(holdout, root);
     const source = holdoutOption !== undefined ? HOLDOUT_OPTION : HOLDOUT_VARIABLE;
     if (!checked.ok) {
       return report(

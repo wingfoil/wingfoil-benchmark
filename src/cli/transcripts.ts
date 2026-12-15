@@ -4,7 +4,7 @@ import { packTranscripts } from '../results/index.js';
 import type { KnownSecret } from '../results/index.js';
 import { loadAgentToken } from '../agents/index.js';
 
-import { HOLDOUT_VARIABLE, TOKEN_VARIABLE, variableValue } from './preflight.js';
+import { readerHoldout, TOKEN_VARIABLE, variableValue } from './preflight.js';
 import { EXIT, report, USAGE } from './shared.js';
 import type { Io } from './shared.js';
 
@@ -35,11 +35,12 @@ export async function transcriptsCommand(
     if (!token.ok) return report(token.issues, io);
     secrets.push({ value: token.value, name: `the agent token (${TOKEN_VARIABLE})` });
   }
-  const holdout = variableValue(HOLDOUT_VARIABLE);
+  const holdout = readerHoldout(root);
+  if (!holdout.ok) return report(holdout.issues, io);
   const packed = await packTranscripts(root, execution, {
     process,
     secrets,
-    ...(holdout === undefined ? {} : { holdout }),
+    ...(holdout.value === undefined ? {} : { holdout: holdout.value }),
   });
   if (!packed.ok) return report(packed.issues, io);
   const {

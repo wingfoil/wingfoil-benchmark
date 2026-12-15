@@ -1,13 +1,11 @@
 import { join } from 'node:path';
 
 import { readableTranscript } from '../agents/index.js';
-import { fail, ok } from '../core/index.js';
-import type { Result } from '../core/index.js';
 import { readRunDetail, resolveRun } from '../results/index.js';
-import { checkHoldoutRoot, loadScenario } from '../scenario/index.js';
+import { loadScenario } from '../scenario/index.js';
 import type { RunDetail, ScoreView, StepDetail } from '../results/index.js';
 
-import { HOLDOUT_VARIABLE, variableValue } from './preflight.js';
+import { readerHoldout } from './preflight.js';
 import { EXIT, report, USAGE } from './shared.js';
 import type { Io } from './shared.js';
 
@@ -23,7 +21,7 @@ export function runCommand(argv: readonly string[], io: Io, root: string): numbe
     const full = rest.includes(FULL_FLAG);
     const runs = rest.filter((argument) => argument !== FULL_FLAG);
     if (runs.length !== 1 || rest.length - runs.length > 1 || runs.some(isFlag)) return usage(io);
-    const holdout = holdoutOf();
+    const holdout = readerHoldout(root);
     if (!holdout.ok) return report(holdout.issues, io);
     const detail = open(root, runs[0] as string, holdout.value);
     if (!detail.ok) return report(detail.issues, io);
@@ -32,7 +30,7 @@ export function runCommand(argv: readonly string[], io: Io, root: string): numbe
   }
   if (verb === 'compare') {
     if (rest.length !== 2 || rest.some(isFlag)) return usage(io);
-    const holdout = holdoutOf();
+    const holdout = readerHoldout(root);
     if (!holdout.ok) return report(holdout.issues, io);
     const [a, b] = rest.map((argument) => open(root, argument, holdout.value));
     if (!a?.ok) return report(a?.issues ?? [], io);
@@ -84,24 +82,6 @@ function usage(io: Io): number {
 function open(root: string, argument: string, holdout: string | undefined) {
   const dir = resolveRun(root, argument);
   return dir.ok ? readRunDetail(dir.value, holdout) : dir;
-}
-
-/**
- * The hold-out path a reader was given (REQ-CLI-10 as amended in 1.70): the variable, when it is set; these readers run
- * without it. A path that is not a hold-out is refused, as `score` refuses it.
- */
-function holdoutOf(): Result<string | undefined> {
-  const path = variableValue(HOLDOUT_VARIABLE);
-  if (path === undefined) return ok(undefined);
-  const checked = checkHoldoutRoot(path);
-  return checked.ok
-    ? ok(path)
-    : fail(
-        checked.issues.map((issue) => ({
-          path: HOLDOUT_VARIABLE,
-          message: `${issue.path} ${issue.message}`,
-        })),
-      );
 }
 
 function versionOf(run: RunDetail): string {
@@ -373,7 +353,9 @@ export function compareRuns(a: RunDetail, b: RunDetail, stepCount?: number): str
   }
   // A held-out run's transcripts, diffs and commits are read from the private copy: what it could not read is said.
   runs.forEach((run, index) => {
-    const unread = run.heldOut === true && run.steps.some((step) => step.patch === undefined);
+    const unread =
+      run.heldOut === true &&
+      run.steps.some((step) => step.patch === undefined || step.transcript === undefined);
     if (unread) out.push(`- ${labels[index]} transcripts, diffs and commits: ${HELD_OUT}`);
   });
   runs.forEach((run, index) => {

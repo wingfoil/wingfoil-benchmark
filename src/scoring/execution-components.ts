@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { z } from 'zod';
 
-import { fail, ok, parseWith, privatePath } from '../core/index.js';
+import { fail, heldOutMark, ok, parseWith, privatePath } from '../core/index.js';
 import type { Issue, Result } from '../core/index.js';
 import { executionRuns } from '../results/index.js';
 
@@ -158,7 +158,6 @@ const recordSchema = z.object({
   arm: z.string(),
   model: z.string(),
   agent: z.object({ name: z.string() }).passthrough().optional(),
-  held_out: z.array(z.string()).optional(),
 });
 
 /** The transcript format of an agent, or none when no reader exists for it. */
@@ -204,7 +203,7 @@ function readRun(executionDir: string, runDir: string, source: TranscriptSource)
   let attributed = 0;
   // A full hold-out run's transcript is a held-out file: read from the private copy only (REQ-RES-06 as amended in 1.70),
   // so that with no hold-out path, or no file there, the step stays unattributed.
-  const heldOut = run.value.held_out !== undefined;
+  const heldOut = heldOutMark(record).held;
   const transcriptOf = (n: number): readonly string[] | undefined => {
     const inRun = join('steps', String(n).padStart(2, '0'), 'transcript.jsonl');
     let file: string | undefined = join(runDir, inRun);

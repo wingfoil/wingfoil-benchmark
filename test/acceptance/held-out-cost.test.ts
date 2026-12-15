@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -33,6 +33,7 @@ const toolCall = JSON.stringify({
 async function heldOutExecution() {
   const { root, executionDir } = await aggregatedExecution();
   const holdout = tempDir('bench-cost-holdout-');
+  mkdirSync(join(holdout, 'scenarios'), { recursive: true });
   const runs = executionRuns(executionDir);
   for (const run of runs) {
     const file = join(run, 'run.json');
@@ -81,6 +82,35 @@ describe('scoring.feature, the cost by component of a full hold-out run (task-20
     // Then no step is attributed: the decoys in the run directories are not read
     expect(written.code, written.stderr).toBe(0);
     expect(coverage(executionDir)).toBe(0);
+  });
+
+  it('@F6.4 @F6.7 a run marked `holdout: full` reads no transcript of its directory, whatever its list holds', async () => {
+    // Given held-out runs whose record is marked `holdout: full` and lists nothing
+    const { root, executionDir, runs } = await heldOutExecution();
+    for (const run of executionRuns(executionDir)) {
+      const file = join(run, 'run.json');
+      const { held_out: _list, ...record } = JSON.parse(readFileSync(file, 'utf8')) as Record<
+        string,
+        unknown
+      >;
+      writeFileSync(file, JSON.stringify({ ...record, holdout: 'full' }));
+    }
+    // When the cost by component is written without the hold-out path
+    const written = await costComponents(root, undefined);
+    // Then no decoy of a run's directory is read
+    expect(runs).toBeGreaterThan(0);
+    expect(written.code, written.stderr).toBe(0);
+    expect(coverage(executionDir)).toBe(0);
+  });
+
+  it('@F6.4 @F6.7 a hold-out path that is the repository itself is refused', async () => {
+    const { root, executionDir } = await heldOutExecution();
+    mkdirSync(join(root, 'scenarios'), { recursive: true });
+    const refused = await costComponents(root, root);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('BENCH_HOLDOUT_PATH');
+    expect(refused.stderr).toContain('repository');
+    expect(existsSync(join(executionDir, 'cost-components.json'))).toBe(false);
   });
 
   it('@F6.4 @F6.7 stores no workspace path', async () => {

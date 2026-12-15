@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -75,6 +75,50 @@ describe("results.feature, a full hold-out run's readers (task-201, requirements
     expect(shown.stdout).toContain(SAID(1));
     expect(shown.stdout).not.toContain(SAID(2));
     expect(shown.stdout.match(/^held out$/gm)).toHaveLength(1);
+  });
+
+  it('@F6.4 @F6.7 a run marked `holdout: full` is held out whatever its list holds: no file of its directory is read', async () => {
+    // Given a sealed run whose `held_out` list is gone from its record, with its files still in the run's directory
+    const run = await sealedRun();
+    const file = join(run.runDir, 'run.json');
+    const { held_out: _list, ...record } = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    writeFileSync(file, JSON.stringify({ ...record, holdout: 'full' }));
+    // When it is shown without the hold-out path
+    const shown = await bench(run.root, undefined, 'run', 'show', run.runDir);
+    // Then its files are held out, and none of the run directory's is printed
+    expect(shown.code, shown.stderr).toBe(0);
+    expect(shown.stdout).not.toContain(SAID(1));
+    expect(shown.stdout).toContain('held out');
+  });
+
+  it('@F6.4 @F6.7 a hold-out path that is the repository itself is refused by every reader', async () => {
+    // Given a repository that has a scenarios/ directory, given as the hold-out
+    const run = await sealedRun();
+    mkdirSync(join(run.root, 'scenarios'), { recursive: true });
+    // When a run is shown with it, then the refusal names the variable and the repository
+    const shown = await bench(run.root, run.root, 'run', 'show', run.runDir);
+    expect(shown.code).toBe(1);
+    expect(shown.stderr).toContain('BENCH_HOLDOUT_PATH');
+    expect(shown.stderr).toContain('repository');
+    expect(shown.stdout).not.toContain(SAID(1));
+  });
+
+  it('@F6.4 @F6.7 run compare says `held out` when only a transcript could not be read', async () => {
+    // Given two sealed runs, one of whose transcripts is gone from the private copy while every patch is there
+    const first = await sealedRun();
+    const second = await storedRun({
+      scenario: HX.id,
+      holdout: first.holdout,
+      steps: [HX_STEP_1, HX_STEP_2.kept],
+      transcript,
+      into: { root: first.root, repetition: 2 },
+    });
+    rmSync(join(first.holdout, relative(first.root, first.runDir), 'steps', '02', 'transcript.jsonl'));
+    // When they are compared with the hold-out path
+    const compared = await bench(first.root, first.holdout, 'run', 'compare', first.runDir, second.runDir);
+    // Then the comparison says that something is held out
+    expect(compared.code, compared.stderr).toBe(0);
+    expect(compared.stdout).toContain('held out');
   });
 
   it('@F6.4 @F6.7 run compare runs without the hold-out path and says what it could not read', async () => {

@@ -81,7 +81,7 @@ export function validateScenario(args: ScenarioArguments, root: string): Scenari
   const name = `${args.id}@${args.version}`;
   const configured = configuredHoldout(args);
   // A full hold-out version is read at the hold-out (REQ-FMT-04 as amended in 1.70); a public one reads none here.
-  const checkedRoot = configured === undefined ? undefined : checkHoldoutRoot(configured.path);
+  const checkedRoot = configured === undefined ? undefined : checkHoldoutRoot(configured.path, root);
   const scenario = loadScenario(join(root, 'scenarios'), args.id, args.version, {
     ...(checkedRoot?.ok === true && configured !== undefined ? { holdout: configured.path } : {}),
   });

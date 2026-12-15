@@ -27,11 +27,21 @@ async function withHeldOutRun() {
   const record = JSON.parse(readFileSync(join(runDir, 'run.json'), 'utf8')) as Record<string, unknown>;
   writeFileSync(join(runDir, 'run.json'), JSON.stringify({ ...record, held_out: [...HELD] }));
   const holdout = tempDir('bench-pack-holdout-');
+  mkdirSync(join(holdout, 'scenarios'), { recursive: true });
   for (const path of HELD) {
     mkdirSync(dirname(join(holdout, RUN, path)), { recursive: true });
     writeFileSync(join(holdout, RUN, path), `held-out content of ${path}\n`);
   }
   return { ...fixture, holdout };
+}
+
+/** Rewrite the held-out run's `run.json` as `change` says. */
+function rewriteRecord(root: string, change: (record: Record<string, unknown>) => Record<string, unknown>) {
+  const file = join(root, RUN, 'run.json');
+  writeFileSync(
+    file,
+    JSON.stringify(change(JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>)),
+  );
 }
 
 const archive = (root: string) => join(root, 'releases', 'abcdef012345-1', 'transcripts.tar.gz');
@@ -69,6 +79,52 @@ describe("runner.feature, packing a full hold-out run's transcripts (task-201, r
     const refused = await pack(root, holdout);
     expect(refused.code).toBe(1);
     expect(refused.stderr).toContain(`${RUN}/steps/01/diff.patch`);
+    expect(existsSync(archive(root))).toBe(false);
+  }, 120_000);
+
+  it('@F6.4 @F6.7 a run marked held out whose list cannot be read is refused, never packed as public', async () => {
+    // Given a run marked `holdout: full` whose `held_out` is not a list, with its transcript on disk
+    const { root, holdout } = await withHeldOutRun();
+    rewriteRecord(root, (record) => ({ ...record, holdout: 'full', held_out: 'steps' }));
+    // When its transcripts are packed
+    const refused = await pack(root, holdout);
+    // Then the pack is refused naming the list, and no asset holds its transcript
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('held_out');
+    expect(existsSync(archive(root))).toBe(false);
+  }, 120_000);
+
+  it('@F6.4 @F6.7 a run marked held out with no `held_out` at all is refused', async () => {
+    const { root, holdout } = await withHeldOutRun();
+    rewriteRecord(root, ({ held_out: _list, ...record }) => ({ ...record, holdout: 'full' }));
+    const refused = await pack(root, holdout);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('held_out');
+    expect(existsSync(archive(root))).toBe(false);
+  }, 120_000);
+
+  it('@F6.4 @F6.7 a `held_out` entry that leaves the run is refused, and checks no sibling run file', async () => {
+    // Given an entry that names the other run's transcript through `..`, which the private copy holds
+    const { root, holdout } = await withHeldOutRun();
+    const sibling = '../../../../TD@1.0/wingfoil/fake-model/r1/steps/01/transcript.jsonl';
+    const other = join(holdout, 'results', EXECUTION, 'runs', 'TD@1.0', 'wingfoil', 'fake-model', 'r1');
+    mkdirSync(join(other, 'steps', '01'), { recursive: true });
+    writeFileSync(join(other, 'steps', '01', 'transcript.jsonl'), 'x\n');
+    rewriteRecord(root, (record) => ({ ...record, held_out: [...HELD, sibling] }));
+    // When packed, the entry is refused by name
+    const refused = await pack(root, holdout);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain(sibling);
+    expect(existsSync(archive(root))).toBe(false);
+  }, 120_000);
+
+  it('@F6.4 @F6.7 a hold-out path that is the repository itself is refused, and writes no asset', async () => {
+    const { root } = await withHeldOutRun();
+    mkdirSync(join(root, 'scenarios'), { recursive: true });
+    const refused = await pack(root, root);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('BENCH_HOLDOUT_PATH');
+    expect(refused.stderr).toContain('repository');
     expect(existsSync(archive(root))).toBe(false);
   }, 120_000);
 });

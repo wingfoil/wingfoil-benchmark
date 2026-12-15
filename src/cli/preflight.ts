@@ -1,7 +1,8 @@
 import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-import type { Issue } from '../core/index.js';
+import { fail, ok } from '../core/index.js';
+import type { Issue, Result } from '../core/index.js';
 import type { CheckedCampaign } from '../runner/index.js';
 import { checkHoldoutRoot } from '../scenario/index.js';
 
@@ -360,6 +361,26 @@ export function refusalOf(r: Requirement): Issue {
 export function variableValue(variable: string, env: NodeJS.ProcessEnv = process.env): string | undefined {
   const value = env[variable];
   return value === undefined || value === '' ? undefined : value;
+}
+
+/**
+ * The hold-out path a reader was given (REQ-CLI-10 as amended in 1.70): the variable, when it is set, checked as a
+ * hold-out of the repository at `root` (task-201's review round 1: every reader checks it, as `score` does, so that a
+ * path that is the repository itself cannot make the run's own directory its private copy). These readers run without
+ * it, so unset is `undefined`, not a refusal.
+ */
+export function readerHoldout(root: string): Result<string | undefined> {
+  const path = variableValue(HOLDOUT_VARIABLE);
+  if (path === undefined) return ok(undefined);
+  const checked = checkHoldoutRoot(path, root);
+  return checked.ok
+    ? ok(path)
+    : fail(
+        checked.issues.map((issue) => ({
+          path: HOLDOUT_VARIABLE,
+          message: `${issue.path} ${issue.message}`,
+        })),
+      );
 }
 
 /** The refusal of a variable that is not set, the one wording every command gives: `is not set: <purpose>`. */

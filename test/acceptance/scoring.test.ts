@@ -1350,8 +1350,8 @@ describe('scoring.feature, the aggregate of a full hold-out version (task-201, r
     // Given two scored runs of HX, one of whose private score is gone from the private copy
     const scored = await scoredPair();
     const gone = relative(scored.root, scored.runDirs[1] as string);
+    // (the run's own directory keeps its copy: a fallback to it would be a public read of a held-out file)
     rmSync(join(scored.holdout, gone, 'score.private.json'));
-    rmSync(join(scored.runDirs[1] as string, 'score.private.json'));
     // When the execution is aggregated again
     const result = aggregateExecution(join(scored.root, 'results', EXECUTION), [], scored.holdout);
     expect(result.ok).toBe(true);
@@ -1361,6 +1361,31 @@ describe('scoring.feature, the aggregate of a full hold-out version (task-201, r
     // Then M-R1, M-R2 and M-R3 are not measured, naming the run, and none is computed
     expect(mR.not_measured?.runs).toEqual([mR.runs[1]]);
     expect(mR.not_measured?.reason).toContain('score.private.json');
+    expect([mR.m_r1, mR.m_r2, mR.m_r3]).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('@F6.4 @F6.7 A held-out run whose list omits the private score is not measured, never read from the public score', async () => {
+    // Given two scored runs of HX, one whose record still says `holdout: full` but whose list no longer names the score
+    const scored = await scoredPair();
+    const file = join(scored.runDirs[1] as string, 'run.json');
+    const record = JSON.parse(readFileSync(file, 'utf8')) as { held_out: string[] };
+    writeFileSync(
+      file,
+      JSON.stringify({
+        ...record,
+        holdout: 'full',
+        held_out: record.held_out.filter((f) => f !== 'score.private.json'),
+      }),
+    );
+    rmSync(join(scored.holdout, relative(scored.root, scored.runDirs[1] as string), 'score.private.json'));
+    // When the execution is aggregated again
+    const result = aggregateExecution(join(scored.root, 'results', EXECUTION), [], scored.holdout);
+    expect(result.ok).toBe(true);
+    const mR = (result.ok ? result.value.groups[0]?.metrics.m_r : undefined) as unknown as MR & {
+      not_measured?: { reason: string; runs: string[] };
+    };
+    // Then the group is not measured, and no M-R value is computed from the public score
+    expect(mR.not_measured?.runs).toEqual([mR.runs[1]]);
     expect([mR.m_r1, mR.m_r2, mR.m_r3]).toEqual([undefined, undefined, undefined]);
   });
 });

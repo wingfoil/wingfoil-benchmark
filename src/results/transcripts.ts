@@ -14,7 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 
-import { fail, ok, privatePath } from '../core/index.js';
+import { fail, heldOutMark, ok, privatePath } from '../core/index.js';
 import type { Issue, ProcessPort, Result } from '../core/index.js';
 
 import { AGGREGATE_FILE } from './aggregate.js';
@@ -136,16 +136,49 @@ export interface PackOptions {
   readonly holdout?: string;
 }
 
-/** The `held_out` list of a run's `run.json`, relative to the run; undefined when it has none or cannot be read. */
-function heldOutOf(file: string): readonly string[] | undefined {
+/**
+ * What a run's `run.json` says of its held-out files: whether it is held out, from its own marker (`heldOutMark`) and
+ * not from a list that happens to be well formed; the paths below the run its list names; and what is wrong with the
+ * record when it is held out and its list cannot be trusted (task-201's review round 1: such a run is refused, never
+ * packed as a public one).
+ */
+function heldOutOf(
+  file: string,
+  label: string,
+): {
+  readonly held: boolean;
+  readonly listed: readonly string[];
+  readonly problems: readonly Issue[];
+} {
+  let record: unknown;
   try {
-    const list = (JSON.parse(readFileSync(file, 'utf8')) as { held_out?: unknown }).held_out;
-    return Array.isArray(list)
-      ? list.filter((entry): entry is string => typeof entry === 'string')
-      : undefined;
+    record = JSON.parse(readFileSync(file, 'utf8'));
   } catch {
-    return undefined;
+    // The record is read again before anything is written, and the pack is refused there, naming it: nothing is packed.
+    return { held: false, listed: [], problems: [] };
   }
+  const mark = heldOutMark(record);
+  if (!mark.held) return { held: false, listed: [], problems: [] };
+  const at = label;
+  const raw = (record as { held_out?: unknown }).held_out;
+  if (mark.files === undefined) {
+    return {
+      held: true,
+      listed: [],
+      problems: [
+        { path: at, message: 'is held out and its held_out is not a list: its held-out files are unknown' },
+      ],
+    };
+  }
+  const bad = (Array.isArray(raw) ? raw : []).filter((entry) => !mark.files?.includes(entry as string));
+  return {
+    held: true,
+    listed: mark.files,
+    problems: bad.map((entry) => ({
+      path: at,
+      message: `held_out names ${JSON.stringify(entry)}, which is not a path below the run`,
+    })),
+  };
 }
 
 /**
@@ -225,12 +258,16 @@ async function packExecution(
       continue;
     }
     // A full hold-out run's held-out files are left out, and its private copy checked (REQ-CLI-11 as amended in 1.70).
-    const listed = heldOutOf(join(executionDir, relativeRun(run), 'run.json'));
-    const heldOut =
-      listed === undefined ? undefined : heldOutCheck(where, relativeRun(run), listed, options.holdout);
+    const record = heldOutOf(
+      join(executionDir, relativeRun(run), 'run.json'),
+      `${where}/${relativeRun(run)}/run.json`,
+    );
+    const heldOut = record.held
+      ? heldOutCheck(where, relativeRun(run), record.listed, options.holdout)
+      : undefined;
     if (heldOut !== undefined) {
-      unreadable.push(...heldOut.issues);
-      leftOut += listed?.length ?? 0;
+      unreadable.push(...record.problems, ...heldOut.issues);
+      leftOut += record.listed.length;
     }
     const kept = (path: string) => heldOut?.left.has(path) !== true;
     // The run's earlier attempts first (REQ-CLI-11 as amended in 1.26, task-080), in their order, then its own.

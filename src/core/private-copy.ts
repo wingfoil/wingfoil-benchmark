@@ -57,3 +57,33 @@ export function privatePath(holdoutRoot: string, repoRelativePath: string): stri
     throw notARun(repoRelativePath);
   return resolved.target;
 }
+
+/** A path below a run's directory as its records write it: `/`-separated, with no empty, `.` or `..` segment. */
+export function isRunPath(path: string): boolean {
+  return path.split('/').every((part) => part !== '' && part !== '.' && part !== '..');
+}
+
+/** What a run's `run.json` says of its held-out files (REQ-RES-06 as amended in 1.70). */
+export interface HeldOutMark {
+  /** Whether the run is one of a full hold-out version: its `holdout` is `full`, or it has a `held_out` at all. */
+  readonly held: boolean;
+  /**
+   * The paths below the run its `held_out` lists; absent when the run is not held out, or when it is and the list is
+   * missing or not an array. Entries that are not paths below the run are left out of it.
+   */
+  readonly files?: readonly string[];
+}
+
+/**
+ * Whether a run is held out, from its record's own marker and not from a well-formed list (task-201's review round 1):
+ * a run whose `holdout` is `full` or whose `held_out` is present is held out, whatever its list holds, so that a list
+ * that cannot be read makes the run refused or its files unread, never public. Every reader asks this one function.
+ */
+export function heldOutMark(record: unknown): HeldOutMark {
+  if (record === null || typeof record !== 'object') return { held: false };
+  const { holdout, held_out: list } = record as { holdout?: unknown; held_out?: unknown };
+  if (holdout !== 'full' && list === undefined) return { held: false };
+  if (!Array.isArray(list)) return { held: true };
+  const files = list.filter((entry): entry is string => typeof entry === 'string' && isRunPath(entry));
+  return { held: true, files };
+}
