@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stringify } from 'yaml';
 import { describe, expect, it } from 'vitest';
@@ -123,6 +123,23 @@ describe("results.feature, a full hold-out scenario's pages (task-201, requireme
       .join('\n');
     expect(text).toContain('HX@1.0');
     for (const secret of NEVER_PUBLISHED) expect(text).not.toContain(secret);
+  }, 240_000);
+
+  it('@F6.4 @F6.7 the site build never reads score.private.json: its pages are the same without the run directory copy', async () => {
+    // Given two scored executions of a full hold-out version, and the site built from them
+    const { root, siteDir } = await heldOutExecutions('claude-code');
+    const build = async () => {
+      const built = await benchSite(root, 'site', 'build', NEWER);
+      expect(built.code, built.stderr).toBe(0);
+      return pagesOf(siteDir).map((page) => [page, readFileSync(join(siteDir, page), 'utf8')]);
+    };
+    const before = await build();
+    // When every score.private.json of the results directory is removed, and the site is built again
+    const results = join(root, 'results');
+    const privateScores = pagesOf(results).filter((file) => file.endsWith('/score.private.json'));
+    for (const file of privateScores) rmSync(join(results, file));
+    // Then the build succeeds and every page is the same
+    expect(await build()).toEqual(before);
   }, 240_000);
 
   it("@F6.4 @F6.7 F's page shows M-F1 per kind, with the ids and kinds the card declares", async () => {

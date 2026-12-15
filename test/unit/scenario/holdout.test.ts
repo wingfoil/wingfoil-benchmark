@@ -19,7 +19,7 @@ function holdout(files: Record<string, string> = {}, id = 'S9', version = '1.0')
 describe('checkHoldoutRoot (REQ-CLI-10, REQ-ARC-03)', () => {
   it('accepts a directory that mirrors the layout of scenarios/', () => {
     const root = holdout();
-    expect(checkHoldoutRoot(root)).toEqual({ ok: true, value: root });
+    expect(checkHoldoutRoot(root, tempDir('bench-repo-'))).toEqual({ ok: true, value: root });
   });
 
   it.each([
@@ -34,7 +34,7 @@ describe('checkHoldoutRoot (REQ-CLI-10, REQ-ARC-03)', () => {
     ['has no scenarios/ directory', (root: string) => root],
   ])('refuses a path that %s, naming it', (reason, pathOf) => {
     const path = pathOf(tempDir('bench-holdout-'));
-    const result = checkHoldoutRoot(path);
+    const result = checkHoldoutRoot(path, tempDir('bench-repo-'));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.issues).toEqual([{ path, message: reason }]);
   });

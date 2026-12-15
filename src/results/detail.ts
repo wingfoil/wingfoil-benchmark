@@ -268,7 +268,7 @@ function nameOf(runDir: string): { name: string; origin: RunDetail['origin'] } {
 
 /**
  * Read everything stored about the run in `runDir` (F5.3, task-043). A run of a full hold-out version (its `run.json`
- * lists `held_out`) has its step files read from the private copy under `holdoutRoot` and from nowhere else, so that a
+ * marks it so: `holdout: full`, or a `held_out` at all) has its step files read from the private copy under `holdoutRoot` and from nowhere else, so that a
  * file only the run's directory holds, or any file when there is no hold-out path, is not read (task-201).
  */
 export function readRunDetail(runDir: string, holdoutRoot?: string): Result<RunDetail> {

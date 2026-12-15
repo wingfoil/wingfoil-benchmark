@@ -112,10 +112,15 @@ const directory: Check = (path) =>
       ? undefined
       : `${path} is not a directory`;
 
-const holdoutRoot: Check = (path) => {
-  const checked = checkHoldoutRoot(path);
-  return checked.ok ? undefined : checked.issues.map((issue) => `${issue.path} ${issue.message}`).join('; ');
-};
+/** The hold-out check against the repository at `root`: the path must not be, or hold, that repository (REQ-CLI-10). */
+const holdoutRootOf =
+  (root: string): Check =>
+  (path) => {
+    const checked = checkHoldoutRoot(path, root);
+    return checked.ok
+      ? undefined
+      : checked.issues.map((issue) => `${issue.path} ${issue.message}`).join('; ');
+  };
 
 function requirement(
   env: NodeJS.ProcessEnv,
@@ -275,6 +280,7 @@ function fromRow(env: NodeJS.ProcessEnv, row: RequirementRow, check: Check): Req
  */
 export function campaignRequirements(
   campaign: CheckedCampaign,
+  root: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Requirement[] {
   const spec = campaign.campaign.spec;
@@ -318,9 +324,9 @@ export function campaignRequirements(
   const holdout = (needed: string) =>
     rowOf((row) => row.variable === HOLDOUT_VARIABLE && row.neededBy === needed);
   if (campaign.scenarios.some((scenario) => scenario.holdout === 'full'))
-    requirements.push(fromRow(env, holdout('run'), holdoutRoot));
+    requirements.push(fromRow(env, holdout('run'), holdoutRootOf(root)));
   else if (campaign.scenarios.some((scenario) => scenario.holdout === 'additions'))
-    requirements.push(fromRow(env, holdout('score'), holdoutRoot));
+    requirements.push(fromRow(env, holdout('score'), holdoutRootOf(root)));
   return requirements;
 }
 

@@ -232,7 +232,7 @@ function validateCampaign(file: string, io: Io): number {
   }
   // What the runs need from this machine (bug-014): listed, not refused — the file is valid whatever the
   // environment of the machine that validates it, and `run` refuses what is missing.
-  for (const requirement of campaignRequirements(result.value))
+  for (const requirement of campaignRequirements(result.value, result.value.campaign.repoRoot))
     io.stdout(`${formatRequirement(requirement)}\n`);
   // The effort a real agent runs each model at (dl-015): listed beside the environment, refused by `run`.
   const pins = result.value.campaign.spec;
@@ -352,7 +352,7 @@ async function runCampaignCommand(
   // What the runs need from this machine, all at once and before the estimate (bug-014): a campaign never gets as far
   // as its estimate to stop on a variable nobody declared. A missing variable is always refused; a path that names
   // the wrong thing only with the real ports, since injected ones use no path of this machine (and need no script).
-  const unmet = campaignRequirements(checked.value).filter(
+  const unmet = campaignRequirements(checked.value, checked.value.campaign.repoRoot).filter(
     (r) =>
       r.neededBy === 'run' &&
       (r.state === 'missing' || (r.state === 'invalid' && ports === undefined)) &&

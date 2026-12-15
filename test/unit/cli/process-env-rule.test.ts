@@ -16,6 +16,13 @@ describe("the environment is read through variableValue alone (task-197's review
     ['an alias', 'const environment = process.env;\nexport default environment;\n'],
     ['an optional read', "export default process.env?.['BENCH_HOLDOUT_PATH'];\n"],
     ['a computed `env`', "export default process['env'].BENCH_HOLDOUT_PATH;\n"],
+    ['a destructuring of process', 'const { env } = process;\nexport default env;\n'],
+    ['an alias of process', 'const p = process;\nexport default p;\n'],
+    [
+      "a named import of env from 'node:process'",
+      "import { env } from 'node:process';\nexport default env;\n",
+    ],
+    ["a namespace import of 'node:process'", "import * as p from 'process';\nexport default p;\n"],
     ['a read through globalThis', 'export default globalThis.process.env.BENCH_HOLDOUT_PATH;\n'],
   ])('refuses %s of process.env in a source file', async (_name, code) => {
     expect(await rulesFiring(code, 'src/runner/planted.ts')).toContain('no-restricted-syntax');

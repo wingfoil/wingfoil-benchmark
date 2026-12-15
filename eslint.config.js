@@ -71,6 +71,17 @@ export default tseslint.config(
           message:
             "Read a row's variable through variableValue (src/cli/preflight.ts), not globalThis.process.env.",
         },
+        {
+          // `const { env } = process`, `const p = process`, `p = process`: the object, taken whole, reaches `env`.
+          selector: "VariableDeclarator[init.name='process'], AssignmentExpression[right.name='process']",
+          message:
+            "Read a row's variable through variableValue (src/cli/preflight.ts); process is not aliased or destructured.",
+        },
+        {
+          // `import { env } from 'node:process'`, `import * as p from 'node:process'`.
+          selector: 'ImportDeclaration[source.value=/^(node:)?process$/]',
+          message: "Read a row's variable through variableValue (src/cli/preflight.ts), not node:process.",
+        },
       ],
     },
   },

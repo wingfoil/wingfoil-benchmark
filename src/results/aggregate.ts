@@ -713,7 +713,7 @@ interface ScoredRun {
   /** What the configuration the run read cost (REQ-SCO-08 as amended in 1.50, task-142). */
   readonly configuredEur?: number;
   readonly score: Score;
-  /** Set for a run of a full hold-out version: its `run.json` lists `held_out`. */
+  /** Set for a run of a full hold-out version: its `run.json` marks it so (`holdout: full`, or a `held_out` at all). */
   readonly heldOut?: true;
   /**
    * What M-R reads of a full hold-out version's run (REQ-SCO-07 as amended in 1.70): its private score, read from the
@@ -1080,7 +1080,7 @@ function continuityOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_f1'
 export interface MRRun {
   readonly name: string;
   readonly harnessCommit?: string;
-  /** Set for a run of a full hold-out version (its `run.json` lists `held_out`): what M-R reads of it is held out. */
+  /** Set for a run of a full hold-out version (its `run.json` marks it so: `holdout: full`, or a `held_out` at all): what M-R reads of it is held out. */
   readonly heldOut?: true;
   readonly score: Pick<Score, 'scenario_hash' | 'final'> & Partial<Pick<Score, 'scorer' | 'determinism'>>;
 }

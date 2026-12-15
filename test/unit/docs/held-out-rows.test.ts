@@ -34,4 +34,24 @@ describe('the rows of requirements 1.70 name their scenarios (task-201, AC4, req
       .map((scenario) => `${scenario.file}: ${scenario.title}`);
     expect(uncited).toEqual([]);
   });
+
+  it("every title a row cites after a feature file's name exists in that file (round 2, nit 5)", () => {
+    // `results.feature` scenario "X" / `scoring.feature` scenarios "A", "B" and "C": a citation to a title that was
+    // renamed or never written is a row that points at nothing.
+    const cited: { file: string; title: string }[] = [];
+    const quoted = String.raw`"(?:[^"\\]|\\.)+"`;
+    const list = new RegExp(String.raw`\`(\w+\.feature)\` scenarios? ((?:${quoted}(?:, | and )?)+)`, 'g');
+    for (const match of requirements.matchAll(list)) {
+      for (const title of (match[2] ?? '').matchAll(/"((?:[^"\\]|\\.)+)"/g))
+        cited.push({ file: match[1] ?? '', title: (title[1] ?? '').replace(/\\"/g, '"') });
+    }
+    expect(cited.length).toBeGreaterThan(0);
+    const missing = cited
+      .filter(
+        ({ file, title }) =>
+          !scenarios.some((scenario) => scenario.file === file && scenario.title === title),
+      )
+      .map(({ file, title }) => `${file}: ${title}`);
+    expect(missing).toEqual([]);
+  });
 });

@@ -18,14 +18,14 @@ export interface HoldoutAdditions {
  * layout it mirrors. The issue's path is the hold-out path itself — naming a path prints no content —
  * and the caller says where it came from.
  */
-export function checkHoldoutRoot(path: string, repoRoot?: string): Result<string> {
+export function checkHoldoutRoot(path: string, repoRoot: string): Result<string> {
   const problem = !existsSync(path)
     ? 'does not exist'
     : !statSync(path).isDirectory()
       ? 'is not a directory'
       : !existsSync(join(path, SCENARIOS_DIR)) || !statSync(join(path, SCENARIOS_DIR)).isDirectory()
         ? `has no ${SCENARIOS_DIR}/ directory`
-        : repoRoot !== undefined && holdsRepository(path, repoRoot)
+        : holdsRepository(path, repoRoot)
           ? 'is, or holds, the repository itself'
           : undefined;
   return problem === undefined ? ok(path) : fail([{ path, message: problem }]);
