@@ -1,14 +1,20 @@
 import { join } from 'node:path';
 
 import { readableTranscript } from '../agents/index.js';
+import { fail, ok } from '../core/index.js';
+import type { Result } from '../core/index.js';
 import { readRunDetail, resolveRun } from '../results/index.js';
-import { loadScenario } from '../scenario/index.js';
+import { checkHoldoutRoot, loadScenario } from '../scenario/index.js';
 import type { RunDetail, ScoreView, StepDetail } from '../results/index.js';
 
+import { HOLDOUT_VARIABLE, variableValue } from './preflight.js';
 import { EXIT, report, USAGE } from './shared.js';
 import type { Io } from './shared.js';
 
 const FULL_FLAG = '--full';
+
+/** What a reader prints for a held-out file it cannot read (REQ-CLI-08 as amended in 1.70). */
+const HELD_OUT = 'held out';
 
 /** `bench run show <run> [--full]` and `bench run compare <run> <run>` (REQ-CLI-08, F5.3): they only read. */
 export function runCommand(argv: readonly string[], io: Io, root: string): number {
@@ -17,14 +23,18 @@ export function runCommand(argv: readonly string[], io: Io, root: string): numbe
     const full = rest.includes(FULL_FLAG);
     const runs = rest.filter((argument) => argument !== FULL_FLAG);
     if (runs.length !== 1 || rest.length - runs.length > 1 || runs.some(isFlag)) return usage(io);
-    const detail = open(root, runs[0] as string);
+    const holdout = holdoutOf();
+    if (!holdout.ok) return report(holdout.issues, io);
+    const detail = open(root, runs[0] as string, holdout.value);
     if (!detail.ok) return report(detail.issues, io);
     io.stdout(showRun(detail.value, full, stepCountOf(root, detail.value)));
     return EXIT.ok;
   }
   if (verb === 'compare') {
     if (rest.length !== 2 || rest.some(isFlag)) return usage(io);
-    const [a, b] = rest.map((argument) => open(root, argument));
+    const holdout = holdoutOf();
+    if (!holdout.ok) return report(holdout.issues, io);
+    const [a, b] = rest.map((argument) => open(root, argument, holdout.value));
     if (!a?.ok) return report(a?.issues ?? [], io);
     if (!b?.ok) return report(b?.issues ?? [], io);
     const [left, right] = [a.value, b.value];
@@ -57,7 +67,8 @@ const isFlag = (argument: string) => argument.startsWith('--');
  */
 function stepCountOf(root: string, run: RunDetail): number | undefined {
   try {
-    const scenario = loadScenario(join(root, 'scenarios'), run.scenario, run.version);
+    // The steps are the card's (REQ-CLI-08 as amended in 1.70): no hold-out path is needed to count them.
+    const scenario = loadScenario(join(root, 'scenarios'), run.scenario, run.version, { read: 'card' });
     return scenario.ok && scenario.value.hash === run.scenarioHash ? scenario.value.steps.length : undefined;
   } catch {
     // A scenario that cannot be read (a file the hash cannot open) leaves the steps the run recorded.
@@ -70,9 +81,27 @@ function usage(io: Io): number {
   return EXIT.usage;
 }
 
-function open(root: string, argument: string) {
+function open(root: string, argument: string, holdout: string | undefined) {
   const dir = resolveRun(root, argument);
-  return dir.ok ? readRunDetail(dir.value) : dir;
+  return dir.ok ? readRunDetail(dir.value, holdout) : dir;
+}
+
+/**
+ * The hold-out path a reader was given (REQ-CLI-10 as amended in 1.70): the variable, when it is set; these readers run
+ * without it. A path that is not a hold-out is refused, as `score` refuses it.
+ */
+function holdoutOf(): Result<string | undefined> {
+  const path = variableValue(HOLDOUT_VARIABLE);
+  if (path === undefined) return ok(undefined);
+  const checked = checkHoldoutRoot(path);
+  return checked.ok
+    ? ok(path)
+    : fail(
+        checked.issues.map((issue) => ({
+          path: HOLDOUT_VARIABLE,
+          message: `${issue.path} ${issue.message}`,
+        })),
+      );
 }
 
 function versionOf(run: RunDetail): string {
@@ -187,9 +216,10 @@ function showStep(run: RunDetail, step: StepDetail, full: boolean): string[] {
   if (step.messages === 'unreadable') out.push('- commits: unreadable');
   else if (step.messages !== undefined) {
     out.push(`- commits: ${step.messages.length === 0 ? 'none' : step.messages.join('; ')}`);
-  }
+  } else if (run.heldOut === true) out.push('- commits: held out');
   out.push('', '### Transcript', '');
-  if (step.transcript === undefined) {
+  if (step.transcript === undefined && run.heldOut === true) out.push(HELD_OUT);
+  else if (step.transcript === undefined) {
     const asset = run.transcriptsAsset;
     out.push(
       asset === undefined
@@ -198,7 +228,8 @@ function showStep(run: RunDetail, step: StepDetail, full: boolean): string[] {
     );
   } else out.push(...readableTranscript(step.transcript, { full }));
   out.push('', '### Diff', '');
-  if (step.patch === undefined || step.patch === '') out.push('no change');
+  if (step.patch === undefined && run.heldOut === true) out.push(HELD_OUT);
+  else if (step.patch === undefined || step.patch === '') out.push('no change');
   else out.push('```diff', step.patch.replace(/\n$/, ''), '```');
   return out;
 }
@@ -340,6 +371,11 @@ export function compareRuns(a: RunDetail, b: RunDetail, stepCount?: number): str
   if ((a.score === undefined) !== (b.score === undefined)) {
     out.push('costs are in EUR where a run is scored and in USD where it is not', '');
   }
+  // A held-out run's transcripts, diffs and commits are read from the private copy: what it could not read is said.
+  runs.forEach((run, index) => {
+    const unread = run.heldOut === true && run.steps.some((step) => step.patch === undefined);
+    if (unread) out.push(`- ${labels[index]} transcripts, diffs and commits: ${HELD_OUT}`);
+  });
   runs.forEach((run, index) => {
     const sum = (pick: (step: StepDetail) => number) =>
       run.steps.reduce((total, step) => total + pick(step), 0);

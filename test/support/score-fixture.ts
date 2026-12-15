@@ -101,6 +101,8 @@ export async function storedRun(
      * seed read there, and the stored run sealed as the runner seals it (run.json's held_out, the private copy).
      */
     holdout?: string;
+    /** What each step's `transcript.jsonl` holds (task-201): one line, by step number; by default none is written. */
+    transcript?: (n: number) => string;
   } = { steps: [] },
 ): Promise<StoredRunFixture> {
   const root = options.into?.root ?? tempDir('bench-score-repo-');
@@ -169,6 +171,9 @@ export async function storedRun(
         join(runDir, 'steps', number, 'commits.json'),
         `${JSON.stringify({ messages }, undefined, 2)}\n`,
       );
+    }
+    if (options.transcript !== undefined) {
+      writeFileSync(join(runDir, 'steps', number, 'transcript.jsonl'), `${options.transcript(index + 1)}\n`);
     }
     const record = recordOf(index + 1);
     writeFileSync(
