@@ -188,6 +188,21 @@ Feature: Stored results, run detail, finding notes and the published site
     And the zero-regression counts beside them, and no EvoScore-like score
     And the page of another scenario shows no M-D1 and no M-D2
 
+  # task-203 (requirements 1.70, REQ-RES-03): the comparison with the baseline, as the other metrics
+  @F6.7
+  Scenario: D's page compares each arm's M-D1, M-D2 and regression rates with the baseline's
+    Given an execution whose scenario of category D declares defects, non-defects and a shipped suite, the arms differing
+    When the site is built
+    Then each arm's M-D1 and M-D2 are compared with the baseline's, higher being better, with n
+    And each arm's hidden and shipped regression rate at each step is compared with the baseline's, lower being better, with n
+    And the runs not comparable at a step are named beside the rate
+
+  @F6.7
+  Scenario: A scenario that declares none of them has no such row
+    Given an execution whose scenario of category D declares neither defects nor a shipped suite
+    When the site is built
+    Then its section shows no M-D1, no M-D2 and no regression-rate row
+
   # task-201 (requirements 1.70, REQ-CLI-08, REQ-RES-02, REQ-RES-03, REQ-RES-06): the readers and the pages of a full
   # hold-out version, on the fixture HX
   @F6.4 @F6.7

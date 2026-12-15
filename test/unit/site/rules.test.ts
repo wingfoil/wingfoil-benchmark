@@ -5,6 +5,8 @@ import {
   harnessLabel,
   CATEGORY_MAP,
   compare,
+  DEFECT_METRICS,
+  defectMetrics,
   formatDelta,
   formatFigure,
   headlineSentence,
@@ -127,6 +129,68 @@ describe('reading a metric from a group', () => {
 
   it('reads M-E1 as each run violations, summed over every step of its directive checks (ast, dependencies)', () => {
     expect(readMetric('M-E1', group)).toEqual({ runs: ['r1', 'r2'], values: [1, 2] });
+  });
+
+  describe("S7's metrics (task-203)", () => {
+    const value = <T>(runs: string[], values: T[]) => ({ n: values.length, runs, values });
+    const s7 = {
+      ...group,
+      metrics: {
+        ...group.metrics,
+        m_d1: {
+          share: value(
+            ['r1', 'r2'],
+            [
+              { passed: 1, total: 2 },
+              { passed: 0, total: 2 },
+            ],
+          ),
+          not_reached: ['r2'],
+        },
+        regression: {
+          steps: [
+            {
+              step: 2,
+              hidden: value(['r1'], [0.5]),
+              shipped: value(['r1'], [0.25]),
+              not_comparable: ['r2'],
+            },
+          ],
+        },
+      },
+    } as unknown as Group;
+
+    it('reads M-D1 as each run share, a final not reached being the loss the aggregate counted', () => {
+      expect(readMetric('M-D1', s7)).toEqual({ runs: ['r1', 'r2'], values: [0.5, 0] });
+    });
+
+    it('is undefined where the group holds none: M-D2, a step it lacks, a group with no regression', () => {
+      expect(readMetric('M-D2', s7)).toBeUndefined();
+      expect(readMetric('regression-hidden-3', s7)).toBeUndefined();
+      expect(readMetric('regression-hidden-2', group)).toBeUndefined();
+    });
+
+    it('reads a regression rate of one step and one kind, naming the runs not comparable at it', () => {
+      expect(readMetric('regression-hidden-2', s7)).toEqual({
+        runs: ['r1'],
+        values: [0.5],
+        left: 'r2 did not reach step 2',
+      });
+      expect(readMetric('regression-shipped-2', s7)?.values).toEqual([0.25]);
+    });
+
+    it('lists M-D1 and M-D2 (higher is better) and, per step of the groups, the two rates (lower is better)', () => {
+      expect(DEFECT_METRICS.map((entry) => `${entry.id} ${entry.better}`)).toEqual([
+        'M-D1 higher',
+        'M-D2 higher',
+      ]);
+      expect(defectMetrics([s7]).map((entry) => `${entry.id} ${entry.better}`)).toEqual([
+        'M-D1 higher',
+        'regression-hidden-2 lower',
+        'regression-shipped-2 lower',
+      ]);
+      expect(defectMetrics([group])).toEqual([]);
+    });
   });
 
   it('names the runs that did not reach a directive check step: M-E1 is not comparable for them', () => {

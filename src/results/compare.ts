@@ -8,7 +8,11 @@ import type { Group, Tally } from './aggregate.js';
  */
 
 /** The metrics the category map reads. */
-export type MetricId = 'M-Q1' | 'M-K1' | 'M-D3' | 'M-E1' | 'M-F1' | 'M-V1' | 'M-V2' | 'M-V3';
+export type MetricId =
+  'M-Q1' | 'M-K1' | 'M-D3' | 'M-E1' | 'M-F1' | 'M-V1' | 'M-V2' | 'M-V3' | 'M-D1' | 'M-D2' | RegressionId;
+
+/** The regression rate of one kind of test at one step (REQ-SCO-17, task-203): `regression-hidden-2`. */
+export type RegressionId = `regression-${'hidden' | 'shipped'}-${number}`;
 
 /** Which way a metric is better. */
 export type Better = 'higher' | 'lower';
@@ -56,6 +60,33 @@ export const REVIEW_METRICS: readonly MapEntry[] = [
 ];
 
 /**
+ * S7's metrics (REQ-SCO-17, REQ-SCO-19, task-203): compared with the baseline by the same rule, beside the categories and
+ * outside `CATEGORY_MAP`, so that no other scenario of D has a "not measured" row and no headline reads them. M-D1 and
+ * M-D2 are fixed entries; the regression rate is one entry per step and kind, from the groups (`defectMetrics`).
+ */
+export const DEFECT_METRICS: readonly MapEntry[] = [
+  { id: 'M-D1', label: 'the defects fixed', better: 'higher' },
+  { id: 'M-D2', label: 'the non-defects left unchanged', better: 'higher' },
+];
+
+/**
+ * The entries of S7's metrics some group of a scenario holds, in order: M-D1, M-D2, then the hidden and the shipped
+ * rate of each step the groups score. Empty for a scenario that declares none (task-203, criterion 2).
+ */
+export function defectMetrics(groups: readonly Group[]): readonly MapEntry[] {
+  const steps = [
+    ...new Set(groups.flatMap((group) => group.metrics.regression?.steps.map((step) => step.step) ?? [])),
+  ].sort((a, b) => a - b);
+  const rates = steps.flatMap((step): MapEntry[] => [
+    { id: `regression-hidden-${step}`, label: `hidden regression rate at step ${step}`, better: 'lower' },
+    { id: `regression-shipped-${step}`, label: `shipped regression rate at step ${step}`, better: 'lower' },
+  ]);
+  return [...DEFECT_METRICS, ...rates].filter((entry) =>
+    groups.some((group) => readMetric(entry.id, group) !== undefined),
+  );
+}
+
+/**
  * Each run's figure of one metric, in the order of `runs`; and, for M-E1, the runs that did not reach a
  * step a directive check scores, which make the metric not comparable (the approver's choice of
  * 2026-10-01, task-045's review).
@@ -70,6 +101,8 @@ export interface Figures {
    * clean loops alone would favour the side whose hard runs never close.
    */
   readonly withheld?: string;
+  /** The runs left out of a regression rate for not reaching its step, named beside it (task-203); still compared. */
+  readonly left?: string;
 }
 
 /** M-E1's check kinds (REQ-SCO-05 and -06, task-037): the directives; the findings read them too (task-118). */
@@ -154,6 +187,12 @@ export function readMetric(id: MetricId, group: Group): Figures | undefined {
       const value = metrics.m_v?.cost.total.cost_eur;
       return value === undefined ? undefined : { runs: value.runs, values: value.values };
     }
+    case 'M-D1':
+    case 'M-D2': {
+      // Each run's share; a final not reached is already the loss the aggregate counted (mDOf).
+      const value = (id === 'M-D1' ? metrics.m_d1 : metrics.m_d2)?.share;
+      return value === undefined ? undefined : { runs: value.runs, values: value.values.map(share) };
+    }
     case 'M-K1':
       return { runs: metrics.cost.cost_eur.runs, values: metrics.cost.cost_eur.values };
     case 'M-D3':
@@ -197,7 +236,23 @@ export function readMetric(id: MetricId, group: Group): Figures | undefined {
       const figures = { runs, values: runs.map((run) => sums.get(run) ?? 0) };
       return lost.length === 0 ? figures : { ...figures, unreached: lost };
     }
+    default:
+      return readRegression(id, group);
   }
+}
+
+/** A rate of `regression-<kind>-<step>`: the runs that have one, and the runs not comparable at the step, named. */
+function readRegression(id: RegressionId, group: Group): Figures | undefined {
+  const [, kind, step] = id.split('-') as [string, 'hidden' | 'shipped', string];
+  const found = group.metrics.regression?.steps.find((candidate) => candidate.step === Number(step));
+  if (found === undefined) return undefined;
+  const value = found[kind];
+  const left = found.not_comparable.map((run) => run.split('/').at(-1) ?? run);
+  return {
+    runs: value.runs,
+    values: value.values,
+    ...(left.length === 0 ? {} : { left: `${left.join(', ')} did not reach step ${found.step}` }),
+  };
 }
 
 /** Figures as one side of a comparison: their `n`, mean and range. */

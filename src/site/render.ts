@@ -130,7 +130,7 @@ function valueHtml(metric: MetricId, value: ArmValue, labelled = false): string 
   if (comparison === undefined) return `<div class="value">${figure}${note === '' ? '' : ` ${note}`}</div>`;
   return (
     `<div class="value">${figure} <span class="delta">${e(formatDelta(metric, comparison.delta))}</span> ` +
-    `${outcomeHtml(comparison)}${certaintyHtml(comparison, value.summary.n)}</div>`
+    `${outcomeHtml(comparison)}${certaintyHtml(comparison, value.summary.n)}${note === '' ? '' : ` ${note}`}</div>`
   );
 }
 
@@ -760,7 +760,11 @@ function defectsHtml(model: SiteModel, scenario: ScenarioRow): string {
       const metric = group.metrics[key] as NonNullable<Group['metrics']['m_d1']>;
       const lost =
         metric.not_reached.length === 0 ? '' : `; final not reached, a loss: ${runNames(metric.not_reached)}`;
-      html += `<li>${armHtml(model, group.arm)}: ${e(tallies(metric.share.values))} (n = ${metric.share.n})${e(lost)}</li>\n`;
+      const compared = scenario.defects
+        ?.find((row) => row.entry.id === (key === 'm_d1' ? 'M-D1' : 'M-D2'))
+        ?.values.find((value) => value.arm === group.arm);
+      const against = compared === undefined ? '' : valueHtml(key === 'm_d1' ? 'M-D1' : 'M-D2', compared);
+      html += `<li>${armHtml(model, group.arm)}: ${e(tallies(metric.share.values))} (n = ${metric.share.n})${e(lost)}${against}</li>\n`;
     }
     html += '</ul>\n';
   }
@@ -789,7 +793,17 @@ function defectsHtml(model: SiteModel, scenario: ScenarioRow): string {
           (left.length === 0 ? '' : e(`; left out, no step comparable: ${runNames(left)}`)) +
           '</li>\n';
   }
-  return html + '</ul>\n';
+  html += '</ul>\n';
+  // Each step's rate against the baseline's (task-203), with the same ▲/▼ cell as the other metrics.
+  for (const row of (scenario.defects ?? []).filter((candidate) =>
+    candidate.entry.id.startsWith('regression-'),
+  )) {
+    html += `<h4>${e(row.entry.label)} (${row.entry.better} is better)</h4>\n<ul>\n`;
+    for (const value of row.values)
+      html += `<li>${armHtml(model, value.arm)}: ${valueHtml(row.entry.id, value)}</li>\n`;
+    html += '</ul>\n';
+  }
+  return html;
 }
 
 /** A rate's mean over the runs that have one, with n; or that no run has one. */
