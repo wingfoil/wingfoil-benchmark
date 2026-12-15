@@ -187,3 +187,59 @@ Feature: Stored results, run detail, finding notes and the published site
     Then D's page shows M-D1, M-D2 and the hidden and shipped regression rates per step and per arm, each with n
     And the zero-regression counts beside them, and no EvoScore-like score
     And the page of another scenario shows no M-D1 and no M-D2
+
+  # task-201 (requirements 1.70, REQ-CLI-08, REQ-RES-02, REQ-RES-03, REQ-RES-06): the readers and the pages of a full
+  # hold-out version, on the fixture HX
+  @F6.4 @F6.7
+  Scenario: run show reads the held-out files from the private copy
+    Given a sealed run of a full hold-out version
+    When it is shown with the hold-out path
+    Then it prints each step's transcript and the shipped files changed, read from the private copy
+
+  @F6.4 @F6.7
+  Scenario: run show prints `held out` for each held-out file when there is no hold-out path
+    Given a sealed run whose files are all in the run's directory
+    When it is shown without the hold-out path
+    Then it exits 0 and prints each held-out file as `held out`, and none of their content
+
+  @F6.4 @F6.7
+  Scenario: a held-out file present only in the run directory is printed as `held out`
+    Given a sealed run, one of whose held-out files is gone from the private copy but kept in the run's directory
+    When it is shown with the hold-out path
+    Then that file is printed as `held out` and the others are printed
+
+  @F6.4 @F6.7
+  Scenario: a run marked `holdout: full` is held out whatever its list holds: no file of its directory is read
+    Given a sealed run whose held-out list is gone from its record, with its files still in the run's directory
+    When it is shown without the hold-out path
+    Then its files are held out, and none of the run directory's is printed
+
+  @F6.4 @F6.7
+  Scenario: run compare runs without the hold-out path and says what it could not read
+    Given two sealed runs of one version
+    When they are compared with, then without, the hold-out path
+    Then both exit 0, and only the second says the held-out files are held out
+
+  @F6.4 @F6.7
+  Scenario: run compare says `held out` when only a transcript could not be read
+    Given two sealed runs, one of whose transcripts is gone from the private copy while every patch is there
+    When they are compared with the hold-out path
+    Then the comparison says that something is held out
+
+  @F6.4 @F6.7 @error
+  Scenario: a hold-out path that is the repository itself is refused by every reader
+    Given a repository that has a scenarios/ directory, given as the hold-out
+    When a run is shown with it
+    Then it is refused, naming the variable and the repository, and no held-out file is printed
+
+  @F6.4 @F6.7
+  Scenario: A built page of a full hold-out scenario holds no test name, path or literal
+    Given two scored executions of a full hold-out version
+    When the site is built
+    Then no page holds a test name, a path of the hold-out or a literal of it
+
+  @F6.4 @F6.7
+  Scenario: F's page shows M-F1 per kind, with the ids and kinds the card declares
+    Given two scored runs of a full hold-out version whose stale rule one run revised and the other kept
+    When the site is built
+    Then F's page shows the decisions held by kind, with the card's ids, in counts
