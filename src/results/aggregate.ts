@@ -714,6 +714,8 @@ interface ScoredRun {
   /** What the configuration the run read cost (REQ-SCO-08 as amended in 1.50, task-142). */
   readonly configuredEur?: number;
   readonly score: Score;
+  /** Set for a run of a full hold-out version: its `run.json` lists `held_out`. */
+  readonly heldOut?: true;
   /**
    * What M-R reads of a full hold-out version's run (REQ-SCO-07 as amended in 1.70): its private score, read from the
    * private copy, or `missing` when the copy does not hold it. Absent for any other run.
@@ -981,6 +983,7 @@ function readScored(
     ...(run.value.docsOf === undefined ? {} : { docsOf: run.value.docsOf }),
     ...(run.value.configuredEur === undefined ? {} : { configuredEur: run.value.configuredEur }),
     score: parsed.value,
+    ...(run.value.heldOut === undefined ? {} : { heldOut: true as const }),
     ...(privateScore === undefined ? {} : { privateScore }),
     ...(loop.value === undefined ? {} : { loop: loop.value }),
   });
@@ -1076,6 +1079,8 @@ function continuityOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_f1'
 export interface MRRun {
   readonly name: string;
   readonly harnessCommit?: string;
+  /** Set for a run of a full hold-out version (its `run.json` lists `held_out`): what M-R reads of it is held out. */
+  readonly heldOut?: true;
   readonly score: Pick<Score, 'scenario_hash' | 'final'> & Partial<Pick<Score, 'scorer' | 'determinism'>>;
 }
 
@@ -1091,6 +1096,11 @@ export interface MRAcross {
   readonly earlier: MRSide;
   readonly newer: MRSide;
   readonly pins_differ?: readonly RecordedPin[];
+  /**
+   * M-R1–M-R3 across two executions of a full hold-out version are `not measured (held out)` (REQ-SCO-13 as amended in
+   * 1.70): a comparison reads no held-out file, and the verdicts by test are only in the private score.
+   */
+  readonly not_measured?: { readonly reason: 'held out' };
   readonly m_r1?: { readonly agree: number; readonly total: number };
   readonly m_r2?: Similarity;
   readonly m_r3?: Similarity;
@@ -1131,6 +1141,9 @@ export function mRAcross(earlier: readonly MRRun[], newer: readonly MRRun[]): MR
   const a = sideOf(earlier);
   const b = sideOf(newer);
   const base = { earlier: a.side, newer: b.side };
+  if ([...earlier, ...newer].some((run) => run.heldOut === true)) {
+    return { ...base, not_measured: { reason: 'held out' } };
+  }
   if (a.reached.length === 0 || b.reached.length === 0) return base;
   const pooled = [...a.reached, ...b.reached];
   const differ = PINS_COMPARED.filter(([, of]) => new Set(pooled.map(of)).size > 1).map(([pin]) => pin);

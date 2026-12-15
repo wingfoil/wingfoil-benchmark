@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { fail, ok, parseWith } from '../core/index.js';
 import type { Issue, Result } from '../core/index.js';
 import { executionRuns } from '../results/index.js';
+import { privatePath } from '../scenario/held-out.js';
 
 import { attributeRun } from './attribution.js';
 import type { TranscriptFormat } from './attribution.js';
@@ -158,6 +159,7 @@ const recordSchema = z.object({
   arm: z.string(),
   model: z.string(),
   agent: z.object({ name: z.string() }).passthrough().optional(),
+  held_out: z.array(z.string()).optional(),
 });
 
 /** The transcript format of an agent, or none when no reader exists for it. */
@@ -176,7 +178,15 @@ interface RunCost {
   readonly steps: number;
 }
 
-function readRun(executionDir: string, runDir: string): Result<RunCost> {
+/** Where a run's step transcripts are read from, and what makes a held-out run's unreadable (task-201). */
+export interface TranscriptSource {
+  readonly campaign: string;
+  readonly execution: number;
+  /** The hold-out path, when the command has one: a full hold-out run's files are read from its private copy. */
+  readonly holdout?: string;
+}
+
+function readRun(executionDir: string, runDir: string, source: TranscriptSource): Result<RunCost> {
   const at = relative(executionDir, runDir).split(sep).join('/');
   let record: unknown;
   let score: unknown;
@@ -193,9 +203,23 @@ function readRun(executionDir: string, runDir: string): Result<RunCost> {
   const cost = scored.value.cost as unknown as CostScore;
   const format = formatOf(run.value.agent?.name);
   let attributed = 0;
+  // A full hold-out run's transcript is a held-out file: read from the private copy only (REQ-RES-06 as amended in 1.70),
+  // so that with no hold-out path, or no file there, the step stays unattributed.
+  const heldOut = run.value.held_out !== undefined;
   const transcriptOf = (n: number): readonly string[] | undefined => {
-    const file = join(runDir, 'steps', String(n).padStart(2, '0'), 'transcript.jsonl');
-    if (format === undefined || !existsSync(file)) return undefined;
+    const inRun = join('steps', String(n).padStart(2, '0'), 'transcript.jsonl');
+    let file: string | undefined = join(runDir, inRun);
+    if (heldOut) {
+      try {
+        file =
+          source.holdout === undefined
+            ? undefined
+            : privatePath(source.holdout, `results/${source.campaign}/${source.execution}/${at}/${inRun}`);
+      } catch {
+        file = undefined;
+      }
+    }
+    if (format === undefined || file === undefined || !existsSync(file)) return undefined;
     attributed += 1;
     return readFileSync(file, 'utf8').split('\n');
   };
@@ -228,12 +252,12 @@ const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0
  */
 export function componentsOfExecution(
   executionDir: string,
-  identity: { readonly campaign: string; readonly execution: number },
+  identity: TranscriptSource,
 ): Result<CostComponentsFile> {
   const runs: RunCost[] = [];
   const issues: Issue[] = [];
   for (const runDir of executionRuns(executionDir)) {
-    const read = readRun(executionDir, runDir);
+    const read = readRun(executionDir, runDir, identity);
     if (read.ok) runs.push(read.value);
     else issues.push(...read.issues);
   }
