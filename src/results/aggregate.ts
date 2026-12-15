@@ -2,8 +2,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { z } from 'zod';
 
-import { canonicalJson, fail, ok, parseWith, readYamlFile } from '../core/index.js';
+import { canonicalJson, fail, ok, parseWith, readYamlFile, RUN_FILES } from '../core/index.js';
 import type { Issue, Result } from '../core/index.js';
+import { privatePath } from '../scenario/held-out.js';
 
 import { CATEGORY_MAP, compare, readMetric, reported, REVIEW_METRICS } from './compare.js';
 import type { Certainty, MapEntry, MetricId, Outcome, Reported } from './compare.js';
@@ -219,6 +220,11 @@ export interface MRAggregate {
   readonly runs: readonly string[];
   readonly not_reached: readonly string[];
   readonly pins_differ?: readonly RecordedPin[];
+  /**
+   * M-R1–M-R3 are not measured (REQ-SCO-07 as amended in 1.70): a compared run of a full hold-out version whose
+   * `score.private.json` the private copy does not hold. Names the runs, never a test.
+   */
+  readonly not_measured?: { readonly reason: string; readonly runs: readonly string[] };
   /** The public hidden tests with the same verdict in every run compared, of the census. */
   readonly m_r1?: { readonly agree: number; readonly total: number };
   readonly m_r2?: Similarity;
@@ -663,11 +669,11 @@ const pinKey = (pins: JoinPins): string =>
   );
 
 /** Every run of `executionDirs`, scored and carrying its pin record; every issue of every run that lacks either. */
-function pinnedRunsOf(executionDirs: readonly string[]): Result<ScoredRun[]> {
+function pinnedRunsOf(executionDirs: readonly string[], holdoutRoot?: string): Result<ScoredRun[]> {
   const runs: ScoredRun[] = [];
   const issues: Issue[] = [];
   for (const executionDir of executionDirs) {
-    const read = scoredRunsIn(executionDir);
+    const read = scoredRunsIn(executionDir, holdoutRoot);
     if (!read.ok) {
       issues.push(...read.issues);
       continue;
@@ -708,6 +714,11 @@ interface ScoredRun {
   /** What the configuration the run read cost (REQ-SCO-08 as amended in 1.50, task-142). */
   readonly configuredEur?: number;
   readonly score: Score;
+  /**
+   * What M-R reads of a full hold-out version's run (REQ-SCO-07 as amended in 1.70): its private score, read from the
+   * private copy, or `missing` when the copy does not hold it. Absent for any other run.
+   */
+  readonly privateScore?: MRRun['score'] | 'missing';
   /** The run's review loop (task-150), when it recorded one. */
   readonly loop?: StoredLoop;
 }
@@ -721,6 +732,7 @@ interface ScoredRun {
 export function aggregateExecution(
   executionDir: string,
   joinWith: readonly string[] = [],
+  holdoutRoot?: string,
 ): Result<AggregateFile> {
   const pins = readYamlFile(join(executionDir, 'campaign.yaml'));
   if (!pins.ok) return pins;
@@ -730,11 +742,11 @@ export function aggregateExecution(
   }
   const campaign = basename(dirname(executionDir));
   const execution = Number(basename(executionDir));
-  const own = scoredRunsIn(executionDir);
+  const own = scoredRunsIn(executionDir, holdoutRoot);
   if (!own.ok) return own;
   if (own.value.length === 0) return fail([{ path: executionDir, message: 'holds no run' }]);
   // Joined (dl-040): this execution's runs and the repetition campaigns' read as one set, grouped by their pins.
-  const joined = joinWith.length === 0 ? undefined : pinnedRunsOf([executionDir, ...joinWith]);
+  const joined = joinWith.length === 0 ? undefined : pinnedRunsOf([executionDir, ...joinWith], holdoutRoot);
   if (joined !== undefined && !joined.ok) return joined;
   const runs = joined === undefined ? own.value : joined.value;
 
@@ -773,8 +785,11 @@ export function aggregateExecution(
  * field (scenario version, arm digest, harness pin, model, effort) is a group of its own. Every run must be scored and
  * record every pin its key needs, else nothing is joined and the run is named.
  */
-export function aggregateJoined(executionDirs: readonly string[]): Result<readonly Group[]> {
-  const runs = pinnedRunsOf(executionDirs);
+export function aggregateJoined(
+  executionDirs: readonly string[],
+  holdoutRoot?: string,
+): Result<readonly Group[]> {
+  const runs = pinnedRunsOf(executionDirs, holdoutRoot);
   return runs.ok ? ok(groupRuns(runs.value).map(aggregateGroup)) : runs;
 }
 
@@ -900,13 +915,13 @@ export function scoredRunsOf(executionDir: string): Result<
 }
 
 /** Every run of the execution in `executionDir`, scored; the issues of each one that is not. */
-function scoredRunsIn(executionDir: string): Result<ScoredRun[]> {
+function scoredRunsIn(executionDir: string, holdoutRoot?: string): Result<ScoredRun[]> {
   const campaign = basename(dirname(executionDir));
   const execution = Number(basename(executionDir));
   const runs: ScoredRun[] = [];
   const issues: Issue[] = [];
   for (const runDir of executionRuns(executionDir)) {
-    const read = readScored(executionDir, runDir, campaign, execution);
+    const read = readScored(executionDir, runDir, campaign, execution, holdoutRoot);
     if (read.ok) runs.push(read.value);
     else issues.push(...read.issues);
   }
@@ -923,6 +938,7 @@ function readScored(
   runDir: string,
   campaign: string,
   execution: number,
+  holdoutRoot?: string,
 ): Result<ScoredRun> {
   const at = relative(executionDir, runDir).split(/[\\/]/).join('/');
   const run = readStoredRun(runDir);
@@ -952,6 +968,9 @@ function readScored(
   }
   const loop = readLoop(runDir, () => executionRate(executionDir));
   if (!loop.ok) return fail(loop.issues.map((issue) => ({ ...issue, path: `${at}/${issue.path}` })));
+  const privateScore = run.value.heldOut?.includes(RUN_FILES.scorePrivate)
+    ? readPrivateScore(holdoutRoot, `results/${campaign}/${execution}/${at}`)
+    : undefined;
   return ok({
     name: `${campaign}/${execution}/${at}`,
     scenario: run.value.scenario,
@@ -962,8 +981,24 @@ function readScored(
     ...(run.value.docsOf === undefined ? {} : { docsOf: run.value.docsOf }),
     ...(run.value.configuredEur === undefined ? {} : { configuredEur: run.value.configuredEur }),
     score: parsed.value,
+    ...(privateScore === undefined ? {} : { privateScore }),
     ...(loop.value === undefined ? {} : { loop: loop.value }),
   });
+}
+
+/**
+ * The private score of a full hold-out version's run, read from the private copy at the run's path (REQ-SCO-07 as
+ * amended in 1.70); `missing` when there is no hold-out path, no such file, or one that is not a score.
+ */
+function readPrivateScore(holdoutRoot: string | undefined, runPath: string): MRRun['score'] | 'missing' {
+  if (holdoutRoot === undefined) return 'missing';
+  try {
+    const text = readFileSync(privatePath(holdoutRoot, `${runPath}/${RUN_FILES.scorePrivate}`), 'utf8');
+    const parsed = parseWith(scoreSchema, JSON.parse(text), RUN_FILES.scorePrivate);
+    return parsed.ok ? parsed.value : 'missing';
+  } catch {
+    return 'missing';
+  }
 }
 
 /**
@@ -1135,8 +1170,23 @@ function mROf(runs: readonly ScoredRun[]): MRAggregate {
   if (reached.length < 2) return base;
   const differ = PINS_COMPARED.filter(([, of]) => new Set(reached.map(of)).size > 1).map(([pin]) => pin);
   if (differ.length > 0) return { ...base, pins_differ: differ };
-  const m_r1 = agreement(reached);
-  const inputs = reached.map((run) => run.score.determinism);
+  // A full hold-out version's run is read from its private score (REQ-SCO-07 as amended in 1.70): the public score
+  // holds none of what M-R reads. One whose private score is missing makes the group not measured, never counted.
+  const missing = reached.filter((run) => run.privateScore === 'missing').map((run) => run.name);
+  if (missing.length > 0) {
+    return {
+      ...base,
+      not_measured: {
+        reason: `${RUN_FILES.scorePrivate} is missing from the private copy`,
+        runs: missing,
+      },
+    };
+  }
+  const compared = reached.map((run) =>
+    run.privateScore === undefined ? run : { ...run, score: run.privateScore as Score },
+  );
+  const m_r1 = agreement(compared);
+  const inputs = compared.map((run) => run.score.determinism);
   const measured = inputs.every((input) => input !== undefined && 'paths' in input)
     ? (inputs as { interface: string[]; paths: string[] }[])
     : undefined;
@@ -1151,7 +1201,7 @@ function mROf(runs: readonly ScoredRun[]): MRAggregate {
               base.runs,
               measured.map((input) => input.interface),
             ),
-            version: mR2Version(reached[0] as MRRun),
+            version: mR2Version(compared[0] as MRRun),
           },
           m_r3: similarity(
             base.runs,

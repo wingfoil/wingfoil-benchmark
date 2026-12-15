@@ -142,7 +142,7 @@ export async function scoreCommand(
     );
     return EXIT.ok;
   }
-  const code = aggregate(executionDir, name, failed, io, joinDirs);
+  const code = aggregate(executionDir, name, failed, io, joinDirs, holdout);
   // Recorded once its aggregate is written: final, stopped or not, and never resumed (REQ-RUN-19).
   if (code === EXIT.ok && final && state !== undefined && state.final !== true) {
     writeExecutionRecord(executionDir, { ...state, final: true });
@@ -191,6 +191,7 @@ function aggregate(
   failed: number,
   io: Io,
   joinDirs: readonly string[],
+  holdoutRoot?: string,
 ): number {
   const file = join(executionDir, AGGREGATE_FILE);
   if (failed > 0) {
@@ -198,7 +199,7 @@ function aggregate(
     io.stderr(`not aggregated: ${failed} run${failed === 1 ? '' : 's'} not scored\n`);
     return EXIT.failure;
   }
-  const aggregated = aggregateExecution(executionDir, joinDirs);
+  const aggregated = aggregateExecution(executionDir, joinDirs, holdoutRoot);
   if (!aggregated.ok) {
     rmSync(file, { force: true });
     return report(

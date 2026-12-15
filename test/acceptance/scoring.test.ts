@@ -1,4 +1,12 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -1275,6 +1283,85 @@ describe('scoring.feature, a full hold-out version (task-197, requirements 1.70)
     };
     expect(privateScore.m_d3).toEqual({ count: 0, tests: [] });
     expect(privateScore.seed.suites[0]?.failed.join('\n')).toContain('D3: rounds');
+  });
+});
+
+describe('scoring.feature, the aggregate of a full hold-out version (task-201, requirements 1.70)', () => {
+  /** Two runs of HX in one execution, sharing the fixture hold-out, scored with HX's judge and the hold-out path. */
+  async function scoredPair() {
+    const holdout = hxHoldout();
+    const first = await storedRun({ scenario: 'HX', holdout, steps: [HX_STEP_1, HX_STEP_2.recorded] });
+    const second = await storedRun({
+      scenario: 'HX',
+      holdout,
+      steps: [HX_STEP_1, HX_STEP_2.kept],
+      into: { root: first.root, repetition: 2 },
+    });
+    const { docker } = scoringDocker((snapshot) => judgeHX(snapshot));
+    let stderr = '';
+    const code = await main(
+      ['score', EXECUTION, '--holdout', holdout],
+      { stdout: () => undefined, stderr: (text) => (stderr += text) },
+      { docker, git: gitCli(systemProcess), agent: NO_AGENT },
+      first.root,
+    );
+    const file = join(first.root, 'results', EXECUTION, 'aggregate.json');
+    return { code, stderr, root: first.root, holdout, runDirs: [first.runDir, second.runDir], file };
+  }
+
+  const groupOf = (file: string) =>
+    (
+      JSON.parse(readFileSync(file, 'utf8')) as {
+        groups: {
+          metrics: {
+            m_r: {
+              n: number;
+              runs: string[];
+              m_r1?: { agree: number; total: number };
+              m_r2?: Jaccard;
+              m_r3?: Jaccard;
+              not_measured?: { reason: string; runs: string[] };
+            };
+          };
+        }[];
+      }
+    ).groups[0]?.metrics.m_r;
+
+  it('@F6.4 @F6.7 The aggregate of two runs of a full hold-out version holds counts and no test name or path', async () => {
+    // Given two runs of HX that differ at step 2, scored with the hold-out path
+    const scored = await scoredPair();
+    expect({ code: scored.code, stderr: scored.stderr }).toEqual({ code: 0, stderr: '' });
+    // When the aggregate is read
+    const mR = groupOf(scored.file);
+    // Then M-R1 holds the agreeing and total tests of the hold-out: D3's verdict differs, D1's and D2's agree
+    expect(mR?.m_r1).toEqual({ agree: 2, total: 3 });
+    // And M-R2 and M-R3 hold the pair's intersection and union, by run
+    expect(mR?.m_r2?.pairs).toHaveLength(1);
+    expect(mR?.m_r2?.pairs[0]?.runs).toEqual(mR?.runs);
+    expect(mR?.m_r3?.pairs).toHaveLength(1);
+    // And the aggregate holds no test name, interface entry or workspace path
+    const text = readFileSync(scored.file, 'utf8');
+    for (const secret of [HX_TEST_NAME, 'recipe.test.ts', 'src/recipe.ts', 'scaleRecipe', 'DECISIONS.md']) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  it('@F6.4 @F6.7 A missing private score makes the group "not measured", naming the run', async () => {
+    // Given two scored runs of HX, one of whose private score is gone from the private copy
+    const scored = await scoredPair();
+    const gone = relative(scored.root, scored.runDirs[1] as string);
+    rmSync(join(scored.holdout, gone, 'score.private.json'));
+    rmSync(join(scored.runDirs[1] as string, 'score.private.json'));
+    // When the execution is aggregated again
+    const result = aggregateExecution(join(scored.root, 'results', EXECUTION), [], scored.holdout);
+    expect(result.ok).toBe(true);
+    const mR = (result.ok ? result.value.groups[0]?.metrics.m_r : undefined) as unknown as MR & {
+      not_measured?: { reason: string; runs: string[] };
+    };
+    // Then M-R1, M-R2 and M-R3 are not measured, naming the run, and none is computed
+    expect(mR.not_measured?.runs).toEqual([mR.runs[1]]);
+    expect(mR.not_measured?.reason).toContain('score.private.json');
+    expect([mR.m_r1, mR.m_r2, mR.m_r3]).toEqual([undefined, undefined, undefined]);
   });
 });
 
