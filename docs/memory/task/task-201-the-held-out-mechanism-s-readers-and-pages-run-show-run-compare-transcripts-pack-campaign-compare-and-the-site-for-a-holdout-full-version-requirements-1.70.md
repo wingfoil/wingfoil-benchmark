@@ -105,3 +105,20 @@ is **characterization**: it adds no behaviour, it holds the suites green and the
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+### Build step 1 (developer)
+
+- **AC1 done, red first.** Two scenarios in `test/acceptance/scoring.test.ts` (describe "the aggregate of a full
+  hold-out version") failed before the code (`m_r1` undefined; no `not_measured`) and pass after it: the aggregate of
+  two HX runs holds M-R1 `{agree: 2, total: 3}` and one pair's intersection and union for M-R2 and M-R3, and holds
+  none of the fixture's test name, file names or workspace paths; a run whose `score.private.json` is gone from the
+  private copy makes the group `not_measured`, naming the run, with no M-R value.
+- **How.** `src/results/aggregate.ts` reads a held-out run's private score from the private copy through
+  `privatePath` (`src/scenario/held-out.ts`), and `aggregateExecution` and `aggregateJoined` take the hold-out root;
+  `src/cli/score.ts` passes it. `src/results/runs.ts` reads `held_out` from `run.json`.
+- **Checks run.** `scoring.test.ts` and `test/unit/results`: 18 files, 297 tests, green. `npm run -s typecheck` reds
+  only on `scripts/exec-bits.mjs` (bug-058, on `main`).
+- **Size.** `git diff --shortstat main...HEAD` in the worktree: 4 files changed, 157 insertions(+), 15 deletions(-).
+- **Not done, left for further build steps:** AC2 (readers: `run show`, `run compare`, `transcripts pack`, M-R across
+  executions, `cost-components`), AC3 (pages), AC4 (the requirement rows), the four review round 5 nits and the
+  card-only loading. They are too wide for one step (task-197 timed out at a like size), so this step stopped after AC1.
