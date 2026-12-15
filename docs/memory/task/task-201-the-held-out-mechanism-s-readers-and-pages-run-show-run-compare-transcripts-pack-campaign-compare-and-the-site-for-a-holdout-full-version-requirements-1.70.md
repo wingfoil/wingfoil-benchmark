@@ -178,3 +178,19 @@ Each point of the park, against the branch (`<worktree>`):
 - **Gate.** The docker suite's missing summary is the runner's to rerun; this step did not start the full suites.
 - **Checks run.** prettier and `npm run -s lint`: green. Targeted acceptance and unit suites (held-out readers, pack,
   cost, scoring, comparison, `test/unit/{cli,scenario,results,docs}`): see the answer's evidence.
+
+**The approver's ruling after review round 2 (N-122, 2026-12-15).** Given in chat to the approver's session, which
+wrote it here. It holds for round 3 and after.
+
+- **Should-fix A stays.** For a run whose `run.json` holds `holdout: full`, `transcripts pack` keeps nothing from the
+  run's directory but REQ-RES-06's closed committed list: every transcript it would collect is left out, whatever
+  `held_out` says. Red tests first: `held_out: []`, and a list that omits a step transcript.
+- **Should-fix B stays.** `checkHoldoutRoot`'s repository root becomes required, so no caller can skip it; the
+  preflight of `campaign run` and `scenario dry-run` refuses a hold-out path equal to or containing the repository.
+  Red test first on that preflight; REQ-CLI-10's 1.72 text lists the run and score rows too.
+- **Nits 2 and 4 are fixed** (the stale comments; the amendment's count of behaviours and REQ-RES-03's 1.72 marker).
+- **Nits 1, 3 and 5 only if small** (the `process.env` rule's other forms; a test that `site build` never reads
+  `score.private.json`; the title check in `held-out-rows.test.ts`). One left out is named in these notes, not filed.
+- **Nit 6 is accepted.** The diff's size follows N-120's ruling to continue in steps.
+- **Review scope.** Round 3 reviews the fix diff of these points only. A new finding of another class goes to a
+  follow-up element, not to a should-fix of this task.
