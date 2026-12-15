@@ -1,5 +1,6 @@
 export { fail, formatPath, ok } from './result.js';
 export { callEnd, testCalls } from './js-source.js';
+export { privatePath, privateRunDir } from './private-copy.js';
 export type { TestCall } from './js-source.js';
 export type { Issue, Result } from './result.js';
 export {

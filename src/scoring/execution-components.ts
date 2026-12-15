@@ -2,10 +2,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { z } from 'zod';
 
-import { fail, ok, parseWith } from '../core/index.js';
+import { fail, ok, parseWith, privatePath } from '../core/index.js';
 import type { Issue, Result } from '../core/index.js';
 import { executionRuns } from '../results/index.js';
-import { privatePath } from '../scenario/held-out.js';
 
 import { attributeRun } from './attribution.js';
 import type { TranscriptFormat } from './attribution.js';

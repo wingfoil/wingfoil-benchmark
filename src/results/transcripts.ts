@@ -14,10 +14,8 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 
-import { fail, ok } from '../core/index.js';
+import { fail, ok, privatePath } from '../core/index.js';
 import type { Issue, ProcessPort, Result } from '../core/index.js';
-
-import { privatePath } from '../scenario/held-out.js';
 
 import { AGGREGATE_FILE } from './aggregate.js';
 import type { AggregateFile } from './aggregate.js';

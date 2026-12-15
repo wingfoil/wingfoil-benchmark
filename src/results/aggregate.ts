@@ -2,9 +2,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { z } from 'zod';
 
-import { canonicalJson, fail, ok, parseWith, readYamlFile, RUN_FILES } from '../core/index.js';
+import { canonicalJson, fail, ok, parseWith, privatePath, readYamlFile, RUN_FILES } from '../core/index.js';
 import type { Issue, Result } from '../core/index.js';
-import { privatePath } from '../scenario/held-out.js';
 
 import { CATEGORY_MAP, compare, readMetric, reported, REVIEW_METRICS } from './compare.js';
 import type { Certainty, MapEntry, MetricId, Outcome, Reported } from './compare.js';

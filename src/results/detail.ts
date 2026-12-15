@@ -2,9 +2,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { z } from 'zod';
 
-import { fail, ok, parseWith } from '../core/index.js';
+import { fail, ok, parseWith, privatePath } from '../core/index.js';
 import type { Result } from '../core/index.js';
-import { privatePath } from '../scenario/held-out.js';
 
 import type { StepUsage } from './runs.js';
 
