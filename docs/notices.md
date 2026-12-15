@@ -12,6 +12,53 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70 -->
+### N-123 · 2026-12-15 · trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+
+- **Status:** closed 2026-12-15T15:17:38Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-15T14:36:43Z
+- **Line:** trunk
+- **Element:** trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+- **Reason:** work-item.approve@task:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70 waits for the approver
+- **Ready:** yes
+- **Head:** 56e1b477
+- **Evidence:** run task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-123 --reason 'Approved work-item.approve@task:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70 at 56e1b477: run task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70/review/3 completed'`
+
+<!-- key:halt-trunk-rejected-task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70 -->
+### N-122 · 2026-12-15 · trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+
+- **Status:** closed 2026-12-15T13:55:30Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-15T13:30:08Z
+- **Line:** trunk
+- **Element:** trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+- **Reason:** trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70 rejected 2 times in review: rule it first (npx wingfoil memory history task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:uncommitted-trunk-task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70/start/2 -->
+### N-121 · 2026-12-15 · trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+
+- **Status:** closed 2026-12-15T12:17:28Z — The fixer step timed out at 45 minutes with AC4's spec rows uncommitted; the approver's session checked them (prettier, lint, typecheck only bug-058, test/unit/docs green) and committed them on the task branch as ad90584c.
+- **Kind:** uncommitted
+- **Opened:** 2026-12-15T11:13:13Z
+- **Line:** trunk
+- **Element:** trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+- **Reason:** work-item.start@task:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70 left uncommitted files (it answered error): worktree:docs/02_specification/acceptance/comparison.feature, worktree:docs/02_specification/acceptance/results.feature, worktree:docs/02_specification/acceptance/runner.feature, worktree:docs/02_specification/acceptance/scoring.feature, worktree:docs/02_specification/requirements.md, worktree:docs/02_specification/traceability.md, worktree:test/unit/docs/held-out-rows.test.ts
+- **Unblock:** `look at the files (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70 (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
+
+<!-- key:decision-trunk-task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70/build/1 -->
+### N-120 · 2026-12-15 · trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+
+- **Status:** closed 2026-12-15T08:01:45Z — approved by the approver: Continue task-201 on this branch in further build steps, in the Design's order: AC2 (readers and the card-only loading), then AC3 (pages), then AC4 (requirement rows), with the four review-round-5 nits where they touch the same code. One acceptance criterion per step, each red first and committed before the step ends; no split.
+- **Kind:** decision
+- **Opened:** 2026-12-15T06:14:36Z
+- **Line:** trunk
+- **Element:** trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+- **Reason:** decision (run task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70/build/1): Approve continuing task-201 in further build steps (AC1 is done and committed; AC2, AC3, AC4 and the review-round-5 nits remain), or rule that it be split into smaller tasks?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-120 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19 -->
 ### N-119 · 2026-12-14 · trunk:task-198-s7-s-metrics-the-regression-rate-per-step-m-d1-and-m-d2-req-sco-17-req-sco-19
 
