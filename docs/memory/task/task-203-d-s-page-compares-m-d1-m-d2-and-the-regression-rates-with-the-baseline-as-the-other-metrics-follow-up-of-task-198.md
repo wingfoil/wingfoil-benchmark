@@ -60,4 +60,27 @@ Tests: `results.feature` scenarios for the two criteria, `test/acceptance/result
 
 ## Execution notes
 
-<!-- What happened while building. -->
+Build (developer), on the task branch, commit `1dffa551`:
+
+- Red first: two `results.feature` scenarios (the comparison; no row for a scenario that declares none), their
+  acceptance tests in `test/acceptance/results.test.ts`, and unit tests of `readMetric` and `defectMetrics` in
+  `test/unit/site/rules.test.ts`, all written before the code.
+- `src/results/compare.ts`: `MetricId` gains `M-D1`, `M-D2` and `regression-<hidden|shipped>-<step>`; `DEFECT_METRICS`
+  (M-D1, M-D2) and `defectMetrics(groups)` (those two plus the two rates of each step the groups score, kept only when
+  some group `readMetric`s them) sit outside `CATEGORY_MAP`. `Figures` gains `left`, the runs not comparable at a step.
+- `src/site/model.ts`: `ScenarioRow.defects`, absent when the scenario holds none; each row goes through `metricRow`
+  unchanged, its comparisons not added to `comparisons`, so no headline moves. A rate's `left` becomes a note beside
+  the value.
+- `src/site/render.ts`: the comparison is added to the M-D1 and M-D2 per-arm lists, and one list per step and kind
+  follows the regression list; `valueHtml` now shows a note beside a comparison too.
+- `src/site/rules.ts`: rates and M-D1/M-D2 are formatted as shares (percent, pp for a delta).
+
+Deviations from the Design: the regression entries are one per step **and kind** (`regression-hidden-2`), built from
+the groups by a function, not a fixed list, because the steps are not known beforehand. No `against` (docs-control)
+comparison for these rows: the aggregate's `controls` hold none for them. Outcome at n = 1 reads preliminary, as for
+every metric; ▲/▼ appear from n ≥ 3 with ranges apart.
+
+Checks (commands quoted): `nice -n 19 npm run test -- test/unit/site test/unit/results test/acceptance/results.test.ts
+test/acceptance/s7-page.test.ts test/acceptance/traceability.test.ts test/acceptance/comparison.test.ts --maxWorkers=2`
+passes. `npm run -s typecheck` reports errors only in `scripts/exec-bits.mjs`, a file this task did not touch; none in
+`src` or `test`.
