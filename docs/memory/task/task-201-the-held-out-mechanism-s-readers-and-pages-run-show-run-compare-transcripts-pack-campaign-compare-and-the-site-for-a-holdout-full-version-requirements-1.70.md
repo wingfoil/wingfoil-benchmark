@@ -2,7 +2,7 @@
 id: task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
 type: task
 title: "The held-out mechanism's readers and pages: run show, run compare, transcripts pack, campaign compare and the site for a holdout full version (requirements 1.70)"
-status: in-progress
+status: in-review
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
