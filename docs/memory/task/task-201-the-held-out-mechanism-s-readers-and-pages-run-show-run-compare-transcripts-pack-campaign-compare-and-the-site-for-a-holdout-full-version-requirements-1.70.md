@@ -2,7 +2,7 @@
 id: task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
 type: task
 title: "The held-out mechanism's readers and pages: run show, run compare, transcripts pack, campaign compare and the site for a holdout full version (requirements 1.70)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -194,3 +194,26 @@ wrote it here. It holds for round 3 and after.
 - **Nit 6 is accepted.** The diff's size follows N-120's ruling to continue in steps.
 - **Review scope.** Round 3 reviews the fix diff of these points only. A new finding of another class goes to a
   follow-up element, not to a should-fix of this task.
+
+### Resume after review round 2 (developer)
+
+Each point of the park and of N-122, against the branch (`<worktree>`):
+
+- **Should-fix A (the pack).** The pack's `packExecution` (`src/results/transcripts.ts`) collects no step, attempt or
+  review transcript of a held run, whatever its `held_out` lists; `heldOutCheck` still checks the listed files against the
+  private copy. Tests in `test/acceptance/held-out-pack.test.ts`: `held_out: []` and a list that omits the step
+  transcript, each packing only the other run's transcript.
+- **Should-fix B (the root).** `checkHoldoutRoot(path, repoRoot)` takes the root as a required argument;
+  `campaignRequirements(campaign, root, env)` takes the campaign's repository root, so the run and score rows check the
+  hold-out against it (`campaign validate`, `campaign run` and its dry run). Test in `test/unit/cli/preflight.test.ts`.
+  REQ-CLI-10's 1.72 text lists these commands and `scenario dry-run`.
+- **Nit 1.** The `process.env` rule also refuses `const { env } = process`, an alias of `process`, and any import of
+  `node:process` outside the files it exempts; four forms added to `process-env-rule.test.ts`.
+- **Nits 2 and 4.** The three stale comments; "Three behaviours"; REQ-RES-03's 1.72 marker.
+- **Nit 3.** `held-out-site.test.ts`: the pages are the same after every `score.private.json` of `results/` is removed.
+- **Nit 5.** `held-out-rows.test.ts`: every title cited after a `<name>.feature` exists in that file.
+- **Nit 6.** `git diff --shortstat main...HEAD` is 48 files before this step, over code-review's 1 200 lines; kept as
+  N-120 ruled, to continue in steps.
+- **Checks run.** `npm run -s lint` and the typecheck of `src` and `test`: green (the only red is
+  `scripts/exec-bits.mjs`, bug-058, on main). Targeted suites (docs, cli, scenario, results, held-out pack, site,
+  readers, cost, campaign): green. The full suites are the runner's.
