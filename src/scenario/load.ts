@@ -9,6 +9,7 @@ import {
   dependenciesOf,
   fail,
   hasUnclosedFence,
+  heldOutShippedSchema,
   linesOf,
   ok,
   parseWith,
@@ -42,6 +43,7 @@ import {
   HELD_OUT_LAYOUT,
   heldOutCheckFile,
   heldOutPromptFile,
+  heldOutShippedFile,
   heldOutSuiteDir,
   heldOutVersionDir,
 } from './held-out.js';
@@ -139,7 +141,7 @@ function loadHeldOut(
   const issues = [
     ...identityIssues(card, id, version),
     ...suiteStepIssues(card),
-    ...everyStepIssues(card, false),
+    ...everyStepIssues(card, card.oracle.shipped === true),
     ...publicTreeIssues(dir),
     ...cardDecisionIssues(card),
   ];
@@ -170,6 +172,8 @@ function loadHeldOut(
   if (heldLinks.length > 0)
     return fail(heldLinks.map((link) => ({ path: 'holdout', message: `'${link}' is a symbolic link` })));
   const all = read === 'all';
+  const shipped = all ? heldOutShippedDir(card, heldDir, id, version) : ok(undefined);
+  if (!shipped.ok) return shipped;
   const spec: ScenarioFile = {
     id: card.id,
     version: card.version,
@@ -196,6 +200,7 @@ function loadHeldOut(
       decisions: card.oracle.decisions,
       defects: card.oracle.defects,
       non_defects: card.oracle.non_defects,
+      ...(shipped.value === undefined ? {} : { shipped: { dir: shipped.value } }),
     },
     holdout: 'full',
     ...(card.approver === undefined ? {} : { approver: card.approver }),
@@ -228,6 +233,33 @@ function loadHeldOut(
         },
     heldOut,
   });
+}
+
+/**
+ * The shipped suite's directory of a full hold-out version (task-202): the card's flag and the hold-out's
+ * `oracle/shipped.yaml` agree (a flag with no file, or a file with no flag, is refused, naming the version); the
+ * directory is then checked as a public version's is, by `assemble`. Undefined without the flag.
+ */
+function heldOutShippedDir(
+  card: CardFile,
+  heldDir: string,
+  id: string,
+  version: string,
+): Result<string | undefined> {
+  const file = resolve(heldDir, heldOutShippedFile());
+  const present = exists(file, 'file');
+  const flagged = card.oracle.shipped === true;
+  if (flagged !== present) {
+    const message = flagged
+      ? `${id}@${version} declares a shipped suite: the hold-out has no ${heldOutShippedFile()}`
+      : `${id}@${version} declares no shipped suite, but the hold-out holds ${heldOutShippedFile()}`;
+    return fail([{ path: 'oracle.shipped', message }]);
+  }
+  if (!flagged) return ok(undefined);
+  const read = readYamlFile(file);
+  if (!read.ok) return read;
+  const parsed = parseWith(heldOutShippedSchema, read.value, heldOutShippedFile());
+  return parsed.ok ? ok(parsed.value.dir) : parsed;
 }
 
 /**

@@ -495,11 +495,16 @@ export const cardSchema = z.strictObject({
     // By id only, as every declaration of a card (1.70 (a)). The shipped suite's path is a seed path: not here.
     defects: z.array(oracleItem).default([]),
     non_defects: z.array(oracleItem).default([]),
+    // A flag, no path (task-202): the directory is a seed path, which lies in the hold-out's `oracle/shipped.yaml`.
+    shipped: z.literal(true).optional(),
   }),
   holdout: z.literal('full'),
   holdout_digest: z.strictObject({ inputs: heldOutDigest, oracle: heldOutDigest }).optional(),
   approver: approverSchema.optional(),
 });
+
+/** The hold-out's `oracle/shipped.yaml` (task-202): the shipped suite's directory below the seed, which a card does not hold. */
+export const heldOutShippedSchema = z.strictObject({ dir: relativePath });
 
 /** A full hold-out version's card as parsed. */
 export type CardFile = z.infer<typeof cardSchema>;

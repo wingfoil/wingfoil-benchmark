@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { describe, expect, it } from 'vitest';
@@ -82,7 +82,7 @@ describe("scenarios.feature, a full hold-out version's card names its shipped su
 
   it('@F6.7 a card with the flag and a hold-out without the file is refused, naming the version', () => {
     const { holdout, root, versionDir } = withShipped();
-    writeFileSync(join(versionDir, 'oracle', 'shipped.yaml'), '');
+    rmSync(join(versionDir, 'oracle', 'shipped.yaml'));
     const loaded = loadScenario(join(root, 'scenarios'), HX.id, HX.version, { holdout });
     expect(loaded.ok).toBe(false);
     expect(JSON.stringify(loaded)).toContain(`${HX.id}@${HX.version}`);
@@ -126,7 +126,7 @@ describe('scoring.feature, the regression rate of a full hold-out version (task-
     const text = await scored(HX_STEP_2.recorded);
     const score = JSON.parse(text) as { regression?: Record<string, unknown> };
     expect(score.regression).toMatchObject({
-      zero_regression_hidden: true,
+      steps: [{ n: 2 }],
       zero_regression_shipped: true,
       shipped_changed: 0,
     });
