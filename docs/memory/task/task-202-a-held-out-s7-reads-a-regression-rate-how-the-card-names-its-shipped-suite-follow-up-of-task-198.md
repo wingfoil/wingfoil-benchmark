@@ -37,8 +37,33 @@ public score names no seed path.
 
 ## Design
 
-Open. The two routes of AC1 are weighed against `HELD_OUT_LAYOUT` (task-197) and the leak scan (REQ-FMT-08): a shipped
-suite is tests the agent can read in the seed, so it is not a leak; its path is.
+**Classification of the acceptance criteria.** AC1: red-first (`scenarios.feature`). AC2: red-first (`scoring.feature`,
+on the HX fixture). AC3: characterization (a document: task-200's AC2 and AC4 amended, no code).
+
+**Choice for AC1: the flag on the card, the directory in the hold-out's oracle.** The two routes were weighed against
+`HELD_OUT_LAYOUT` (task-197) and the leak scan (REQ-FMT-08). A shipped suite is tests the agent can read in the seed, so
+its files are not a leak; its path is a seed path, which a public card must not hold (requirements 1.70 (a)).
+
+- The card's `oracle` gains `shipped: true` (a boolean, no path). It says only that a shipped suite exists, so a reader
+  of the public tree knows the regression rate is scored. A card with `shipped: { dir: … }` is refused (the schema is
+  strict); one with `shipped: true` or none loads. A public version keeps `shipped: { dir }` as task-198 made it.
+- The directory is one entry of the hold-out's layout: `oracle/shipped.yaml`, a file `dir: <path below the seed>`
+  (`HELD_OUT_LAYOUT.oracle`, with a `heldOutShippedFile()` builder in `src/scenario/held-out.ts`, the one module that
+  builds held-out paths). It lies under `oracle/`, so the `oracle` digest covers it and a run, which reads `inputs`
+  only, never opens it (REQ-CLI-10). The route "shipped suite held as a held-out file set" is dropped: the scorer
+  already takes the shipped suite from the seed's own copy in the snapshot (`hidden-tests.ts`), so a second copy would
+  have to be kept equal to the seed's.
+- `loadHeldOut` (read `all`) reads `oracle/shipped.yaml` when the card says `shipped: true`, runs the checks
+  `shippedIssues` makes on the seed (a directory below the seed's root, test files only, at least one test), and sets
+  `oracle.shipped` as for a public version; a card with the flag and no file, or a file with no flag, is refused naming
+  the version. Under `read: 'card'` or `'inputs'` nothing of it is opened. `everyStepIssues` is called with the flag
+  (as `load.ts` does for a public card) so that a shipped suite binds every step.
+- Scoring then needs no change: `score` reads `oracle.shipped` and stores `regression` (rate per step, the two flags,
+  `shipped_changed` as a count) as for a public version, and the public score names no seed path (the score holds
+  counts and ids). The test checks this on the HX fixture.
+
+**Files.** `src/core/scenario.ts` (card schema), `src/scenario/held-out.ts`, `src/scenario/load.ts`, the HX fixture
+under `test/`, `scenarios.feature` and `scoring.feature` steps, task-200's AC2 and AC4.
 
 ## Execution notes
 
