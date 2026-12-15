@@ -2,7 +2,7 @@
 id: task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
 type: task
 title: "The held-out mechanism's readers and pages: run show, run compare, transcripts pack, campaign compare and the site for a holdout full version (requirements 1.70)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4, F6.7]
@@ -31,8 +31,8 @@ file and its scenario.
 
 ## Acceptance criteria
 
-Each criterion is **red-first**, except AC5, which is characterization. Each is a scenario of the named feature file
-that fails before the code.
+Each of AC1 to AC4 is **red-first**: a scenario of the named feature file that fails before the code. AC5 (the checks)
+is **characterization**: it adds no behaviour, it holds the suites green and the review done.
 
 1. **Aggregate across runs (REQ-SCO-07).** The aggregate of two runs of a full hold-out version holds M-R1's counts and
    the pair's intersection and union. It holds no test name or workspace path. A missing private file gives "not
@@ -92,6 +92,14 @@ that fails before the code.
   - `campaign presets` moved to `OUTSIDE`, so no test checks any more that it runs without the hold-out path. When
     this task lets the card-only group run without the path, restore the "runs without the path" check for
     `campaign presets` and that group.
+
+- **Classification (start step).** AC1 aggregate: red-first (`scoring.feature`). AC2 readers: red-first, one scenario
+  per bullet (`results.feature`, `runner.feature`, `scoring.feature`). AC3 pages: red-first (`results.feature`,
+  `comparison.feature`). AC4 rows: red-first, a test over the requirements rows that fails while a held row still reads
+  "scenario written by S4's task". AC5 checks: characterization. The review round 5 nits are red-first, each with its own
+  test, except the eslint rule on `process.env`, which is checked by running lint over a planted violation.
+- **Fixes.** `fixes` stays empty: no registered bug is fixed here. The nits above are follow-ups of a review, not bugs.
+- **Branch.** `task/<id>` in a worktree of its own (`<worktree>`), opened from `main`.
 
 ## Execution notes
 
