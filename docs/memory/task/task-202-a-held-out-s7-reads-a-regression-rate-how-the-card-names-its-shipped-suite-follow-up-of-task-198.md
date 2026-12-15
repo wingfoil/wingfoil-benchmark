@@ -81,3 +81,33 @@ under `test/`, `scenarios.feature` and `scoring.feature` steps, task-200's AC2 a
   test/acceptance/s7-holdout.test.ts test/acceptance/scenarios.test.ts --maxWorkers=2`: 24 files, 417 passed, 10
   skipped. `npm run -s typecheck` reports errors only in `scripts/exec-bits.mjs` and one more under `scripts/`, none in
   `src/` or `test/`; not touched here.
+
+## Review
+
+**Round 1** (reviewer, a fresh read-only session; branch at `b8ecfc48`). Checked against the Design, REQ-FMT-04 and
+REQ-SCO-17 (requirements 1.70) and the AC:
+
+- `npm run -s lint`: clean. `npm run -s typecheck`: 4 errors, all in `scripts/exec-bits.mjs`, which the branch does not
+  touch. `nice -n 19 npm run test -- test/acceptance/s7-shipped-holdout.test.ts test/unit/scenario
+  test/acceptance/s7-holdout.test.ts test/acceptance/scenarios.test.ts test/acceptance/scoring.test.ts --maxWorkers=2`:
+  25 files, 447 passed, 10 skipped. The runner's full suites: passed.
+- AC1: the card takes `shipped: true` only (`z.literal(true)`, strict object), so a path is refused; the directory
+  comes from `oracle/shipped.yaml` through `heldOutShippedFile()` and is read only under `read: 'all'`. A flag with no
+  file and a file with no flag are both refused, and the message names `<id>@<version>`. The directory goes through
+  `shippedIssues` by way of `assemble` → `itemIssues`, the same path a public version takes. The file lies under
+  `oracle/`, so the `oracle` digest covers it (`oracleDigest`), and the leak scan reads only suites (`oracleFiles`).
+  The only reader of `oracle.shipped` is `score.ts`.
+- AC2: `score.json` holds `regression`, `zero_regression_shipped` and `shipped_changed: 0`, and names no `seed/`,
+  `tests/` or `oracle/` path. AC3: task-200's AC2–AC4 name `shipped: true` and `oracle/shipped.yaml` (trunk
+  `1889160c`).
+- Traceability: `features: [F6.7]` tagged on every new test; the describe titles name `scenarios.feature` and
+  `scoring.feature`; the requirement text "`shipped` (S7)" still holds for a flag. The builder ran no `wingfoil`
+  command of its own, so no declared-vs-observed note is due.
+
+Findings (nits only, so the review closes; neither is fixed in code, so no diff needs a check):
+
+- **nit (test coverage):** no test feeds a hold-out `oracle/shipped.yaml` a bad directory (missing, the seed root, or
+  one holding non-test files). The check code is shared with public versions, and their tests cover it. Kept as is.
+- **nit (message):** for a held-out version, an issue from `shippedIssues` names `oracle.shipped.dir`, a card path,
+  where the hold-out author edits `oracle/shipped.yaml`. The message itself names the directory, so the author can
+  still find the cause. Kept as is.
