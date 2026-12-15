@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70/build/1 -->
+### N-120 · 2026-12-15 · trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-15T06:14:36Z
+- **Line:** trunk
+- **Element:** trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
+- **Reason:** decision (run task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70/build/1): Approve continuing task-201 in further build steps (AC1 is done and committed; AC2, AC3, AC4 and the review-round-5 nits remain), or rule that it be split into smaller tasks?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-120 --reason "<ruling>" [--reject]`
+
 ## Closed
 
 <!-- runner:closed -->
