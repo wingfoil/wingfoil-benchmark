@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:uncommitted-trunk-task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70/start/2 -->
 ### N-121 · 2026-12-15 · trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
 
-- **Status:** open
+- **Status:** closed 2026-12-15T12:17:28Z — The fixer step timed out at 45 minutes with AC4's spec rows uncommitted; the approver's session checked them (prettier, lint, typecheck only bug-058, test/unit/docs green) and committed them on the task branch as ad90584c.
 - **Kind:** uncommitted
 - **Opened:** 2026-12-15T11:13:13Z
 - **Line:** trunk
 - **Element:** trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
 - **Reason:** work-item.start@task:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70 left uncommitted files (it answered error): worktree:docs/02_specification/acceptance/comparison.feature, worktree:docs/02_specification/acceptance/results.feature, worktree:docs/02_specification/acceptance/runner.feature, worktree:docs/02_specification/acceptance/scoring.feature, worktree:docs/02_specification/requirements.md, worktree:docs/02_specification/traceability.md, worktree:test/unit/docs/held-out-rows.test.ts
 - **Unblock:** `look at the files (cd <runner home> && node scripts/runner/run.mjs --line trunk --check-git && cd <trunk checkout> && git -c core.hooksPath=/dev/null -c core.fsmonitor=false -c protocol.ext.allow=never -c protocol.fd.allow=never status --short); commit what belongs to task:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70 (a Memory body edit included) or discard it, then run the line again: the step runs again and this notice closes when nothing is left uncommitted`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:decision-trunk-task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70/build/1 -->
 ### N-120 · 2026-12-15 · trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
