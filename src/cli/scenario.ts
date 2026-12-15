@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { SCENARIO_ID, SCENARIO_VERSION } from '../core/index.js';
+import { heldOutPaths, SCENARIO_ID, SCENARIO_VERSION } from '../core/index.js';
 import { versionChange } from '../results/index.js';
 import type { Issue, Scenario } from '../core/index.js';
 import {
@@ -81,7 +81,7 @@ export function validateScenario(args: ScenarioArguments, root: string): Scenari
   const name = `${args.id}@${args.version}`;
   const configured = configuredHoldout(args);
   // A full hold-out version is read at the hold-out (REQ-FMT-04 as amended in 1.70); a public one reads none here.
-  const checkedRoot = configured === undefined ? undefined : checkHoldoutRoot(configured.path);
+  const checkedRoot = configured === undefined ? undefined : checkHoldoutRoot(configured.path, root);
   const scenario = loadScenario(join(root, 'scenarios'), args.id, args.version, {
     ...(checkedRoot?.ok === true && configured !== undefined ? { holdout: configured.path } : {}),
   });
@@ -205,7 +205,7 @@ function validateHeldOut(scenario: Scenario, root: string): ScenarioValidation {
   const declarations = loadLeakScanDeclarations(join(root, 'scenarios', 'leak-scan.yaml'));
   if (!declarations.ok) return { ok: false, issues: declarations.issues };
   const issues = [...scanScenario(scenario, declarations.value)];
-  const actual = heldOutDigests(heldOut.dir);
+  const actual = heldOutDigests(heldOutPaths(heldOut).dir);
   const stated = heldOut.digest;
   if (stated === undefined) {
     issues.push({

@@ -62,3 +62,17 @@ Feature: A campaign compared with an earlier one, and filtered views with perman
     And the page shows one row per scenario and model of each agent, with n on every value and no better or worse mark
     And the baseline's determinism across the two agents is measured
 
+  # task-201 (requirements 1.70, REQ-SCO-13, REQ-RES-07): a full hold-out version across two executions
+  @F6.4 @F6.7
+  Scenario: M-R across two executions of a full hold-out version is not measured (held out), with each side's runs
+    Given two aggregated executions whose runs are held out
+    When the maintainer compares them, with no hold-out path
+    Then M-R across is recorded as held out, with the runs compared on each side, and no value
+
+  @F6.4 @F6.7
+  Scenario: The comparison page and the across-agents page show M-R across as `not measured (held out)`
+    Given the same full hold-out version run by two agents, and by one agent in two executions
+    When the maintainer compares each pair and builds the newer execution's site
+    Then both pages say M-R across is not measured (held out) beside each side's runs, and hold no test name or path
+    And the across-agents page keeps each side's own values
+

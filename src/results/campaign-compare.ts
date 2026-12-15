@@ -404,7 +404,12 @@ function compareGroups(
       out.compared.push({ scenario, version, arm: group.arm, model });
       const earlierRuns = runsOf(before, group);
       const newerRuns = runsOf(after, counterpart);
-      const acrossNote = context.acrossNote(group.arm);
+      // A full hold-out version's M-R is held out, whatever else would be said of it (REQ-SCO-13 as amended in 1.70).
+      const heldOut =
+        Array.isArray(earlierRuns) &&
+        Array.isArray(newerRuns) &&
+        [...earlierRuns, ...newerRuns].some((run) => run.heldOut === true);
+      const acrossNote = heldOut ? undefined : context.acrossNote(group.arm);
       out.across.push({
         scenario,
         version,

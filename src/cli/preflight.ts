@@ -1,7 +1,8 @@
 import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-import type { Issue } from '../core/index.js';
+import { fail, ok } from '../core/index.js';
+import type { Issue, Result } from '../core/index.js';
 import type { CheckedCampaign } from '../runner/index.js';
 import { checkHoldoutRoot } from '../scenario/index.js';
 
@@ -111,10 +112,15 @@ const directory: Check = (path) =>
       ? undefined
       : `${path} is not a directory`;
 
-const holdoutRoot: Check = (path) => {
-  const checked = checkHoldoutRoot(path);
-  return checked.ok ? undefined : checked.issues.map((issue) => `${issue.path} ${issue.message}`).join('; ');
-};
+/** The hold-out check against the repository at `root`: the path must not be, or hold, that repository (REQ-CLI-10). */
+const holdoutRootOf =
+  (root: string): Check =>
+  (path) => {
+    const checked = checkHoldoutRoot(path, root);
+    return checked.ok
+      ? undefined
+      : checked.issues.map((issue) => `${issue.path} ${issue.message}`).join('; ');
+  };
 
 function requirement(
   env: NodeJS.ProcessEnv,
@@ -246,15 +252,8 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     names: 'the hold-out (or `--holdout`)',
     // REQ-CLI-10 as amended in 1.70: a run and a dry run read the seed and prompts there, validate and scoring the
     // whole hold-out, and `campaign validate` refuses a campaign that runs the version without it. `campaign estimate`
-    // refuses too, its loader needing the path, until task-201 makes it read the card alone and takes it out of here.
-    commands: [
-      'campaign validate',
-      'campaign estimate',
-      'scenario validate',
-      'campaign run',
-      'scenario dry-run',
-      'score',
-    ],
+    // reads the card alone (task-201), so it runs without the path and is not in this row.
+    commands: ['campaign validate', 'scenario validate', 'campaign run', 'scenario dry-run', 'score'],
     without: 'refused',
     neededBy: 'run',
     when: 'a scenario held out in full (`holdout: full`)',
@@ -281,6 +280,7 @@ function fromRow(env: NodeJS.ProcessEnv, row: RequirementRow, check: Check): Req
  */
 export function campaignRequirements(
   campaign: CheckedCampaign,
+  root: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Requirement[] {
   const spec = campaign.campaign.spec;
@@ -324,9 +324,9 @@ export function campaignRequirements(
   const holdout = (needed: string) =>
     rowOf((row) => row.variable === HOLDOUT_VARIABLE && row.neededBy === needed);
   if (campaign.scenarios.some((scenario) => scenario.holdout === 'full'))
-    requirements.push(fromRow(env, holdout('run'), holdoutRoot));
+    requirements.push(fromRow(env, holdout('run'), holdoutRootOf(root)));
   else if (campaign.scenarios.some((scenario) => scenario.holdout === 'additions'))
-    requirements.push(fromRow(env, holdout('score'), holdoutRoot));
+    requirements.push(fromRow(env, holdout('score'), holdoutRootOf(root)));
   return requirements;
 }
 
@@ -367,6 +367,26 @@ export function refusalOf(r: Requirement): Issue {
 export function variableValue(variable: string, env: NodeJS.ProcessEnv = process.env): string | undefined {
   const value = env[variable];
   return value === undefined || value === '' ? undefined : value;
+}
+
+/**
+ * The hold-out path a reader was given (REQ-CLI-10 as amended in 1.70): the variable, when it is set, checked as a
+ * hold-out of the repository at `root` (task-201's review round 1: every reader checks it, as `score` does, so that a
+ * path that is the repository itself cannot make the run's own directory its private copy). These readers run without
+ * it, so unset is `undefined`, not a refusal.
+ */
+export function readerHoldout(root: string): Result<string | undefined> {
+  const path = variableValue(HOLDOUT_VARIABLE);
+  if (path === undefined) return ok(undefined);
+  const checked = checkHoldoutRoot(path, root);
+  return checked.ok
+    ? ok(path)
+    : fail(
+        checked.issues.map((issue) => ({
+          path: HOLDOUT_VARIABLE,
+          message: `${issue.path} ${issue.message}`,
+        })),
+      );
 }
 
 /** The refusal of a variable that is not set, the one wording every command gives: `is not set: <purpose>`. */

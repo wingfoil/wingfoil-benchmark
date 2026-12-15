@@ -197,6 +197,20 @@ function holdoutFor(read: 'card' | 'inputs'): { holdout?: string; read: 'card' |
 function validateCampaign(file: string, io: Io): number {
   const result = checkCampaign(file, holdoutFor('card'));
   if (!result.ok) return report(result.issues, io);
+  // The card alone loads without the hold-out path (the card-only commands), but a campaign that runs a full hold-out
+  // version is refused without it, naming the version (REQ-CLI-10 as amended in 1.70).
+  if (variableValue(HOLDOUT_VARIABLE) === undefined) {
+    const full = result.value.scenarios.filter((scenario) => scenario.holdout === 'full');
+    if (full.length > 0) {
+      return report(
+        full.map((scenario) => ({
+          path: HOLDOUT_VARIABLE,
+          message: `is not set: ${scenario.id}@${scenario.version} is held out in full and the campaign runs it`,
+        })),
+        io,
+      );
+    }
+  }
   const { id, spec } = result.value.campaign;
   io.stdout(
     `campaign ${id} is valid (${count(spec.scenarios.length, 'scenario')}, ${count(spec.arms.length, 'arm')})\n`,
@@ -218,7 +232,7 @@ function validateCampaign(file: string, io: Io): number {
   }
   // What the runs need from this machine (bug-014): listed, not refused — the file is valid whatever the
   // environment of the machine that validates it, and `run` refuses what is missing.
-  for (const requirement of campaignRequirements(result.value))
+  for (const requirement of campaignRequirements(result.value, result.value.campaign.repoRoot))
     io.stdout(`${formatRequirement(requirement)}\n`);
   // The effort a real agent runs each model at (dl-015): listed beside the environment, refused by `run`.
   const pins = result.value.campaign.spec;
@@ -338,7 +352,7 @@ async function runCampaignCommand(
   // What the runs need from this machine, all at once and before the estimate (bug-014): a campaign never gets as far
   // as its estimate to stop on a variable nobody declared. A missing variable is always refused; a path that names
   // the wrong thing only with the real ports, since injected ones use no path of this machine (and need no script).
-  const unmet = campaignRequirements(checked.value).filter(
+  const unmet = campaignRequirements(checked.value, checked.value.campaign.repoRoot).filter(
     (r) =>
       r.neededBy === 'run' &&
       (r.state === 'missing' || (r.state === 'invalid' && ports === undefined)) &&

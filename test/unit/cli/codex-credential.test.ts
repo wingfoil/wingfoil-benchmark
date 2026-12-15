@@ -48,26 +48,28 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("Codex's credential file in the preflight (REQ-RUN-15 as amended in 1.32, dl-019 bound 7)", () => {
   it('asks a Codex campaign for BENCH_CODEX_AUTH_FILE, and not for the Claude token', () => {
-    const [first] = campaignRequirements(codexCampaign(), {});
+    const [first] = campaignRequirements(codexCampaign(), process.cwd(), {});
     expect(first).toEqual({
       variable: 'BENCH_CODEX_AUTH_FILE',
       kind: 'Codex credential file',
       neededBy: 'run',
       state: 'missing',
     });
-    expect(campaignRequirements(codexCampaign(), {}).map((r) => r.variable)).not.toContain(
+    expect(campaignRequirements(codexCampaign(), process.cwd(), {}).map((r) => r.variable)).not.toContain(
       'BENCH_AGENT_TOKEN_FILE',
     );
   });
 
   it('says set for a regular file of mode 600 outside every git checkout', () => {
-    const [first] = campaignRequirements(codexCampaign(), { BENCH_CODEX_AUTH_FILE: authFile() });
+    const [first] = campaignRequirements(codexCampaign(), process.cwd(), {
+      BENCH_CODEX_AUTH_FILE: authFile(),
+    });
     expect(first?.state).toBe('set');
   });
 
   it('says invalid for a file others can read', () => {
     const file = authFile(0o644);
-    expect(campaignRequirements(codexCampaign(), { BENCH_CODEX_AUTH_FILE: file })[0]).toEqual(
+    expect(campaignRequirements(codexCampaign(), process.cwd(), { BENCH_CODEX_AUTH_FILE: file })[0]).toEqual(
       expect.objectContaining({ state: 'invalid', problem: `${file} must be mode 600, not 644` }),
     );
   });
@@ -88,9 +90,9 @@ describe("Codex's credential file in the preflight (REQ-RUN-15 as amended in 1.3
     chmodSync(inWorktree, 0o600);
 
     for (const path of [file, inWorktree])
-      expect(campaignRequirements(codexCampaign(), { BENCH_CODEX_AUTH_FILE: path })[0]).toEqual(
-        expect.objectContaining({ state: 'invalid', problem: `${path} is inside a git checkout` }),
-      );
+      expect(
+        campaignRequirements(codexCampaign(), process.cwd(), { BENCH_CODEX_AUTH_FILE: path })[0],
+      ).toEqual(expect.objectContaining({ state: 'invalid', problem: `${path} is inside a git checkout` }));
   });
 
   it('says invalid for a link outside every checkout to a file inside one: the file is where it really is', () => {
@@ -103,7 +105,7 @@ describe("Codex's credential file in the preflight (REQ-RUN-15 as amended in 1.3
     const link = join(tempDir('bench-codex-link-'), 'auth.json');
     symlinkSync(inside, link);
 
-    expect(campaignRequirements(codexCampaign(), { BENCH_CODEX_AUTH_FILE: link })[0]).toEqual(
+    expect(campaignRequirements(codexCampaign(), process.cwd(), { BENCH_CODEX_AUTH_FILE: link })[0]).toEqual(
       expect.objectContaining({ state: 'invalid', problem: `${link} is inside a git checkout` }),
     );
   });
@@ -112,7 +114,7 @@ describe("Codex's credential file in the preflight (REQ-RUN-15 as amended in 1.3
     const file = authFile();
     const dir = join(file, '..');
     chmodSync(dir, 0o755);
-    expect(campaignRequirements(codexCampaign(), { BENCH_CODEX_AUTH_FILE: file })[0]).toEqual(
+    expect(campaignRequirements(codexCampaign(), process.cwd(), { BENCH_CODEX_AUTH_FILE: file })[0]).toEqual(
       expect.objectContaining({
         state: 'invalid',
         problem: `${file} must be in a directory of mode 700, not 755`,
@@ -132,7 +134,9 @@ describe("Codex's credential file in the preflight (REQ-RUN-15 as amended in 1.3
       const file = join(dir, 'auth.json');
       writeFileSync(file, '{}');
       chmodSync(file, 0o600);
-      expect(campaignRequirements(codexCampaign(), { BENCH_CODEX_AUTH_FILE: file })[0]?.state).toBe('set');
+      expect(
+        campaignRequirements(codexCampaign(), process.cwd(), { BENCH_CODEX_AUTH_FILE: file })[0]?.state,
+      ).toBe('set');
     }
   });
 
@@ -146,15 +150,15 @@ describe("Codex's credential file in the preflight (REQ-RUN-15 as amended in 1.3
       const file = join(root, 'auth.json');
       writeFileSync(file, '{}');
       chmodSync(file, 0o600);
-      expect(campaignRequirements(codexCampaign(), { BENCH_CODEX_AUTH_FILE: file })[0]).toEqual(
-        expect.objectContaining({ state: 'invalid', problem: `${file} is inside a git checkout` }),
-      );
+      expect(
+        campaignRequirements(codexCampaign(), process.cwd(), { BENCH_CODEX_AUTH_FILE: file })[0],
+      ).toEqual(expect.objectContaining({ state: 'invalid', problem: `${file} is inside a git checkout` }));
     }
   });
 
   it('says invalid for a directory', () => {
     const dir = tempDir('bench-codex-dir-');
-    expect(campaignRequirements(codexCampaign(), { BENCH_CODEX_AUTH_FILE: dir })[0]).toEqual(
+    expect(campaignRequirements(codexCampaign(), process.cwd(), { BENCH_CODEX_AUTH_FILE: dir })[0]).toEqual(
       expect.objectContaining({ state: 'invalid', problem: `${dir} is not a readable file` }),
     );
   });

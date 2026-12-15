@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { RUN_FILES } from '../core/index.js';
 import type { Scenario } from '../core/index.js';
@@ -99,56 +99,10 @@ export function isFullHoldout(scenario: Pick<Scenario, 'holdout'>): boolean {
 }
 
 /**
- * A run's directory relative to the repository (REQ-FMT-06): `results/<campaign-id>/<n>/runs/<id>@<version>/<arm>/
- * <model>/r<k>`, a dry run's with `dry-runs` for its campaign id. Nothing shorter is a run's, so that a seal, which
- * deletes in the copy, never reaches an execution's or a campaign's (task-197's review round 2, N3).
+ * Where a run's directory and its held-out files lie in the maintainer's private copy: defined in core, so that results
+ * and scoring ask the same function (REQ-ARC-02), and re-exported here with the rest of the held-out layout.
  */
-const RUN_DIR = /^results\/[^/]+\/[1-9]\d*\/runs\/[^/]+@[^/]+\/[^/]+\/[^/]+\/r[1-9]\d*$/;
-
-/** How many segments a run's directory has: `results`, the campaign, `n`, `runs`, the version, arm, model, `r<k>`. */
-const RUN_DEPTH = 8;
-
-/** `path` relative to the hold-out, with `/`, or undefined when it is absolute or leaves the hold-out. */
-function insideCopy(holdoutRoot: string, path: string): { target: string; inside: string } | undefined {
-  const root = resolve(holdoutRoot);
-  const target = resolve(root, path);
-  const inside = relative(root, target).split(sep).join('/');
-  return isAbsolute(path) || inside.startsWith('..') ? undefined : { target, inside };
-}
-
-function notARun(path: string): Error {
-  return new Error(
-    `${path} is not a run's path below results/ (results/<campaign-id>/<n>/runs/<id>@<version>/<arm>/<model>/r<k>), ` +
-      'so it has no place in the private copy',
-  );
-}
-
-/**
- * A run's directory in the maintainer's private copy (REQ-RES-06 as amended in 1.70): the hold-out at the run's path
- * relative to the repository. Refused for any other path.
- */
-export function privateRunDir(holdoutRoot: string, repoRelativeRunDir: string): string {
-  const resolved = insideCopy(holdoutRoot, repoRelativeRunDir);
-  if (resolved === undefined || !RUN_DIR.test(resolved.inside)) throw notARun(repoRelativeRunDir);
-  return resolved.target;
-}
-
-/**
- * Where a held-out file of a run lives in the maintainer's private copy (REQ-RES-06 as amended in 1.70): the hold-out
- * at the file's path relative to the repository, below a run's directory ({@link privateRunDir}). Refused for any
- * other path, `..` or absolute included, which would write outside the copy or outside a run.
- */
-export function privatePath(holdoutRoot: string, repoRelativePath: string): string {
-  const resolved = insideCopy(holdoutRoot, repoRelativePath);
-  const parts = resolved?.inside.split('/') ?? [];
-  if (
-    resolved === undefined ||
-    parts.length <= RUN_DEPTH ||
-    !RUN_DIR.test(parts.slice(0, RUN_DEPTH).join('/'))
-  )
-    throw notARun(repoRelativePath);
-  return resolved.target;
-}
+export { privatePath, privateRunDir } from '../core/index.js';
 
 /** A record's name as a regular expression's literal. */
 const literal = (name: string): string => name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');

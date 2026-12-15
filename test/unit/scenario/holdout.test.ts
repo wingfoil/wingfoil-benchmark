@@ -19,7 +19,7 @@ function holdout(files: Record<string, string> = {}, id = 'S9', version = '1.0')
 describe('checkHoldoutRoot (REQ-CLI-10, REQ-ARC-03)', () => {
   it('accepts a directory that mirrors the layout of scenarios/', () => {
     const root = holdout();
-    expect(checkHoldoutRoot(root)).toEqual({ ok: true, value: root });
+    expect(checkHoldoutRoot(root, tempDir('bench-repo-'))).toEqual({ ok: true, value: root });
   });
 
   it.each([
@@ -34,9 +34,28 @@ describe('checkHoldoutRoot (REQ-CLI-10, REQ-ARC-03)', () => {
     ['has no scenarios/ directory', (root: string) => root],
   ])('refuses a path that %s, naming it', (reason, pathOf) => {
     const path = pathOf(tempDir('bench-holdout-'));
-    const result = checkHoldoutRoot(path);
+    const result = checkHoldoutRoot(path, tempDir('bench-repo-'));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.issues).toEqual([{ path, message: reason }]);
+  });
+
+  it('refuses the repository itself and a directory that holds it, with or without a scenarios/ directory', () => {
+    // Given a repository at <outer>/repo, both of which have a scenarios/ directory (the repository's own)
+    const outer = holdout();
+    const repo = join(outer, 'repo');
+    mkdirSync(join(repo, 'scenarios'), { recursive: true });
+    // When either is given as the hold-out of that repository
+    for (const path of [repo, outer]) {
+      const result = checkHoldoutRoot(path, repo);
+      // Then it is refused, naming the repository
+      expect(result.ok).toBe(false);
+      if (!result.ok)
+        expect(result.issues).toEqual([{ path, message: 'is, or holds, the repository itself' }]);
+    }
+    // And a hold-out beside or inside the repository is not
+    expect(checkHoldoutRoot(holdout(), repo).ok).toBe(true);
+    mkdirSync(join(repo, 'fixtures', 'scenarios'), { recursive: true });
+    expect(checkHoldoutRoot(join(repo, 'fixtures'), repo).ok).toBe(true);
   });
 });
 

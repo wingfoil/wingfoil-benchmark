@@ -1,6 +1,6 @@
 import type { CampaignComparison } from '../results/index.js';
 
-import { executionName } from './comparisons.js';
+import { executionName, HELD_OUT_ACROSS, sidesText } from './comparisons.js';
 import { escapeHtml as e, page } from './render.js';
 
 /** A value an aggregate records per run: its runs' count and each run's figure (REQ-SCO-*). */
@@ -184,6 +184,9 @@ export function acrossAgentsPage(
       .filter((entry) => `${entry.scenario}@${entry.version}` === name && entry.arm === 'baseline')
       .map((entry) => {
         if (entry.note !== undefined) return `<li>${e(entry.model)}: ${e(entry.note)}</li>\n`;
+        // A full hold-out version's M-R across is held out (REQ-RES-07 as amended in 1.70), beside each side's runs.
+        if (entry.not_measured !== undefined)
+          return `<li>${e(entry.model)}: ${e(`${HELD_OUT_ACROSS} (${sidesText(entry)})`)}</li>\n`;
         const parts = [
           entry.m_r1 === undefined ? undefined : `M-R1 ${entry.m_r1.agree}/${entry.m_r1.total}`,
           entry.m_r2 === undefined ? undefined : `M-R2 ${entry.m_r2.mean.toFixed(2)}`,

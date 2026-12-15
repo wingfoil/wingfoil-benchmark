@@ -1,11 +1,14 @@
 export { fail, formatPath, ok } from './result.js';
 export { callEnd, testCalls } from './js-source.js';
+export { heldOutMark, isRunPath, privatePath, privateRunDir } from './private-copy.js';
+export type { HeldOutMark } from './private-copy.js';
 export type { TestCall } from './js-source.js';
 export type { Issue, Result } from './result.js';
 export {
   CATEGORIES,
   cardSchema,
   checkFileSchema,
+  heldOutPaths,
   HOLDOUT_MODES,
   PROFILES,
   SCENARIO_ID,

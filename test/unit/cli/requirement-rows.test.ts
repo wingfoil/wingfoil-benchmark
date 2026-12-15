@@ -241,11 +241,6 @@ async function invocationOf(row: RequirementRow, command: BenchCommand): Promise
       const { root, file } = hxCampaign();
       return { root, argv: ['campaign', 'validate', file] };
     }
-    // Refused today, its loader needing the path; task-201 makes it run on the card and takes it out of this row.
-    if (command === 'campaign estimate') {
-      const { root, file } = hxCampaign();
-      return { root, argv: ['campaign', 'estimate', file] };
-    }
     if (command === 'scenario validate')
       return { root: hxRepository(), argv: ['scenario', 'validate', `${HX.id}@${HX.version}`] };
     if (command === 'campaign run') {
@@ -281,10 +276,14 @@ describe("every command of every requirement row, run without the row's variable
 
 /**
  * The commands REQ-CLI-10 as amended in 1.70 says run for a full hold-out version without the hold-out path: the
- * card-only group and the readers. Their code is task-201's (the readers and the pages; `campaign estimate` refuses
- * today and sits in the full row until task-201 changes it), so none runs here yet (task-197's review round 4, N10).
+ * card-only group (`campaign estimate` among them since task-201, whose loader reads the card alone) and the readers.
+ * `campaign estimate` and `campaign presets` run below; the others, each in its own acceptance test:
+ * `campaign compare` in comparison.test.ts, the readers in held-out-readers.test.ts, held-out-pack.test.ts and
+ * held-out-cost.test.ts; `finding`, `site build` and `site publish` read the card through the site model (task-201's
+ * pages).
  */
-const TASK_201: readonly BenchCommand[] = [
+const WITHOUT_THE_PATH: readonly BenchCommand[] = [
+  'campaign estimate',
   'campaign compare',
   'finding',
   'site build',
@@ -299,13 +298,30 @@ const TASK_201: readonly BenchCommand[] = [
 const OUTSIDE: readonly BenchCommand[] = ['campaign presets', 'scenario configure', 'images prune'];
 
 describe('the commands REQ-CLI-10 runs without the hold-out path, for a full hold-out version', () => {
-  it.todo(`runs ${TASK_201.join(', ')} without the hold-out path (task-201)`);
+  it('campaign estimate reads the card alone: it is not refused for the missing path (round 1, nit a)', async () => {
+    stubMachine();
+    const { root, file } = hxCampaign();
+    vi.stubEnv(HOLDOUT_VARIABLE, '');
+    const result = await bench({ root, argv: ['campaign', 'estimate', file] });
+    expect(result.stderr).not.toContain(HOLDOUT_VARIABLE);
+    expect(result.stderr).not.toContain('held out in full');
+  });
 
-  it('puts campaign estimate in the full row, refused, until task-201 changes it (round 4, N10)', () => {
-    const full = REQUIREMENT_ROWS.find(
-      (row) => row.variable === HOLDOUT_VARIABLE && row.without === 'refused',
-    );
-    expect(full?.commands).toContain('campaign estimate');
+  it('campaign presets runs without the hold-out path (round 5, nit)', async () => {
+    stubMachine();
+    vi.stubEnv(HOLDOUT_VARIABLE, '');
+    const result = await bench({ root: repoPath('.'), argv: ['campaign', 'presets'] });
+    expect({ code: result.code, stderr: result.stderr }).toEqual({ code: 0, stderr: '' });
+  });
+
+  it('campaign validate still refuses a campaign that runs a full hold-out version without the path', async () => {
+    stubMachine();
+    const { root, file } = hxCampaign();
+    vi.stubEnv(HOLDOUT_VARIABLE, '');
+    const result = await bench({ root, argv: ['campaign', 'validate', file] });
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(HOLDOUT_VARIABLE);
+    expect(result.stderr).toContain('HX@1.0');
   });
 
   it('classifies every command of the usage: in a row, task-201s, or outside', () => {
@@ -318,7 +334,7 @@ describe('the commands REQ-CLI-10 runs without the hold-out path, for a full hol
     ].sort();
     const classified = [
       ...REQUIREMENT_ROWS.filter((row) => row.variable === HOLDOUT_VARIABLE).flatMap((row) => row.commands),
-      ...TASK_201,
+      ...WITHOUT_THE_PATH,
       ...OUTSIDE,
     ];
     expect([...new Set(classified)].sort()).toEqual(usage);
