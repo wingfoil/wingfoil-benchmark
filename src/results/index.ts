@@ -90,6 +90,8 @@ export {
   CATEGORY_MAP,
   certaintyOf,
   compare,
+  DEFECT_METRICS,
+  defectMetrics,
   readMetric,
   reported,
   REVIEW_METRICS,

@@ -1308,3 +1308,74 @@ describe("results.feature, S7's metrics on D's page (task-198, requirements 1.70
     expect(other).not.toContain('M-D2');
   });
 });
+
+describe("results.feature, the comparison of S7's metrics with the baseline (task-203, requirements 1.70)", () => {
+  /** TD's two groups given S7's metrics, the wingfoil arm's figures from `arm`, the baseline's from `base`. */
+  async function builtWith(declare: boolean): Promise<string> {
+    const { root, executionDir } = await siteExecution();
+    if (declare) {
+      const file = join(executionDir, 'aggregate.json');
+      const aggregate = JSON.parse(readFileSync(file, 'utf8')) as {
+        groups: { scenario: string; arm: string; runs: string[]; metrics: Record<string, unknown> }[];
+      };
+      for (const group of aggregate.groups.filter((candidate) => candidate.scenario === 'TD')) {
+        const wing = group.arm === 'wingfoil';
+        const value = <T>(values: T[]) => ({
+          n: values.length,
+          runs: values.length === 0 ? [] : group.runs,
+          values,
+        });
+        group.metrics.m_d1 = { share: value([{ passed: wing ? 2 : 1, total: 2 }]), not_reached: [] };
+        group.metrics.m_d2 = { share: value([{ passed: wing ? 1 : 0, total: 1 }]), not_reached: [] };
+        group.metrics.regression = {
+          steps: [
+            {
+              step: 2,
+              hidden: value([wing ? 0.1 : 0.4]),
+              shipped: value([wing ? 0.5 : 0.25]),
+              not_comparable: [],
+            },
+            { step: 3, hidden: value([]), shipped: value([]), not_comparable: group.runs },
+          ],
+          zero_regression: { passed: 0, total: 1 },
+          zero_regression_shipped: { passed: 1, total: 1 },
+          shipped_changed: value([1]),
+        };
+      }
+      writeFileSync(file, JSON.stringify(aggregate));
+    }
+    const built = await benchSite(root, 'site', 'build', EXECUTION);
+    expect(built.code, built.stderr).toBe(0);
+    return readFileSync(join(root, 'site', 'abcdef012345', '1', 'category-d.html'), 'utf8');
+  }
+
+  it("@F6.7 D's page compares each arm's M-D1, M-D2 and regression rates with the baseline's", async () => {
+    // Given a scenario of D that declares them, the wingfoil arm differing from the baseline
+    // When the site is built
+    const page = await builtWith(true);
+    // Then M-D1 and M-D2 (higher is better) are compared, with n
+    expect(page).toMatch(/M-D1: [^<]*\(higher is better\)/);
+    expect(page).toMatch(/M-D2: [^<]*\(higher is better\)/);
+    expect(page).toContain('+50.0 pp');
+    expect(page).toContain('+100.0 pp');
+    // (one run each: preliminary, as every metric reads at n = 1; ▲/▼ come with n ≥ 3 and ranges apart)
+    expect(page).toMatch(/\+50\.0 pp<\/span> <span class="outcome" data-outcome="preliminary">/);
+    // And the hidden and the shipped rate at a step (lower is better) are compared, with n
+    expect(page).toMatch(/hidden regression rate at step 2[^<]*\(lower is better\)/);
+    expect(page).toMatch(/shipped regression rate at step 2[^<]*\(lower is better\)/);
+    expect(page).toContain('−30.0 pp');
+    expect(page).toContain('+25.0 pp');
+    // And the runs not comparable at a step are named beside the rate
+    expect(page).toContain('not comparable: r1 did not reach step 3');
+  });
+
+  it('@F6.7 A scenario that declares none of them has no such row', async () => {
+    // Given a scenario of D that declares none
+    // When the site is built
+    const page = await builtWith(false);
+    // Then its section shows no M-D1, no M-D2 and no regression-rate row
+    expect(page).not.toContain('M-D1');
+    expect(page).not.toContain('M-D2');
+    expect(page).not.toContain('regression rate');
+  });
+});

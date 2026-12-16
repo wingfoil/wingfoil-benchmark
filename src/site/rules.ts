@@ -11,6 +11,8 @@ export {
   CATEGORY_MAP,
   certaintyOf,
   compare,
+  DEFECT_METRICS,
+  defectMetrics,
   readMetric,
   reported,
   REVIEW_METRICS,
@@ -71,14 +73,19 @@ export function notCoveredSentence(categories: readonly string[]): string {
   return `${listed(categories)} ${categories.length === 1 ? 'is' : 'are'} not covered in this campaign.`;
 }
 
-const SHARES: readonly MetricId[] = ['M-Q1', 'M-F1', 'M-V2'];
+const SHARES: readonly MetricId[] = ['M-Q1', 'M-F1', 'M-V2', 'M-D1', 'M-D2'];
+
+/** A share, in percent: those above, and a regression rate (task-203), a fraction of the tests that passed before. */
+function isShare(id: MetricId): boolean {
+  return SHARES.includes(id) || id.startsWith('regression-');
+}
 
 /** The metrics in EUR: a run's cost, and its review loop's (task-150). */
 const EUROS: readonly MetricId[] = ['M-K1', 'M-V3'];
 
 /** A figure of `id`, in its unit: a share to one decimal place, EUR to four, a count as it is. */
 export function formatFigure(id: MetricId, value: number): string {
-  if (SHARES.includes(id)) return `${(value * 100).toFixed(1)}%`;
+  if (isShare(id)) return `${(value * 100).toFixed(1)}%`;
   if (EUROS.includes(id)) return `${value.toFixed(4)} EUR`;
   return String(Math.round(value * 100) / 100);
 }
@@ -90,7 +97,7 @@ export function formatFigure(id: MetricId, value: number): string {
 export function formatDelta(id: MetricId, delta: number): string {
   const sign = delta > 0 ? '+' : delta < 0 ? '−' : '±';
   const size = Math.abs(delta);
-  if (SHARES.includes(id)) return `${sign}${fixed(size * 100, 1)} pp`;
+  if (isShare(id)) return `${sign}${fixed(size * 100, 1)} pp`;
   if (EUROS.includes(id)) return `${sign}${fixed(size, 4)} EUR`;
   // A count to two places, without trailing zeros; one that would show as zero keeps its digits.
   const shown = Number(size.toFixed(2));

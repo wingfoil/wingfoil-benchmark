@@ -19,6 +19,7 @@ import {
   CATEGORY_MAP,
   certaintyOf,
   compare,
+  defectMetrics,
   harnessLabel,
   readMetric,
   REVIEW_METRICS,
@@ -94,6 +95,8 @@ export interface ScenarioRow {
   readonly scenario: ScenarioInfo;
   readonly metrics: readonly MetricRow[];
   readonly groups: readonly Group[];
+  /** S7's metrics compared with the baseline (task-203): the entries some group holds; absent when none does. */
+  readonly defects?: readonly MetricRow[];
   /** M-V1–M-V3 in every arm (REQ-RES-02 as amended in 1.58, task-150), when a run of the scenario had a loop. */
   readonly review?: ReviewBlock;
 }
@@ -525,9 +528,12 @@ export function siteModel(root: string, execution: string): Result<SiteModel> {
         );
         return { ...made.row, values };
       });
+      // S7's metrics (task-203): compared by the same rule, only the entries some group holds, never in a headline.
+      const held = defectMetrics(own).map((entry) => metricRow(category, entry, own, arms).row);
+      const defects = held.length === 0 ? {} : { defects: held };
       // The review loop's metrics (task-150): beside the category's, compared by the same rule, never in a headline.
       if (!own.some((group) => group.metrics.m_v !== undefined))
-        return { scenario: info, metrics, groups: own };
+        return { scenario: info, metrics, groups: own, ...defects };
       const review = REVIEW_METRICS.map((entry) => {
         const { row } = metricRow(category, entry, own, arms);
         const values = row.values.map((value) =>
@@ -545,7 +551,7 @@ export function siteModel(root: string, execution: string): Result<SiteModel> {
             .map((loop) => loop.reviewer.model),
         ),
       ].sort(byCodeUnit);
-      return { scenario: info, metrics, groups: own, review: { metrics: review, reviewers } };
+      return { scenario: info, metrics, groups: own, ...defects, review: { metrics: review, reviewers } };
     });
     const secondary = infos.filter((info) => info.secondary.includes(category));
     return { category, scenarios: rows, secondary };
@@ -616,9 +622,11 @@ export function metricRow(
     if ((figures.unreached ?? []).length > 0) {
       return { arm, note: `not comparable: ${unreachedText(figures.unreached)}` };
     }
-    if (figures.values.length === 0) return { arm };
+    // A regression rate's runs that did not reach its step (task-203): named beside it, the rate still compared.
+    const left = figures.left === undefined ? {} : { note: `not comparable: ${figures.left}` };
+    if (figures.values.length === 0) return { arm, ...left };
     const summary = summarize(figures);
-    if (arm === BASELINE) return { arm, summary };
+    if (arm === BASELINE) return { arm, summary, ...left };
     if (baseLost) return { arm, summary, note: 'no comparison: the baseline is not comparable' };
     if (baseFigures?.withheld !== undefined) {
       return { arm, summary, note: `not compared: ${BASELINE} has ${baseFigures.withheld}` };
@@ -627,7 +635,7 @@ export function metricRow(
     const result = compare(entry.better, baseFigures, figures);
     const comparison: Comparison = { category, metric: entry.id, arm, ...result };
     comparisons.push(comparison);
-    return { arm, summary: result.other, comparison };
+    return { arm, summary: result.other, comparison, ...left };
   });
   return { row: { entry, values }, comparisons };
 }
