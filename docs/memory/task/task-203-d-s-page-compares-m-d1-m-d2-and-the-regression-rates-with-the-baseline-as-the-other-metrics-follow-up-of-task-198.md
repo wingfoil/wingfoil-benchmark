@@ -2,7 +2,7 @@
 id: task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198
 type: task
 title: "D's page compares M-D1, M-D2 and the regression rates with the baseline, as the other metrics (follow-up of task-198)"
-status: in-review
+status: approved
 release: v0.4
 wave: W22
 features: [F6.7]
