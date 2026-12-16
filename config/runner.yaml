@@ -58,9 +58,11 @@ launch:
 # run it again: the check, at the commit the review read, is rule 5's proof. `timeout` signals the whole process group
 # at 40 minutes, under limits.step_timeout_minutes, so no niced npm or vitest outlives the check (docker's containers
 # are dockerd's). When the machine, not the code, stops the suites (the 40 minutes run out, or another run holds their
-# lock and full-suites.sh exits 75), the check prints an `environment:` line and exits 75, and the runner halts the line
-# with halt-trunk-environment instead of reading a red (1.2.26, dl-047, task-204). The script is niced, at idle I/O priority, vitest with 2 workers, and reads the WingFoil clone from
-# the main checkout's git-ignored config/siblings.local.yaml (task-179), so nothing here names this machine.
+# lock and full-suites.sh exits 75), the check prints an `environment:` line and exits 75, so the review step's prompt
+# shows the exit and its reason instead of a gate's red (dl-047 as amended, task-204). Runner-1.2.26 halts the line on
+# an environment fault of a bound check only, not of a live check: that halt is asked of the runner. The script is
+# niced, at idle I/O priority, vitest with 2 workers, and reads the WingFoil clone from the main checkout's git-ignored
+# config/siblings.local.yaml (task-179), so nothing here names this machine.
 live_checks:
   - name: full-suites
     steps: [work-item.review]

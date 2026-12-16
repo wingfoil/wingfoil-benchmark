@@ -256,8 +256,8 @@ describe('the runner launches only what spends nothing and the release does not 
   describe("the full suites' live check says when the machine, not the code, stopped them (task-204, dl-047)", () => {
     // Runs the configured command in a repository whose two scripts are stubs: full-suites.sh exits with the code
     // given (124 is timeout's own code when the 40 minutes run out, 137 its kill; any other code passes through it), and
-    // the gate exits with its own. Exit 75 with an `environment:` line makes the runner halt the line (1.2.26) instead
-    // of counting a failure of the code.
+    // the gate exits with its own. Exit 75 with an `environment:` line tells the review step that the machine, not the
+    // code, stopped the suites (dl-047 as amended); runner-1.2.26 halts the line on it for bound checks only.
     function runCheck(suites: number, gate: number) {
       const root = mkdtempSync(join(tmpdir(), 'wfb-live-check-'));
       const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });

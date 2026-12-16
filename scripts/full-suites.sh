@@ -34,8 +34,8 @@ if [ -z "${BENCH_WINGFOIL_REPO:-}" ] && [ -f "$MAIN/config/siblings.local.yaml" 
 fi
 DAY_DIR="$OUT/$(date +%F)"; mkdir -p "$DAY_DIR"; SUMMARY="$DAY_DIR/summary.txt"
 exec 9> "$OUT/.lock"
-# Exit 75 with an `environment:` line: the suites did not judge the code, and the runner's live check halts the line
-# instead of reading a red (1.2.26, dl-047, task-204).
+# Exit 75 with an `environment:` line: the suites did not judge the code, and the runner's live check passes the exit
+# and the reason to the review step instead of a gate's red (dl-047 as amended, task-204).
 flock -n 9 || {
   echo "$(date -Is) another full-suites run is in progress" >> "$SUMMARY"
   echo "environment: another full-suites run holds the lock"
