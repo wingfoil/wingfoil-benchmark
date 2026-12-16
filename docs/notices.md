@@ -8,10 +8,39 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198 -->
+### N-126 · 2026-12-16 · trunk:task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198
+
+- **Status:** closed 2026-12-16T09:42:06Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-16T08:55:29Z
+- **Line:** trunk
+- **Element:** trunk:task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198
+- **Reason:** work-item.approve@task:task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198 waits for the approver
+- **Ready:** yes
+- **Head:** 95a6373f
+- **Evidence:** run task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-126 --reason 'Approved work-item.approve@task:task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198 at 95a6373f: run task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198/review/1 completed'`
+
+<!-- key:blocked-trunk-task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198/done/1 -->
+### N-125 · 2026-12-16 · trunk:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198
+
+- **Status:** closed 2026-12-16T09:38:37Z — The done step's merge stopped on src/core/index.ts (task-201's heldOutPaths and task-202's heldOutShippedSchema in the same export list). The approver's session merged main into the task branch keeping both exports (1096e44e); typecheck only bug-058, lint green, 55 touched test files green. The merge into main is now clean.
+- **Kind:** blocked
+- **Opened:** 2026-12-16T08:23:20Z
+- **Line:** trunk
+- **Element:** trunk:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198
+- **Reason:** blocked (run task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198/done/1): git merge of task/task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198: Auto-merging src/core/index.ts
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-125 --how "<what solved it>"`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198 -->
 ### N-124 · 2026-12-15 · trunk:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198
 
-- **Status:** open
+- **Status:** closed 2026-12-16T08:23:14Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-15T16:11:08Z
 - **Line:** trunk
@@ -21,10 +50,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** b173517d
 - **Evidence:** run task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198/review/1 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-124 --reason 'Approved work-item.approve@task:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198 at b173517d: run task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198/review/1 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70 -->
 ### N-123 · 2026-12-15 · trunk:task-201-the-held-out-mechanism-s-readers-and-pages-run-show-run-compare-transcripts-pack-campaign-compare-and-the-site-for-a-holdout-full-version-requirements-1.70
