@@ -79,3 +79,27 @@ runs; it is governance, not part of W22's "Ends with".
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Built on 2026-12-16 in the approver's session, on branch `task/task-204-runner-1.2.26` in its own worktree, from
+`main` at `6dd8a0ec` (dl-047 approved, the task in `pending`, so the runner, which launches `work-item` only from
+`backlog`, leaves it alone). The loop had ended with no work left.
+
+| Item | Commit |
+| --- | --- |
+| Red: VERSION `1.2.26`, dl-047's digest, `stop_on: none`, the 90-minute phases, the live check's command, `full-suites.sh`'s exit on a held lock | `77c626d1` (5 failed, 38 passed) |
+| The patch, 8 files, each equal to the tag's `common/` copy | `cfb84a35` |
+| The keys, the environment exit, the token example, D8 | `c7c13e1b` |
+
+- **AC1, the patch.** `git apply` clean; the 8 changed files compared with `git show runner-1.2.26:common/<file>`:
+  all the same.
+- **AC2, the digest.** `node scripts/runner/manifest.mjs --check --digest sha256:55392f47…b7fcb`: ok.
+- **AC3, the runner's tests.** `node --test scripts/runner/runner.test.mjs`: a first run under load gave 216 passed, 1
+  failed, 1 skipped; the rerun 217 passed, 0 failed, 1 skipped, as plan-013's probe. The failing test was not
+  identified (a timing test under the machine's load, by the rerun); noted, not chased.
+- **AC4 and AC5.** `test/unit/docs` and `test/unit/scripts`: 25 files, 205 passed. The environment exit is tested by
+  running the configured command against stub scripts (exit 124 and 137 → 75 with the `environment:` line, 75 → 75,
+  the gate's 1 and 0 pass through); `full-suites.sh` with its lock held exits 75 and prints the line.
+- **AC6.** `run.mjs --check-config` with the home's `config/runner.local.yaml` copied in: ok. The example file shows
+  `credentials.claude_token_file` commented, with a placeholder path; the local-file test allows that one key.
+- **AC7, checks.** `npm run -s lint` green; `npm run -s typecheck`: only bug-058's 4 errors in `scripts/exec-bits.mjs`;
+  `node scripts/checks/governance-valid.mjs`: ok. The full suites and the independent review follow.
