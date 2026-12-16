@@ -51,8 +51,10 @@ changes is outside every runner role's allowlist:
    - `limits.step_timeout_phases: { work-item.build: 90, work-item.start: 90 }`: the build and the fixer get 90
      minutes, every other phase keeps 45, each under `limits.lock_stale_minutes` (120);
    - the full-suites live check exits 75 with a line `environment: <why>` when the machine, not the code, stopped it: the
-     40-minute `timeout` reached, or another run holding the suites' lock. The runner then halts the line with
-     `halt-trunk-environment` instead of counting a failure of the code; a red stage still fails the check as today.
+     40-minute `timeout` reached, or another run holding the suites' lock. The review step's prompt then shows the exit
+     and its reason instead of a gate's red; a red stage still fails the check as today. Runner-1.2.26 halts the line
+     with `halt-trunk-environment` on an environment fault of a bound check only, not of a live check (task-204's review
+     round 1, 2026-12-16): that halt is asked of the runner, and adopted with a later version.
 4. **One machine key, not tracked:** `credentials.claude_token_file` in the home's git-ignored
    `config/runner.local.yaml`, set by the approver with a token from `claude setup-token` kept outside every repository.
 5. **The checks.** The runner's tests green, `--check-config` ok, the config test pins the version, the digest and the
@@ -82,8 +84,8 @@ If task-205 is not done by 2027-01-15, the approver decides again; the exception
   again after the decision. `--max-hours`, `--max-steps` and the stop file still end it.
 - **Build and fixer steps.** Up to 90 minutes each; work still uncommitted at 90 minutes goes to the worktree's stash,
   as at 45 today.
-- **The suites under load.** A suites run stopped by the machine halts the line instead of reaching the reviewer as a
-  red. The approver frees the machine or waits, then `--resume`.
+- **The suites under load.** A suites run stopped by the machine reaches the reviewer as exit 75 with its reason, not
+  as a gate's red; the line halts on it only once the runner applies the environment halt to live checks.
 - **The token.** An expired login no longer stops an unattended loop for as long as the token holds. Without the file
   the line still halts with `halt-trunk-auth` at the first refusal (1.2.23).
 - **What the version brings without a key** (plan-013): self-closing notices, `gate.mjs --wait`, a task branch with
