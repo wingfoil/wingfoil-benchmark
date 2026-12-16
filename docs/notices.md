@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198/done/1 -->
+### N-125 · 2026-12-16 · trunk:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-16T08:23:20Z
+- **Line:** trunk
+- **Element:** trunk:task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198
+- **Reason:** blocked (run task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198/done/1): git merge of task/task-202-a-held-out-s7-reads-a-regression-rate-how-the-card-names-its-shipped-suite-follow-up-of-task-198: Auto-merging src/core/index.ts
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-125 --how "<what solved it>"`
+
 ## Closed
 
 <!-- runner:closed -->
