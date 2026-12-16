@@ -4,7 +4,7 @@ import { packTranscripts } from '../results/index.js';
 import type { KnownSecret } from '../results/index.js';
 import { loadAgentToken } from '../agents/index.js';
 
-import { TOKEN_VARIABLE, variableValue } from './preflight.js';
+import { readerHoldout, TOKEN_VARIABLE, variableValue } from './preflight.js';
 import { EXIT, report, USAGE } from './shared.js';
 import type { Io } from './shared.js';
 
@@ -35,15 +35,34 @@ export async function transcriptsCommand(
     if (!token.ok) return report(token.issues, io);
     secrets.push({ value: token.value, name: `the agent token (${TOKEN_VARIABLE})` });
   }
-  const packed = await packTranscripts(root, execution, { process, secrets });
+  const holdout = readerHoldout(root);
+  if (!holdout.ok) return report(holdout.issues, io);
+  const packed = await packTranscripts(root, execution, {
+    process,
+    secrets,
+    ...(holdout.value === undefined ? {} : { holdout: holdout.value }),
+  });
   if (!packed.ok) return report(packed.issues, io);
-  const { release, archive, sha256, transcripts, kinds, runsWithout, runsWithoutSteps, missing, harnesses } =
-    packed.value;
+  const {
+    release,
+    archive,
+    sha256,
+    transcripts,
+    kinds,
+    runsWithout,
+    runsWithoutSteps,
+    missing,
+    heldOut,
+    harnesses,
+  } = packed.value;
   io.stdout(`transcripts: ${archive} (${transcripts} transcripts, sha256:${sha256})\n`);
   io.stdout(
     `${kinds.steps} of the steps, ${kinds.reviewLoops} of the review loops, ` +
       `${kinds.configuring} of the configuring sessions\n`,
   );
+  if (heldOut > 0) {
+    io.stdout(`${heldOut} held-out file${heldOut === 1 ? '' : 's'} left out of the asset\n`);
+  }
   for (const path of missing) io.stdout(`transcript not on this machine: ${path}\n`);
   for (const run of runsWithoutSteps) io.stdout(`no step transcript on this machine: ${run}\n`);
   if (runsWithout.length > 0) {

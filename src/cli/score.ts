@@ -1,7 +1,7 @@
 import { existsSync, rmSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
-import { dockerCli, gitCli, systemProcess } from '../core/index.js';
+import { dockerCli, gitCli, heldOutPaths, systemProcess } from '../core/index.js';
 import type { DockerPort, GitPort, Issue, Scenario } from '../core/index.js';
 import {
   AGGREGATE_FILE,
@@ -70,7 +70,7 @@ export async function scoreCommand(
   const variable = variableValue(HOLDOUT_VARIABLE);
   const holdout = holdoutOption ?? variable;
   if (holdout !== undefined) {
-    const checked = checkHoldoutRoot(holdout);
+    const checked = checkHoldoutRoot(holdout, root);
     const source = holdoutOption !== undefined ? HOLDOUT_OPTION : HOLDOUT_VARIABLE;
     if (!checked.ok) {
       return report(
@@ -142,7 +142,7 @@ export async function scoreCommand(
     );
     return EXIT.ok;
   }
-  const code = aggregate(executionDir, name, failed, io, joinDirs);
+  const code = aggregate(executionDir, name, failed, io, joinDirs, holdout);
   // Recorded once its aggregate is written: final, stopped or not, and never resumed (REQ-RUN-19).
   if (code === EXIT.ok && final && state !== undefined && state.final !== true) {
     writeExecutionRecord(executionDir, { ...state, final: true });
@@ -191,6 +191,7 @@ function aggregate(
   failed: number,
   io: Io,
   joinDirs: readonly string[],
+  holdoutRoot?: string,
 ): number {
   const file = join(executionDir, AGGREGATE_FILE);
   if (failed > 0) {
@@ -198,7 +199,7 @@ function aggregate(
     io.stderr(`not aggregated: ${failed} run${failed === 1 ? '' : 's'} not scored\n`);
     return EXIT.failure;
   }
-  const aggregated = aggregateExecution(executionDir, joinDirs);
+  const aggregated = aggregateExecution(executionDir, joinDirs, holdoutRoot);
   if (!aggregated.ok) {
     rmSync(file, { force: true });
     return report(
@@ -284,7 +285,7 @@ function heldOutDigestIssues(scenario: Scenario): Issue[] {
   if (heldOut.digest === undefined)
     return [{ path: 'holdout_digest', message: `is missing from ${name}'s card` }];
   const card = heldOut.digest;
-  const found = heldOutDigests(heldOut.dir);
+  const found = heldOutDigests(heldOutPaths(heldOut).dir);
   return (['inputs', 'oracle'] as const)
     .filter((part) => found[part] !== card[part])
     .map((part) => ({

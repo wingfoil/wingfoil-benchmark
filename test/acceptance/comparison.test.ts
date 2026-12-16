@@ -123,6 +123,41 @@ describe('comparison.feature', () => {
     expect(compared.stdout).toContain('agent.version: 2.1.221 → 2.1.291');
   }, 240_000);
 
+  it("@F6.4 @F6.7 M-R across two executions of a full hold-out version is not measured (held out), with each side's runs", async () => {
+    // Given two aggregated executions whose runs are held out (their `run.json` lists a private score)
+    const root = await twoExecutions();
+    for (const target of [EARLIER, NEWER]) {
+      for (const arm of ['baseline', 'wingfoil']) {
+        for (const repetition of target === EARLIER ? [1] : [1, 2, 3]) {
+          const file = join(root, 'results', target, 'runs', 'TC@1.0', arm, 'fake-model', `r${repetition}`);
+          const record = JSON.parse(readFileSync(join(file, 'run.json'), 'utf8')) as Record<string, unknown>;
+          writeFileSync(
+            join(file, 'run.json'),
+            JSON.stringify({ ...record, held_out: ['score.private.json'] }),
+          );
+        }
+      }
+    }
+
+    // When the maintainer compares them, with no hold-out path
+    const compared = await benchSite(root, 'campaign', 'compare', EARLIER, NEWER);
+    expect(compared.code, compared.stderr).toBe(0);
+
+    // Then M-R across is recorded as held out, with the runs compared on each side, and no value
+    const across = comparisonOf(root).m_r_across as Record<string, unknown>[];
+    expect(across.length).toBeGreaterThan(0);
+    for (const group of across) {
+      expect(group).toMatchObject({ not_measured: { reason: 'held out' } });
+      expect(group).not.toHaveProperty('m_r1');
+      expect(group).not.toHaveProperty('m_r2');
+      expect(group).not.toHaveProperty('m_r3');
+      expect(group).toMatchObject({
+        earlier: { runs: expect.any(Array) },
+        newer: { runs: expect.any(Array) },
+      });
+    }
+  }, 240_000);
+
   it('@F5.2 A comparison across models is marked', async () => {
     // Given two executions run on different models
     const root = await twoExecutions({ model: 'other-model' });

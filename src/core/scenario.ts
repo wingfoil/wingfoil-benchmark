@@ -671,13 +671,31 @@ export const TEST_KEY_SEPARATOR = ' > ';
  * a card being built.
  */
 export interface HeldOut {
-  /** The hold-out's root: where the private copy of a run's held-out files lies (REQ-RES-06 as amended in 1.70). */
-  readonly root: string;
-  readonly dir: string;
+  /**
+   * The hold-out's root: where the private copy of a run's held-out files lies (REQ-RES-06 as amended in 1.70). Absent
+   * when a card-only command loaded the version without the hold-out path (REQ-CLI-10 as amended in 1.70): never
+   * guessed. Read it through {@link heldOutPaths}.
+   */
+  readonly root?: string;
+  /** `<hold-out>/scenarios/<id>/<version>/`; absent as {@link HeldOut.root} is. */
+  readonly dir?: string;
   readonly read: 'card' | 'inputs' | 'all';
   readonly digest?: { readonly inputs: string; readonly oracle: string };
   /** The card itself, `scenarios/<id>/<version>/scenario.yaml`: the version's whole public tree. */
   readonly cardFile: string;
+}
+
+/**
+ * The hold-out's root and the version's directory in it. A command that opens the hold-out asks for them here: one
+ * given a card-only load (no hold-out path) has none to give, and that is a defect of the command, not of the data.
+ */
+export function heldOutPaths(heldOut: HeldOut): { readonly root: string; readonly dir: string } {
+  if (heldOut.root === undefined || heldOut.dir === undefined) {
+    throw new Error(
+      'the version was loaded without the hold-out path (card only): it has no hold-out to open',
+    );
+  }
+  return { root: heldOut.root, dir: heldOut.dir };
 }
 
 /** A configuration a scenario version holds (REQ-FMT-04 as amended in 1.50). */

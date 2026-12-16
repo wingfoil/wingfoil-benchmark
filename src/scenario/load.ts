@@ -146,6 +146,17 @@ function loadHeldOut(
     ...cardDecisionIssues(card),
   ];
   if (issues.length > 0) return fail(issues);
+  // The card-only commands (REQ-CLI-10 as amended in 1.70) need no hold-out path: the card alone is loaded, and the
+  // hold-out's paths are absent, never guessed.
+  if (options.holdout === undefined && options.read === 'card') {
+    return ok(
+      cardScenario(card, dir, {
+        read: 'card',
+        cardFile: resolve(dir, SCENARIO_FILE),
+        ...(card.holdout_digest === undefined ? {} : { digest: card.holdout_digest }),
+      }),
+    );
+  }
   if (options.holdout === undefined) {
     return fail([
       {
@@ -267,25 +278,28 @@ function heldOutShippedDir(
  * the suites and the decisions the card declares, at the hold-out's paths, none of which is opened; no check.
  */
 function cardScenario(card: CardFile, dir: string, heldOut: HeldOut): Scenario {
+  // Without the hold-out path (the card-only commands) the paths are the card's own version directory, which holds none
+  // of the content: nothing opens them.
+  const base = heldOut.dir ?? dir;
   return {
     id: card.id,
     version: card.version,
-    dir: heldOut.dir,
+    dir: base,
     categories: card.categories,
     profiles: card.profiles,
     gqm: card.gqm,
     capabilities: card.capabilities,
-    seedDir: resolve(heldOut.dir, HELD_OUT_LAYOUT.seed),
+    seedDir: resolve(base, HELD_OUT_LAYOUT.seed),
     steps: card.steps.map((step) => ({
       n: step.n,
-      promptPath: resolve(heldOut.dir, heldOutPromptFile(step.n)),
+      promptPath: resolve(base, heldOutPromptFile(step.n)),
       description: step.description,
       ...(step.verdict === undefined ? {} : { verdict: step.verdict }),
     })),
     oracle: {
       suites: card.oracle.suites.map((suite) => ({
         id: suite.id,
-        dir: resolve(heldOut.dir, heldOutSuiteDir(suite.id)),
+        dir: resolve(base, heldOutSuiteDir(suite.id)),
         afterSteps: [...suite.after_steps].sort((a, b) => a - b),
       })),
       checks: [],

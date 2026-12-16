@@ -258,3 +258,54 @@ Feature: Scoring runs with defined, reproducible metrics
     When it is scored with the hold-out path
     Then its M-D3 is the count of the hold-out's tests that passed on the seed and fail on the final snapshot
     And its score holds the count and no test name, which its private score holds
+
+  # task-201 (requirements 1.70, REQ-SCO-07, REQ-SCO-13): the aggregate and the cost components of a full hold-out version
+  @F6.4 @F6.7
+  Scenario: The aggregate of two runs of a full hold-out version holds counts and no test name or path
+    Given two runs of a full hold-out version that differ at step 2, scored with the hold-out path
+    When the aggregate is read
+    Then M-R1 holds the agreeing and total tests of the hold-out
+    And M-R2 and M-R3 hold the pair's intersection and union, by run
+    And the aggregate holds no test name, interface entry or workspace path
+
+  @F6.4 @F6.7
+  Scenario: A missing private score makes the group "not measured", naming the run
+    Given two scored runs of a full hold-out version, one of whose private score is gone from the private copy
+    When the execution is aggregated again
+    Then M-R1, M-R2 and M-R3 are not measured, naming the run, and none is computed
+
+  @F6.4 @F6.7
+  Scenario: A held-out run whose list omits the private score is not measured, never read from the public score
+    Given two scored runs of a full hold-out version, one whose record still says "holdout: full" but whose list no longer names the private score
+    When the execution is aggregated again
+    Then the group is not measured, and no M-R value is computed from the public score
+
+  @F6.4 @F6.7
+  Scenario: reads a held-out run's transcripts from the private copy, never the run's directory
+    Given held-out runs and the hold-out path
+    When the cost by component is written
+    Then each run's step is attributed from the private copy's transcript
+
+  @F6.4 @F6.7
+  Scenario: leaves a step whose transcript it cannot read unattributed, and exits 0
+    Given held-out runs and no hold-out path
+    When the cost by component is written
+    Then no step is attributed: the copies in the run directories are not read
+
+  @F6.4 @F6.7
+  Scenario: a run marked `holdout: full` reads no transcript of its directory, whatever its list holds
+    Given held-out runs whose record is marked "holdout: full" and lists nothing
+    When the cost by component is written without the hold-out path
+    Then no transcript of a run's directory is read
+
+  @F6.4 @F6.7 @error
+  Scenario: a hold-out path that is the repository itself is refused
+    Given a repository that has a scenarios/ directory, given as the hold-out
+    When the cost by component is written
+    Then it is refused, naming the variable and the repository, and writes no file
+
+  @F6.4 @F6.7
+  Scenario: stores no workspace path
+    Given held-out runs and the hold-out path
+    When the cost by component is written
+    Then the file holds no workspace path

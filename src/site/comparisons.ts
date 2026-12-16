@@ -169,6 +169,33 @@ function sideHtml(metric: MetricId, side: ComparisonRow['earlier']): string {
   );
 }
 
+/** What a page says of M-R across for a group of a full hold-out version (REQ-RES-07 as amended in 1.70). */
+export const HELD_OUT_ACROSS = 'not measured (held out)';
+
+/** The runs each side of a held-out group compared, as `n = <earlier> and <newer>`. */
+export function sidesText(
+  entry: Pick<CampaignComparison['m_r_across'][number], 'earlier' | 'newer'>,
+): string {
+  return `n = ${entry.earlier?.n ?? 0} and ${entry.newer?.n ?? 0}`;
+}
+
+/**
+ * M-R across the two executions for the groups of a full hold-out version (REQ-RES-07 as amended in 1.70, task-201):
+ * not measured (held out), beside the runs each side compared. Nothing when no group is held out, so that the page of
+ * any other comparison is as it was (a permanent URL keeps its values).
+ */
+function heldOutAcrossHtml(comparison: CampaignComparison): string {
+  const held = comparison.m_r_across.filter((entry) => entry.not_measured !== undefined);
+  if (held.length === 0) return '';
+  const items = held
+    .map(
+      (entry) =>
+        `<li>${e(`${entry.scenario}@${entry.version} ${entry.arm} (${entry.model}): M-R1 to M-R3 ${HELD_OUT_ACROSS} (${sidesText(entry)})`)}</li>\n`,
+    )
+    .join('');
+  return `<h2>M-R across the two executions</h2>\n<ul>\n${items}</ul>\n`;
+}
+
 /**
  * The comparison page (REQ-RES-07, task-084): the newer execution against the earlier, in the maintainer's order; the
  * pins that differ; one row per category, scenario version, arm and model, and metric, with each side's delta against
@@ -230,6 +257,7 @@ export function comparisonPage(comparison: CampaignComparison): string {
     }
     body += '</tbody>\n</table>\n</div>\n';
   }
+  body += heldOutAcrossHtml(comparison);
   body += '<h2>Not compared</h2>\n';
   body +=
     comparison.not_compared.length === 0

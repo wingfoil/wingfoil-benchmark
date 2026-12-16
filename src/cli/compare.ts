@@ -19,7 +19,8 @@ export function compareCommand(argv: readonly string[], io: Io, root: string): n
   const [earlier, newer] = argv as [string, string];
   // The scenario's primary category reads its category map (REQ-RES-03), from the repository's scenarios.
   const primaryOf = (id: string, version: string) => {
-    const scenario = loadScenario(join(root, 'scenarios'), id, version);
+    // The card alone: a comparison reads no held-out file (REQ-CLI-10 as amended in 1.70).
+    const scenario = loadScenario(join(root, 'scenarios'), id, version, { read: 'card' });
     return scenario.ok ? scenario.value.categories.primary : undefined;
   };
   const compared = compareExecutions(root, earlier, newer, primaryOf);

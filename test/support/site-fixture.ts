@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { parse, stringify } from 'yaml';
 
@@ -154,13 +154,17 @@ export function completeExecution(
   writeFileSync(join(executionDir, 'campaign.yaml'), siteCampaign(ids));
   for (const id of ids) {
     for (const arm of ['baseline', 'wingfoil']) {
-      const file = join(executionDir, 'runs', `${id}@1.0`, arm, 'fake-model', 'r1', 'run.json');
-      if (!existsSync(file)) continue;
-      const run = JSON.parse(readFileSync(file, 'utf8')) as { manual: Record<string, unknown> };
-      run.manual = { ...run.manual, sha256: sha256Of(join(root, 'arms', arm, 'manual.md')) };
-      // The arm the run recorded (REQ-FMT-13): the repository's, which the setup page is published from.
-      (run as Record<string, unknown>).arm_digest = armDigest(root, arm);
-      writeFileSync(file, `${JSON.stringify(run, undefined, 2)}\n`);
+      const models = join(executionDir, 'runs', `${id}@1.0`, arm, 'fake-model');
+      // Every repetition the execution stored (task-201: a held-out execution stores two).
+      for (const repetition of existsSync(models) ? readdirSync(models).sort() : []) {
+        const file = join(models, repetition, 'run.json');
+        if (!existsSync(file)) continue;
+        const run = JSON.parse(readFileSync(file, 'utf8')) as { manual: Record<string, unknown> };
+        run.manual = { ...run.manual, sha256: sha256Of(join(root, 'arms', arm, 'manual.md')) };
+        // The arm the run recorded (REQ-FMT-13): the repository's, which the setup page is published from.
+        (run as Record<string, unknown>).arm_digest = armDigest(root, arm);
+        writeFileSync(file, `${JSON.stringify(run, undefined, 2)}\n`);
+      }
     }
   }
 }

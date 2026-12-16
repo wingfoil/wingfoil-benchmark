@@ -297,3 +297,46 @@ Feature: Isolated, multi-step runs of a scenario in an arm
     Given a campaign that runs a full hold-out version with the hold-out path
     When the run's container is created
     Then its one mount is the workspace, which lies outside the hold-out and holds no oracle
+
+  # task-201 (requirements 1.70, REQ-CLI-11): packing the transcripts of an execution with a full hold-out run
+  @F6.4 @F6.7
+  Scenario: the pack holds none of a held-out run's files and prints how many it left out
+    Given an execution with a held-out run whose private copy holds its files
+    When its transcripts are packed with the hold-out path
+    Then the asset holds the other runs' transcripts only, and the count of the files left out is printed
+
+  @F6.4 @F6.7 @error
+  Scenario: a pack without the hold-out path is refused, and writes no asset
+    Given an execution with a held-out run
+    When its transcripts are packed without the hold-out path
+    Then the pack is refused, naming the variable, and no asset is written
+
+  @F6.4 @F6.7 @error
+  Scenario: a pack with a file `held_out` names missing from the private copy is refused, naming it
+    Given an execution with a held-out run, one of whose listed files the private copy lacks
+    When its transcripts are packed with the hold-out path
+    Then the pack is refused, naming the file, and no asset is written
+
+  @F6.4 @F6.7 @error
+  Scenario: a run marked held out whose list cannot be read is refused, never packed as public
+    Given a run marked "holdout: full" whose held-out list is not a list, with its transcript on disk
+    When its transcripts are packed
+    Then the pack is refused, naming the list, and no asset holds its transcript
+
+  @F6.4 @F6.7 @error
+  Scenario: a run marked held out with no `held_out` at all is refused
+    Given a run marked "holdout: full" whose record has no held-out list
+    When its transcripts are packed
+    Then the pack is refused, naming the list, and no asset is written
+
+  @F6.4 @F6.7 @error
+  Scenario: a `held_out` entry that leaves the run is refused, and checks no sibling run file
+    Given a run whose held-out list names another run's transcript through "..", which the private copy holds
+    When its transcripts are packed
+    Then the pack is refused, naming the entry, and no asset is written
+
+  @F6.4 @F6.7 @error
+  Scenario: a hold-out path that is the repository itself is refused, and writes no asset
+    Given a repository that has a scenarios/ directory, given as the hold-out
+    When the transcripts of an execution with a held-out run are packed
+    Then the pack is refused, naming the variable and the repository, and no asset is written

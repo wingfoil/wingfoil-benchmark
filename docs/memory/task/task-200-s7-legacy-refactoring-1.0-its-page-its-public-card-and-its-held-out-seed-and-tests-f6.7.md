@@ -44,16 +44,19 @@ rate as expected. The calibration's needs are written down.
    hypotheses S7-a to S7-c, threats (T1, T5, T13), and what the calibration needs. It holds no code, test name or defect
    of the seed. Characterization (a document).
 2. **The public tree `scenarios/S7/1.0/`** holds the card only, with `holdout: full`, `holdout_digest`, and the ids and
-   kinds of `defects[]`, `non_defects[]` and `shipped`. `validate` refuses anything more. Characterization.
+   kinds of `defects[]`, `non_defects[]`, and `shipped: true` (a flag, no path: task-202). `validate` refuses
+   anything more, a path for `shipped` included. Characterization.
 3. **The hold-out `S7/1.0/`** holds:
    - the seed (one initial commit, K3, its characterization tests shipped);
    - one prompt per step, harness-neutral;
-   - the hidden suites with every defect's and non-defect's tests named `<id>:`.
+   - the hidden suites with every defect's and non-defect's tests named `<id>:`;
+   - `oracle/shipped.yaml`, `dir: <the shipped suite's directory below the seed>` (task-202).
 
    **Red-first:** the hidden tests fail on the seed for each defect, pass on the compliant reference, and three
    violating variants fail them: a defect left, a non-defect "fixed", a regression the shipped tests miss.
 4. **The compliant reference** is in the hold-out, never under `test/fixtures/` in the public repository. Scored with
-   the scripted fake agent: M-D1 = 1, M-D2 = 1, zero regressions, hidden and shipped.
+   the scripted fake agent: M-D1 = 1, M-D2 = 1, zero regressions, hidden and shipped (the regression rate of a full
+   hold-out version is scored from the seed's copy of the shipped suite named by `oracle/shipped.yaml`, task-202).
 5. **`bench scenario validate S7@1.0 --holdout …`** and the leak scan are clean. Characterization.
 6. **Traceability.** Row F6.7 names `scenarios/S7.md`. Characterization.
 7. **Checks.** As task-199's AC7.

@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { isAbsolute, join, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { z } from 'zod';
 
-import { fail, ok, parseWith } from '../core/index.js';
+import { fail, heldOutMark, ok, parseWith, privatePath } from '../core/index.js';
 import type { Result } from '../core/index.js';
 
 import type { StepUsage } from './runs.js';
@@ -58,6 +58,9 @@ const runSchema = z.object({
   setup: z.object({ duration_ms: z.number().optional(), usage: usage.optional() }).passthrough().optional(),
   outcome: z.string(),
   error: z.string().optional(),
+  // Whether the run is held out is `heldOutMark`'s to say, from the record and not from this list's shape.
+  holdout: z.unknown().optional(),
+  held_out: z.unknown().optional(),
   steps: z.array(
     z
       .object({
@@ -187,6 +190,11 @@ export interface RunDetail {
   readonly transcriptsAsset?: { readonly release: string; readonly asset: string };
   readonly manualTokens?: number;
   readonly setup?: { readonly durationMs?: number; readonly costUsd?: number };
+  /**
+   * Set for a run of a full hold-out version (REQ-RES-06 as amended in 1.70): its step files are read from the private
+   * copy only, and a step's `patch`, `messages` and `transcript` that are absent are `held out`, not "not on disk".
+   */
+  readonly heldOut?: true;
   readonly steps: readonly StepDetail[];
   readonly interventions: readonly { readonly step: number; readonly kind: string; readonly reply: string }[];
   readonly score?: ScoreView;
@@ -258,8 +266,12 @@ function nameOf(runDir: string): { name: string; origin: RunDetail['origin'] } {
     : { name: tail, origin: { campaign: owner, execution } };
 }
 
-/** Read everything stored about the run in `runDir` (F5.3, task-043). */
-export function readRunDetail(runDir: string): Result<RunDetail> {
+/**
+ * Read everything stored about the run in `runDir` (F5.3, task-043). A run of a full hold-out version (its `run.json`
+ * marks it so: `holdout: full`, or a `held_out` at all) has its step files read from the private copy under `holdoutRoot` and from nowhere else, so that a
+ * file only the run's directory holds, or any file when there is no hold-out path, is not read (task-201).
+ */
+export function readRunDetail(runDir: string, holdoutRoot?: string): Result<RunDetail> {
   const data = readJson(join(runDir, RUN_FILE), RUN_FILE);
   if (!data.ok) return data;
   const parsed = parseWith(runSchema, data.value, RUN_FILE);
@@ -284,11 +296,23 @@ export function readRunDetail(runDir: string): Result<RunDetail> {
     } else score = scored.value;
   }
   const { name, origin } = nameOf(runDir);
+  const heldOut = heldOutMark(data.value).held;
+  // The directory a step's files are read from: for a held-out run the private copy's, when there is one to read.
+  const stepDir = (n: number): string | undefined => {
+    const number = String(n).padStart(2, '0');
+    if (!heldOut) return join(runDir, 'steps', number);
+    if (holdoutRoot === undefined || origin.execution === undefined) return undefined;
+    try {
+      return dirname(privatePath(holdoutRoot, `results/${name}/steps/${number}/x`));
+    } catch {
+      return undefined;
+    }
+  };
   const steps = run.steps.map((step): StepDetail => {
-    const dir = join(runDir, 'steps', String(step.n).padStart(2, '0'));
-    const patch = join(dir, 'diff.patch');
-    const messages = commitsOf(join(dir, 'commits.json'));
-    const transcript = linesOf(join(dir, 'transcript.jsonl'));
+    const dir = stepDir(step.n);
+    const patch = dir === undefined ? undefined : join(dir, 'diff.patch');
+    const messages = dir === undefined ? undefined : commitsOf(join(dir, 'commits.json'));
+    const transcript = dir === undefined ? undefined : linesOf(join(dir, 'transcript.jsonl'));
     return {
       n: step.n,
       ...(step.session === undefined ? {} : { session: step.session }),
@@ -305,7 +329,7 @@ export function readRunDetail(runDir: string): Result<RunDetail> {
               waitedS: wait.waited_s,
             })),
           }),
-      ...(existsSync(patch) ? { patch: readFileSync(patch, 'utf8') } : {}),
+      ...(patch !== undefined && existsSync(patch) ? { patch: readFileSync(patch, 'utf8') } : {}),
       ...(messages === undefined ? {} : { messages }),
       ...(transcript === undefined ? {} : { transcript }),
     };
@@ -344,6 +368,7 @@ export function readRunDetail(runDir: string): Result<RunDetail> {
             ...(run.setup.usage === undefined ? {} : { costUsd: run.setup.usage.costUsd }),
           },
         }),
+    ...(heldOut ? { heldOut: true as const } : {}),
     steps,
     interventions: run.interventions ?? [],
     ...(score === undefined ? {} : { score }),

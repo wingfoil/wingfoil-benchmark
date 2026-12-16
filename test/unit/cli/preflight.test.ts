@@ -45,7 +45,7 @@ function machine() {
 
 describe('campaign requirements', () => {
   it('lists what a real-agent campaign with a wingfoil harness and a hold-out needs, in order, all missing', () => {
-    expect(campaignRequirements(complete(), {})).toEqual([
+    expect(campaignRequirements(complete(), repoPath('.'), {})).toEqual([
       { variable: 'BENCH_AGENT_TOKEN_FILE', kind: 'credential file', neededBy: 'run', state: 'missing' },
       {
         variable: 'BENCH_WINGFOIL_REPO',
@@ -58,13 +58,19 @@ describe('campaign requirements', () => {
   });
 
   it('reads an empty variable as missing', () => {
-    expect(campaignRequirements(complete(), { BENCH_AGENT_TOKEN_FILE: '' })[0]?.state).toBe('missing');
+    expect(campaignRequirements(complete(), repoPath('.'), { BENCH_AGENT_TOKEN_FILE: '' })[0]?.state).toBe(
+      'missing',
+    );
   });
 
   it('says set when each names what it should', () => {
     const { token, clone, holdout } = machine();
     const env = { BENCH_AGENT_TOKEN_FILE: token, BENCH_WINGFOIL_REPO: clone, BENCH_HOLDOUT_PATH: holdout };
-    expect(campaignRequirements(complete(), env).map((r) => r.state)).toEqual(['set', 'set', 'set']);
+    expect(campaignRequirements(complete(), repoPath('.'), env).map((r) => r.state)).toEqual([
+      'set',
+      'set',
+      'set',
+    ]);
   });
 
   it('says invalid, and why, when a variable names the wrong thing, naming paths only', () => {
@@ -74,7 +80,7 @@ describe('campaign requirements', () => {
       BENCH_WINGFOIL_REPO: token,
       BENCH_HOLDOUT_PATH: join(dir, 'no-such-holdout'),
     };
-    expect(campaignRequirements(complete(), env)).toEqual([
+    expect(campaignRequirements(complete(), repoPath('.'), env)).toEqual([
       expect.objectContaining({ state: 'invalid', problem: `${clone} is not a readable file` }),
       expect.objectContaining({ state: 'invalid', problem: `${token} is not a directory` }),
       expect.objectContaining({
@@ -87,7 +93,7 @@ describe('campaign requirements', () => {
   it.skipIf(process.getuid?.() === 0)('says invalid for a token file that exists but cannot be read', () => {
     const { token } = machine();
     chmodSync(token, 0o000);
-    expect(campaignRequirements(complete(), { BENCH_AGENT_TOKEN_FILE: token })[0]).toEqual(
+    expect(campaignRequirements(complete(), repoPath('.'), { BENCH_AGENT_TOKEN_FILE: token })[0]).toEqual(
       expect.objectContaining({ state: 'invalid', problem: `${token} is not a readable file` }),
     );
   });
@@ -107,7 +113,7 @@ describe('campaign requirements', () => {
         spec: { ...spec, harnesses: { ...spec.harnesses, other: { tool: 'other-tool', version: '1.0.0' } } },
       },
     };
-    expect(campaignRequirements(withOther, {}).map((r) => r.variable)).toEqual([
+    expect(campaignRequirements(withOther, repoPath('.'), {}).map((r) => r.variable)).toEqual([
       'BENCH_AGENT_TOKEN_FILE',
       'BENCH_WINGFOIL_REPO',
       'BENCH_HOLDOUT_PATH',
@@ -115,9 +121,24 @@ describe('campaign requirements', () => {
   });
 
   it('asks the fake agent for its script, and nothing for harnesses or a hold-out it does not have', () => {
-    expect(campaignRequirements(smoke(), {})).toEqual([
+    expect(campaignRequirements(smoke(), repoPath('.'), {})).toEqual([
       { variable: 'BENCH_FAKE_SCRIPT', kind: 'fake agent script', neededBy: 'run', state: 'missing' },
     ]);
+  });
+
+  it("refuses a hold-out path that is the campaign's repository, for a run and for a score (task-201's round 2, SF B)", () => {
+    // The repository has a scenarios/ of its own: taken for the hold-out it would be the run's own private copy.
+    const repo = hxCampaign();
+    const full = checkCampaign(repo.file, { holdout: hxHoldout(), read: 'inputs' });
+    if (!full.ok) throw new Error(JSON.stringify(full.issues));
+    const env = { BENCH_HOLDOUT_PATH: repo.root };
+    const run = campaignRequirements(full.value, repo.root, env).find((r) => r.variable === HOLDOUT_VARIABLE);
+    expect(run).toMatchObject({ neededBy: 'run', state: 'invalid' });
+    expect(run?.problem).toContain('repository');
+    const score = campaignRequirements(complete(), repoPath('.'), {
+      BENCH_HOLDOUT_PATH: repoPath('.'),
+    }).find((r) => r.variable === HOLDOUT_VARIABLE);
+    expect(score).toMatchObject({ neededBy: 'score', state: 'invalid' });
   });
 
   it('asks no harness clone of a campaign that pins no harness', () => {
@@ -127,7 +148,7 @@ describe('campaign requirements', () => {
     yaml.models = { default: (yaml.models as { default: string }).default };
     const checked = checkCampaign(writeRepo(yaml).file);
     if (!checked.ok) throw new Error(JSON.stringify(checked.issues));
-    expect(campaignRequirements(checked.value, {}).map((r) => r.variable)).toEqual([
+    expect(campaignRequirements(checked.value, repoPath('.'), {}).map((r) => r.variable)).toEqual([
       'BENCH_AGENT_TOKEN_FILE',
       'BENCH_HOLDOUT_PATH',
     ]);
@@ -176,7 +197,9 @@ describe("the requirements' rows (task-197's review round 2: one source for the 
       );
     const full = checkCampaign(hxCampaign().file, { holdout: hxHoldout(), read: 'inputs' });
     if (!full.ok) throw new Error(JSON.stringify(full.issues));
-    const all = [complete(), smoke(), full.value].flatMap((campaign) => campaignRequirements(campaign, {}));
+    const all = [complete(), smoke(), full.value].flatMap((campaign) =>
+      campaignRequirements(campaign, repoPath('.'), {}),
+    );
     expect(all.filter((r) => r.variable === HOLDOUT_VARIABLE).map((r) => r.neededBy)).toEqual([
       'score',
       'run',

@@ -14,7 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 
-import { fail, ok } from '../core/index.js';
+import { fail, heldOutMark, ok, privatePath } from '../core/index.js';
 import type { Issue, ProcessPort, Result } from '../core/index.js';
 
 import { AGGREGATE_FILE } from './aggregate.js';
@@ -78,6 +78,8 @@ export interface TranscriptPack {
   readonly runsWithoutSteps: readonly string[];
   /** The review and configuring transcripts the records name and this machine no longer holds, sorted. */
   readonly missing: readonly string[];
+  /** The held-out files of full hold-out runs the asset leaves out (REQ-CLI-11 as amended in 1.70). */
+  readonly heldOut: number;
   /** The harness artifacts the runs installed (REQ-CLI-11 as amended); absent when no run installed one. */
   readonly harnesses?: HarnessPack;
 }
@@ -116,7 +118,7 @@ const REPRODUCIBLE = [
 export async function packTranscripts(
   root: string,
   execution: string,
-  options: { readonly process: ProcessPort; readonly secrets: readonly KnownSecret[] },
+  options: PackOptions,
 ): Promise<Result<TranscriptPack>> {
   try {
     return await packExecution(root, execution, options);
@@ -126,11 +128,98 @@ export async function packTranscripts(
   }
 }
 
+/** What a pack takes: the process port, the secrets to look for, and the hold-out path when there is one. */
+export interface PackOptions {
+  readonly process: ProcessPort;
+  readonly secrets: readonly KnownSecret[];
+  /** The hold-out path: a full hold-out run's private copy is checked there (REQ-CLI-11 as amended in 1.70). */
+  readonly holdout?: string;
+}
+
+/**
+ * What a run's `run.json` says of its held-out files: whether it is held out, from its own marker (`heldOutMark`) and
+ * not from a list that happens to be well formed; the paths below the run its list names; and what is wrong with the
+ * record when it is held out and its list cannot be trusted (task-201's review round 1: such a run is refused, never
+ * packed as a public one).
+ */
+function heldOutOf(
+  file: string,
+  label: string,
+): {
+  readonly held: boolean;
+  readonly listed: readonly string[];
+  readonly problems: readonly Issue[];
+} {
+  let record: unknown;
+  try {
+    record = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    // The record is read again before anything is written, and the pack is refused there, naming it: nothing is packed.
+    return { held: false, listed: [], problems: [] };
+  }
+  const mark = heldOutMark(record);
+  if (!mark.held) return { held: false, listed: [], problems: [] };
+  const at = label;
+  const raw = (record as { held_out?: unknown }).held_out;
+  if (mark.files === undefined) {
+    return {
+      held: true,
+      listed: [],
+      problems: [
+        { path: at, message: 'is held out and its held_out is not a list: its held-out files are unknown' },
+      ],
+    };
+  }
+  const bad = (Array.isArray(raw) ? raw : []).filter((entry) => !mark.files?.includes(entry as string));
+  return {
+    held: true,
+    listed: mark.files,
+    problems: bad.map((entry) => ({
+      path: at,
+      message: `held_out names ${JSON.stringify(entry)}, which is not a path below the run`,
+    })),
+  };
+}
+
+/**
+ * What a full hold-out run's pack leaves out and checks (REQ-CLI-11 as amended in 1.70): the files its `held_out` names,
+ * and an issue for each the private copy does not hold, or one for the run when there is no hold-out path.
+ */
+function heldOutCheck(
+  where: string,
+  run: string,
+  listed: readonly string[],
+  holdout: string | undefined,
+): { readonly issues: readonly Issue[] } {
+  if (holdout === undefined) {
+    return {
+      issues: [
+        {
+          path: `${where}/${run}`,
+          message:
+            'is held out in full: packing it checks its private copy, which needs the hold-out path (BENCH_HOLDOUT_PATH)',
+        },
+      ],
+    };
+  }
+  const issues = listed.flatMap((entry): Issue[] => {
+    const path = `${where}/${run}/${entry}`;
+    try {
+      return existsSync(privatePath(holdout, path))
+        ? []
+        : [{ path, message: 'is missing from the private copy' }];
+    } catch (error) {
+      return [{ path, message: (error as Error).message }];
+    }
+  });
+  return { issues };
+}
+
 /** The pack itself: what it collects, then `packCopies` on copies of it. */
 async function packExecution(
   root: string,
   execution: string,
-  options: { readonly process: ProcessPort; readonly secrets: readonly KnownSecret[] },
+  options: PackOptions,
 ): Promise<Result<TranscriptPack>> {
   const executionDir = join(root, 'results', execution);
   const where = `results/${execution}`;
@@ -158,6 +247,7 @@ async function packExecution(
   const withTranscripts: string[] = [];
   const runsWithout: string[] = [];
   const runsWithoutSteps: string[] = [];
+  let leftOut = 0;
   for (const run of runs) {
     // Before anything is listed: a link that leads nowhere would otherwise read as a transcript that is gone.
     const layout = runLayoutIssues(executionDir, relativeRun(run));
@@ -165,6 +255,22 @@ async function packExecution(
       unreadable.push(...layout);
       continue;
     }
+    // A full hold-out run's held-out files are left out, and its private copy checked (REQ-CLI-11 as amended in 1.70).
+    const record = heldOutOf(
+      join(executionDir, relativeRun(run), 'run.json'),
+      `${where}/${relativeRun(run)}/run.json`,
+    );
+    const heldOut = record.held
+      ? heldOutCheck(where, relativeRun(run), record.listed, options.holdout)
+      : undefined;
+    if (heldOut !== undefined) {
+      unreadable.push(...record.problems, ...heldOut.issues);
+      leftOut += record.listed.length;
+    }
+    // Task-201's review round 2 (SF A): a held run's directory gives the pack nothing but its closed committed list, so
+    // none of its transcripts is collected, whatever its `held_out` lists: a list that is empty, or omits a transcript,
+    // cannot make one public.
+    const keep = heldOut === undefined;
     // The run's earlier attempts first (REQ-CLI-11 as amended in 1.26, task-080), in their order, then its own.
     const attemptsDir = join(executionDir, relativeRun(run), 'attempts');
     const attempts = (existsSync(attemptsDir) ? readdirSync(attemptsDir) : [])
@@ -179,7 +285,7 @@ async function packExecution(
           (step) => `${dir}/steps/${step}/${TRANSCRIPT}`,
         );
       })
-      .filter((path) => present(join(executionDir, path)));
+      .filter((path) => keep && present(join(executionDir, path)));
     kinds.steps += own.length;
     for (const path of own) sources.set(path, join(executionDir, path));
     let held = own.length > 0;
@@ -189,10 +295,11 @@ async function packExecution(
         unreadable.push(...review.issues);
         continue;
       }
-      kinds.reviewLoops += review.value.present.length;
-      for (const path of review.value.present) sources.set(path, join(executionDir, path));
-      for (const path of review.value.absent) missing.add(`${where}/${path}`);
-      held ||= review.value.present.length > 0;
+      const reviewed = keep ? review.value.present : [];
+      kinds.reviewLoops += reviewed.length;
+      for (const path of reviewed) sources.set(path, join(executionDir, path));
+      if (keep) for (const path of review.value.absent) missing.add(`${where}/${path}`);
+      held ||= reviewed.length > 0;
     }
     const configuration = configurationRead(executionDir, relativeRun(run));
     if (!configuration.ok) unreadable.push(...configuration.issues);
@@ -211,7 +318,7 @@ async function packExecution(
       }
     }
     if (held) withTranscripts.push(run);
-    else runsWithout.push(run);
+    else if (heldOut === undefined) runsWithout.push(run);
     const ownSteps = own.filter((path) => path.startsWith(`${relativeRun(run)}/steps/`));
     if (held && ownSteps.length === 0) runsWithoutSteps.push(`${where}/${relativeRun(run)}`);
   }
@@ -245,6 +352,7 @@ async function packExecution(
       runsWithoutSteps: runsWithoutSteps.sort(),
       kinds,
       missing: [...missing].sort(),
+      heldOut: leftOut,
     };
     return await packCopies(root, executionDir, copies, aggregate, found, options);
   } finally {
@@ -266,10 +374,11 @@ async function packCopies(
     readonly runsWithoutSteps: readonly string[];
     readonly kinds: TranscriptKinds;
     readonly missing: readonly string[];
+    readonly heldOut: number;
   },
-  options: { readonly process: ProcessPort; readonly secrets: readonly KnownSecret[] },
+  options: PackOptions,
 ): Promise<Result<TranscriptPack>> {
-  const { paths, runs, withTranscripts, runsWithout, runsWithoutSteps, kinds, missing } = found;
+  const { paths, runs, withTranscripts, runsWithout, runsWithoutSteps, kinds, missing, heldOut } = found;
   const relativeRun = (run: string) => run.split('/').slice(2).join('/');
   const issues: Issue[] = [];
   for (const path of paths) {
@@ -402,6 +511,7 @@ async function packCopies(
     runsWithout,
     runsWithoutSteps,
     missing,
+    heldOut,
     ...(harnesses.value === undefined ? {} : { harnesses: harnesses.value }),
   });
 }
