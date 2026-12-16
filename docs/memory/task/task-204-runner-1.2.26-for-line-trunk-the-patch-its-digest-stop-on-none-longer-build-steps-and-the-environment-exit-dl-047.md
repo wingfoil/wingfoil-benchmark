@@ -44,7 +44,8 @@ runs; it is governance, not part of W22's "Ends with".
 5. **The environment exit** (red first). The full-suites live check exits 75 and prints a line starting with
    `environment:` when the 40-minute `timeout` stops the suites (exit 124 or 137 from `timeout`), and when another run
    holds the suites' lock; a red stage still makes it fail through `scripts/full-suites-gate.sh` as today, and a green
-   run still passes. Tests in `test/unit/scripts/full-suites.test.ts` and the config test.
+   run still passes. The exit and its line reach the review step's prompt; runner-1.2.26 halts the line on them for
+   bound checks only (review round 1), so no halt is expected here. Tests in `test/unit/scripts/full-suites.test.ts` and the config test.
 6. **The configuration** (characterization). `node scripts/runner/run.mjs --check-config` answers ok with the home's
    `config/runner.local.yaml` in place. The token file is the approver's: the task writes no credential and no machine
    path; `config/runner.local.example.yaml` shows the key with a placeholder path.
@@ -103,3 +104,22 @@ Built on 2026-12-16 in the approver's session, on branch `task/task-204-runner-1
   `credentials.claude_token_file` commented, with a placeholder path; the local-file test allows that one key.
 - **AC7, checks.** `npm run -s lint` green; `npm run -s typecheck`: only bug-058's 4 errors in `scripts/exec-bits.mjs`;
   `node scripts/checks/governance-valid.mjs`: ok. The full suites and the independent review follow.
+- **Full suites.** Green at `c7c13e1b` (`task_task-204-runner-1.2.26-c7c13e1b-130614.txt`: LINT 0 TEST 0 BUILD 0 BIN 0
+  DOCKER 0 RUNNER 0), run by the approver's session with the line idle.
+
+### Review round 1 (independent read-only agent, 2026-12-16, on `77c626d1..c7c13e1b`)
+
+- **Blocker, the documented effect.** Runner-1.2.26 applies `environmentFault` to bound pre/post checks only
+  (`scripts/runner/run.mjs` around line 971); `runLiveChecks` (around line 742) returns name, status and tail, and sets
+  no environment flag, so `env=1` is never recorded for a live check and the line does not halt on its exit 75. The
+  reviewer's prompt shows `full-suites: FAILED (exit 75)` with the `environment:` line. Checked by the approver's
+  session in the code. The comments of the branch, plan-013's assessment and dl-047 said the line would halt.
+- **Should-fix:** none in the code. **Nits:** a held lock no longer falls through to the gate (the Design's choice);
+  "the machine load" for "the machine's load" (a single-quoted YAML string); `work-item.start` called "the fixer"
+  (dl-047's word).
+- **Checks of the reviewer:** patch and digest ok, red first seen (5 failed, 38 passed at `77c626d1`), lint green,
+  typecheck only bug-058, runner tests 217 passed 0 failed 1 skipped, governance-valid ok.
+- **The approver's ruling (2026-12-16):** keep the exit 75 (the reviewer sees the reason), correct the comments and the
+  texts, amend dl-047, and ask the runner, with the approver's OK, for the environment halt on live checks.
+  Comments corrected in `23089ccc`; plan-013 and this task corrected on the trunk; dl-047's amendment is the
+  approver's (`memory amend`).

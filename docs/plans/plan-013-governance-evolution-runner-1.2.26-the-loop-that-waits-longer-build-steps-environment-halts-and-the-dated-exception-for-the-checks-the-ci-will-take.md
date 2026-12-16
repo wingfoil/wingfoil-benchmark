@@ -45,11 +45,13 @@ It does two things the approver chose on 2026-12-16 to settle in one run:
   - `limits.step_timeout_phases` (1.2.22): 90 minutes for `work-item.build` and `work-item.start` (the build and the
     fixer), 45 for every other phase. N-108, N-111 and N-121 were build or fixer steps stopped at 45 minutes with their
     work uncommitted. Each value stays under `limits.lock_stale_minutes` (120);
-  - an environment halt from the full-suites live check (1.2.26): when the suites cannot judge the code because of the
-    machine (the 40-minute `timeout` reached under load, or another run holding the suites' lock), the check prints
-    `environment: <why>` and exits 75, and the runner halts the line with `halt-trunk-environment` instead of counting a
-    failure of the code. On 2026-12-14 (task-198) and 2026-12-15 (task-201) the suites stopped at 40 minutes under
-    load, and the review rounds read that as a red;
+  - an environment exit from the full-suites live check: when the suites cannot judge the code because of the machine
+    (the 40-minute `timeout` reached under load, or another run holding the suites' lock), the check prints
+    `environment: <why>` and exits 75, so the review step's prompt shows the exit and its reason instead of a gate's red.
+    On 2026-12-14 (task-198) and 2026-12-15 (task-201) the suites stopped at 40 minutes under load, and the review
+    rounds read that as a red. **Corrected by task-204's review round 1 (2026-12-16):** runner-1.2.26 halts the line with
+    `halt-trunk-environment` on an environment fault of a *bound* check only (`run.mjs`, `environmentFault`); a live
+    check's exit reaches the reviewer and does not halt. The halt for live checks is asked of the runner;
   - the Claude token from a file (1.2.26): `credentials.claude_token_file` in the home's git-ignored
     `config/runner.local.yaml`, the token made by the approver with `claude setup-token` and kept outside every
     repository. Nothing about it goes into a tracked file; `run.mjs --doctor` checks the file, never its content.
