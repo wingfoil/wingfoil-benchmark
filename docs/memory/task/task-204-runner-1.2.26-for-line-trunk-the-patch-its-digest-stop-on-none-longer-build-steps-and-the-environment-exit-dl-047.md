@@ -2,7 +2,7 @@
 id: task-204-runner-1.2.26-for-line-trunk-the-patch-its-digest-stop-on-none-longer-build-steps-and-the-environment-exit-dl-047
 type: task
 title: "Runner-1.2.26 for line trunk: the patch, its digest, stop_on none, longer build steps and the environment exit (dl-047)"
-status: draft
+status: pending
 release: v0.4
 wave: W22
 features: []
