@@ -9,6 +9,7 @@ export {
   cardSchema,
   checkFileSchema,
   heldOutPaths,
+  heldOutShippedSchema,
   HOLDOUT_MODES,
   PROFILES,
   SCENARIO_ID,

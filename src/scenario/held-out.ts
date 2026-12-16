@@ -47,6 +47,14 @@ export function heldOutCheckFile(id: string): string {
 }
 
 /**
+ * The shipped suite's entry, relative to the held-out version directory: `oracle/shipped.yaml`, a file
+ * `dir: <path below the seed>` (task-202). A card says only that a shipped suite exists; the directory is a seed path.
+ */
+export function heldOutShippedFile(): string {
+  return `${HELD_OUT_LAYOUT.oracle}/shipped.yaml`;
+}
+
+/**
  * The two digests of a held-out version (REQ-FMT-04 as amended in 1.70 (a)), each as `holdoutHash` takes an addition's:
  * the SHA-256 of one `<sha256 of the bytes>  <path>` line per file, paths relative to the version directory in
  * code-unit order. `inputs` is over `seed/` and `prompts/`, `oracle` over `oracle/`. A directory missing digests as
