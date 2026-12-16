@@ -42,8 +42,9 @@ was filed; it is governance, not part of W22's "Ends with".
    key or a push workflow, whichever the runner of that day supports. The design names the choice and why.
 3. **The review waits for the CI.** The `full-suites` live check becomes a wait on the CI run of the step's head commit
    (`gh run watch --exit-status`, within `limits.step_timeout_minutes`), or the runner's own CI check if the runner has
-   one by then. A missing run or a CI outage exits 75 with `environment: <why>` (dl-047, task-204), not as a red of the
-   code.
+   one by then. A missing run or a CI outage exits 75 with `environment: <why>` (dl-047 as amended, task-204), not as a red
+   of the code: the review step reads the exit and its reason. Runner-1.2.26 halts the line on that exit for bound
+   checks only; if the runner of that day halts on a live check's exit too (asked on 2026-12-16), the line halts.
 4. **The integration test.** `integration.test_command` waits for the same run, or the notes show it under 5 minutes
    per round over a week of the journal.
 5. **The figures.** The notes give each stage's time on GitHub's runners next to the local figures of plan-013, and
@@ -61,3 +62,7 @@ origin and whether a CI check of its own exists. The stage times of plan-013 (ta
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Built in the approver's session, as task-196 and task-204 (the approver's ruling of 2026-12-16): it changes
+`config/runner.yaml`'s live check and needs task branches on origin, which no runner role pushes. It stays `pending`
+while it is built, so the running loop leaves it alone; the triage comes with the review.
