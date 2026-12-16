@@ -7,7 +7,7 @@
 # sleeps). Each branch's log is $WFB_OUT/<date>/<branch>-<commit>-<hhmmss>.txt, never overwritten; summary.txt gets a
 # line per branch: the commit the run started on, DIRTY when the worktree had changes not committed, GIT-ERROR when
 # git could not say, each stage's exit code (`-` for a stage the branch does not have) and the log's name. A run
-# holds a lock, and a second one runs nothing.
+# holds a lock, and a second one runs nothing and exits 75 (task-204).
 # No agent, no credential.
 # Usage: scripts/full-suites.sh [branch…]
 set -uo pipefail
@@ -34,7 +34,13 @@ if [ -z "${BENCH_WINGFOIL_REPO:-}" ] && [ -f "$MAIN/config/siblings.local.yaml" 
 fi
 DAY_DIR="$OUT/$(date +%F)"; mkdir -p "$DAY_DIR"; SUMMARY="$DAY_DIR/summary.txt"
 exec 9> "$OUT/.lock"
-flock -n 9 || { echo "$(date -Is) another full-suites run is in progress" | tee -a "$SUMMARY"; exit 0; }
+# Exit 75 with an `environment:` line: the suites did not judge the code, and the runner's live check halts the line
+# instead of reading a red (1.2.26, dl-047, task-204).
+flock -n 9 || {
+  echo "$(date -Is) another full-suites run is in progress" >> "$SUMMARY"
+  echo "environment: another full-suites run holds the lock"
+  exit 75
+}
 if [ -n "${BENCH_WINGFOIL_REPO:-}" ]; then
   export BENCH_WINGFOIL_REPO
 else

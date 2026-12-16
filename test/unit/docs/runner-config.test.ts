@@ -213,8 +213,9 @@ describe('the runner launches only what spends nothing and the release does not 
     // ran on (full-suites-gate.sh): four of fourteen decisions only asked for it (N-088). The runner runs it
     // in the task's worktree before each review step and writes the outcome in the step's prompt. The script is niced and
     // takes the WingFoil clone from the main checkout's git-ignored config/siblings.local.yaml: no machine path here.
-    // full-suites.sh exits 0 whatever its stages gave, and when another run holds its lock: the gate after it is what
-    // makes the live check fail on a red stage, a held lock or a missing worktree (round 1, blocker). `timeout`
+    // full-suites.sh exits 0 whatever its stages gave: the gate after it is what makes the live check fail on a red
+    // stage or a missing worktree (round 1, blocker). A held lock (full-suites.sh exits 75) and the 40 minutes run out
+    // are the machine's, not the code's: the check exits 75 with an `environment:` line (task-204, dl-047). `timeout`
     // signals the whole process group, so a run past 40 minutes leaves no niced npm or vitest behind, under the
     // runner's own limit of limits.step_timeout_minutes (45).
     expect(config.live_checks, 'live_checks').toEqual([
