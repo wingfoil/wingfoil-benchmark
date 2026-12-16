@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // The approver's command for a gate (directive runner): it checks again that the gate is what the
 // notice says, then runs the project's own verb. Never run by an agent: it refuses an agent's shell.
-// Usage: node scripts/runner/gate.mjs --line <line> <N-id> --reason "<ruling>" [--reject] [--unsigned <seal>] [--config <file>]
+// Usage: node scripts/runner/gate.mjs --line <line> <N-id> --reason "<ruling>" [--reject] [--unsigned <seal>] [--wait] [--config <file>]
 // An element: --element <id> --reason "<ruling>" [--reject | --amend [--diff <sha>]] [--expect <status>]
 // Container mode (its caller only, with WINGFOIL_RUNNER_CONTAINER=1): --container, and --step <instance>/<step key>
 // in place of the N-id for a gate.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
@@ -29,7 +29,7 @@ const stepRef = arg('--step');
 const reason = arg('--reason');
 const lineName = arg('--line');
 if ([id, element, stepRef].filter(Boolean).length !== 1 || !reason?.trim() || !lineName) {
-  stop('usage: gate.mjs --line <line> <N-id> --reason "<ruling>" [--reject]\n       gate.mjs --line <line> --element <id> --reason "<ruling>" [--reject | --amend] [--expect <status>]\n       gate.mjs --container --line <line> --step <instance>/<step key> --reason "<ruling>" [--reject]');
+  stop('usage: gate.mjs --line <line> <N-id> --reason "<ruling>" [--reject] [--wait]\n       gate.mjs --line <line> --element <id> --reason "<ruling>" [--reject | --amend] [--expect <status>] [--expect-head <commit>]\n       gate.mjs --container --line <line> --step <instance>/<step key> --reason "<ruling>" [--reject]');
 }
 if (element && !lib.safeId(element)) stop(`${element} is not a plain element id`);
 if (process.argv.includes('--amend') && !element) stop('--amend is a verb on an element: use --element <id>, never a notice');
@@ -67,7 +67,28 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { retu
 const lockLimits = { staleMinutes: config.limits?.lock_stale_minutes ?? 120, alive };
 if (lib.liveLock(join(co, '.git', lib.markName('.lock', true)), lockLimits)) stop(`a run of line ${lineName} by an older runner holds ${lib.markName('.lock', true)}: try again when it ends`);
 if (existsSync(lockFile) && !lib.liveLock(lockFile, lockLimits)) rmSync(lockFile, { force: true });
-try { writeFileSync(lockFile, JSON.stringify({ pid: process.pid, started: new Date().toISOString(), gate: id ?? element ?? stepRef }), { flag: 'wx' }); } catch { stop(`a run of line ${lineName} is in progress: try again when it ends`); }
+// --wait (1.2.22, a project's request): instead of refusing while a step runs, leave a mark the loop reads (it starts no
+// new run of the line) and take the lock when the step ends; given up after limits.lock_stale_minutes.
+const WAIT = process.argv.includes('--wait');
+const takeLock = () => { try { writeFileSync(lockFile, JSON.stringify({ pid: process.pid, started: new Date().toISOString(), gate: id ?? element ?? stepRef }), { flag: 'wx' }); return true; } catch { return false; } };
+let locked = takeLock();
+if (!locked && WAIT && !CONTAINER) {
+  const project = JSON.parse(readFileSync(join(HOME, 'package.json'), 'utf8')).name;
+  const mark = lib.gateWaitFile(project, lineName);
+  mkdirSync(dirname(mark), { recursive: true, mode: 0o700 });
+  writeFileSync(mark, JSON.stringify({ pid: process.pid, started: new Date().toISOString() }), { mode: 0o600 });
+  process.on('exit', () => { try { if (lib.lockOf(readFileSync(mark, 'utf8'))?.pid === process.pid) rmSync(mark, { force: true }); } catch { /* gone */ } });
+  for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => process.exit(130));
+  say(`a run of line ${lineName} is in progress: the gate waits for it to end (the loop starts no new run meanwhile; Ctrl-C gives up)`);
+  const until = Date.now() + lockLimits.staleMinutes * 60000;
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  while (!locked && Date.now() < until) {
+    Atomics.wait(pause, 0, 0, 3000);
+    if (existsSync(lockFile) && !lib.liveLock(lockFile, lockLimits)) rmSync(lockFile, { force: true });
+    locked = takeLock();
+  }
+}
+if (!locked) stop(`a run of line ${lineName} is in progress: try again when it ends${WAIT ? '' : ', or add --wait'}`);
 process.on('exit', () => rmSync(lockFile, { force: true }));
 // In container mode only the home's drift from the trusted ref is the caller's (1.2.2, C-2), as in run.mjs.
 const homeProblems = lib.homeTrustProblems({ config, home: HOME, repo: REPO, git: (args) => spawnSync('git', ['-C', HOME, ...args], { encoding: 'utf8' }), drift: !CONTAINER });
@@ -93,6 +114,24 @@ const noticesPath = join(co, set.notices);
 // Every container ruling says so inside its signature, and governance never reads one (1.2.2, C-1).
 const ledger = (entry) => lib.appendLedger(project, { line: lineName, ...entry, container: CONTAINER || undefined });
 
+// The checkout is brought level with origin before the ruling is written (1.2.24, R6): an approver's push
+// made a moment before otherwise meets the ruling's commit at the runner's next sync, as a merge. Only
+// from the home's own origin, only a fast-forward, under the line's lock; otherwise the ruling is
+// written as before and the runner's sync merges it, signed.
+{
+  const originOf = (dir) => spawnSync('git', ['-C', dir, 'remote', 'get-url', 'origin'], { encoding: 'utf8' }).stdout.trim();
+  const own = originOf(co);
+  if (!CONTAINER && own && own === originOf(HOME) && git('rev-parse', '--abbrev-ref', 'HEAD') === line.branch) {
+    judgeCheckout();
+    const fetched = spawnSync('git', ['-C', co, 'fetch', '-q', 'origin'], { encoding: 'utf8', timeout: 120000 });
+    const behind = fetched.status === 0 ? git('rev-list', '--count', `HEAD..origin/${line.branch}`) : '';
+    if (fetched.status !== 0) say(`origin was not fetched (${(fetched.stderr || 'timed out').trim().split('\n')[0]}): the ruling is written on the checkout as it is`);
+    else if (behind && behind !== '0') {
+      const ff = spawnSync('git', ['-C', co, 'merge', '-q', '--ff-only', `origin/${line.branch}`], { encoding: 'utf8' });
+      say(ff.status === 0 ? `the checkout is brought level with origin/${line.branch} (${behind} commit(s)) before the ruling` : `the checkout and origin/${line.branch} diverge: the ruling is written here, and the runner's next sync merges them`);
+    }
+  }
+}
 const noticesText = readFileSync(noticesPath, 'utf8');
 // An N-id names one notice only, and a ruling binds to the notice the runner opened and signed
 // in the ledger, never to text an agent wrote in the checkout (1.2.3, F-1).
@@ -176,6 +215,16 @@ if (kind === 'element') {
     try { status = JSON.parse(history.stdout.slice(history.stdout.indexOf('{'))).entries.filter((e) => e.to).at(-1)?.to ?? null; } catch { status = null; }
     if (status !== expect) stop(`${element} is ${status ?? 'unknown'}, not ${expect}: nothing done`);
   }
+  const expectHead = arg('--expect-head');
+  if (expectHead) {
+    // The head the approver read (1.2.25, a project's request): after --wait the element may have changed; the ruling
+    // is refused when its file differs from that commit's.
+    if (!/^[0-9a-f]{7,40}$/i.test(expectHead)) stop(`--expect-head ${expectHead} is not a commit id`);
+    const file = lib.ownMemoryFile(memoryYaml, tracked, element);
+    if (!file) stop(`${element} has no single Memory file in ${co}: --expect-head cannot be checked`);
+    if (spawnSync('git', ['-C', co, 'cat-file', '-e', `${expectHead}^{commit}`]).status !== 0) stop(`--expect-head ${expectHead} is not a commit of ${co}`);
+    if (spawnSync('git', ['-C', co, 'diff', '--quiet', expectHead, 'HEAD', '--', file]).status !== 0) stop(`${element} changed since ${expectHead} (${file}): read it again before ruling; nothing done`);
+  }
   const verb = amend ? 'amend' : reject ? 'reject' : 'approve';
   const run = runCli(['memory', verb, element, '--reason', reason.trim()], { stdio: 'inherit' });
   if (run.status !== 0) stop(`wingfoil memory ${verb} ${element} failed (exit ${run.status})`);
@@ -220,7 +269,8 @@ if (kind === 'confirm') {
 
 const status = runCli(['workflow', 'status', '--format', 'json'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 const wanted = entry ? entry.key : `gate-${lineName}-${stepRef.replace('/', '-')}`;
-const step = lib.frontier(JSON.parse(status.stdout)).steps.find((s) => lib.gateKey(lineName, s) === wanted && lib.waitsForApprover(s));
+// A phase with approval: whose agent is done waits here too (1.2.25): WingFoil 0.3.2 does not say it awaits.
+const step = lib.markApprovalDue(lib.frontier(JSON.parse(status.stdout)).steps, lib.ledgerForMode(lib.readLedger(project), CONTAINER), lineName).find((s) => lib.gateKey(lineName, s) === wanted && lib.waitsForApprover(s));
 if (!step) stop(`${id ?? stepRef} no longer waits: ${wanted} is not on the frontier`);
 
 for (const argv of lib.gateArgv(step, reason, { reject })) {

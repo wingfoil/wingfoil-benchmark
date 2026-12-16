@@ -198,11 +198,13 @@ describe('scripts/full-suites.sh (dl-016, task-075)', () => {
     ).toBe(true);
   });
 
-  it('runs nothing while another run holds the lock', () => {
+  it('runs nothing while another run holds the lock, and says so as an environment exit (task-204, dl-047)', () => {
     const { out, calls, env } = fixture();
     mkdirSync(out, { recursive: true });
     const held = spawnSync('flock', [join(out, '.lock'), 'bash', SCRIPT], { env, encoding: 'utf8' });
-    expect(held.status, held.stderr).toBe(0);
+    // 75 with an `environment:` line: the runner's live check halts the line instead of reading a red (1.2.26).
+    expect(held.status, held.stderr).toBe(75);
+    expect(held.stdout).toMatch(/^environment: another full-suites run holds the lock/m);
     expect(existsSync(calls)).toBe(false);
     expect(readFileSync(join(day(out), 'summary.txt'), 'utf8')).toContain(
       'another full-suites run is in progress',

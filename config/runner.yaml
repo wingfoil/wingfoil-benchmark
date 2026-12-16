@@ -12,6 +12,9 @@ notices:
 limits:
   lock_stale_minutes: 120
   step_timeout_minutes: 45
+  # The build and the fixer get 90 minutes (1.2.22, dl-047, task-204): N-108, N-111 and N-121 stopped at 45 with their
+  # work uncommitted. Each value stays under lock_stale_minutes.
+  step_timeout_phases: { work-item.build: 90, work-item.start: 90 }
   errors_in_a_row: 3
   review_rejections: 2
   max_load: 0.8
@@ -49,20 +52,24 @@ launch:
 # rule 5 of the code-review directive wants a green line at the commit the suites ran on. The runner runs this outside
 # the sandbox, in the task's worktree, before each work-item.review step, and writes the outcome (passed, or failed
 # with its last 20 lines) in the step's prompt; it does not hold the step. The suites exit 0 whatever their stages
-# gave, and when another run holds their lock, so the check's exit is scripts/full-suites-gate.sh's: green only with a
+# gave, so the check's exit is scripts/full-suites-gate.sh's: green only with a
 # line for the branch's HEAD, every stage 0, from this run or an earlier one at the same commit. The round's notes are
 # committed after the check, so the gate is red at the moved HEAD and the runner's submit after the review does not
 # run it again: the check, at the commit the review read, is rule 5's proof. `timeout` signals the whole process group
 # at 40 minutes, under limits.step_timeout_minutes, so no niced npm or vitest outlives the check (docker's containers
-# are dockerd's). The script is niced, at idle I/O priority, vitest with 2 workers, and reads the WingFoil clone from
-# the main checkout's git-ignored config/siblings.local.yaml (task-179), so nothing here names this machine.
+# are dockerd's). When the machine, not the code, stops the suites (the 40 minutes run out, or another run holds their
+# lock and full-suites.sh exits 75), the check prints an `environment:` line and exits 75, so the review step's prompt
+# shows the exit and its reason instead of a gate's red (dl-047 as amended, task-204). Runner-1.2.26 halts the line on
+# an environment fault of a bound check only, not of a live check: that halt is asked of the runner. The script is
+# niced, at idle I/O priority, vitest with 2 workers, and reads the WingFoil clone from the main checkout's git-ignored
+# config/siblings.local.yaml (task-179), so nothing here names this machine.
 live_checks:
   - name: full-suites
     steps: [work-item.review]
     run:
       - bash
       - -c
-      - 'b="$(git branch --show-current)"; timeout --kill-after=2m 40m scripts/full-suites.sh "$b"; exec scripts/full-suites-gate.sh "$b"'
+      - 'b="$(git branch --show-current)"; timeout --kill-after=2m 40m scripts/full-suites.sh "$b"; rc=$?; case "$rc" in 124 | 137) echo "environment: the full suites ran past 40 minutes (the machine load), no summary for $b"; exit 75 ;; 75) exit 75 ;; esac; exec scripts/full-suites-gate.sh "$b"'
 phases:
   integrate:
     - work-item.done
@@ -97,11 +104,12 @@ permissions:
       - WebFetch
     reviewer:
       - WebFetch
-# The runner's own loop (runner-1.2.10/1.2.11, `run.mjs --line trunk --watch`, replacing the console loop): it stops
-# only on a notice that holds the line, a halt or no work left, never on a gate. ignore_notices matters only if stop_on
-# becomes open: failures wait for their own fix.
+# The runner's own loop (runner-1.2.10/1.2.11, `run.mjs --line trunk --watch`, replacing the console loop): it never
+# stops on a gate. With stop_on: none (1.2.20, dl-047, task-204) a halt or a notice that holds the line makes it wait,
+# and it starts again on its own after --resume or the decision; --max-hours and the stop file still end it.
+# ignore_notices matters only if stop_on becomes open: failures wait for their own fix.
 loop:
-  stop_on: line
+  stop_on: none
   ignore_notices:
     - failure-
 # What a role may write (the package's setting at runner-1.2.2): a reviewer only the task's notes and docs, its other

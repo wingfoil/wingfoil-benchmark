@@ -3,8 +3,10 @@
 // not own: never campaign-cycle, never the release slot (and no step that includes it), and never `*`. The real-agent
 // check is retired (dl-044): declared, so that plan-006's records stay evidence, and never launched. The runner signs
 // as its own identity, which can never approve.
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -33,7 +35,11 @@ type RunnerConfig = {
   push?: boolean;
   weekly_mains?: string[];
   live_checks?: { name?: string; steps?: string[]; run?: string[]; env?: unknown }[];
-  limits?: { step_timeout_minutes?: number };
+  limits?: {
+    step_timeout_minutes?: number;
+    step_timeout_phases?: Record<string, number>;
+    lock_stale_minutes?: number;
+  };
   life_cycle_start?: unknown;
   integration?: { setup_command?: unknown; install_scripts?: boolean };
   roles?: Record<string, string>;
@@ -75,8 +81,13 @@ const workflows = new Map(
 
 /** The workflows the runner must never launch: those that spend (campaign-cycle) or that the release owns. */
 const OWNED = new Set(['campaign-cycle', 'release']);
-/** runner-1.2.19's manifest digest, as dl-046 approved it and its tag publishes it. */
-const RUNNER_DIGEST = 'sha256:d39042ccde3d9fa4465f5c7ea945acb59a83b1a7accd8b241cbb23f311d7fc9c';
+/** runner-1.2.26's manifest digest, as dl-047 approved it and its tag publishes it. */
+const RUNNER_DIGEST = 'sha256:55392f477baf352f5db43b85875690c16372faf0618f21d56310e5439f8b7fcb';
+/** The full suites' live check (task-189, dl-044), with task-204's environment exit (dl-047). */
+const FULL_SUITES_CHECK =
+  'b="$(git branch --show-current)"; timeout --kill-after=2m 40m scripts/full-suites.sh "$b"; rc=$?; ' +
+  'case "$rc" in 124 | 137) echo "environment: the full suites ran past 40 minutes (the machine load), no summary for $b"; exit 75 ;; ' +
+  '75) exit 75 ;; esac; exec scripts/full-suites-gate.sh "$b"';
 
 /** Whether a workflow is owned or includes, at any depth, one that is. */
 function reachesOwned(name: string, seen = new Set<string>()): boolean {
@@ -178,9 +189,10 @@ describe('the runner launches only what spends nothing and the release does not 
   });
 
   it("runs the runner's own loop past the gates, and launches nothing that 1.2.9-1.2.11 add (task-183)", () => {
-    // --watch (1.2.10) stops on a notice that holds the line, never on a gate. ignore_notices matters only under
-    // stop_on: open, which would stop on every gate (1.2.11 matches anywhere in a key; an ASCII @).
-    expect(config.loop?.stop_on, 'loop.stop_on').toBe('line');
+    // --watch (1.2.10) never stops on a gate. With stop_on: none (1.2.20, dl-047, task-204) a halt or a notice that
+    // holds the line makes it wait, and it starts again on its own after --resume or the decision. ignore_notices
+    // matters only under stop_on: open, which would stop on every gate (1.2.11 matches anywhere in a key).
+    expect(config.loop?.stop_on, 'loop.stop_on').toBe('none');
     // The real-agent check opens no gate any more (dl-044), so only the failures are kept out of a stop.
     expect(config.loop?.ignore_notices, 'loop.ignore_notices').toEqual(['failure-']);
     expect(config.loop?.max_parallel, 'loop.max_parallel: one line').toBeUndefined();
@@ -201,19 +213,16 @@ describe('the runner launches only what spends nothing and the release does not 
     // ran on (full-suites-gate.sh): four of fourteen decisions only asked for it (N-088). The runner runs it
     // in the task's worktree before each review step and writes the outcome in the step's prompt. The script is niced and
     // takes the WingFoil clone from the main checkout's git-ignored config/siblings.local.yaml: no machine path here.
-    // full-suites.sh exits 0 whatever its stages gave, and when another run holds its lock: the gate after it is what
-    // makes the live check fail on a red stage, a held lock or a missing worktree (round 1, blocker). `timeout`
+    // full-suites.sh exits 0 whatever its stages gave: the gate after it is what makes the live check fail on a red
+    // stage or a missing worktree (round 1, blocker). A held lock (full-suites.sh exits 75) and the 40 minutes run out
+    // are the machine's, not the code's: the check exits 75 with an `environment:` line (task-204, dl-047). `timeout`
     // signals the whole process group, so a run past 40 minutes leaves no niced npm or vitest behind, under the
     // runner's own limit of limits.step_timeout_minutes (45).
     expect(config.live_checks, 'live_checks').toEqual([
       {
         name: 'full-suites',
         steps: ['work-item.review'],
-        run: [
-          'bash',
-          '-c',
-          'b="$(git branch --show-current)"; timeout --kill-after=2m 40m scripts/full-suites.sh "$b"; exec scripts/full-suites-gate.sh "$b"',
-        ],
+        run: ['bash', '-c', FULL_SUITES_CHECK],
       },
     ]);
     expect(
@@ -226,19 +235,75 @@ describe('the runner launches only what spends nothing and the release does not 
     ).toBe(true);
   });
 
+  it('gives the build and the fixer 90 minutes and every other phase 45, under the stale-lock age (task-204, dl-047)', () => {
+    // N-108, N-111 and N-121 were build or fixer steps stopped at 45 minutes with their work uncommitted (1.2.22).
+    expect(config.limits?.step_timeout_minutes, 'limits.step_timeout_minutes').toBe(45);
+    expect(config.limits?.step_timeout_phases, 'limits.step_timeout_phases').toEqual({
+      'work-item.build': 90,
+      'work-item.start': 90,
+    });
+    for (const [phase, minutes] of Object.entries(config.limits?.step_timeout_phases ?? {})) {
+      expect(
+        steps.some((step) => step.step === phase),
+        `${phase} names a step`,
+      ).toBe(true);
+      expect(minutes, `${phase} under limits.lock_stale_minutes`).toBeLessThan(
+        config.limits?.lock_stale_minutes ?? 0,
+      );
+    }
+  });
+
+  describe("the full suites' live check says when the machine, not the code, stopped them (task-204, dl-047)", () => {
+    // Runs the configured command in a repository whose two scripts are stubs: full-suites.sh exits with the code
+    // given (124 is timeout's own code when the 40 minutes run out, 137 its kill; any other code passes through it), and
+    // the gate exits with its own. Exit 75 with an `environment:` line tells the review step that the machine, not the
+    // code, stopped the suites (dl-047 as amended); runner-1.2.26 halts the line on it for bound checks only.
+    function runCheck(suites: number, gate: number) {
+      const root = mkdtempSync(join(tmpdir(), 'wfb-live-check-'));
+      const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+      git('init', '-q', '-b', 'task/x');
+      mkdirSync(join(root, 'scripts'));
+      for (const [name, code] of [
+        ['full-suites.sh', suites],
+        ['full-suites-gate.sh', gate],
+      ] as const) {
+        writeFileSync(join(root, 'scripts', name), `#!/usr/bin/env bash\nexit ${code}\n`);
+        chmodSync(join(root, 'scripts', name), 0o755);
+      }
+      return spawnSync('bash', ['-c', FULL_SUITES_CHECK], { cwd: root, encoding: 'utf8' });
+    }
+
+    it('exits 75 with an environment line when the 40 minutes run out', () => {
+      for (const code of [124, 137]) {
+        const result = runCheck(code, 0);
+        expect(result.status, `timeout exit ${code}`).toBe(75);
+        expect(result.stdout).toMatch(/^environment: .*40 minutes/m);
+      }
+    });
+
+    it('exits 75 when full-suites.sh says another run holds its lock', () => {
+      expect(runCheck(75, 0).status).toBe(75);
+    });
+
+    it('leaves a red or a green to the gate, as before', () => {
+      expect(runCheck(0, 1).status).toBe(1);
+      expect(runCheck(0, 0).status).toBe(0);
+    });
+  });
+
   it("bounds the line's weekly spend at the approver's budget (task-188, dl-043)", () => {
     // The runner launches nothing on a line once its weighted tokens of the ISO week reach this (N-086, 2026-W49).
     // 20000000 was task-177's provisional value; a change of the budget is a reviewed change, through dl-043's route.
     expect(config.lines?.trunk?.weekly_token_budget, 'lines.trunk.weekly_token_budget').toBe(30000000);
   });
 
-  it("runs runner-1.2.19, whose common files match dl-046's digest (task-196)", () => {
+  it("runs runner-1.2.26, whose common files match dl-047's digest (task-204)", () => {
     // The runner's tag and patch are checked once, at the update; this pins what was checked, so that a file changed
     // under scripts/runner/ without a new update is a red test. A later version goes through governance-evolution.
     expect(
       readFileSync(repoPath('scripts', 'runner', 'VERSION'), 'utf8').trim(),
       'scripts/runner/VERSION',
-    ).toBe('1.2.19');
+    ).toBe('1.2.26');
     const check = execFileSync(
       process.execPath,
       [repoPath('scripts', 'runner', 'manifest.mjs'), '--check', '--digest', RUNNER_DIGEST],
@@ -257,10 +322,16 @@ describe('the runner launches only what spends nothing and the release does not 
       const local = load(file) as {
         lines?: Record<string, Record<string, unknown>>;
         paths?: Record<string, unknown>;
+        credentials?: Record<string, unknown>;
       };
       expect(
-        Object.keys(local).filter((key) => key !== 'lines' && key !== 'paths'),
+        Object.keys(local).filter((key) => !['lines', 'paths', 'credentials'].includes(key)),
         file,
+      ).toEqual([]);
+      // credentials.claude_token_file (1.2.26, dl-047): a path to a file outside every repository, never a token.
+      expect(
+        Object.keys(local.credentials ?? {}).filter((key) => key !== 'claude_token_file'),
+        `${file}: credentials`,
       ).toEqual([]);
       for (const [name, line] of Object.entries(local.lines ?? {})) {
         expect(
