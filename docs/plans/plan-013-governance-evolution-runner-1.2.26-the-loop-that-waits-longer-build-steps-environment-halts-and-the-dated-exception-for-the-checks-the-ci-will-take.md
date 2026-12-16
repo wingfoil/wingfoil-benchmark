@@ -2,7 +2,7 @@
 id: plan-013-governance-evolution-runner-1.2.26-the-loop-that-waits-longer-build-steps-environment-halts-and-the-dated-exception-for-the-checks-the-ci-will-take
 type: plan
 title: "governance-evolution — runner-1.2.26, the loop that waits, longer build steps, environment halts, and the dated exception for the checks the CI will take"
-status: active
+status: done
 workflow: governance-evolution
 phase: assess
 tags: ["governance","runner","ci","v0.4"]
