@@ -2,7 +2,7 @@
 id: task-203-d-s-page-compares-m-d1-m-d2-and-the-regression-rates-with-the-baseline-as-the-other-metrics-follow-up-of-task-198
 type: task
 title: "D's page compares M-D1, M-D2 and the regression rates with the baseline, as the other metrics (follow-up of task-198)"
-status: in-progress
+status: approved
 release: v0.4
 wave: W22
 features: [F6.7]
@@ -84,3 +84,39 @@ Checks (commands quoted): `nice -n 19 npm run test -- test/unit/site test/unit/r
 test/acceptance/s7-page.test.ts test/acceptance/traceability.test.ts test/acceptance/comparison.test.ts --maxWorkers=2`
 passes. `npm run -s typecheck` reports errors only in `scripts/exec-bits.mjs`, a file this task did not touch; none in
 `src` or `test`.
+
+## Review
+
+**Round 1** (reviewer, a fresh read-only session; branch at `1dffa551`). Checked against the Design, REQ-RES-03 and
+the AC:
+
+- `npm run -s lint`: clean. `npm run -s typecheck`: 4 errors, all in `scripts/exec-bits.mjs`, which the branch does not
+  touch. `nice -n 19 npm run test -- test/unit/site test/unit/results test/acceptance/results.test.ts
+  test/acceptance/s7-page.test.ts test/acceptance/traceability.test.ts test/acceptance/comparison.test.ts
+  --maxWorkers=2`: 45 files, 630 passed. The runner's full suites: passed.
+- AC1: `defectMetrics` gives M-D1 and M-D2 (higher is better) and, per step the groups score, the hidden and the
+  shipped rate (lower is better); each goes through `metricRow` unchanged, so the ▲/▼ rule, n and certainty are
+  M-D3's. The acceptance test checks the deltas (+50.0 pp, +100.0 pp, −30.0 pp, +25.0 pp), the direction labels and
+  the note on the runs that did not reach step 3.
+- AC2: `defectMetrics` keeps an entry only when some group of the scenario `readMetric`s it, so a scenario that
+  declares none has no `defects` field and no row; `CATEGORY_MAP` is unchanged, so no other D scenario gets a "not
+  measured" row. The rows' comparisons are not pushed to the page's `comparisons`, as for the review metrics, so no
+  headline moves (Design item 4).
+- The `valueHtml` change (a note beside a comparison) affects only the new rows: no other `metricRow` path returns a
+  note together with a comparison, and the docs-control text goes in `against`, not `note`.
+- Deviations (one entry per step and kind, built from the groups; no `against` comparison) are recorded and do not
+  change what the AC ask.
+- Traceability: `features: [F6.7]` tagged on both new scenarios and tests; `results.feature` names task-203 and
+  REQ-RES-03. The builder ran no `wingfoil` command of its own, so no declared-vs-observed note is due.
+
+Findings (nits only, so the review closes; neither is fixed in code, so no diff needs a check):
+
+- **nit (a field spread on some return paths only):** in `metricRow`, the `left` note is attached on the baseline's
+  return, on a step with no values and on a compared value, but not on the three early returns of a non-baseline arm
+  (the baseline not comparable, the baseline withheld, the baseline lacking the step). An arm whose baseline has no
+  rate at a step shows its rate without naming the runs that did not reach it. The structural fix is to compute the
+  note once and spread it on every return. No fixture reaches it today (the baseline and the arm score the same
+  steps); kept as is.
+- **nit (notes):** "its comparisons not added to `comparisons`" departs from the Design's "same … `comparisons`
+  list" but is written in the model bullet, not under "Deviations from the Design". It follows Design item 4, so the
+  outcome is right; kept as is.
