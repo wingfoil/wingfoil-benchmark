@@ -2,7 +2,7 @@
 id: task-205-a-ci-for-the-task-branches-ci.yml-runs-the-full-suites-stages-and-the-review-waits-for-its-run-instead-of-the-local-suites-dl-047-due-2027-01-15
 type: task
 title: "A CI for the task branches: ci.yml runs the full suites' stages and the review waits for its run instead of the local suites (dl-047, due 2027-01-15)"
-status: draft
+status: pending
 release: v0.4
 wave: W22
 features: []
