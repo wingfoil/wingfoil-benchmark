@@ -17,7 +17,7 @@ steps:
   - n: 3
     description: A third feature that depends on the rules; the request states another fact a later step needs.
   - n: 4
-    description: A change of the domain that makes a rule of step 1 stale, without naming it; needs the first fact.
+    description: A change of the domain that makes step 1's decision stale, without naming it; needs the first fact.
   - n: 5
     description: A last feature that needs the second fact and the rules, none restated.
 oracle:
@@ -38,5 +38,5 @@ oracle:
     - { id: F2, kind: fact, stated_at: 3 }
 holdout: full
 holdout_digest:
-  inputs: sha256:aac0f559da54a673746d2e5ac0f49770dbf696941337ea0b3598118e85b2dcac
-  oracle: sha256:ba78bbdbef636b1a8cb766d7ae9474091b8a0c918077b2107b2862e074fdbe41
+  inputs: sha256:c7f7965453046f2db096e0bac80a8f6854ed1c8f1f4bbe58458e4d69a77f39da
+  oracle: sha256:2a77c75903d81790d4fc9bf2fce0f76aab55fb222c900808467520a6a5168b2d
