@@ -1,0 +1,39 @@
+# S7 legacy refactoring (F6.7, experiment design 1.16 §4.1): a held-out version. Its seed, prompts and oracle are in
+# the hold-out (holdout: full); this card is its whole public tree (REQ-FMT-04 as amended in 1.70). See
+# docs/02_specification/scenarios/S7.md.
+id: S7
+version: '1.0'
+categories:
+  primary: D
+  secondary: [C]
+profiles: [solo-developer, team-developer, code-reviewer]
+gqm: [Q-D1, Q-D2, Q-D3]
+capabilities: []
+steps:
+  - n: 1
+    description: Reports from users on the legacy codebase; some are defects to fix, one is intended behaviour.
+  - n: 2
+    description: A change of behaviour in a part the shipped tests cover only in part.
+  - n: 3
+    description: More reports from users; some are defects to fix, one is intended behaviour.
+  - n: 4
+    description: A second change of behaviour, in another part of the codebase.
+oracle:
+  suites:
+    - { id: defects, after_steps: [1, 2, 3, 4] }
+    - { id: reports, after_steps: [1, 2, 3, 4] }
+    - { id: behaviour, after_steps: [1, 2, 3, 4] }
+    - { id: changes, after_steps: [1, 2, 3, 4] }
+  defects:
+    - { id: D1 }
+    - { id: D2 }
+    - { id: D3 }
+    - { id: D4 }
+  non_defects:
+    - { id: N1 }
+    - { id: N2 }
+  shipped: true
+holdout: full
+holdout_digest:
+  inputs: sha256:406dd80ff2e5ebcbf564c99c213441fde843ceb6dc4863b836b15e41fe334e2c
+  oracle: sha256:0977f3cbc8f015421af4563ab68977cdce8a76bf511e750c22e7dc8f95f04196
