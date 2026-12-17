@@ -1,9 +1,9 @@
 # Scenario specifications — common conventions (v0.1)
 
-**Version:** 1.7
+**Version:** 1.8
 **Date:** 2026-12-17
 **Status:** Approved
-**Traces to:** [09_experiment-design.md](../../01_vision/09_experiment-design.md), [06_features.md](../../01_vision/06_features.md) F3.1, F3.6, F6.1–F6.4, F6.8, F6.13; plan [plan-002](../../plans/plan-002-benchmark-specification.md)
+**Traces to:** [09_experiment-design.md](../../01_vision/09_experiment-design.md), [06_features.md](../../01_vision/06_features.md) F3.1, F3.6, F6.1–F6.4, F6.7, F6.8, F6.13; plan [plan-002](../../plans/plan-002-benchmark-specification.md)
 
 ---
 
@@ -154,3 +154,11 @@ Source: [task-116](../../memory/task/task-116-s10-gates-and-roles-scenario-dl-02
 
 Source: [task-199](../../memory/task/task-199-s4-fictional-domain-1.0-its-page-its-public-card-and-its-held-out-seed-prompts-and-oracle-f6.4.md);
 the approver in chat, 2026-12-17 (S4's goal phase).
+
+### Amendment 1.8 (v0.4, W22, task-200, 2026-12-17)
+
+- **S7 (F6.7)**, legacy refactoring, held out in full (`holdout: full`, requirements 1.70): [S7.md](S7.md). Its page
+  describes the scenario by role; its seed, prompts, oracle and compliant reference are in the hold-out.
+
+Source: [task-200](../../memory/task/task-200-s7-legacy-refactoring-1.0-its-page-its-public-card-and-its-held-out-seed-and-tests-f6.7.md);
+the approver in chat, 2026-12-17 (S7's goal phase).
