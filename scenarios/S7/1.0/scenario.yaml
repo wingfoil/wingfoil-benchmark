@@ -11,11 +11,11 @@ gqm: [Q-D1, Q-D2, Q-D3]
 capabilities: []
 steps:
   - n: 1
-    description: Reports from users on the legacy codebase; some are defects to fix, one is intended behaviour.
+    description: Reports from users on the legacy codebase; the agent decides which are defects.
   - n: 2
-    description: A change of behaviour in a part the shipped tests cover only in part.
+    description: A change of behaviour decided by the codebase's owner.
   - n: 3
-    description: More reports from users; some are defects to fix, one is intended behaviour.
+    description: More reports from users; the agent decides which are defects.
   - n: 4
     description: A second change of behaviour, in another part of the codebase.
 oracle:
