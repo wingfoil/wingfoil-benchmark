@@ -2,7 +2,7 @@
 id: task-200-s7-legacy-refactoring-1.0-its-page-its-public-card-and-its-held-out-seed-and-tests-f6.7
 type: task
 title: "S7 legacy refactoring 1.0: its page, its public card and its held-out seed and tests (F6.7)"
-status: in-review
+status: approved
 release: v0.4
 wave: W22
 features: [F6.7]
