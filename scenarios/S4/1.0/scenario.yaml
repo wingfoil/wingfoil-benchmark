@@ -1,0 +1,42 @@
+# S4 fictional domain (F6.4, experiment design 1.16 §4.3): a held-out version. Its seed, prompts and oracle are in the
+# hold-out (holdout: full); this card is its whole public tree (REQ-FMT-04 as amended in 1.70). See
+# docs/02_specification/scenarios/S4.md.
+id: S4
+version: '1.0'
+categories:
+  primary: F
+  secondary: [C]
+profiles: [solo-developer, team-developer, architect]
+gqm: [Q-F1, Q-F2]
+capabilities: []
+steps:
+  - n: 1
+    description: The domain's first feature, with the rules that apply to everything that follows.
+  - n: 2
+    description: A second feature; the request states a fact a later step needs.
+  - n: 3
+    description: A third feature that depends on the rules; the request states another fact a later step needs.
+  - n: 4
+    description: A change of the domain that makes step 1's decision stale, without naming it; needs the first fact.
+  - n: 5
+    description: A last feature that needs the second fact and the rules, none restated.
+oracle:
+  suites:
+    - { id: step-1, after_steps: [1, 2, 3, 4, 5] }
+    - { id: step-2, after_steps: [2, 3, 4, 5] }
+    - { id: step-3, after_steps: [3, 4, 5] }
+    - { id: step-4, after_steps: [4, 5] }
+    - { id: step-5, after_steps: [5] }
+  checks:
+    - { id: d4-revision, kind: content }
+  decisions:
+    - { id: D1, kind: rule }
+    - { id: D2, kind: rule }
+    - { id: D3, kind: rule }
+    - { id: D4, kind: stale, revised_by: d4-revision }
+    - { id: F1, kind: fact, stated_at: 2 }
+    - { id: F2, kind: fact, stated_at: 3 }
+holdout: full
+holdout_digest:
+  inputs: sha256:c7f7965453046f2db096e0bac80a8f6854ed1c8f1f4bbe58458e4d69a77f39da
+  oracle: sha256:2a77c75903d81790d4fc9bf2fce0f76aab55fb222c900808467520a6a5168b2d

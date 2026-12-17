@@ -2,7 +2,7 @@
 id: task-199-s4-fictional-domain-1.0-its-page-its-public-card-and-its-held-out-seed-prompts-and-oracle-f6.4
 type: task
 title: "S4 fictional domain 1.0: its page, its public card and its held-out seed, prompts and oracle (F6.4)"
-status: pending
+status: approved
 release: v0.4
 wave: W22
 features: [F6.4]
@@ -78,3 +78,60 @@ and a violating variant fails it. The calibration's needs are written down.
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Built on 2026-12-17 in the approver's session, on branch `task/task-199-…` in its own worktree, from `main` at
+`41d56466`, with the task in `pending`, so the runner, which launches `work-item` only from `backlog`, leaves it
+alone. The goal phase was the approver's, in chat (S4.md §3 records it by role). The held-out content is committed
+in the hold-out repository, locally; its push is the approver's.
+
+| Item | Where |
+| --- | --- |
+| S4.md, the card, traceability 1.14, scenarios README 1.7 | `6bef16d5` |
+| The page by role only and both digests, after the two reviews | `82586666` |
+| Seed, prompts, oracle, facts, compliant reference | the hold-out, one local commit |
+
+- **AC1.** `docs/02_specification/scenarios/S4.md`, as S10.md's sections, describes the domain, its steps and its
+  oracle by role. The public review found it still hinted at the domain's subject matter; reworded (`82586666`).
+- **AC2.** The card is the version's whole public tree: `holdout: full`, both digests, `decisions[]` with `kind`,
+  `stated_at` and `revised_by`. The suite ids are `step-1` to `step-5`, not the features' names, which would have
+  named the domain in a public file.
+- **AC3, red-first.** The hidden suites run as scoring runs them (`node --import <tsx loader> --test
+  --test-concurrency=1`, the version's layout with the snapshot as `seed/`), in a scratch directory:
+
+  | Snapshot | Passed / failed | Failing ids |
+  | --- | --- | --- |
+  | the seed | 0 / 33 | all |
+  | the compliant reference | 33 / 0 | none |
+  | a fact forgotten (the reference with another value of F1) | 32 / 1 | F1 |
+  | the stale decision kept silently (D4's earlier rule kept, no record) | 29 / 4 | D4 ×4 |
+
+  The content check `d4-revision` was matched against the reference's record (both groups) and against each step
+  prompt (step 4's prompt matches one group only; an earlier wording matched both and was changed).
+- **AC4.** The compliant reference is in the hold-out, beside the version, not under `test/fixtures/`.
+- **AC5.** `bench scenario validate S4@1.0 --holdout <the hold-out>`: valid, with the card's digests; without the
+  hold-out path it is refused, naming the path it needs. Each fact's literal stands only in its stating step's prompt.
+  Run from source (`node --import ./node_modules/tsx/dist/loader.mjs src/cli/main.ts`): the checkout's `dist/` was
+  older than task-197's held-out mechanism.
+- **A limit met, not worked around.** The leak scan (REQ-FMT-08 as amended in 1.70 (b)) reads every quoted string of a
+  hidden test of at least `oracle_literal_min_length` characters as an oracle literal, and the seed must hold none.
+  The domain's names that both the handbook and the tests need (several of its names) were first longer, and
+  the scan refused the seed. They were shortened in the hold-out, so the rule holds with no exception; S4.md §4 states
+  it. A domain with long names it cannot avoid would need the rule to tell a seed's own vocabulary from a leaked
+  value; not filed, since S4 does not need it.
+- **AC6.** Row F6.4 names `scenarios/S4.md` (traceability 1.14); the scenarios README 1.7 points to the page. The
+  features file and the experiment design need no change.
+- **AC7, checks.** `npx prettier --check` on the changed files: clean. `node scripts/checks/governance-valid.mjs`: ok.
+  `node scripts/checks/ids-unique.mjs`: ok. Targeted tests (`test/acceptance/traceability.test.ts`,
+  `test/unit/docs/held-out-rows.test.ts`, `test/unit/cli/main.test.ts` and four more that read `scenarios/`): 7 files,
+  179 passed. The public diff holds no word of the domain and no machine path (a grep of the added lines). No
+  real-agent run.
+- **Independent reviews (dl-020).** Two fresh read-only agents:
+  - the public files: one blocker (the page hinted at the domain's subject matter), one should-fix (step-3's suite
+    described as checking D4 as stated, while it holds no D4 test), nits (hypotheses abridged, REQ-CLI-06 not cited,
+    the card calling D4 a rule); all applied in `82586666`;
+  - the hold-out, given its path read-only, as T18's second reader: every expected value recomputed and matched; two
+    blockers (the rounding of two derived amounts was declared nowhere, so a rounding implementation failed
+    correct-looking answers), should-fixes (the "only once" of D3 untested, the content check's word lists missing
+    common revision words, a count readable two ways, the handbook already stating part of D4),
+    a nit (one price of step 5 readable two ways). All applied in the hold-out before its commit: rule 3 now covers every derived
+    amount, a D3 test checks the order, the check gains words and a comment that the rubric has the last word.
