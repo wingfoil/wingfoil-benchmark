@@ -1,9 +1,9 @@
 # Scenario specifications — common conventions (v0.1)
 
-**Version:** 1.6
-**Date:** 2026-10-29
+**Version:** 1.7
+**Date:** 2026-12-17
 **Status:** Approved
-**Traces to:** [09_experiment-design.md](../../01_vision/09_experiment-design.md), [06_features.md](../../01_vision/06_features.md) F3.1, F3.6, F6.1–F6.3, F6.8, F6.13; plan [plan-002](../../plans/plan-002-benchmark-specification.md)
+**Traces to:** [09_experiment-design.md](../../01_vision/09_experiment-design.md), [06_features.md](../../01_vision/06_features.md) F3.1, F3.6, F6.1–F6.4, F6.8, F6.13; plan [plan-002](../../plans/plan-002-benchmark-specification.md)
 
 ---
 
@@ -146,3 +146,11 @@ review decision at the task's review.
 
 Source: [task-116](../../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md); the approver in chat,
 2026-10-29 (S10's goal phase).
+
+### Amendment 1.7 (v0.4, W22, task-199, 2026-12-17)
+
+- **S4 (F6.4)**, fictional domain, held out in full (`holdout: full`, requirements 1.70): [S4.md](S4.md). Its page
+  describes the scenario by role; its seed, prompts and oracle are in the hold-out.
+
+Source: [task-199](../../memory/task/task-199-s4-fictional-domain-1.0-its-page-its-public-card-and-its-held-out-seed-prompts-and-oracle-f6.4.md);
+the approver in chat, 2026-12-17 (S4's goal phase).

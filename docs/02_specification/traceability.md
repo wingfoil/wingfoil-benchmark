@@ -1,7 +1,7 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.13
-**Date:** 2026-12-15
+**Version:** 1.14
+**Date:** 2026-12-17
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
 
@@ -85,7 +85,7 @@ scheduled), G-A, G-B (v0.4 from sequencer 1.2) and G-G (v1.0) have no v0.1 scena
 | F4.9 review loop per arm (v0.3) | J2.5 | campaign.feature, runner.feature, scoring.feature, results.feature (W19's tasks) | REQ-FMT-01, 06, 08; REQ-RUN-01, 02, 08, 09, 13, 19, 21; REQ-SCO-14, 16; REQ-RES-02, 06; REQ-CLI-02, 03, 05, 11 | W19 |
 
 | F2.8 the wingfoil arm's step B (v0.4) | J3.3, J6.1 | runner.feature, results.feature (W21's tasks) | REQ-FMT-01, 05, 12; REQ-RUN-09, 22; REQ-RES-02 | W21 |
-| F6.4 S4 fictional domain (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature, comparison.feature (the held-out mechanism's scenarios: task-197 and task-201, W22; Q-F1, Q-F2 in experiment design 1.16) | scenarios/S4.md written by S4's task; REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 13, 18; REQ-RES-02, 03, 06, 07 | W22 |
+| F6.4 S4 fictional domain (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature, comparison.feature (the held-out mechanism's scenarios: task-197 and task-201, W22; Q-F1, Q-F2 in experiment design 1.16) | scenarios/S4.md; REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 13, 18; REQ-RES-02, 03, 06, 07 | W22 |
 | F6.7 S7 legacy refactoring (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature, comparison.feature (the held-out mechanism's scenarios: task-197 and task-201, and S7's metrics: task-198, W22; Q-D1 to Q-D3 in experiment design 1.16) | scenarios/S7.md written by S7's task; REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 13, 17, 19; REQ-RES-02, 03, 06, 07 | W22 |
 | F6.14 S11 role isolation (v0.4) | — | scenarios.feature (W25's tasks; Q-E4, M-E5 to M-E8 in experiment design 1.14) | scenarios/S11.md and its requirements, written by W25's specification task; REQ-FMT-04 | W25 |
 
@@ -246,3 +246,9 @@ scenarios are written by the two scenario tasks of W22. Source:
 (the readers, the aggregate across runs, the pages), not by the scenario tasks: the F6.4 and F6.7 rows name them, and
 each row of requirements 1.70 that they hold names its feature file and its scenario (requirements 1.72). The scenario
 tasks of S4 and S7 keep the scenarios' own specifications (`scenarios/S4.md`, `scenarios/S7.md`).
+
+## Amendment 1.14 (v0.4, W22 task-199, 2026-12-17)
+
+**§2**: row F6.4 names [scenarios/S4.md](scenarios/S4.md), written by
+[task-199](../memory/task/task-199-s4-fictional-domain-1.0-its-page-its-public-card-and-its-held-out-seed-prompts-and-oracle-f6.4.md),
+in place of "written by S4's task". The version's public tree is its card, `scenarios/S4/1.0/scenario.yaml`.
