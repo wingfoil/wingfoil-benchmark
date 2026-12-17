@@ -2,7 +2,7 @@
 id: task-199-s4-fictional-domain-1.0-its-page-its-public-card-and-its-held-out-seed-prompts-and-oracle-f6.4
 type: task
 title: "S4 fictional domain 1.0: its page, its public card and its held-out seed, prompts and oracle (F6.4)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W22
 features: [F6.4]
