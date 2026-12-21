@@ -3,10 +3,8 @@
 // not own: never campaign-cycle, never the release slot (and no step that includes it), and never `*`. The real-agent
 // check is retired (dl-044): declared, so that plan-006's records stay evidence, and never launched. The runner signs
 // as its own identity, which can never approve.
-import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -34,7 +32,8 @@ type Line = {
 type RunnerConfig = {
   push?: boolean;
   weekly_mains?: string[];
-  live_checks?: { name?: string; steps?: string[]; run?: string[]; env?: unknown }[];
+  live_checks?: { name?: string; steps?: string[]; run?: string[]; ci?: unknown; env?: unknown }[];
+  ci_push?: { allowed?: boolean; ref?: string };
   limits?: {
     step_timeout_minutes?: number;
     step_timeout_phases?: Record<string, number>;
@@ -44,7 +43,12 @@ type RunnerConfig = {
     check_timeout_minutes?: number;
   };
   life_cycle_start?: unknown;
-  integration?: { setup_command?: unknown; install_scripts?: boolean };
+  integration?: {
+    setup_command?: unknown;
+    install_scripts?: boolean;
+    test_command?: unknown;
+    ci?: unknown;
+  };
   roles?: Record<string, string>;
   launch?: { allow?: string[]; manual?: string[]; optional?: string[]; stop_before?: unknown };
   permissions?: {
@@ -94,11 +98,8 @@ const workflows = new Map(
 const OWNED = new Set(['campaign-cycle', 'release']);
 /** runner-1.2.30's manifest digest, as dl-048 approved it and its tag publishes it. */
 const RUNNER_DIGEST = 'sha256:771c425b95483dabce44bb4d8d86c7268219d91366d97623cfeb339120dcd18a';
-/** The full suites' live check (task-189, dl-044), with task-204's environment exit (dl-047). */
-const FULL_SUITES_CHECK =
-  'b="$(git branch --show-current)"; timeout --kill-after=2m 40m scripts/full-suites.sh "$b"; rc=$?; ' +
-  'case "$rc" in 124 | 137) echo "environment: the full suites ran past 40 minutes (the machine load), no summary for $b"; exit 75 ;; ' +
-  '75) exit 75 ;; esac; exec scripts/full-suites-gate.sh "$b"';
+/** The CI the review and the integration wait for (task-205, dl-047 C): the workflow of .github/workflows/ci.yml. */
+const CI_WAIT = { workflows: ['ci'], timeout_minutes: 40 };
 
 /** Whether a workflow is owned or includes, at any depth, one that is. */
 function reachesOwned(name: string, seen = new Set<string>()): boolean {
@@ -227,31 +228,29 @@ describe('the runner launches only what spends nothing and the release does not 
     expect(config.gate_windows, 'gate_windows').toBeUndefined();
   });
 
-  it("runs the full suites on the worktree's branch before every review round, outside the sandbox (task-189, dl-044)", () => {
-    // No runner role may run scripts/full-suites.sh, and code-review rule 5 wants a green line at the commit the suites
-    // ran on (full-suites-gate.sh): four of fourteen decisions only asked for it (N-088). The runner runs it
-    // in the task's worktree before each review step and writes the outcome in the step's prompt. The script is niced and
-    // takes the WingFoil clone from the main checkout's git-ignored config/siblings.local.yaml: no machine path here.
-    // full-suites.sh exits 0 whatever its stages gave: the gate after it is what makes the live check fail on a red
-    // stage or a missing worktree (round 1, blocker). A held lock (full-suites.sh exits 75) and the 40 minutes run out
-    // are the machine's, not the code's: the check exits 75 with an `environment:` line (task-204, dl-047). `timeout`
-    // signals the whole process group, so a run past 40 minutes leaves no niced npm or vitest behind, under the
-    // runner's own limit of limits.step_timeout_minutes (45).
+  it("waits for the CI of the review step's head instead of running the full suites on this machine (task-205)", () => {
+    // Code-review rule 5 wants the full suites green at the commit the review reads. Until task-205 the runner ran
+    // scripts/full-suites.sh in the worktree (task-189, dl-044); dl-047 moves every check over five minutes a round to
+    // the CI. The runner pushes the head to its own ref and reads the runs of workflow ci (runner-1.2.27, a live check
+    // since 1.2.28); no run, a CI past its time or no token is an environment fault, a red CI fails the check.
     expect(config.live_checks, 'live_checks').toEqual([
-      {
-        name: 'full-suites',
-        steps: ['work-item.review'],
-        run: ['bash', '-c', FULL_SUITES_CHECK],
-      },
+      { name: 'full-suites', steps: ['work-item.review'], ci: CI_WAIT },
     ]);
-    expect(
-      config.limits?.step_timeout_minutes,
-      'limits.step_timeout_minutes, above the 40 minutes',
-    ).toBeGreaterThan(42);
     expect(
       steps.some((step) => matches('work-item.review', step)),
       'work-item.review names a step',
     ).toBe(true);
+    // The wait never passes the step's own limit (lib.ciSettings): 40 minutes fit under it.
+    expect(config.limits?.step_timeout_minutes, 'limits.step_timeout_minutes').toBeGreaterThan(40);
+  });
+
+  it('integrates after the CI of the merged head, and lets the runner push only its own CI ref (task-205)', () => {
+    expect(config.integration?.ci, 'integration.ci').toEqual(CI_WAIT);
+    expect(config.integration?.test_command, 'integration.test_command').toBeUndefined();
+    // The default ref, runner/ci/<line>/<element>, which the runner deletes once the element is integrated; the
+    // task branches stay on this machine (the approver's choice, 2026-12-21).
+    expect(config.ci_push, 'ci_push').toEqual({ allowed: true });
+    expect(config.lines?.trunk?.push ?? false, 'lines.trunk.push').toBe(false);
   });
 
   it('gives the build and the fixer 90 minutes and every other phase 45, under the stale-lock age (task-204, dl-047)', () => {
@@ -272,50 +271,12 @@ describe('the runner launches only what spends nothing and the release does not 
     }
   });
 
-  describe("the full suites' live check says when the machine, not the code, stopped them (task-204, dl-047)", () => {
-    // Runs the configured command in a repository whose two scripts are stubs: full-suites.sh exits with the code
-    // given (124 is timeout's own code when the 40 minutes run out, 137 its kill; any other code passes through it), and
-    // the gate exits with its own. Exit 75 with an `environment:` line tells the review step that the machine, not the
-    // code, stopped the suites (dl-047 as amended); runner-1.2.26 halts the line on it for bound checks only.
-    function runCheck(suites: number, gate: number) {
-      const root = mkdtempSync(join(tmpdir(), 'wfb-live-check-'));
-      const git = (...args: string[]) => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
-      git('init', '-q', '-b', 'task/x');
-      mkdirSync(join(root, 'scripts'));
-      for (const [name, code] of [
-        ['full-suites.sh', suites],
-        ['full-suites-gate.sh', gate],
-      ] as const) {
-        writeFileSync(join(root, 'scripts', name), `#!/usr/bin/env bash\nexit ${code}\n`);
-        chmodSync(join(root, 'scripts', name), 0o755);
-      }
-      return spawnSync('bash', ['-c', FULL_SUITES_CHECK], { cwd: root, encoding: 'utf8' });
-    }
-
-    it('exits 75 with an environment line when the 40 minutes run out', () => {
-      for (const code of [124, 137]) {
-        const result = runCheck(code, 0);
-        expect(result.status, `timeout exit ${code}`).toBe(75);
-        expect(result.stdout).toMatch(/^environment: .*40 minutes/m);
-      }
-    });
-
-    it('exits 75 when full-suites.sh says another run holds its lock', () => {
-      expect(runCheck(75, 0).status).toBe(75);
-    });
-
-    it('leaves a red or a green to the gate, as before', () => {
-      expect(runCheck(0, 1).status).toBe(1);
-      expect(runCheck(0, 0).status).toBe(0);
-    });
-  });
-
   it('retries a live check that blames the machine three times, ten minutes apart (task-206, dl-048)', () => {
     // 1.2.29: a live check stopped by a time limit or a signal, or exiting 75, is an environment fault; it is retried
     // before halt-trunk-environment. Thirty minutes cover a run of the full suites that holds their lock (about 25).
     expect(config.limits?.environment_retries, 'limits.environment_retries').toBe(3);
     expect(config.limits?.environment_retry_minutes, 'limits.environment_retry_minutes').toBe(10);
-    // The full suites' own timeout (40 minutes) stays under the step's limit, which bounds the check (1.2.29).
+    // A CI that does not answer is retried the same way before halt-trunk-environment (task-205).
     expect(config.limits?.check_timeout_minutes, 'limits.check_timeout_minutes').toBeUndefined();
   });
 
@@ -356,9 +317,12 @@ describe('the runner launches only what spends nothing and the release does not 
         Object.keys(local).filter((key) => !['lines', 'paths', 'credentials'].includes(key)),
         file,
       ).toEqual([]);
-      // credentials.claude_token_file (1.2.26, dl-047): a path to a file outside every repository, never a token.
+      // credentials.claude_token_file (1.2.26, dl-047) and github_token_file (1.2.27, task-205: the CI's runs read with
+      // a token, Actions read): paths to files outside every repository, never a token.
       expect(
-        Object.keys(local.credentials ?? {}).filter((key) => key !== 'claude_token_file'),
+        Object.keys(local.credentials ?? {}).filter(
+          (key) => key !== 'claude_token_file' && key !== 'github_token_file',
+        ),
         `${file}: credentials`,
       ).toEqual([]);
       for (const [name, line] of Object.entries(local.lines ?? {})) {

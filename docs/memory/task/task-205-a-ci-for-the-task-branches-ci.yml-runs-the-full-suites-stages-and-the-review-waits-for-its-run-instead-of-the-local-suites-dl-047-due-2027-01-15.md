@@ -54,9 +54,34 @@ was filed; it is governance, not part of W22's "Ends with".
 
 ## Design
 
-To be written at the task's start, after task-204 is done: the runner's version then decides how a branch reaches
-origin and whether a CI check of its own exists. The stage times of plan-013 (task-203's run of 2026-12-16: `npm test`
-770 s, `test:docker` 532 s, `test:bin` 151 s, the rest about a minute) suggest the first job without Docker.
+Written at the task's start (2026-12-21), on runner-1.2.30, with the approver's choices of that day.
+
+- **The workflow** `.github/workflows/ci.yml`, named `ci`, on pushes of `main`, `runner/ci/**` and `task/**` (and by
+  hand). Job `suites`: lint, `npm test` (coverage), build, `test:bin`, `test:runner`, in the order of
+  `scripts/full-suites.sh`. Job `docker`, after it: `test:docker`, with the public clones it reads, WingFoil at
+  `v0.3.1` (the WingFoil under test of `test/docker/run.test.ts`) and Spec Kit at `v1.1.0` (the arm's pin), both passed
+  as `BENCH_WINGFOIL_REPO` and `BENCH_SPECKIT_REPO`. `permissions: contents: read`, no secret, no machine path.
+- **The hold-out stays off GitHub, and nothing is lost.** Without it, `npm test` skips 10 of 3 237 tests (S2's
+  reference, S3, S8 and S10's held-out parts) and passes, coverage above the thresholds (a throwaway clone, 2026-12-21,
+  `vitest run --coverage --reporter=json`). The runner's line has no hold-out either (its local siblings file names
+  only the WingFoil clone), so its full suites skip the same tests today: the CI checks what the line checks. **The
+  approver (2026-12-21): CI only**, no local check beside it; the held-out tests stay those of the sessions in the
+  main checkout.
+- **How a commit reaches GitHub (AC2):** the runner's own CI ref, `runner/ci/<line>/<element>` (`ci_push.allowed:
+  true`, the default `ci_push.ref`; **the approver's choice**). The runner force-pushes the step's head there with the
+  machine's git credentials and an explicit URL (so the trunk's push guard is not in its way), and deletes the ref once
+  the element is integrated. Task branches stay local.
+- **The review waits for the CI (AC3):** the live check `full-suites` becomes `ci: {workflows: [ci], timeout_minutes:
+  40}` (runner-1.2.27's CI check, a live check since 1.2.28). The runner reads the runs of the commit through the
+  GitHub API with the token of `credentials.github_token_file` (the home's `config/runner.local.yaml`, the approver's
+  file: a fine-grained token with Actions read on this repository). No run, a CI past its time, no token: an
+  environment fault, the line halts (`limits.environment_retries` first); a red CI fails the check, and the step gets
+  the failed jobs.
+- **The integration (AC4):** `integration.ci: {workflows: [ci], timeout_minutes: 40}` in place of
+  `integration.test_command`: the integration's merged head goes to the same ref and waits for its run.
+- **Docs:** rule 5 of directive `code-review` and AGENTS.md say the runner's line waits for the CI; a session still runs
+  `scripts/full-suites.sh` and its gate. D8 of `docs/pack-deviations.md` follows. dl-047's exception is closed by the
+  approver's amendment after the merge.
 
 ## Execution notes
 

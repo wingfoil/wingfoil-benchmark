@@ -1,0 +1,76 @@
+// task-205 — the CI the runner's line waits for (dl-047 C). The full suites' stages run on GitHub's runners in
+// .github/workflows/ci.yml: the review step and the integration wait for its run of their commit (config/runner.yaml).
+// The hold-out is private and never reaches the workflow; its tests skip there as they do on the runner's line.
+import { existsSync, readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
+import { repoPath } from '../../support/paths.js';
+
+type Step = { name?: string; run?: string; uses?: string; with?: Record<string, unknown> };
+type Job = {
+  name?: string;
+  needs?: string | string[];
+  'runs-on'?: string;
+  'timeout-minutes'?: number;
+  steps?: Step[];
+};
+type Workflow = {
+  name?: string;
+  on?: { push?: { branches?: string[] }; workflow_dispatch?: unknown };
+  permissions?: Record<string, string>;
+  env?: Record<string, string>;
+  jobs?: Record<string, Job>;
+};
+
+const file = repoPath('.github', 'workflows', 'ci.yml');
+const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+const workflow = (text ? parse(text) : {}) as Workflow;
+const runs = (job: string) =>
+  (workflow.jobs?.[job]?.steps ?? []).map((step) => step.run ?? '').filter(Boolean);
+
+describe('the CI workflow (task-205, dl-047 C)', () => {
+  it('is named ci, as the runner waits for it, and runs on main, the runner’s CI refs and the task branches', () => {
+    expect(existsSync(file), '.github/workflows/ci.yml').toBe(true);
+    expect(workflow.name).toBe('ci');
+    expect(workflow.on?.push?.branches).toEqual(['main', 'runner/ci/**', 'task/**']);
+    expect(workflow.permissions).toEqual({ contents: 'read' });
+  });
+
+  it("runs the full suites' stages in their order, docker in a job of its own after them", () => {
+    const suites = runs('suites');
+    const order = ['npm run lint', 'npm test', 'npm run build', 'npm run test:bin', 'npm run test:runner'];
+    expect(order.map((command) => suites.indexOf(command))).toEqual(
+      [...order.map((command) => suites.indexOf(command))].sort((a, b) => a - b),
+    );
+    for (const command of order) expect(suites, command).toContain(command);
+    expect(suites, 'no docker in the first job').not.toContain('npm run test:docker');
+    expect(workflow.jobs?.docker?.needs).toBe('suites');
+    expect(runs('docker')).toContain('npm run test:docker');
+    // Both jobs end under the runner's wait (40 minutes, config/runner.yaml) only if each is bounded.
+    for (const job of ['suites', 'docker']) {
+      expect(workflow.jobs?.[job]?.['timeout-minutes'], job).toBeLessThanOrEqual(40);
+    }
+  });
+
+  it('builds the WingFoil under test and Spec Kit from their public repositories at the pinned tags', () => {
+    const docker = readFileSync(repoPath('test', 'docker', 'run.test.ts'), 'utf8');
+    const underTest = /const WINGFOIL_UNDER_TEST = '([^']+)'/.exec(docker)?.[1];
+    expect(workflow.env?.WINGFOIL_REF, 'the WingFoil of test/docker/run.test.ts').toBe(underTest);
+    expect(workflow.env?.WINGFOIL_URL).toBe('https://github.com/wingfoil/wingfoil.git');
+    expect(workflow.env?.SPECKIT_URL).toBe('https://github.com/github/spec-kit.git');
+    expect(readFileSync(repoPath('arms', 'speckit', 'arm.yaml'), 'utf8')).toContain(
+      `Spec Kit ${workflow.env?.SPECKIT_REF ?? '<none>'}`,
+    );
+    const dockerRuns = runs('docker').join('\n');
+    expect(dockerRuns).toContain('BENCH_WINGFOIL_REPO=');
+    expect(dockerRuns).toContain('BENCH_SPECKIT_REPO=');
+  });
+
+  it('reads no secret, no hold-out and no machine path', () => {
+    expect(text).not.toMatch(/secrets\./);
+    expect(text).not.toMatch(/BENCH_HOLDOUT_PATH|holdout/i);
+    expect(text).not.toMatch(/\/home\/|~\/|\/Users\//);
+  });
+});
