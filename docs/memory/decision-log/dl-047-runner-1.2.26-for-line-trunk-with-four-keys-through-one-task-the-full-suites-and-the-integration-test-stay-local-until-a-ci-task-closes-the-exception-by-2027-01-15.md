@@ -91,6 +91,10 @@ If task-205 is not done by 2027-01-15, the approver decides again; the exception
 - **What the version brings without a key** (plan-013): self-closing notices, `gate.mjs --wait`, a task branch with
   merge commits integrated by a merge, approval phases closed by `gate.mjs` only, a failed check's output in the next
   step's prompt.
-- **The exception** ends with task-205's done or on 2027-01-15, whichever comes first.
+- **The exception** ends with task-205's done or on 2027-01-15, whichever comes first. **Closed on 2026-12-21**:
+  task-205 done (merge `9dfe2ef6`). Both checks wait on `.github/workflows/ci.yml` through runner-1.2.30's own CI check
+  (`live_checks` with `ci:`, `integration.ci`, the runner's ref `runner/ci/<line>/<element>`) rather than
+  `gh run watch` and task branches on origin, which C allowed; `test:docker` runs on GitHub as a uid-1000 user until
+  bug-070 is fixed.
 - **Later updates.** A later runner update still goes through `governance-evolution` and one task. The wingfoil-runner
   arm's own pin (runner-1.2.16, task-193) is not part of this decision.
