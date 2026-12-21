@@ -2,7 +2,7 @@
 id: task-206-runner-1.2.30-for-line-trunk-the-patch-its-digest-the-continuous-loop-the-shared-permissions-and-one-commit-signature-dl-048
 type: task
 title: "Runner-1.2.30 for line trunk: the patch, its digest, the continuous loop, the shared permissions and one commit signature (dl-048)"
-status: in-progress
+status: in-review
 release: v0.4
 wave: W22
 features: []
@@ -139,3 +139,7 @@ The full suites at 94326703: `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0`. Th
    added rule shows.
 5. **nit:** `.claude/settings.local.json` is in the repository's `.gitignore`. **6. nit:** the live check's comment
    rewrapped. **7. nit:** the identity test's title no longer says "its own identity".
+
+**Review notes.** The full suites at the final HEAD `509f8440`: `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0`, log
+`task_task-206-…-509f8440-155528.txt`; `scripts/full-suites-gate.sh` green. AC9 follows the merge, the push and the
+home's update.
