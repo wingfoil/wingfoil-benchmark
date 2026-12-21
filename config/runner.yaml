@@ -20,6 +20,11 @@ limits:
   max_load: 0.8
   log_repeat_minutes: 60
   usage_limit_wait_minutes: 30
+  # A live check that blames the machine (exit 75, an `environment:` line, or stopped by a time limit or a signal) is
+  # tried again three times, ten minutes apart, before halt-trunk-environment (1.2.29, dl-048, task-206): thirty
+  # minutes cover a run of the full suites that holds their lock (about 25).
+  environment_retries: 3
+  environment_retry_minutes: 10
 weekly_mains: []
 worktree_types:
   - task
@@ -42,12 +47,15 @@ adapter_extra_args:
       - --add-dir
       - '{checkout}'
   claude-sonnet: *claude
-# Only work-item runs by itself; campaign-cycle and the release slot are never launched
-# (test/unit/docs/runner-config.test.ts). work-item's real-agent check is retired (dl-044): an optional step that no
-# launch.optional names, so the runner passes it over and opens no gate for it.
+# work-item and governance-evolution run by themselves (the approver's execution model of 2026-12-18, dl-048,
+# task-206): governance-evolution's approve phase is the approver's gate. A task that touches the hold-out or a
+# credential stays pending and is built in the approver's session (dl-048's exception). campaign-cycle and the release
+# slot are never launched (test/unit/docs/runner-config.test.ts). work-item's real-agent check is retired (dl-044): an
+# optional step that no launch.optional names, so the runner passes it over and opens no gate for it.
 launch:
   allow:
     - work-item
+    - governance-evolution
 # The full suites before every review round (dl-044, task-189): no runner role may run scripts/full-suites.sh, and
 # rule 5 of the code-review directive wants a green line at the commit the suites ran on. The runner runs this outside
 # the sandbox, in the task's worktree, before each work-item.review step, and writes the outcome (passed, or failed
@@ -59,9 +67,9 @@ launch:
 # at 40 minutes, under limits.step_timeout_minutes, so no niced npm or vitest outlives the check (docker's containers
 # are dockerd's). When the machine, not the code, stops the suites (the 40 minutes run out, or another run holds their
 # lock and full-suites.sh exits 75), the check prints an `environment:` line and exits 75, so the review step's prompt
-# shows the exit and its reason instead of a gate's red (dl-047 as amended, task-204). Runner-1.2.26 halts the line on
-# an environment fault of a bound check only, not of a live check: that halt is asked of the runner. The script is
-# niced, at idle I/O priority, vitest with 2 workers, and reads the WingFoil clone from the main checkout's git-ignored
+# shows the exit and its reason instead of a gate's red (dl-047 as amended, task-204). Since runner-1.2.28 the line
+# halts on it before the review is launched, after limits.environment_retries (1.2.29, dl-048). The script is niced,
+# at idle I/O priority, vitest with 2 workers, and reads the WingFoil clone from the main checkout's git-ignored
 # config/siblings.local.yaml (task-179), so nothing here names this machine.
 live_checks:
   - name: full-suites
@@ -104,14 +112,24 @@ permissions:
       - WebFetch
     reviewer:
       - WebFetch
-# The runner's own loop (runner-1.2.10/1.2.11, `run.mjs --line trunk --watch`, replacing the console loop): it never
-# stops on a gate. With stop_on: none (1.2.20, dl-047, task-204) a halt or a notice that holds the line makes it wait,
-# and it starts again on its own after --resume or the decision; --max-hours and the stop file still end it.
-# ignore_notices matters only if stop_on becomes open: failures wait for their own fix.
+# The runner's own loop (`run.mjs --line trunk --watch`, the approver's execution model of 2026-12-18, dl-048,
+# task-206), set as the other projects on runner-1.2.30: it never stops on a gate. With stop_on: line and on_halt: wait
+# (1.2.30) a halt pauses the line and --watch stays on; the line goes again after --resume from another shell. With
+# on_failure: wait a runner failure makes it sleep one round instead of ending. A failure- notice holds no line, so
+# nothing is ignored. The loop still ends, exit 13, on a notice that holds the whole line (origin, branch, diverged,
+# security, budget, lock, uncommitted, amend), and at max_hours, --max-steps or the stop file; the approver starts it
+# again (task-206's review round 1, the approver's choice of 2026-12-21).
 loop:
-  stop_on: none
-  ignore_notices:
-    - failure-
+  max_hours: 8
+  stop_on: line
+  on_halt: wait
+  on_failure: wait
+# One commit signature for every WingFoil project (the approver, 2026-12-18; dl-048, task-206): the runner's commits
+# are authored by the line's agent, the tool's team.agents entry on the machine account, with the launched model in
+# AI-Model; the commits it writes after a launch carry the same pair. The address is dna.yaml's, never here.
+co_author:
+  mode: agent
+  runner_commits: true
 # What a role may write (the package's setting at runner-1.2.2): a reviewer only the task's notes and docs, its other
 # changes failing the step; a qa outside its paths reported.
 role_scope:
@@ -131,11 +149,11 @@ lines:
   trunk:
     branch: main
     release_line: rl-001
-    # The runner's own identity (a team.agents entry, approval_authority: false); the launched model is named in the
-    # commits' Co-Authored-By (at the identity's email) and AI-Model trailers. No reviewer agent: each launch is a new
-    # session, and the reviewer's tier (Opus) differs from the builder's (Sonnet); work-item declares no
-    # distinct_from, so the runner enforces no separation.
-    agent: WingFoil Benchmark Runner
+    # The tool's team.agents entry (approval_authority: false), as the commit signature asks (dl-048); the launched
+    # model is named in the AI-Model trailer. No reviewer agent: each launch is a new session, and the reviewer's tier
+    # (Opus) differs from the builder's (Sonnet); work-item declares no distinct_from, so the runner enforces no
+    # separation.
+    agent: Claude Code
     # Weighted tokens per ISO week, after which the runner launches nothing on the line; the runner refuses a line
     # without one. The approver's 30000000 of 2026-12-03 (task-188, dl-043), from W49's spend (N-086), in place of
     # task-177's provisional 20000000.

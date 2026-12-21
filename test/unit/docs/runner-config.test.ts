@@ -39,6 +39,9 @@ type RunnerConfig = {
     step_timeout_minutes?: number;
     step_timeout_phases?: Record<string, number>;
     lock_stale_minutes?: number;
+    environment_retries?: number;
+    environment_retry_minutes?: number;
+    check_timeout_minutes?: number;
   };
   life_cycle_start?: unknown;
   integration?: { setup_command?: unknown; install_scripts?: boolean };
@@ -50,7 +53,15 @@ type RunnerConfig = {
     sources_read_only?: unknown;
     read_deny?: unknown;
   };
-  loop?: { stop_on?: string; ignore_notices?: string[]; max_parallel?: unknown; max_hours?: unknown };
+  loop?: {
+    stop_on?: string;
+    on_halt?: string;
+    on_failure?: string;
+    ignore_notices?: string[];
+    max_parallel?: unknown;
+    max_hours?: unknown;
+  };
+  co_author?: { mode?: string; emails?: unknown; runner_commits?: boolean };
   requests?: unknown;
   agents?: unknown;
   gate_windows?: unknown;
@@ -81,8 +92,8 @@ const workflows = new Map(
 
 /** The workflows the runner must never launch: those that spend (campaign-cycle) or that the release owns. */
 const OWNED = new Set(['campaign-cycle', 'release']);
-/** runner-1.2.26's manifest digest, as dl-047 approved it and its tag publishes it. */
-const RUNNER_DIGEST = 'sha256:55392f477baf352f5db43b85875690c16372faf0618f21d56310e5439f8b7fcb';
+/** runner-1.2.30's manifest digest, as dl-048 approved it and its tag publishes it. */
+const RUNNER_DIGEST = 'sha256:771c425b95483dabce44bb4d8d86c7268219d91366d97623cfeb339120dcd18a';
 /** The full suites' live check (task-189, dl-044), with task-204's environment exit (dl-047). */
 const FULL_SUITES_CHECK =
   'b="$(git branch --show-current)"; timeout --kill-after=2m 40m scripts/full-suites.sh "$b"; rc=$?; ' +
@@ -134,6 +145,12 @@ describe('the runner launches only what spends nothing and the release does not 
     expect(existsSync(configFile), 'config/runner.yaml').toBe(true);
     expect(config.lines?.['trunk']?.branch).toBe('main');
     expect(config.push).toBe(false);
+  });
+
+  it('launches work-item and governance-evolution, as the execution model asks (task-206, dl-048)', () => {
+    // The approver's model of 2026-12-18: the runner launches the agents, governance runs included; the approve phase
+    // stays the approver's gate. A task that touches the hold-out or a credential stays pending (dl-048's exception).
+    expect(config.launch?.allow, 'launch.allow').toEqual(['work-item', 'governance-evolution']);
   });
 
   it('launches work-item, and never an owned workflow, a step that reaches one, or a wildcard', () => {
@@ -189,15 +206,17 @@ describe('the runner launches only what spends nothing and the release does not 
   });
 
   it("runs the runner's own loop past the gates, and launches nothing that 1.2.9-1.2.11 add (task-183)", () => {
-    // --watch (1.2.10) never stops on a gate. With stop_on: none (1.2.20, dl-047, task-204) a halt or a notice that
-    // holds the line makes it wait, and it starts again on its own after --resume or the decision. ignore_notices
-    // matters only under stop_on: open, which would stop on every gate (1.2.11 matches anywhere in a key).
-    expect(config.loop?.stop_on, 'loop.stop_on').toBe('none');
-    // The real-agent check opens no gate any more (dl-044), so only the failures are kept out of a stop.
-    expect(config.loop?.ignore_notices, 'loop.ignore_notices').toEqual(['failure-']);
+    // --watch (1.2.10) never stops on a gate. With stop_on: line and on_halt: wait (1.2.30, dl-048, task-206) a halt
+    // pauses the line and --watch stays on: the line goes again after --resume from another shell. on_failure: wait
+    // makes a runner failure sleep one round instead of ending the loop. A failure- notice holds no line, so no
+    // ignore_notices is needed. A notice that holds the whole line (budget, uncommitted, lock, origin…) still ends it.
+    // max_hours 8, as the other projects on 1.2.30 (the approver, 2026-12-21): the approver starts it again.
+    expect(config.loop?.stop_on, 'loop.stop_on').toBe('line');
+    expect(config.loop?.on_halt, 'loop.on_halt').toBe('wait');
+    expect(config.loop?.on_failure, 'loop.on_failure').toBe('wait');
+    expect(config.loop?.ignore_notices, 'loop.ignore_notices').toBeUndefined();
     expect(config.loop?.max_parallel, 'loop.max_parallel: one line').toBeUndefined();
-    // max_hours 0 removes the loop's 12-hour bound (dl-041's Consequences).
-    expect(config.loop?.max_hours, 'loop.max_hours').toBeUndefined();
+    expect(config.loop?.max_hours, 'loop.max_hours').toBe(8);
     // An optional work-item step could be skipped or held per element (1.2.6); dl-041 keeps it unset.
     expect(config.launch?.optional, 'launch.optional').toBeUndefined();
     // requests launches one workflow per request (1.2.9): task-173's arm sets it, not this configuration.
@@ -291,19 +310,28 @@ describe('the runner launches only what spends nothing and the release does not 
     });
   });
 
+  it('retries a live check that blames the machine three times, ten minutes apart (task-206, dl-048)', () => {
+    // 1.2.29: a live check stopped by a time limit or a signal, or exiting 75, is an environment fault; it is retried
+    // before halt-trunk-environment. Thirty minutes cover a run of the full suites that holds their lock (about 25).
+    expect(config.limits?.environment_retries, 'limits.environment_retries').toBe(3);
+    expect(config.limits?.environment_retry_minutes, 'limits.environment_retry_minutes').toBe(10);
+    // The full suites' own timeout (40 minutes) stays under the step's limit, which bounds the check (1.2.29).
+    expect(config.limits?.check_timeout_minutes, 'limits.check_timeout_minutes').toBeUndefined();
+  });
+
   it("bounds the line's weekly spend at the approver's budget (task-188, dl-043)", () => {
     // The runner launches nothing on a line once its weighted tokens of the ISO week reach this (N-086, 2026-W49).
     // 20000000 was task-177's provisional value; a change of the budget is a reviewed change, through dl-043's route.
     expect(config.lines?.trunk?.weekly_token_budget, 'lines.trunk.weekly_token_budget').toBe(30000000);
   });
 
-  it("runs runner-1.2.26, whose common files match dl-047's digest (task-204)", () => {
+  it("runs runner-1.2.30, whose common files match dl-048's digest (task-206)", () => {
     // The runner's tag and patch are checked once, at the update; this pins what was checked, so that a file changed
     // under scripts/runner/ without a new update is a red test. A later version goes through governance-evolution.
     expect(
       readFileSync(repoPath('scripts', 'runner', 'VERSION'), 'utf8').trim(),
       'scripts/runner/VERSION',
-    ).toBe('1.2.26');
+    ).toBe('1.2.30');
     const check = execFileSync(
       process.execPath,
       [repoPath('scripts', 'runner', 'manifest.mjs'), '--check', '--digest', RUNNER_DIGEST],
@@ -414,7 +442,18 @@ describe('the runner launches only what spends nothing and the release does not 
     expect(config.launch?.optional, 'launch.optional').toBeUndefined();
   });
 
-  it('signs as its own identity, which cannot approve', () => {
+  it('signs as Claude Code on the machine account, with the model in AI-Model (task-206, dl-048)', () => {
+    // One commit signature for every WingFoil project (the approver, 2026-12-18): the runner's steps are authored by
+    // the tool's entry, the launched model goes in AI-Model, and the runner's own commits after a launch carry the pair.
+    expect(config.lines?.['trunk']?.agent, 'lines.trunk.agent').toBe('Claude Code');
+    expect(config.co_author, 'co_author').toEqual({ mode: 'agent', runner_commits: true });
+    expect(
+      dna.team.agents.map((agent) => agent.name),
+      'team.agents: the tools only, never a model or a runner identity',
+    ).toEqual(['Claude Code']);
+  });
+
+  it("signs as a team.agents entry that cannot approve and is no member's", () => {
     for (const [name, line] of Object.entries(config.lines ?? {})) {
       for (const agent of [line.agent, line.reviewer_agent].filter((a): a is string => a !== undefined)) {
         const entry = dna.team.agents.find((candidate) => candidate.name === agent);

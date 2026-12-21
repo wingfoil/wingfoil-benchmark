@@ -1,6 +1,6 @@
 # Project DNA (P2.4) — scaffolded by `wingfoil init` (Kanban template).
 # Structural map of the project: modules, stacks, team + roles, resource paths. Customize freely.
-version: 1
+version: 1.2
 
 project:
   name: "WingFoil Benchmark"
@@ -59,18 +59,11 @@ team:
       roles: [approver, product-owner, facilitator, tech-lead, scenario-author]
   agents:
     - name: Claude Code
-      # The address of the Co-Authored-By trailer; the runner wants every agent with an email (task-177).
-      email: noreply@anthropic.com
+      # The tool's entry on the machine account (one commit signature for every WingFoil project, the approver's
+      # 2026-12-18; dl-048, task-206): the author of the runner's commits and the Co-Authored-By of a session's, with the
+      # model in AI-Model and never in the name. The runner wants every agent with an email (task-177).
+      email: 352896614+wingfoil-dev@users.noreply.github.com
       executes_as: [developer, reviewer, qa, architect, facilitator, scenario-author]
-      approval_authority: false
-    # The external workflow runner's identity (task-177, the approver's choice of 2026-11-23): the trunk line's
-    # `agent` in config/runner.yaml, the author of the runner's commits; the launched model is credited by
-    # Co-Authored-By. It never approves: gates are the approver's, through the runner's gate.mjs.
-    - name: WingFoil Benchmark Runner
-      email: runner@wingfoil.github.io
-      # The roles of the steps it launches (work-item's developer and reviewer) and their neighbours, all within Claude
-      # Code's: the roles WingFoil treats as agent work (any agent's) stay what they were before it (review round 1).
-      executes_as: [developer, reviewer, qa, architect]
       approval_authority: false
   roles:
     - name: developer

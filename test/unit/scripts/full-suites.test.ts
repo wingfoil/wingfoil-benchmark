@@ -202,7 +202,7 @@ describe('scripts/full-suites.sh (dl-016, task-075)', () => {
     const { out, calls, env } = fixture();
     mkdirSync(out, { recursive: true });
     const held = spawnSync('flock', [join(out, '.lock'), 'bash', SCRIPT], { env, encoding: 'utf8' });
-    // 75 with an `environment:` line: the runner's live check halts the line instead of reading a red (1.2.26).
+    // 75 with an `environment:` line: the runner's live check halts the line instead of reading a red (1.2.28, retried first since 1.2.29).
     expect(held.status, held.stderr).toBe(75);
     expect(held.stdout).toMatch(/^environment: another full-suites run holds the lock/m);
     expect(existsSync(calls)).toBe(false);

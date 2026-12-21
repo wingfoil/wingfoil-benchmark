@@ -2,7 +2,7 @@
 id: task-206-runner-1.2.30-for-line-trunk-the-patch-its-digest-the-continuous-loop-the-shared-permissions-and-one-commit-signature-dl-048
 type: task
 title: "Runner-1.2.30 for line trunk: the patch, its digest, the continuous loop, the shared permissions and one commit signature (dl-048)"
-status: backlog
+status: approved
 release: v0.4
 wave: W22
 features: []
@@ -81,3 +81,65 @@ wave open when it runs; it is governance, not part of W22's "Ends with".
 - **The stop.** The loop is off; if one runs, the approver stops it from the home before the merge.
 
 ## Execution notes
+
+### Build (2026-12-21, in the approver's session, dl-048's exception)
+
+- **Red first.** `test/unit/docs/runner-config.test.ts` (version 1.2.30, dl-048's digest, `loop`, the environment
+  retries, `launch.allow`, the line's agent, `co_author`, `team.agents`) and the new
+  `test/unit/docs/agent-permissions.test.ts`: 5 and 6 tests red at 2097d90f.
+- **AC1–AC2, the patch and the digest.** `patches/from-1.2.26-to-1.2.30.patch` (file sha256 `0c8aaf18fc62c305…`)
+  applied with `git apply --index` in the task's worktree (the approver's `--update` refuses an agent's shell), 8 files
+  under `scripts/runner/`; `node scripts/runner/manifest.mjs --check --digest
+  sha256:771c425b95483dabce44bb4d8d86c7268219d91366d97623cfeb339120dcd18a`: "ok: runner 1.2.30, the 18 common files
+  match the manifest, 1 machine file(s) left out: scripts/setup/codex-apparmor.sh" (d04ed9aa).
+- **AC3.** `node --test scripts/runner/runner.test.mjs`: 235 passed, 0 failed, 1 skipped.
+- **AC4, AC6, the keys and the signature.** `config/runner.yaml`: `loop: { stop_on: line, on_halt: wait, on_failure:
+  wait }` without `ignore_notices`, `limits.environment_retries: 3`, `limits.environment_retry_minutes: 10`,
+  `launch.allow: [work-item, governance-evolution]`, `co_author: { mode: agent, runner_commits: true }`,
+  `lines.trunk.agent: Claude Code` (d6e56cb5). `.wingfoil/dna.yaml` through the CLI: `dna update "team.agents.Claude Code"
+  --entry-email <the machine account's noreply address>` (f1740f45) and `dna remove "team.agents.WingFoil Benchmark
+  Runner"` (466055aa); the comments above the entry rewritten by hand. AGENTS.md states the pair and moves its commands
+  to `npx --no-install`; D8 of `docs/pack-deviations.md` names runner-1.2.30 and its digest (782c6f75).
+- **AC5, the permissions.** `.claude/settings.json`: the coordination's common base as of 2026-12-21 (100 rules: 43
+  allow, 13 ask, 44 deny) plus dl-048's extras, with `git push`, `git push *`, `git -C * push` and `git -C * push *`
+  moved from the base's `ask` to `deny`: 49 allow, 10 ask, 48 deny. The hold-out rule names a path outside the
+  repository, so it goes into the approver's git-ignored `.claude/settings.local.json`, not here. **The headless
+  launches** load the file too (the adapters pass no `--setting-sources`): the base's asks (`git commit --amend`,
+  `git rebase`, `git stash`, `npm audit fix`, `workflow end`, `test:docker`) become refusals there; no work-item role
+  runs them (the runner amends and stashes itself). The base's allows add to the runner's list: `npm test*` and
+  `npm run -s test*` let a launched agent start the full suites' stages, which AGENTS.md asks it not to; this is
+  reported to the coordination as a request, not worked around.
+- **AC7.** `node scripts/runner/run.mjs --check-config` with the home's local configuration copied in and removed after:
+  ok, no phase listed that cannot move its element.
+- **AC8, so far.** Prettier clean on the whole tree; `npm run -s typecheck` red only on `scripts/exec-bits.mjs`, the same
+  four errors as `main` (bug-058); `node scripts/checks/governance-valid.mjs` ok; ESLint clean on the changed tests;
+  `nice -n 19 npx --no-install vitest run test/unit/docs test/unit/scripts/full-suites.test.ts test/unit/runner
+  test/unit/arms/wingfoil-runner-arm.test.ts --maxWorkers=2`: 38 files, 493 tests passed. The full suites and the
+  independent review follow.
+- **The signature during the build.** The task's own commits keep the convention of before dl-048; the rule applies
+  from the merge.
+
+### Review round 1 (2026-12-21, an independent read-only agent on a throwaway clone at 94326703): accept, no blocker
+
+The full suites at 94326703: `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0`. The findings and what was done:
+
+1. **should-fix, the loop's comments.** With `stop_on: line` the loop still ends (exit 13) on a notice that holds the
+   whole line (origin, branch, diverged, security, budget, lock, uncommitted, amend: `noticeStop` and
+   `LINE_NOTICE_KINDS` in `scripts/runner/lib.mjs`), where `stop_on: none` waited. The comments said it ended only at
+   `--max-hours`. **The approver (2026-12-21), shown the projects already on 1.2.30 (three, all `stop_on: line`,
+   `on_halt: wait`, `on_failure: wait`, `max_hours: 8`):** keep `stop_on: line` and write `loop.max_hours: 8` in the file,
+   instead of dl-048's `--max-hours 24` on the command. Comments of `config/runner.yaml`, the config test and D8 fixed;
+   dl-048 to be amended by the approver.
+2. **should-fix, the stash.** After an interrupted run the runner's prompt tells the launched agent to run
+   `git stash show -p` and `git stash pop` (`interruptedNote`), but the base's `ask` on `git stash` is a refusal in a
+   headless launch. Not worked around: reported to the coordination with the base's other effects on headless launches.
+3. **should-fix, test:docker.** `npm run test:docker` (without `-s`, a base allow) and `nice -n 19 npx --no-install
+   vitest run --config vitest.docker.config.ts` (an extra) let the docker suite through: both now ask.
+4. **should-fix, the permissions test.** It now pins the lists' sizes (49 allow, 12 ask, 48 deny), so that a dropped or
+   added rule shows.
+5. **nit:** `.claude/settings.local.json` is in the repository's `.gitignore`. **6. nit:** the live check's comment
+   rewrapped. **7. nit:** the identity test's title no longer says "its own identity".
+
+**Review notes.** The full suites at the final HEAD `509f8440`: `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0`, log
+`task_task-206-…-509f8440-155528.txt`; `scripts/full-suites-gate.sh` green. AC9 follows the merge, the push and the
+home's update.

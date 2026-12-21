@@ -44,8 +44,9 @@ permissions.
    - `limits.environment_retries: 3` and `limits.environment_retry_minutes: 10`;
    - `launch.allow: [work-item, governance-evolution]`.
 
-**B. The execution model.** One continuous loop for the project (`run.mjs --line trunk --watch --max-hours 24`), which
-opens a notice and goes on when something blocks; agents launched by the runner only; the approver acts through
+**B. The execution model.** One continuous loop for the project (`run.mjs --line trunk --watch`, with
+`loop.max_hours: 8` in `config/runner.yaml` as the other projects on runner-1.2.30), which opens a notice and goes on
+when something blocks; agents launched by the runner only; the approver acts through
 `gate.mjs`, `--resume`, `sync.mjs` and the loop's daily restart. **The exception:** a task that touches the hold-out
 repository or a credential stays `pending` and is built in the approver's session, never by the runner (task-199,
 task-200, task-205, and this decision's task-206, which changes the runner itself).
@@ -77,8 +78,9 @@ check, still due by 2027-01-15.
 ## Consequences
 
 - **The loop.** A halt pauses the line and `--watch` stays on; the line goes again after `--resume`. A runner failure
-  makes it sleep one round. It ends only at `--max-hours`, `--max-steps` or the stop file, and the approver starts it
-  again once a day.
+  makes it sleep one round. It ends (exit 13) on a notice that holds the whole line (origin, branch, diverged, security,
+  budget, lock, uncommitted, amend), after `loop.max_hours` (8), at `--max-steps` or on the stop file, and the approver
+  starts it again.
 - **The full suites under load.** A run stopped by the machine is retried three times, ten minutes apart, then halts
   the line; it never reaches the reviewer as a red.
 - **The push.** The approver runs `sync.mjs --line trunk` from the home: it shows what would go, asks yes or no, pushes,
