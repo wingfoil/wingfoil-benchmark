@@ -8,5 +8,8 @@ paths:
   runner: ~/<runner homes>/wingfoil-benchmark
 # Optional (1.2.26, dl-047): the Claude token for an unattended loop, made with `claude setup-token` and kept in a file
 # outside every repository (chmod 600). `run.mjs --doctor` checks the file, never its content.
+# The GitHub token the runner reads the CI's runs with (1.2.27, task-205): a fine-grained token with Actions read on this
+# repository only, in a file outside every repository (chmod 600). Needed: the review and the integration wait for the CI.
 # credentials:
 #   claude_token_file: ~/<a folder outside every repository>/claude-token
+#   github_token_file: ~/<a folder outside every repository>/github-token

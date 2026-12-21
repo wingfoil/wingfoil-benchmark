@@ -30,8 +30,8 @@ one exists. `.mcp.json` starts the same pinned build as an MCP server.
   before your change) goes in the task's notes, not around it.
 - The tests your change touches, at the lowest priority: `nice -n 19 npx --no-install vitest run <files> --maxWorkers=2`.
 - `bash scripts/pre-review.sh main` before a review round.
-- The full suites (`scripts/full-suites.sh`) are heavy. On the runner's line the runner runs them before each review
-  step, so an agent does not start them.
+- The full suites (`scripts/full-suites.sh`) are heavy. On the runner's line the CI runs them (`.github/workflows/ci.yml`)
+  and the runner waits for it before each review step, so an agent does not start them.
 - **The signature** (dl-048): in a session the approver is the author, and the message's last paragraph holds one pair,
   `Co-Authored-By: Claude Code <the address of the Claude Code entry in .wingfoil/dna.yaml>` and
   `AI-Model: <the model id you report>`. Read the address from `dna.yaml`, never from memory. An approval (approve,

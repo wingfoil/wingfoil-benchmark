@@ -6,6 +6,12 @@
 format: 1
 schedule_minutes: 10
 push: false
+# The runner pushes one thing (runner-1.2.29): an element's commit to its own CI ref, runner/ci/<line>/<element> (the
+# default ci_push.ref), deleted once the element is integrated; the task branches stay on this machine (task-205, the
+# approver's choice of 2026-12-21). It pushes with the machine's git credentials and an explicit URL; the CI's runs are
+# read with the token of credentials.github_token_file in config/runner.local.yaml (Actions read on this repository).
+ci_push:
+  allowed: true
 notify: notify-send
 notices:
   paths: relative
@@ -22,7 +28,7 @@ limits:
   usage_limit_wait_minutes: 30
   # A live check that blames the machine (exit 75, an `environment:` line, or stopped by a time limit or a signal) is
   # tried again three times, ten minutes apart, before halt-trunk-environment (1.2.29, dl-048, task-206): thirty
-  # minutes cover a run of the full suites that holds their lock (about 25).
+  # minutes cover a CI that does not answer for a while (task-205).
   environment_retries: 3
   environment_retry_minutes: 10
 weekly_mains: []
@@ -56,28 +62,17 @@ launch:
   allow:
     - work-item
     - governance-evolution
-# The full suites before every review round (dl-044, task-189): no runner role may run scripts/full-suites.sh, and
-# rule 5 of the code-review directive wants a green line at the commit the suites ran on. The runner runs this outside
-# the sandbox, in the task's worktree, before each work-item.review step, and writes the outcome (passed, or failed
-# with its last 20 lines) in the step's prompt; it does not hold the step. The suites exit 0 whatever their stages
-# gave, so the check's exit is scripts/full-suites-gate.sh's: green only with a
-# line for the branch's HEAD, every stage 0, from this run or an earlier one at the same commit. The round's notes are
-# committed after the check, so the gate is red at the moved HEAD and the runner's submit after the review does not
-# run it again: the check, at the commit the review read, is rule 5's proof. `timeout` signals the whole process group
-# at 40 minutes, under limits.step_timeout_minutes, so no niced npm or vitest outlives the check (docker's containers
-# are dockerd's). When the machine, not the code, stops the suites (the 40 minutes run out, or another run holds their
-# lock and full-suites.sh exits 75), the check prints an `environment:` line and exits 75, so the review step's prompt
-# shows the exit and its reason instead of a gate's red (dl-047 as amended, task-204). Since runner-1.2.28 the line
-# halts on it before the review is launched, after limits.environment_retries (1.2.29, dl-048). The script is niced,
-# at idle I/O priority, vitest with 2 workers, and reads the WingFoil clone from the main checkout's git-ignored
-# config/siblings.local.yaml (task-179), so nothing here names this machine.
+# The full suites before every review round (dl-044), on the CI since task-205 (dl-047 C: a check over five minutes a
+# round goes to the CI): rule 5 of the code-review directive wants them green at the commit the review reads. Before
+# each work-item.review step the runner pushes the worktree's head to its own ref (ci_push) and waits for the runs of
+# workflow ci (.github/workflows/ci.yml) on that commit, at most 40 minutes, under limits.step_timeout_minutes; it
+# writes the outcome in the step's prompt (a red CI: its failed jobs). No run, a CI past its time, a token missing or
+# refused: an environment fault, retried after limits.environment_retries, then the line halts (runner-1.2.28). The
+# hold-out never reaches the CI; this line has none either, so its tests skip in both places (task-205's design).
 live_checks:
   - name: full-suites
     steps: [work-item.review]
-    run:
-      - bash
-      - -c
-      - 'b="$(git branch --show-current)"; timeout --kill-after=2m 40m scripts/full-suites.sh "$b"; rc=$?; case "$rc" in 124 | 137) echo "environment: the full suites ran past 40 minutes (the machine load), no summary for $b"; exit 75 ;; 75) exit 75 ;; esac; exec scripts/full-suites-gate.sh "$b"'
+    ci: { workflows: [ci], timeout_minutes: 40 }
 phases:
   integrate:
     - work-item.done
@@ -86,8 +81,9 @@ integration:
   merge: no-ff
   update: merge
   task_branch: task/{id}
-  # The tests before each integration: niced, two workers, as every heavy suite on this machine by day.
-  test_command: [nice, -n, '19', npm, test, --, --maxWorkers=2]
+  # The tests before each integration on the CI too (task-205, dl-047 C): the merged head goes to the runner's ref and
+  # waits for workflow ci, in place of a test_command on this machine.
+  ci: { workflows: [ci], timeout_minutes: 40 }
 # Every role of .wingfoil/dna.yaml but the approver, which is the approver's alone.
 roles:
   product-owner: high

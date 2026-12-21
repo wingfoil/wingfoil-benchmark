@@ -1,0 +1,83 @@
+# The full suites' stages on GitHub's runners (task-205, dl-047 C): the runner pushes the commit of a review step and of
+# an integration to its own ref, runner/ci/<line>/<element> (ci_push in config/runner.yaml), and waits for this
+# workflow's run of that commit; main runs it on every push. The hold-out is private and never reaches this workflow:
+# its tests skip here, as on the runner's line, and run in the sessions of the main checkout (task-205's design).
+name: ci
+
+on:
+  push:
+    branches: [main, 'runner/ci/**', 'task/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The WingFoil under test in the docker suite and Spec Kit's pinned tag: public repositories, read at a tag.
+  WINGFOIL_URL: https://github.com/wingfoil/wingfoil.git
+  WINGFOIL_REF: v0.3.1
+  SPECKIT_URL: https://github.com/github/spec-kit.git
+  SPECKIT_REF: v1.1.0
+
+jobs:
+  suites:
+    name: lint, test, build, bin, runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: git identity for the tests' throwaway repositories
+        run: |
+          git config --global user.name 'wingfoil-benchmark ci'
+          git config --global user.email 'ci@example.invalid'
+          git config --global init.defaultBranch main
+      - run: npm ci --ignore-scripts
+      - name: lint
+        run: npm run lint
+      - name: test
+        run: npm test
+      - name: build
+        run: npm run build
+      - name: bin
+        run: npm run test:bin
+      - name: runner
+        run: npm run test:runner
+
+  docker:
+    name: docker
+    needs: suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: git identity for the tests' throwaway repositories
+        run: |
+          git config --global user.name 'wingfoil-benchmark ci'
+          git config --global user.email 'ci@example.invalid'
+          git config --global init.defaultBranch main
+      - run: npm ci --ignore-scripts
+      - name: the public clones the docker suite reads
+        run: |
+          git clone -q "$WINGFOIL_URL" "$RUNNER_TEMP/wingfoil"
+          git -C "$RUNNER_TEMP/wingfoil" rev-parse --verify -q "$WINGFOIL_REF^{commit}"
+          git clone -q --branch "$SPECKIT_REF" "$SPECKIT_URL" "$RUNNER_TEMP/spec-kit"
+          echo "BENCH_WINGFOIL_REPO=$RUNNER_TEMP/wingfoil" >> "$GITHUB_ENV"
+          echo "BENCH_SPECKIT_REPO=$RUNNER_TEMP/spec-kit" >> "$GITHUB_ENV"
+      - name: docker
+        run: npm run test:docker
