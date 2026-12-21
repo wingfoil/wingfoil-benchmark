@@ -1,6 +1,6 @@
 # Project DNA (P2.4) — scaffolded by `wingfoil init` (Kanban template).
 # Structural map of the project: modules, stacks, team + roles, resource paths. Customize freely.
-version: 1
+version: 1.1
 
 project:
   name: "WingFoil Benchmark"
@@ -60,7 +60,7 @@ team:
   agents:
     - name: Claude Code
       # The address of the Co-Authored-By trailer; the runner wants every agent with an email (task-177).
-      email: noreply@anthropic.com
+      email: 352896614+wingfoil-dev@users.noreply.github.com
       executes_as: [developer, reviewer, qa, architect, facilitator, scenario-author]
       approval_authority: false
     # The external workflow runner's identity (task-177, the approver's choice of 2026-11-23): the trunk line's
