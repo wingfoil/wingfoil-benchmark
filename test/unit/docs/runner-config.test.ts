@@ -250,7 +250,7 @@ describe('the runner launches only what spends nothing and the release does not 
     // The default ref, runner/ci/<line>/<element>, which the runner deletes once the element is integrated; the
     // task branches stay on this machine (the approver's choice, 2026-12-21).
     expect(config.ci_push, 'ci_push').toEqual({ allowed: true });
-    expect(config.lines?.trunk?.push ?? false, 'lines.trunk.push').toBe(false);
+    expect(config.push, 'push: the runner pushes nothing else').toBe(false);
   });
 
   it('gives the build and the fixer 90 minutes and every other phase 45, under the stale-lock age (task-204, dl-047)', () => {
