@@ -2,7 +2,7 @@
 id: task-205-a-ci-for-the-task-branches-ci.yml-runs-the-full-suites-stages-and-the-review-waits-for-its-run-instead-of-the-local-suites-dl-047-due-2027-01-15
 type: task
 title: "A CI for the task branches: ci.yml runs the full suites' stages and the review waits for its run instead of the local suites (dl-047, due 2027-01-15)"
-status: in-progress
+status: in-review
 release: v0.4
 wave: W22
 features: []
@@ -142,3 +142,14 @@ No blocker; the runner's own `configProblems` and `ciPushProblems` find nothing 
    comment says what the step does; `pipefail` in the uid-1000 wrapper; `scripts/full-suites.sh`'s exit-75 comment; rule
    5 names the CI run's address in place of the log on the runner's line; D8 says a hand push to `task/**` gives a
    second run of the same commit, the newest one read.
+
+**Final review** (an independent read-only agent on a throwaway clone, `d4976fc2`): every fix of round 1 correct and
+complete, no blocker, no should-fix. Two nits left as they are, since a test change would need the suites again: the
+"thirty minutes" comment of `runner-config.test.ts`'s retry test still speaks of the local suites, and `ci.yml`'s
+bound comment does not name the queue (the test does).
+
+**Review notes.** The full suites on this machine at `d4976fc2`: `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0`, log
+`task_task-205-…-d4976fc2-182440.txt`; `scripts/full-suites-gate.sh` green there, before the approver's triage commit
+`20d97d70`, which changes this file only. The CI at the branch's head `20d97d70`: run 50868706048 green, `suites` 453 s,
+`docker` 449 s (actions v5, `pipefail` in the uid-1000 wrapper). After the merge: the home's `--doctor` and
+`--check-config`, and the approver's amendment of dl-047 closing its exception (AC, last bullet of Done).
