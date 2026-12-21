@@ -60,7 +60,8 @@ Five rules, in force for every round of every task; `work-item`'s review step st
    gate is run before it. On the runner's line the CI runs the suites' stages (`.github/workflows/ci.yml`, task-205)
    and the runner waits for its run of the review step's head before every review step (`live_checks` in
    `config/runner.yaml`, dl-044, dl-047) and writes the outcome in the step's prompt: passed means the CI was green
-   at that commit; a failed check is a finding, and the reviewer names the failed jobs the prompt gives. In a session
+   at that commit, and the CI run's address in the prompt takes the log's place in the Review notes; a failed check is
+   a finding, and the reviewer names the failed jobs the prompt gives. In a session
    the author runs both, before the notes commit.
 
 ## The reviewer's brief

@@ -75,7 +75,7 @@ Written at the task's start (2026-12-21), on runner-1.2.30, with the approver's 
   40}` (runner-1.2.27's CI check, a live check since 1.2.28). The runner reads the runs of the commit through the
   GitHub API with the token of `credentials.github_token_file` (the home's `config/runner.local.yaml`, the approver's
   file: a fine-grained token with Actions read on this repository). No run, a CI past its time, no token: an
-  environment fault, the line halts (`limits.environment_retries` first); a red CI fails the check, and the step gets
+  environment fault, the line halts at once (a `ci:` check is not retried); a red CI fails the check, and the step gets
   the failed jobs.
 - **The integration (AC4):** `integration.ci: {workflows: [ci], timeout_minutes: 40}` in place of
   `integration.test_command`: the integration's merged head goes to the same ref and waits for its run.
@@ -91,3 +91,54 @@ Written at the task's start (2026-12-21), on runner-1.2.30, with the approver's 
 Built in the approver's session, as task-196 and task-204 (the approver's ruling of 2026-12-16): it changes
 `config/runner.yaml`'s live check and needs task branches on origin, which no runner role pushes. It stays `pending`
 while it is built, so the running loop leaves it alone; the triage comes with the review.
+
+### Build (2026-12-21, in the approver's session)
+
+- **The measure behind the design.** `npm test` with coverage in a throwaway clone with no hold-out beside it
+  (`vitest run --coverage --maxWorkers=2 --reporter=json`): 3 227 passed, 10 skipped (`s2.test.ts` 7, `s3`, `s8`,
+  `s10` 1 each), none failed, coverage above the thresholds. The four files with the hold-out: 36 passed, 10 skipped
+  in the worktree too, which takes its siblings from the trunk's local file (WingFoil clone only): the line already
+  skips them.
+- **First CI run** (GitHub Actions run 50842222246, `e6faa230`): `suites` green, `docker` red, 17 tests: a run writes
+  the mounted workspace as the image's `node` (uid 1000) and GitHub's runner user is uid 1001. Filed as
+  [bug-070](../bug/bug-070-a-run-in-a-container-fails-on-a-host-whose-user-is-not-uid-1000-the-agent-writes-the-mounted-workspace-as-node.md)
+  (approved); **the approver's choice:** the docker job runs as a uid-1000 user until the fix, the step naming the
+  bug.
+- **Second CI run** (50851606802, `36ed795b`): green, 11 min 49 s from start to end. `npm test` 3 229 passed and 10
+  skipped, `test:bin` 22, `test:docker` 23 passed and 2 skipped (S2's reference, in the hold-out).
+- **The figures (AC5)**, seconds per step from the runs' jobs (`gh api …/actions/runs/<id>/jobs`), next to plan-013's
+  local ones (task-203's run of 2026-12-16):
+
+  | Stage | Local | CI, run 1 (cold) | CI, run 2 |
+  | --- | ---: | ---: | ---: |
+  | `npm ci` | — | 53 | 5 |
+  | lint | about 60 | 23 | 15 |
+  | `npm test` (coverage) | 770 | 346 | 210 |
+  | build | — | 7 | 4 |
+  | `test:bin` | 151 | 60 | 36 |
+  | `test:runner` | — | 11 | 7 |
+  | `test:docker` | 532 | red | 382 |
+
+  The line saves the whole local time of both checks: 20.7 minutes per review round and 14.3 per integration
+  (plan-013's means), now spent on GitHub's runners; the review and the integration wait about 12 minutes for the CI
+  instead, with this machine idle.
+- **Checks.** Prettier on every changed file; typecheck red only on `scripts/exec-bits.mjs` (bug-058, as on `main`);
+  `governance-valid.mjs` ok; `test/unit/docs` 79 passed; `run.mjs --check-config` ok with the home's local file, which
+  now names the GitHub token file; `--doctor` from the worktree fails only on "run from the home" and notes that a ref
+  guard must accept `runner/ci/**` (the repository has no ruleset, no branch protection, no push hook).
+
+### Review round 1 (2026-12-21, an independent read-only agent on a throwaway clone at 36ed795b): changes needed, all small
+
+No blocker; the runner's own `configProblems` and `ciPushProblems` find nothing in the configuration.
+
+1. **should-fix, the retries.** A `ci:` live check is not retried: `waitForCi`'s fault halts the line at once
+   (`runLiveChecks` retries `run:` checks only), and `integration.ci` likewise. The comments of `config/runner.yaml`, the
+   config test and the Design said otherwise: fixed; `environment_retries` stays for a `run:` check.
+2. **should-fix, the jobs' bounds.** `docker` waits for `suites`, so two 40-minute bounds could pass the runner's wait
+   and turn a hung job into an environment halt. Now 15 and 20 minutes, and the test checks that their sum is at most
+   35 (a test of red's file changed after red, in a session: the reason is this finding).
+3. **should-fix, AC5 and AC6 unrecorded.** The figures and checks are in the build notes above.
+4. **nits:** `actions/checkout` and `actions/setup-node` at v5 (v4 warned of Node 20's deprecation); the WingFoil tag's
+   comment says what the step does; `pipefail` in the uid-1000 wrapper; `scripts/full-suites.sh`'s exit-75 comment; rule
+   5 names the CI run's address in place of the log on the runner's line; D8 says a hand push to `task/**` gives a
+   second run of the same commit, the newest one read.

@@ -48,10 +48,10 @@ describe('the CI workflow (task-205, dl-047 C)', () => {
     expect(suites, 'no docker in the first job').not.toContain('npm run test:docker');
     expect(workflow.jobs?.docker?.needs).toBe('suites');
     expect(runs('docker')).toContain('npm run test:docker');
-    // Both jobs end under the runner's wait (40 minutes, config/runner.yaml) only if each is bounded.
-    for (const job of ['suites', 'docker']) {
-      expect(workflow.jobs?.[job]?.['timeout-minutes'], job).toBeLessThanOrEqual(40);
-    }
+    // docker waits for suites, so the two bounds add up: under the runner's wait (40 minutes, config/runner.yaml), a
+    // hung job is a red run, not an environment halt (task-205's review round 1). The queue counts against it too.
+    const bound = (job: string) => workflow.jobs?.[job]?.['timeout-minutes'] ?? Infinity;
+    expect(bound('suites') + bound('docker'), 'suites + docker').toBeLessThanOrEqual(35);
   });
 
   it('builds the WingFoil under test and Spec Kit from their public repositories at the pinned tags', () => {

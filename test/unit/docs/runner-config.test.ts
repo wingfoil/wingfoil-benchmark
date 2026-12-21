@@ -276,7 +276,7 @@ describe('the runner launches only what spends nothing and the release does not 
     // before halt-trunk-environment. Thirty minutes cover a run of the full suites that holds their lock (about 25).
     expect(config.limits?.environment_retries, 'limits.environment_retries').toBe(3);
     expect(config.limits?.environment_retry_minutes, 'limits.environment_retry_minutes').toBe(10);
-    // A CI that does not answer is retried the same way before halt-trunk-environment (task-205).
+    // A `ci:` live check is not retried: its fault halts the line at once (task-205's review round 1).
     expect(config.limits?.check_timeout_minutes, 'limits.check_timeout_minutes').toBeUndefined();
   });
 

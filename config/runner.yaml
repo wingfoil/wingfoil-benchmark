@@ -27,8 +27,9 @@ limits:
   log_repeat_minutes: 60
   usage_limit_wait_minutes: 30
   # A live check that blames the machine (exit 75, an `environment:` line, or stopped by a time limit or a signal) is
-  # tried again three times, ten minutes apart, before halt-trunk-environment (1.2.29, dl-048, task-206): thirty
-  # minutes cover a CI that does not answer for a while (task-205).
+  # tried again three times, ten minutes apart, before halt-trunk-environment (1.2.29, dl-048, task-206). Since task-205
+  # this line's only live check waits on the CI, whose fault halts the line at once (runner-1.2.30 retries `run:` live
+  # checks only): the keys stay for a `run:` check that may come back.
   environment_retries: 3
   environment_retry_minutes: 10
 weekly_mains: []
@@ -67,7 +68,7 @@ launch:
 # each work-item.review step the runner pushes the worktree's head to its own ref (ci_push) and waits for the runs of
 # workflow ci (.github/workflows/ci.yml) on that commit, at most 40 minutes, under limits.step_timeout_minutes; it
 # writes the outcome in the step's prompt (a red CI: its failed jobs). No run, a CI past its time, a token missing or
-# refused: an environment fault, retried after limits.environment_retries, then the line halts (runner-1.2.28). The
+# refused: an environment fault, and the line halts at once (runner-1.2.28; no retry for a `ci:` check). The
 # hold-out never reaches the CI; this line has none either, so its tests skip in both places (task-205's design).
 live_checks:
   - name: full-suites
