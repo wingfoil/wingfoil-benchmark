@@ -121,7 +121,8 @@ before any other work, and the loop starts again on the new model once the task 
 - **The approver:**
   - dl-048's ruling;
   - `run.mjs --update` from the home (an agent cannot run it), task-206's gates, and task-205's;
-  - the push with `sync.mjs`, and the loop's restart: `--watch --max-hours 24`, once a day.
+  - the push with `sync.mjs`, and the loop's restart: `--watch`, with `loop.max_hours: 8` in the file (dl-048 as
+    amended after task-206's review round 1).
 - **The agent alone:** the assessment, dl-048, task-206's text and build on a task branch; the signature check after
   the merge; the report to the runner's coordination and to the permissions' coordination.
 - **Done when:**
@@ -129,3 +130,11 @@ before any other work, and the loop starts again on the new model once the task 
     and the signature in `.wingfoil/dna.yaml`;
   - from the home, `--doctor` and `--check-config` answer `ok` at 1.2.30;
   - the signature check prints nothing for the commits after the adoption date.
+
+## Outcome
+
+- 2026-12-21: task-206 merged on main (54eb871b) and pushed; the home is at runner-1.2.30, and its `--check-config`
+  answers ok. dl-048 amended (e3ba1025): `stop_on: line` kept, `loop.max_hours: 8` in the file, as the other projects on
+  runner-1.2.30.
+- The coordination's signature check, over the commits after the merge: nothing to report.
+- task-205 (the CI) follows on 1.2.30's `ci:` check, still due by 2027-01-15.
