@@ -138,8 +138,8 @@ have yet). The runner signs as the tool's `team.agents` entry, `Claude Code` on 
 `AI-Model` (dl-048), which cannot approve; gates stay the approver's, through
 `gate.mjs`. Only the developer and the reviewer get tools beyond the shared list (`permissions.extra_by_role`: the
 developer `chmod +x` and WebFetch, the reviewer WebFetch), and the runner's denials apply after them. The approver
-starts the runner's own loop (`run.mjs --line trunk --watch --max-hours 24`) once a day; a halt pauses the line and the
-loop stays on (`loop.on_halt: wait`, dl-048). The
+starts the runner's own loop (`run.mjs --line trunk --watch`), which ends after `loop.max_hours` (8) or on a notice that
+holds the whole line; a halt pauses the line and the loop stays on (`loop.on_halt: wait`, dl-048). The
 runner's journal lives in its state folder, outside the repository. `npm run test:runner` runs the runner's own
 tests, a stage of the full suites.
 

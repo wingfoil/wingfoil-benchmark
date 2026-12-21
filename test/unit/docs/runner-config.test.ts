@@ -209,14 +209,14 @@ describe('the runner launches only what spends nothing and the release does not 
     // --watch (1.2.10) never stops on a gate. With stop_on: line and on_halt: wait (1.2.30, dl-048, task-206) a halt
     // pauses the line and --watch stays on: the line goes again after --resume from another shell. on_failure: wait
     // makes a runner failure sleep one round instead of ending the loop. A failure- notice holds no line, so no
-    // ignore_notices is needed.
+    // ignore_notices is needed. A notice that holds the whole line (budget, uncommitted, lock, origin…) still ends it.
+    // max_hours 8, as the other projects on 1.2.30 (the approver, 2026-12-21): the approver starts it again.
     expect(config.loop?.stop_on, 'loop.stop_on').toBe('line');
     expect(config.loop?.on_halt, 'loop.on_halt').toBe('wait');
     expect(config.loop?.on_failure, 'loop.on_failure').toBe('wait');
     expect(config.loop?.ignore_notices, 'loop.ignore_notices').toBeUndefined();
     expect(config.loop?.max_parallel, 'loop.max_parallel: one line').toBeUndefined();
-    // max_hours 0 removes the loop's 12-hour bound (dl-041's Consequences).
-    expect(config.loop?.max_hours, 'loop.max_hours').toBeUndefined();
+    expect(config.loop?.max_hours, 'loop.max_hours').toBe(8);
     // An optional work-item step could be skipped or held per element (1.2.6); dl-041 keeps it unset.
     expect(config.launch?.optional, 'launch.optional').toBeUndefined();
     // requests launches one workflow per request (1.2.9): task-173's arm sets it, not this configuration.
@@ -453,7 +453,7 @@ describe('the runner launches only what spends nothing and the release does not 
     ).toEqual(['Claude Code']);
   });
 
-  it('signs as its own identity, which cannot approve', () => {
+  it("signs as a team.agents entry that cannot approve and is no member's", () => {
     for (const [name, line] of Object.entries(config.lines ?? {})) {
       for (const agent of [line.agent, line.reviewer_agent].filter((a): a is string => a !== undefined)) {
         const entry = dna.team.agents.find((candidate) => candidate.name === agent);

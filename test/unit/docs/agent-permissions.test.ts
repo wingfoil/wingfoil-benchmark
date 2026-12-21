@@ -86,8 +86,15 @@ describe("the agents' shared permissions (task-206, dl-048)", () => {
     ]) {
       expect(allow, rule).toContain(rule);
     }
-    // test:docker starts containers: it asks, and a headless launch is refused it.
-    expect(ask).toContain('Bash(npm run -s test:docker*)');
+    // test:docker starts containers: it asks in every form the allows would let through (npm run with or without -s,
+    // vitest with the docker configuration), and a headless launch is refused it (task-206's review round 1).
+    for (const rule of [
+      'Bash(npm run -s test:docker*)',
+      'Bash(npm run test:docker*)',
+      'Bash(nice -n 19 npx --no-install vitest run *docker*)',
+    ]) {
+      expect(ask, rule).toContain(rule);
+    }
   });
 
   it("opens nothing that is the approver's, and repeats no rule across the lists", () => {
@@ -96,6 +103,12 @@ describe("the agents' shared permissions (task-206, dl-048)", () => {
     expect(allow.filter((rule) => approvers.test(rule))).toEqual([]);
     const all = [...allow, ...ask, ...deny];
     expect(all.filter((rule, at) => all.indexOf(rule) !== at)).toEqual([]);
+  });
+
+  it('holds the 100 rules of the common base of 2026-12-21 and the extras, and no more (task-206)', () => {
+    // A rule dropped from or added to the base shows here: the base moves only through the approver's coordination,
+    // and a new base is copied as it is by its own task. The four push rules moved from the base's ask to deny.
+    expect([allow.length, ask.length, deny.length], 'allow, ask, deny').toEqual([49, 12, 48]);
   });
 
   it('names no machine path and sets no identity', () => {

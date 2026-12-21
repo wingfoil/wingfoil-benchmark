@@ -118,3 +118,24 @@ wave open when it runs; it is governance, not part of W22's "Ends with".
   independent review follow.
 - **The signature during the build.** The task's own commits keep the convention of before dl-048; the rule applies
   from the merge.
+
+### Review round 1 (2026-12-21, an independent read-only agent on a throwaway clone at 94326703): accept, no blocker
+
+The full suites at 94326703: `LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0`. The findings and what was done:
+
+1. **should-fix, the loop's comments.** With `stop_on: line` the loop still ends (exit 13) on a notice that holds the
+   whole line (origin, branch, diverged, security, budget, lock, uncommitted, amend: `noticeStop` and
+   `LINE_NOTICE_KINDS` in `scripts/runner/lib.mjs`), where `stop_on: none` waited. The comments said it ended only at
+   `--max-hours`. **The approver (2026-12-21), shown the projects already on 1.2.30 (three, all `stop_on: line`,
+   `on_halt: wait`, `on_failure: wait`, `max_hours: 8`):** keep `stop_on: line` and write `loop.max_hours: 8` in the file,
+   instead of dl-048's `--max-hours 24` on the command. Comments of `config/runner.yaml`, the config test and D8 fixed;
+   dl-048 to be amended by the approver.
+2. **should-fix, the stash.** After an interrupted run the runner's prompt tells the launched agent to run
+   `git stash show -p` and `git stash pop` (`interruptedNote`), but the base's `ask` on `git stash` is a refusal in a
+   headless launch. Not worked around: reported to the coordination with the base's other effects on headless launches.
+3. **should-fix, test:docker.** `npm run test:docker` (without `-s`, a base allow) and `nice -n 19 npx --no-install
+   vitest run --config vitest.docker.config.ts` (an extra) let the docker suite through: both now ask.
+4. **should-fix, the permissions test.** It now pins the lists' sizes (49 allow, 12 ask, 48 deny), so that a dropped or
+   added rule shows.
+5. **nit:** `.claude/settings.local.json` is in the repository's `.gitignore`. **6. nit:** the live check's comment
+   rewrapped. **7. nit:** the identity test's title no longer says "its own identity".

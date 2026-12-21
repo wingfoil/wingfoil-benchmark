@@ -62,7 +62,9 @@
       "Bash(npm run wingfoil -- workflow end *)",
       "Bash(npx --no-install wingfoil workflow end *)",
       "Bash(npx wingfoil workflow end *)",
-      "Bash(npm run -s test:docker*)"
+      "Bash(npm run -s test:docker*)",
+      "Bash(npm run test:docker*)",
+      "Bash(nice -n 19 npx --no-install vitest run *docker*)"
     ],
     "deny": [
       "Bash(npm run -s wingfoil -- memory approve *)",

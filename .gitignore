@@ -26,3 +26,6 @@ results/**/review/*/fixer.jsonl
 /config/siblings.local.yaml
 # The release watch's state (task-176): per machine, never committed.
 /.release-watch/
+
+# Claude Code: this machine's paths only (task-206, dl-048); the shared permissions are .claude/settings.json.
+.claude/settings.local.json
