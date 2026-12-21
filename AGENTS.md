@@ -26,12 +26,19 @@ one exists. `.mcp.json` starts the same pinned build as an MCP server.
 
 ## Before a commit
 
-- `npx prettier --write` on every file you changed, then `npm run -s typecheck`. A red you did not cause (on `main`
+- `npx --no-install prettier --write` on every file you changed, then `npm run -s typecheck`. A red you did not cause (on `main`
   before your change) goes in the task's notes, not around it.
-- The tests your change touches, at the lowest priority: `nice -n 19 npx vitest run <files> --maxWorkers=2`.
+- The tests your change touches, at the lowest priority: `nice -n 19 npx --no-install vitest run <files> --maxWorkers=2`.
 - `bash scripts/pre-review.sh main` before a review round.
 - The full suites (`scripts/full-suites.sh`) are heavy. On the runner's line the runner runs them before each review
   step, so an agent does not start them.
+- **The signature** (dl-048): in a session the approver is the author, and the message's last paragraph holds one pair,
+  `Co-Authored-By: Claude Code <the address of the Claude Code entry in .wingfoil/dna.yaml>` and
+  `AI-Model: <the model id you report>`. Read the address from `dna.yaml`, never from memory. An approval (approve,
+  reject, amend, a `workflow:` record, a gate's decision) carries no pair. Never amend a commit to add a pair, and never
+  set `git config user.*` or a `GIT_AUTHOR_*` prefix.
+- What a session may run is in `.claude/settings.json` (tracked: the common base of the software projects and this
+  repository's extras); `.claude/settings.local.json` holds only this machine's paths.
 
 ## What an agent never does
 
