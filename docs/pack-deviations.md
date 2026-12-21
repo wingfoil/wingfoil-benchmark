@@ -141,7 +141,11 @@ developer `chmod +x` and WebFetch, the reviewer WebFetch), and the runner's deni
 starts the runner's own loop (`run.mjs --line trunk --watch`), which ends after `loop.max_hours` (8) or on a notice that
 holds the whole line; a halt pauses the line and the loop stays on (`loop.on_halt: wait`, dl-048). The
 runner's journal lives in its state folder, outside the repository. `npm run test:runner` runs the runner's own
-tests, a stage of the full suites.
+tests, a stage of the full suites. The full suites before each review round and the tests before each integration run
+on the CI (`.github/workflows/ci.yml`, task-205, dl-047 C): the runner pushes the commit to its own ref
+`runner/ci/<line>/<element>` (`ci_push.allowed`) and waits for workflow `ci`, reading its runs with the token of
+`credentials.github_token_file`; the hold-out never reaches the CI. A commit pushed by hand to `task/**` as well gets
+a second run; the runner reads the newest run of the commit, and both test the same code.
 
 ## Left out on purpose
 
