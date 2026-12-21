@@ -2,7 +2,7 @@
 id: task-206-runner-1.2.30-for-line-trunk-the-patch-its-digest-the-continuous-loop-the-shared-permissions-and-one-commit-signature-dl-048
 type: task
 title: "Runner-1.2.30 for line trunk: the patch, its digest, the continuous loop, the shared permissions and one commit signature (dl-048)"
-status: pending
+status: backlog
 release: v0.4
 wave: W22
 features: []
