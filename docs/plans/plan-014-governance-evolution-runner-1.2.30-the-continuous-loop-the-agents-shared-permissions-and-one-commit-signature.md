@@ -2,7 +2,7 @@
 id: plan-014-governance-evolution-runner-1.2.30-the-continuous-loop-the-agents-shared-permissions-and-one-commit-signature
 type: plan
 title: "governance-evolution — runner-1.2.30, the continuous loop, the agents' shared permissions and one commit signature"
-status: draft
+status: active
 workflow: governance-evolution
 phase: assess
 tags: ["governance","runner","permissions","v0.4"]
