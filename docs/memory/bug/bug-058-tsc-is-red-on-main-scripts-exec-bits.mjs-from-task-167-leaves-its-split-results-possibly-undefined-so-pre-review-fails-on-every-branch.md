@@ -2,7 +2,7 @@
 id: bug-058-tsc-is-red-on-main-scripts-exec-bits.mjs-from-task-167-leaves-its-split-results-possibly-undefined-so-pre-review-fails-on-every-branch
 type: bug
 title: "tsc is red on main: scripts/exec-bits.mjs from task-167 leaves its split results possibly undefined, so pre-review fails on every branch"
-status: approved
+status: fixed
 fixed_by: task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh
 tags: ["v0.4","review-practice"]
 ---
