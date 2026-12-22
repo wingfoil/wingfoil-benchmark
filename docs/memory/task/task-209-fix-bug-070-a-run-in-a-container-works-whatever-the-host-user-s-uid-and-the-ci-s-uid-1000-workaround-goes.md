@@ -70,3 +70,20 @@ After the merge, the approver closes bug-070: `fixed_by` set by hand, then `appr
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Build step (developer), on the branch `task/task-209-…`:
+
+- Red first (commit "test: red tests for bug-070"): `test/unit/runner/run.test.ts` (user equals `hostUser()`, `HOME` is
+  `/home/node`) and `test/unit/docs/ci-workflow.test.ts` (the `docker` job has no `shell:` and no useradd, usermod or
+  sudo step) both failed on the unchanged code: `expected 'node' to be '1000:1000'`, and the `shell:` assertion.
+- Green: `openContainer` passes `user: hostUser()` and `HOME=/home/node` (`CONTAINER_USER` is gone, `CONTAINER_HOME`
+  replaces it); the Dockerfile makes `/home/node` writable to any uid (`chmod -R a+rwX`, after the Codex install that
+  creates `.codex-run`); `ci.yml` drops the uid-1000 user step, the `shell:` wrapper and the chown back. Four existing
+  unit tests that compare the container's `env` gained `HOME`.
+- `npm test` (unit suite): all green after that fix except one test that had the old env (fixed); `npm run -s typecheck`
+  reports one error in `scripts/exec-bits.mjs`, already on `main` and not from this change (bug-072's class).
+- **Not done in this step:** `npm run test:docker` (criterion 3) was refused by the headless permissions, so the
+  uid-1000 and uid-1001 runs, the agent-CLI-under-an-unlisted-uid check of Design, and the image's new digest are not
+  yet recorded. The CI's docker job (now the runner's own user, uid 1001) is the first real run; if a CLI refuses a
+  uid with no passwd entry, the fallback is the entrypoint that remaps `node` (a deviation to record). The real-agent
+  check stays at the wave's last task.
