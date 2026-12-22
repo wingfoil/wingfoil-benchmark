@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:blocked-trunk-task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes/review/2 -->
+### N-132 · 2026-12-22 · trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
+
+- **Status:** open
+- **Kind:** blocked
+- **Opened:** 2026-12-22T14:59:29Z
+- **Line:** trunk
+- **Element:** trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
+- **Reason:** blocked (run task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes/review/2): full-suites red only from main's traceability test (task-208 done but bug-058 and bug-071 still approved, not fixed: the approver closes them), so the CI's docker job never ran and criterion 3 of trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes (docker suite at uid 1001, host-owned files, agent CLI under an unlisted uid) has no evidence; re-run the CI and this review after the approver closes them
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-132 --how "<what solved it>"`
+
 ## Closed
 
 <!-- runner:closed -->
