@@ -1516,9 +1516,9 @@ S5 (F6.5) and the blind rubric judge (F4.6), from experiment design 1.17 §4.8 a
   stored judgment, scoring never calling a judge); **REQ-SCO-22** (the calibration record, its thresholds and the gate);
   **REQ-RES-13** (S5's page and the judge's figures, marked by vendor kinship and calibration).
 - **Held out:** the transcript, the answers file, the expected list and the ambiguities' text are held out in full, as
-  S4's and S7's content is (REQ-RES-06's closed list of committed files): `judgment.json` is held out, and the ids, kinds and
-  counts that may be public are those of `score.json` (REQ-SCO-21); what the calibration commits and holds out is
-  REQ-SCO-22's alone.
+  S4's and S7's content is (REQ-RES-06's closed list of committed files): `judgment.json` is held out, and the ids,
+  kinds and counts that may be public are those of `score.json` (REQ-SCO-21); what the calibration commits and holds
+  out is REQ-SCO-22's alone.
 - **Acceptance and tests:** `scenarios.feature`, `runner.feature`, `scoring.feature`, `campaign.feature` and
   `results.feature` scenarios and their tests, against the scripted fake agent and a scripted fake judge, are written
   by the tasks that implement each row, four filed after this one (plan-006's W23 row): the **spike** (the real

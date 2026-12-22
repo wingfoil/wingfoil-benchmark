@@ -552,10 +552,11 @@ the held-out text never is.
   the leak scan uses (REQ-FMT-08) runs before the call; a name found is recorded as `leaked` on the judgment, and
   the verdict still counts, marked, never silently dropped (T17).
 - **A disagreement and the third pass.** An item is **settled** when the two judges agree. For an item on which they
-  differ, the **third pass** runs by this rule, fixed now: a third model id pinned by the campaign (neither judge's,
-  never a run's, from either vendor) reads the same stripped input and only the disputed items, with neither judge's
-  verdict nor reason, in a fresh call; its verdict is the item's verdict. The two first verdicts stay recorded, and
-  the number and share of disputed items are reported per run and per arm. When the third pass fails after one
+  differ, or on which either is unanswered, the **third pass** runs by this rule, fixed now: a third model id pinned
+  by the campaign (neither judge's, never a run's, from either vendor) reads the same stripped input and only the
+  disputed items, with neither judge's verdict nor reason, in a fresh call; its verdict is the item's verdict. The
+  two first verdicts stay recorded, and the number and share of disputed items (those unanswered by either judge
+  included) are reported per run and per arm. When the third pass fails after one
   repeat of the call, the item is **unsettled**: it counts as not covered or not flagged in M-A1 and M-A2, with its
   count shown beside them (conservative: a failing judge never raises a harness's figure).
 - **A judgment is recorded once.** Scoring stays deterministic (REQ-SCO-03) because the verdicts are an input it
