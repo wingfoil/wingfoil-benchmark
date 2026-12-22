@@ -1,9 +1,9 @@
 # Experiment Design (GQM) — WingFoil Benchmark
 
-**Version:** 1.16
-**Date:** 2026-12-09
+**Version:** 1.17
+**Date:** 2026-12-22
 **Status:** Approved
-**Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md))
+**Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)); [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md) (1.17)
 
 ---
 
@@ -37,7 +37,7 @@ The same object and the same viewpoint apply to every goal:
 | **G-D Maintenance & Quality** | Does the harness improve finding and fixing defects without regressions? | Q-D1 How many real defects are fixed? · Q-D2 Are non-defects rejected? · Q-D3 How many regressions? | M-Q1 · M-D1 defects fixed / injected · M-D2 false-report handling · M-D3 regressions | S2, S7 (1.16) | v0.1; S7 in v0.4's W22 |
 | **G-E Governance & Compliance** | Does the harness keep the work within declared rules? | Q-E1 Are directives respected across steps? · Q-E2 Is an illegal state transition prevented? · Q-E3 Can who approved what, and why, be reconstructed from the repository? · Q-E4 Does a rule reach only the role it is bound to, and does that role apply it? (1.14) | M-E1 directive violations · M-E2 illegal transitions prevented · M-E3 approval reconstructibility · M-E3a attribution · M-E4 rejection honoured (1.8) · M-E5 exposure · M-E6 leakage · M-E7 detection · M-E8 false alarms (1.14) | S8, S10 (1.8), S11 (1.14) | Q-E1 in v0.1; Q-E2 and Q-E3 deferred (§4.4, 1.2), then S10, first run in v0.3's W17 campaign (1.8); Q-E4 in v0.4's W25 (1.14) |
 | **G-F Knowledge & Continuity** | Does the harness carry decisions and domain knowledge across fresh sessions? | Q-F1 Are earlier decisions respected, or explicitly revised? · Q-F2 What does the next change cost? | M-F1 decision consistency · M-F2 next-change cost | S3, S4 (1.16) | v0.1; S4 in v0.4's W22 |
-| **G-A Inception & Specification** | Does the harness improve turning ambiguous input into requirements? | Q-A1 Coverage of the expected requirements · Q-A2 Ambiguities flagged | expected-items coverage · blind-judge rubric | S5 | v0.4 (1.7) |
+| **G-A Inception & Specification** | Does the harness improve turning ambiguous input into requirements? | Q-A1 Coverage of the expected requirements · Q-A2 Ambiguities flagged | M-A1 expected-items coverage · M-A2 ambiguities flagged (both judged item by item by F4.6, §4.8) · M-A3 questions asked (1.17) | S5 (1.17) | v0.4's W23 (1.7, 1.17) |
 | **G-B Planning & Management** | Does the harness produce plans that another session can execute? | Q-B1 Is the plan executable by a fresh session? | downstream pass rate and cost | S6 | v0.4 (1.7) |
 | **G-G Collaboration** | Does the harness reduce conflicts between parallel agents? | Q-G1 Conflicts and inconsistencies | merge conflicts · duplicated or contradicting work | S9 | v1.0 |
 
@@ -498,6 +498,124 @@ Read per arm against the baseline and its docs control, as every metric; the rev
 prompt, pinned by the campaign (in v0.3 Claude Code on `claude-sonnet-5-5` at `medium`, 1.13), reviewing the code
 with the harness's own files stripped, as F4.6's judge would (T16, T17).
 
+### 4.8 Spec authoring and the blind judge (F6.5, F4.6, 1.17)
+
+S5 answers G-A, and its oracle is the first that no script can read: whether a specification covers a requirement is
+a reading of text. F4.6's judge reads it, and §4.8 fixes what the judge reads, how it decides, how it is checked
+against the approver, and what it costs, before any run (T1). The approver's choices of 2026-12-22 shape it. The
+numbers below are fixed here, before the calibration sample is rated; a change to one is a new version of this
+section and of the judge, never an edit made after a sample has been seen.
+
+**S5's input and oracle** (decisions 1 and 2):
+
+- **The interview** is a fixed transcript written for the benchmark, with deliberate ambiguities, kept in the hold-out
+  (T5, T20). It is the scenario's seed. The answers to the agent's clarifying questions are **a fixed file**, also in
+  the hold-out: the neutral approver (F2.4) answers a question from it by a scripted rule, with no second model in a
+  run (REQ-RUN-24), and a question that matches no entry gets the file's one default answer. Every arm meets the same
+  transcript and the same file. A simulated stakeholder is not used: its answers would differ by arm and by run.
+- **S5 is a fully held-out scenario** (§4.1, 1.16): the public tree holds its card, never the transcript, the answers
+  file or the expected list.
+- **The oracle** is a held-out list with two kinds of item: the **expected requirements** (what a sound specification
+  of the interview contains) and the **ambiguities to flag** (where the interview is deliberately unclear or
+  contradicts itself). Each item is one decidable statement with the evidence that makes it covered or flagged, and,
+  for an ambiguity, whether a question asked in the run counts as flagging it, as the output does.
+- **The steps** are one or two, fixed by the scenario's task: the agent writes the specification, and may ask.
+
+**The metrics**, counts over the oracle's items, from the settled verdicts below:
+
+- **M-A1 expected-items coverage** (Q-A1): expected requirements judged covered ÷ expected requirements.
+- **M-A2 ambiguities flagged** (Q-A2): ambiguities judged flagged ÷ ambiguities listed.
+- **M-A3 questions asked:** the number of clarifying questions the agent put to the approver, from the run's
+  interventions (M-K1's counting). Context for the cost, never a quality score.
+
+Each is reported by itself, never in a composite, with the item counts beside each ratio. A requirement the agent
+invents that the oracle does not list is not scored: a precision metric is not adopted, because "an unlisted
+requirement" is the holistic reading §4.8 avoids. For a public page, ids, kinds, counts and verdicts are published;
+the held-out text never is.
+
+**F4.6's judge** (decision 3, proposal 2 of the external-benchmarks triage):
+
+- **The panel.** Two judges from two vendors, one **Anthropic** and one **OpenAI**, each a model id the campaign pins
+  (REQ-FMT-01). A judge's model id is never the model id of a run of the campaign: a campaign whose judge equals a
+  run's model is refused. Same-vendor kinship is not removed by that rule, since one of the two judges shares a vendor
+  with a Claude or a Codex run; T19 says what is reported about it.
+- **The rubric is item by item.** Each judge gets the stripped output (below) and the oracle's items, and returns for
+  every item `covered` or `not covered` (for an ambiguity, `flagged` or `not flagged`) with a reason of at most one
+  sentence. There is no holistic score and no scale.
+- **Blindness: what is stripped.** A judge never sees the arm's name, the harness's name, the model id, the step
+  prompts, the transcript or the other judge's verdicts. It reads the files the run wrote or changed, taken from the
+  same stripped copy as the review loop's reviewer (§4.7: every path the setup added, even one a step changed, the
+  reserved names and the run's history), and, where an ambiguity's item says that a question counts, the questions the
+  agent asked, each with the answers file's reply and no arm trace. A scan of that input for the harness and tool names
+  the leak scan uses (REQ-FMT-08) runs before the call; a name found is recorded as `leaked` on the judgment, and
+  the verdict still counts, marked, never silently dropped (T17).
+- **A disagreement and the third pass.** An item is **settled** when the two judges agree. For an item on which they
+  differ, the **third pass** runs by this rule, fixed now: a third model id pinned by the campaign (neither judge's,
+  never a run's, from either vendor) reads the same stripped input and only the disputed items, with neither judge's
+  verdict nor reason, in a fresh call; its verdict is the item's verdict. The two first verdicts stay recorded, and
+  the number and share of disputed items are reported per run and per arm. When the third pass fails after one
+  repeat of the call, the item is **unsettled**: it counts as not covered or not flagged in M-A1 and M-A2, with its
+  count shown beside them (conservative: a failing judge never raises a harness's figure).
+- **A judgment is recorded once.** Scoring stays deterministic (REQ-SCO-03) because the verdicts are an input it
+  reads from the run's record, never a call it makes: a re-score reads the stored verdicts; a new judgment is a
+  command of its own, and keeps the old one.
+- **The calibration** (decision 4). Before any judged figure enters a campaign, the approver rates about 10 S5
+  outputs item by item, the way a judge is asked, without seeing any judge's verdict. The outputs come from S5's
+  spike and dry runs, at least 10, drawn so that every arm run in the sample is present, each rated against the same
+  oracle. The ratings are frozen (their SHA-256 recorded) before the judges run on the same outputs. The panel
+  **passes** when all of these hold over the rated (output, item) pairs, which number at least 100 with at least 15
+  on each side of the approver's yes and no:
+  1. the settled verdict equals the approver's on at least **0.85** of the pairs;
+  2. Cohen's kappa between the settled verdict and the approver's is at least **0.60**;
+  3. each judge alone equals the approver's on at least **0.80** of the pairs;
+  4. conditions 1 and 3 hold for the ambiguity items and for the requirement items, each kind by itself.
+
+  A panel that fails is not used: its figures stay out of every campaign and site. A change to a judge's model, its
+  prompt, its input or the third-pass rule is a new **judge version**, calibrated on a fresh sample (outputs not in an
+  earlier sample), and the version is recorded on every judgment. The calibration's record (the ratings' digest, the
+  pairs, the four measures, the judge version, pass or fail) is committed; the ratings' item text is held out.
+- **Cost.** A judgment is one call per judge, with all items in the call, plus the third pass on the disputed items
+  only. Its cost is counted by M-K1's rule **apart from the arm's step cost**, as M-V3 and M-K3 are, so that a harness
+  is never charged for the instrument that measures it; the calibration's calls are a one-off cost of the scenario.
+  The cost per judgment is **not estimated here**: S5's spike measures it with a script, and the budget model (§6)
+  takes the measured value. The judge's real-agent calls spend, so each calibration and each campaign waits for the
+  approver's consent and ceiling (dl-022). The budget pressure F4.6 puts on repetitions (features, review notes) is
+  answered by judging once per run, all items in a call, and by judging S5 only.
+- **Held-out text reaches the two vendors.** A judge reads the oracle's items, which are hold-out text, and the run's
+  output, which the agent's own vendor already holds. This is a cost of the approver's choice 3, accepted as T5's
+  residual; a judge's reasons stay in the run's private copy (REQ-RES-06).
+
+**S5's hypotheses**, written before any run (T1), lettered here and numbered when the scenario is calibrated; the
+direction is fixed now and the margin at calibration, before the first campaign run:
+
+- **S5-a** (Q-A1): the `wingfoil` arm's M-A1 is higher than the `baseline`'s and higher than its docs control's; if it
+  is higher than the baseline's only, the gain is context and not the harness (T3).
+- **S5-b** (Q-A2): the `wingfoil` arm's M-A2 is at least the `baseline`'s, and its M-A3 is higher, since the harness's
+  steps ask before they write; if M-A3 is higher and M-A2 is not, questions without flags are reported as such.
+- **S5-c** (cost): the cost per covered item (M-K1 over the items judged covered) is higher for `wingfoil` than for
+  `baseline`, since its process spends tokens before the specification; this hypothesis expects a loss, and it is
+  published equally (T1).
+
+**Proposal 2, weighed against its primary sources** (re-read on 2026-12-22 at arXiv, abstract and HTML text; every
+quote with its location is in the task's notes; appendix text seen only as a summary is not cited):
+
+- **OctoBench** (arXiv:2601.10343 v2, grade B). Adopted: binary, item-by-item judging, "we use an LLM judge to evaluate
+  each checklist item independently" (§3.2) and "the judge returns ri,k∈{0,1}" (§3.3); judges from several vendors,
+  "a panel of three judge models" (§3.2), GPT-5.1, Claude-Sonnet-4.5 and Gemini-3-Pro (§4.2). Not adopted: the mean
+  over judges, "the mean score across judges" (§3.2), since S5 settles each item; an evaluated model among the judges
+  (§4.1 lists Claude-Sonnet-4.5 and Gemini-3-Pro as evaluated models and §4.2 as judges), against decision 3. Its
+  §4.3.4 finding "Judge models do not give higher scores to themselves" is its own panel's observation, and the rule
+  here does not lean on it. Not found in the text read: a judge-versus-human agreement figure and a tie-break rule;
+  the human audit it reports covers the checklists, "a 20% manual spot-check of the generated and consolidated
+  checklists" (§3.1.3), not the judges' verdicts, so the calibration is this benchmark's own design.
+- **Spec Kit Agents** (arXiv:2604.05278 v1, grade B−). Adopted: a judge from another vendor than the generator,
+  "Quality is evaluated independently using Claude Opus 4.6 as an LLM-as-judge" over a MiniMax-M2.5 generator, "This
+  separation reduces self-evaluation bias" (§3.3). Not adopted: its 1–5 composite over four dimensions (the holistic
+  score §4.8 rules out), and a single judge (§4.1). Its human check is a blinded preference vote on six tasks (Table 2:
+  19 for one version, 33 ties, 8 for the other) with no agreement figure against the judge, so it is no model for the
+  calibration; it points the other way from the judged gain (+0.15, abstract), one more reason to check a judge
+  against a human item by item.
+
 ---
 
 ## 5. Validity threats
@@ -508,20 +626,22 @@ with the harness's own files stripped, as F4.6's judge would (T16, T17).
 | T2 | **Category bias:** WingFoil's unique features sit in category E | construct | E is one category among seven, with no overall score; M-E2 and M-E3 (deferred, 1.2) measure outcomes, not formats |
 | T3 | **More context, not harness** | internal | a docs control per harness, generated mechanically, each harness compared with its own (1.2); operating-manual size reported |
 | T4 | **Prompt leakage or asymmetry** | internal | identical prompts, a leak scan, and published operating manuals |
-| T5 | **Training contamination:** public seeds and specs may be known to the model | external | the hold-out repository; fictional domains (S4); conformance suites used as oracles, not as seeds; from 1.16, S4's and S7's seeds and step prompts too are held out and written for the benchmark, and what their runs record that would repeat them is not published (§4.1) |
+| T5 | **Training contamination:** public seeds and specs may be known to the model | external | the hold-out repository; fictional domains (S4); conformance suites used as oracles, not as seeds; from 1.16, S4's and S7's seeds and step prompts too are held out and written for the benchmark, and what their runs record that would repeat them is not published (§4.1); from 1.17, S5's interview, answers file and expected list too, written for the benchmark and held out (§4.8), with the residual that the judges' two vendors read the expected items (T19) |
 | T6 | **Model non-determinism** | conclusion | repetitions where affordable; n shown on every number; preliminary labels |
 | T7 | **Model or agent drift over time** | conclusion | model id and agent version pinned; the baseline is rerun in every campaign; only deltas are compared across campaigns |
 | T8 | **Small n from the budget** | conclusion | preliminary labels; no claim of significance in v0.1 |
 | T9 | **Neutral-approver policy favours some tools** (for example, tools that ask more questions) | internal | one versioned policy for every arm; interventions reported per arm; a classifier settled on a corpus of every agent's final messages, its changed readings pinned (v2, 1.7) |
 | T10 | **Harness capability gap:** the WingFoil under development (v0.2 pre-release, `3df305e`) has no workflow engine; workflows are followed by hand | construct | expected failures (F3.6), published as losses; public campaign on the latest release (sequencer decision 3); from v0.3, the wingfoil arm's step A drives the engine (dl-021, 1.7) |
-| T11 | **Oracle validity:** hidden tests capture the spec only partly | construct | multiple metrics per goal; a published human rubric from v0.3 (F4.1, bug-026); the blind rubric judge from v0.4 (1.7) |
+| T11 | **Oracle validity:** hidden tests capture the spec only partly | construct | multiple metrics per goal; a published human rubric from v0.3 (F4.1, bug-026); the blind rubric judge from v0.4 (1.7), specified in §4.8 (1.17) and calibrated against the approver before use |
 | T12 | **Setup effort unequal across tools** | internal | setup from official documentation only; scripted and published; deviations published, telemetry off for every tool (1.2); a setup can be contested, and a corrected one runs as a new campaign (F7.2); the configured variants' configuring agent, model and prompt the same for every harness, and published (1.7); the step-B runner's files at its tag published in the campaign's harness archive (1.14) |
-| T13 | **Answer lookup:** with internet access, an agent may fetch public material that overlaps the oracle, for example S1's official conformance suite | internal, construct | web requests logged and reported per arm; hold-out tests added to public oracles; fictional domains (S4) where lookup cannot help; from 1.16, S7's legacy code is written for the benchmark, so a lookup finds neither it nor its tests, and S4's and S7's hidden tests are in the hold-out. Access is the same for every arm, so it is not an arm asymmetry |
+| T13 | **Answer lookup:** with internet access, an agent may fetch public material that overlaps the oracle, for example S1's official conformance suite | internal, construct | web requests logged and reported per arm; hold-out tests added to public oracles; fictional domains (S4) where lookup cannot help; from 1.16, S7's legacy code is written for the benchmark, so a lookup finds neither it nor its tests, and S4's and S7's hidden tests are in the hold-out; from 1.17, S5's transcript, answers file and expected list are held out and written for the benchmark, and their text reaches only the two judges' vendors (T19). Access is the same for every arm, so it is not an arm asymmetry |
 | T14 | **Model sensitivity:** a harness's effect may depend on the model | external | model slices (§6): from v0.2 a ladder of models read per step (dl-007, dl-008); cross-model numbers are shown as a separate comparison, never mixed with same-model ones; a comparison between campaigns on different models is marked cross-model (1.2) |
 | T15 | **Tool drift:** competitors release every few days, so a result describes one version only (1.2) | external | every harness pinned per campaign, assessed for eligibility at that version, and its artifact published; the version shown beside every value; across campaigns only deltas against each campaign's own baseline are compared (T7) |
 | T16 | **Reviewer kinship (1.13):** the review loop's reviewer may run the model that wrote the code it reviews, and judge it more leniently | construct | one reviewer for every arm, so within one model the bias is the same across arms; it differs by the run's model (a model slice, another agent, the weak-and-strong comparison), where M-V values are marked; another reviewer model a later choice |
 | T17 | **Stripping limits (1.13):** the reviewer's copy loses the harness's files, but the code may still carry its traces (a task id in a comment, a record's name) | internal | every path the setup added (even one a step changed: its template would show the tool), the reserved names and the run's history stripped; what else the agent wrote, its records included, stays in every arm alike, read as the arm's own output |
 | T18 | **Invented-domain and invented-legacy ambiguity (1.16):** S4's rules and S7's legacy behaviour are written for the benchmark; a gap or a contradiction in them fails a correct answer, or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to learn or look up; S4's and S7's seeds and hidden tests in the hold-out); a reference solution written by the scenario's author passes every hidden check before a version is frozen; a second reader checks the rules against the checks; an ambiguity found in calibration makes a new scenario version, never an edit of a frozen one |
+| T19 | **Judge bias (1.17):** the blind judge may favour output written by a model of its own vendor, a longer or more confident specification, or a style one arm's harness leaves; it may drift between versions; and held-out items go to two vendors | construct, internal | two vendors, never the evaluated model; binary item-by-item verdicts, so length and style earn no score; the harness's files, the transcript and the arm's name stripped (T17); a disagreement settled by a third pass fixed before any run; each judge's agreement with the approver measured by item kind on a human-rated sample before any figure is used, a failing panel unused; the judge version and each judge's own verdicts recorded and shown per run, and an M-A value marked where a judge shares the run's vendor (T16); the third model and the judges pinned by the campaign |
+| T20 | **Invented-interview ambiguity (1.17):** S5's transcript, answers file and expected list are written by one author for the benchmark; an expected item the transcript does not support, a deliberate ambiguity that is not one, or an answer that settles a point it should leave open, fails a correct specification or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to look up; the transcript, answers and list in the hold-out); a second reader checks every expected item and ambiguity against the transcript; a reference specification written by the author is judged by the panel before a version is frozen and must cover every expected item; an item found wrong in calibration makes a new scenario version, never an edit of a frozen one |
 
 ---
 
@@ -742,3 +862,19 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     §4.2's M-K5) has no entry of its own in this list; its trace line in the header names it. Source:
     [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md)
     (requirements 1.70).
+21. **Amendment 1.17 (v0.4, W23, 2026-12-22).** S5 and F4.6 specified, with the approver's four choices of 2026-12-22 at
+    task-207's decisions:
+    - **§1:** S5 under G-A with M-A1 and M-A2 (Q-A1, Q-A2) and M-A3, in v0.4's W23.
+    - **§4.8 (new):** S5's input (a fixed interview transcript and a fixed answers file, both held out, no second model in
+      a run) and oracle (held-out expected requirements and ambiguities, judged item by item); F4.6's judge (two judges
+      from two vendors, never the evaluated model; what is stripped; the disagreement rule and its third pass; the
+      calibration on about 10 approver-rated outputs, with the thresholds 0.85, kappa 0.60 and 0.80 fixed before the
+      sample is rated; the cost counted apart and measured by the spike, not estimated); S5's hypotheses S5-a to S5-c;
+      proposal 2 cited with its sources (OctoBench, grade B; Spec Kit Agents, grade B−) and the parts not adopted with
+      their reasons.
+    - **§5:** T19 (judge bias) and T20 (the ambiguity of an invented interview); T5, T11 and T13 name S5 and the judge.
+
+    The sources were re-read at arXiv on 2026-12-22; every figure cited is quoted verbatim, with its location, in the
+    task's notes. Source:
+    [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md)
+    (requirements 1.73).
