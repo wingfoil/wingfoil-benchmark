@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
 
 import type { ModelsUsage } from '../../../src/agents/index.js';
+import { hostUser } from '../../../src/runner/identity.js';
 import { checkCampaign, runCampaign } from '../../../src/runner/index.js';
 import { writeArmsNamed } from '../../support/arm-fixture.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
@@ -169,7 +170,9 @@ describe('runCampaign', () => {
     await runCampaign(checked, { docker, git, agent });
 
     expect(recorded.creates[0]?.name).toBe(`bench-${checked.campaign.id}-1-S1-1.0-baseline-fake-model-r1`);
-    expect(recorded.creates[0]?.user).toBe('node');
+    // bug-070: the host's ids, so that what the agent writes in the workspace stays the host's, whatever its uid.
+    expect(recorded.creates[0]?.user).toBe(hostUser());
+    expect(recorded.creates[0]?.env?.HOME).toBe('/home/node');
   });
 
   it("lets the agent run commands in the run's own container", async () => {
