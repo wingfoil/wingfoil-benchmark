@@ -541,7 +541,9 @@ the held-out text never is.
   with a Claude or a Codex run; T19 says what is reported about it.
 - **The rubric is item by item.** Each judge gets the stripped output (below) and the oracle's items, and returns for
   every item `covered` or `not covered` (for an ambiguity, `flagged` or `not flagged`) with a reason of at most one
-  sentence. There is no holistic score and no scale.
+  sentence. There is no holistic score and no scale. A call that fails, or leaves an item without a verdict, is
+  repeated once; an item still without one from that judge is `unanswered` for it (REQ-SCO-20) and goes to the third
+  pass like a disagreement.
 - **Blindness: what is stripped.** A judge never sees the arm's name, the harness's name, the model id, the step
   prompts, the transcript or the other judge's verdicts. It reads the files the run wrote or changed, taken from the
   same stripped copy as the review loop's reviewer (§4.7: every path the setup added, even one a step changed, the
@@ -575,9 +577,8 @@ the held-out text never is.
 
   A panel that fails is not used: its figures stay out of every campaign and site. A change to a judge's model, its
   prompt, its input or the third-pass rule is a new **judge version**, calibrated on a fresh sample (outputs not in an
-  earlier sample), and the version is recorded on every judgment. What the calibration commits and what it holds out
-  is REQ-SCO-22's: the committed record holds the ratings' digest, the counts of pairs, the four measures, the judge
-  version and pass or fail; the ratings and the sample's judgments are held out.
+  earlier sample), and the version is recorded on every judgment. REQ-SCO-22 fixes what the calibration commits and
+  what it holds out.
 - **Cost.** A judgment is one call per judge, with all items in the call, plus the third pass on the disputed items
   only. Its cost is counted by M-K1's rule **apart from the arm's step cost**, as M-V3 and M-K3 are, so that a harness
   is never charged for the instrument that measures it; the calibration's calls are a one-off cost of the scenario.

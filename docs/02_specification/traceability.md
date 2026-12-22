@@ -267,7 +267,8 @@ in place of "written by S7's task". The version's public tree is its card, `scen
 
 ## Amendment 1.16 (v0.4, W23 task-207, 2026-12-22)
 
-**§1** gains two rows: Q-A1 (S5, M-A1) and Q-A2 (S5, M-A2, with M-A3 as context), experiment design 1.17 §1 and §4.8.
+**§1**'s introduction is rewritten to count the v0.4 questions, and it gains two rows: Q-A1 (S5, M-A1) and Q-A2 (S5,
+M-A2, with M-A3 as context), experiment design 1.17 §1 and §4.8.
 **§2** gains F6.5 (S5) and F4.6 (the blind rubric judge), with REQ-FMT-15, REQ-RUN-24, REQ-CLI-15, REQ-SCO-20, 21 and 22
 and REQ-RES-13 (requirements 1.73); the F6.5 row also lists `results.feature`, REQ-SCO-09 and REQ-RES-02, 06 and 13.
 Their acceptance scenarios are written by the spike, S5's runner task and the judge's task, three of the four tasks
