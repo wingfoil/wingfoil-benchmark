@@ -5,6 +5,7 @@ export type { HeldOutMark } from './private-copy.js';
 export type { TestCall } from './js-source.js';
 export type { Issue, Result } from './result.js';
 export {
+  answersFileSchema,
   CATEGORIES,
   cardSchema,
   checkFileSchema,
@@ -22,6 +23,8 @@ export {
   testsDecision,
 } from './scenario.js';
 export type {
+  Answers,
+  JudgedItem,
   AstCheck,
   Configuration,
   AstRule,

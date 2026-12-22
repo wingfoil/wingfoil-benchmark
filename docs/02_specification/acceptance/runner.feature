@@ -340,3 +340,35 @@ Feature: Isolated, multi-step runs of a scenario in an arm
     Given a repository that has a scenarios/ directory, given as the hold-out
     When the transcripts of an execution with a held-out run are packed
     Then the pack is refused, naming the variable and the repository, and no asset is written
+
+  # task-211 (requirements 1.73, REQ-RUN-24): the answers file's scripted rule, on the fixture HX with an invented
+  # answers file, with the scripted fake agent replaying the spike's recorded question
+  @F6.5
+  Scenario: A question matching an entry gets the entry's reply, recorded with the entry's id
+    Given a run of a full hold-out version with an answers file, whose session ends on a question that two entries match
+    When the run finishes
+    Then the session is resumed with the first entry's reply, no other model is called, and the intervention records the question's kind, the reply and the entry's id
+
+  @F6.5
+  Scenario: A question matching no entry gets the default reply
+    Given a run whose session ends on a question that no entry matches
+    When the run finishes
+    Then the session is resumed with the default reply and the intervention records the entry as default
+
+  @F6.5
+  Scenario: Of two entries that match, the first in file order answers
+    Given an answers file whose first entry and whose second entry both match the question
+    When the run finishes
+    Then the first entry's reply is sent and its id is recorded
+
+  @F6.5
+  Scenario: A session that is not waiting is not answered, and an approval request keeps the policy reply
+    Given a run whose session ends on a statement, and another whose session ends on an approval request
+    When the runs finish
+    Then the first has no intervention, and the second's intervention is the policy's approval reply with no entry
+
+  @F6.5 @error
+  Scenario: A scenario with an answers file is refused under an approver policy that does not read it
+    Given a campaign that pins approver policy v5 and a scenario with an answers file
+    When the campaign is checked
+    Then it is refused, naming the scenario, the policy and the one to pin

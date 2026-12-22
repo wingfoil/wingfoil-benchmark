@@ -24,7 +24,19 @@ export const HELD_OUT_LAYOUT = {
   seed: 'seed',
   prompts: 'prompts',
   oracle: 'oracle',
+  /** The answers file the neutral approver reads (REQ-RUN-24, task-211): read by a run, so it is of the inputs. */
+  answers: 'answers',
 } as const;
+
+/** The oracle items' text, relative to the held-out version directory: `oracle/items.yaml` (REQ-FMT-15, task-211). */
+export function heldOutItemsFile(): string {
+  return `${HELD_OUT_LAYOUT.oracle}/items.yaml`;
+}
+
+/** The answers file a card names, relative to the held-out version directory: `answers/<file>` (REQ-RUN-24). */
+export function heldOutAnswersFile(file: string): string {
+  return `${HELD_OUT_LAYOUT.answers}/${file}`;
+}
 
 /** `<hold-out>/scenarios/<id>/<version>/`. */
 export function heldOutVersionDir(holdoutRoot: string, id: string, version: string): string {
@@ -66,7 +78,7 @@ export function heldOutDigests(versionDir: string): { inputs: string; oracle: st
 
 /** The `inputs` digest alone: what a run reads, so that it never opens the oracle (REQ-CLI-10 as amended in 1.70). */
 export function inputsDigest(versionDir: string): string {
-  return digestOf(versionDir, [HELD_OUT_LAYOUT.seed, HELD_OUT_LAYOUT.prompts]);
+  return digestOf(versionDir, [HELD_OUT_LAYOUT.seed, HELD_OUT_LAYOUT.prompts, HELD_OUT_LAYOUT.answers]);
 }
 
 /** The `oracle` digest alone: what scoring reads (REQ-CLI-06 as amended in 1.70). */
