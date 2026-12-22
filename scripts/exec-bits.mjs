@@ -17,21 +17,36 @@ export function modeProblems(entries) {
     );
 }
 
+/**
+ * Parses `git ls-files -s -z` output; a row with no tab, no mode or no path is skipped (bug-058, task-208).
+ * @param {string} out
+ * @returns {{mode: string, path: string, head: string}[]} `head` is empty: the caller reads it.
+ */
+export function parseLsFiles(out) {
+  /** @type {{mode: string, path: string, head: string}[]} */
+  const entries = [];
+  for (const row of out.split('\0')) {
+    const tab = row.indexOf('\t');
+    if (tab < 0) continue;
+    const mode = row.slice(0, tab).split(' ')[0];
+    const path = row.slice(tab + 1);
+    if (!mode || !path) continue;
+    entries.push({ mode, path, head: '' });
+  }
+  return entries;
+}
+
 function tracked() {
   const out = execFileSync('git', ['ls-files', '-s', '-z', '--', '*.sh'], { encoding: 'utf8' });
-  return out
-    .split('\0')
-    .filter(Boolean)
-    .map((row) => {
-      const [meta, path] = row.split('\t');
-      let head = '';
-      try {
-        head = readFileSync(path, 'utf8').split('\n', 1)[0];
-      } catch {
-        // deleted in the work tree: nothing to read, not an offender
-      }
-      return { mode: meta.split(' ')[0], path, head };
-    });
+  return parseLsFiles(out).map((e) => {
+    let head = '';
+    try {
+      head = readFileSync(e.path, 'utf8').split('\n', 1)[0] ?? '';
+    } catch {
+      // deleted in the work tree: nothing to read, not an offender
+    }
+    return { ...e, head };
+  });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
