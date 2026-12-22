@@ -3,27 +3,81 @@ id: task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4
 type: task
 title: "W23's specification: S5 spec authoring and the blind rubric judge F4.6, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposal 2 weighed"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
+release: v0.4
+wave: W23
+features: [F6.5, F4.6]
 acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
+requirements: [REQ-ARC-03]
 fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
 tags: ["specification","scenario","judge","v0.4"]
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+[plan-006](../../plans/plan-006-release-v0.4.md), Delivery order 3: W22 → W24, each wave's specification first (its
+scenario, its requirements and acceptance), then the scenario; S5 starts with a spike (high uncertainty). W22 is
+closed (task-200 and task-203 done; task-205, the CI, done on 2026-12-21). W23 is "Specification": F6.5, S5 (spec
+authoring from an ambiguous stakeholder interview, G-A Inception & Specification, Q-A1 coverage of the expected
+requirements, Q-A2 ambiguities flagged), and F4.6, the blind rubric judge, which S5's oracle needs. Its "Ends with" is
+"category A covered".
+
+The external-benchmarks triage in plan-006 (accepted by the approver, 2026-11-25) gives this task **proposal 2**: the
+blind rubric judge with judges from more than one vendor, never the evaluated model, calibrated on a human-rated sample
+first. Each external figure is re-read at its primary source with its grade before an element cites it
+([X_external-benchmarks-2026-11-25.md](../../01_vision/X_external-benchmarks-2026-11-25.md): OctoBench, grade B, a
+panel of three LLM judges with an evaluated model among them; Spec Kit Agents, grade B−, one LLM judge).
+
+**Decisions for the approver, at triage.** The approver chose all four on 2026-12-22:
+
+1. **S5's input:** a fixed interview transcript written for the benchmark, with deliberate ambiguities, kept in the
+   hold-out (T5); the answers to the agent's clarifying questions are a fixed file, so no second model takes part in a
+   run. Not a simulated stakeholder.
+2. **S5's oracle:** a list of the expected requirements and of the ambiguities to flag, in the hold-out; the blind judge
+   says covered yes or no item by item (Q-A1 and Q-A2 as counts), not a holistic score.
+3. **F4.6's judges (proposal 2):** two judges from two vendors (Anthropic and OpenAI), never the evaluated model; the
+   harness's files stripped so that a judge cannot tell the arms apart; a disagreement is recorded and settled by a
+   third pass, whose rule is written before any run.
+4. **The calibration:** the approver rates about 10 of S5's outputs item by item before the judge's figures enter a
+   campaign; the judges pass when their agreement with the approver is above a threshold written before the sample is
+   rated.
+
+**Done** means: the vision and the specification describe S5 and F4.6 well enough that their own tasks (the spike,
+then S5's content and the judge, after this one) can build them, cite their features, requirements and acceptance,
+and write the oracle and the judge's rule before any run.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+<!-- Documentation: no code, so no red-first test; the docs and traceability tests are characterization. -->
+
+1. `docs/01_vision/06_features.md`: F6.5 and F4.6 each name their release (v0.4), wave (W23) and goal, as decisions 1
+   to 4 shape them.
+2. `docs/01_vision/09_experiment-design.md`, with a version entry:
+   - S5 under G-A, with Q-A1 and Q-A2 and their metrics (expected-items coverage, ambiguities flagged);
+   - F4.6's judge: its panel, its blindness (what is stripped), its disagreement rule, its calibration and its
+     threshold, its cost per run against the budget;
+   - S5's hypotheses, written before any run (T1), numbered when the scenario is calibrated;
+   - the threats each answers or adds (T5 for the transcript and the expected list; the judge's bias as a threat of its
+     own).
+3. `docs/02_specification/requirements.md`, an amendment: the requirements S5 and F4.6 need (the scenario format's
+   additions for a fixed answers file, the judge's inputs and outputs, its record in a run, the calibration's record),
+   each with its acceptance scenario or test named for the task that implements it.
+4. Proposal 2: cited with its primary sources and grades, or the parts not adopted recorded with their reason.
+5. [plan-006](../../plans/plan-006-release-v0.4.md)'s wave table and [rel-v0.4](../release/rel-v0.4.md)'s W23 row agree
+   with the specification; the spike and the scenario and judge tasks are named as the wave's next tasks (filed after
+   this task's done). The spike's real-agent spend waits for the approver's consent and ceiling (dl-022).
+6. Checks: `scripts/pre-review.sh main`, the docs and traceability tests at low priority; an independent review
+   (dl-020).
+
+## Classification of the acceptance criteria
+
+All six are **characterization**, none red-first: the task changes documents and no behaviour, so there is no failing
+test to write first. Criteria 1 to 5 are held by the existing docs and traceability tests, which must stay green;
+criterion 6 is the pre-review script and the independent review. `fixes` stays empty.
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+To be written by the build, as task-194's was: the order of the documents, the amendment numbers then free, and how
+proposal 2's sources are re-read (the browser, never a cached summary).
 
 ## Execution notes
 
