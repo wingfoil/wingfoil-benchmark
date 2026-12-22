@@ -167,3 +167,18 @@ These are the checker's quotes of the page text as the fetch returned it, not ty
   condition 4 says that no per-kind minimum is set beyond the overall one; T19 and REQ-RES-13 show each judge's M-A
   figures apart, the run's own vendor's marked; §6 has a one-line pointer to the judge's measured cost. Experiment
   design 1.17's list records the round.
+
+**The approver's ruling after review round 2 (N-127, 2026-12-22).** Given in chat to the approver's session, which
+wrote it here. It holds for round 3 and after.
+
+- **The four should-fix stay.** (1) The calibration's sample stays in the hold-out whole: experiment design §4.8 and
+  REQ-SCO-22 say so in one place (§4.8 cites REQ-SCO-22 instead of restating the split), and `result.json` holds ids
+  and counts only. (2) Requirements 1.73's entry names every row traceability 1.16 adds or amends. (3) The two S5
+  tasks are named apart wherever "S5's task" stood (REQ-FMT-15, REQ-RUN-24, REQ-SCO-21, traceability's F6.5 row and
+  amendment), and the F6.5 row names all four of W23's next tasks. (4) REQ-SCO-21's `score.json` gains each judge's
+  M-A1 and M-A2 counts and ratios, which REQ-RES-13 and T19 read.
+- **The three nits are fixed** (the "always shares it" wording of T19 and REQ-RES-13; traceability §1's introduction;
+  the "(v0.4, 1.16)" tags).
+- **Review scope.** Round 3 reviews the fix diff of these points only, with the post-fix term search over every
+  document the fix touches. A new finding of another class goes to a follow-up element, not to a should-fix of this
+  task.
