@@ -1,7 +1,7 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.15
-**Date:** 2026-12-17
+**Version:** 1.16
+**Date:** 2026-12-22
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
 
@@ -21,8 +21,8 @@ Findings from building them are in §4.
 
 ## 1. GQM question → scenario → metric → acceptance → requirements
 
-Only questions that are active in v0.1 are listed. Q-E2, Q-E3 (deferred in experiment design 1.2: no scenario
-scheduled), G-A, G-B (v0.4 from sequencer 1.2) and G-G (v1.0) have no v0.1 scenario by design.
+The questions active in v0.1 are listed, and from v0.4 Q-A1 and Q-A2 (G-A, S5). Q-E2, Q-E3 (deferred in experiment
+design 1.2: no scenario scheduled), G-B (v0.4 from sequencer 1.2) and G-G (v1.0) have no scenario by design.
 
 | Question | Scenario / step | Metrics | Acceptance | Requirements |
 |---|---|---|---|---|
@@ -34,6 +34,8 @@ scheduled), G-A, G-B (v0.4 from sequencer 1.2) and G-G (v1.0) have no v0.1 scena
 | Q-E1 directives respected | S8 steps 1–4 | M-E1 | scoring.feature @F4.8 | REQ-SCO-05 |
 | Q-F1 decisions respected or revised | S3 (D1–D5), S2 step 3 | M-F1 | scoring.feature @F4.7 | REQ-SCO-06, REQ-SCO-12 |
 | Q-F2 next-change cost | S3 steps 2–5, S1 steps 4–5 | M-F2 | scoring.feature @F4.7 | REQ-RUN-09, REQ-SCO-12 |
+| Q-A1 expected requirements covered (v0.4; traceability 1.16) | S5 | M-A1 | scoring.feature, scenarios.feature (written by S5's runner task and the judge's task, W23) | REQ-FMT-04, 15; REQ-SCO-20, 21, 22; REQ-RES-13 |
+| Q-A2 ambiguities flagged (v0.4; traceability 1.16) | S5 | M-A2 (with M-A3, the questions asked, as context) | scoring.feature, runner.feature (written by S5's runner task and the judge's task, W23) | REQ-RUN-24; REQ-SCO-20, 21, 22; REQ-RES-13 |
 | G-X1 cost of the harness | all | M-K3, M-K4 | runner.feature @F2.5; scoring.feature @F4.4 | REQ-RUN-03, REQ-SCO-08 |
 | G-X2 determinism | S1 × 3 repetitions | M-R1–M-R3 | scoring.feature @F4.5 | REQ-SCO-05, REQ-SCO-07 |
 | (model sensitivity, T14) | S1 Opus 5 slice | all of the above, as a separate comparison | campaign.feature @F1.1 (`models` slices) | REQ-FMT-01 |
@@ -87,6 +89,8 @@ scheduled), G-A, G-B (v0.4 from sequencer 1.2) and G-G (v1.0) have no v0.1 scena
 | F2.8 the wingfoil arm's step B (v0.4) | J3.3, J6.1 | runner.feature, results.feature (W21's tasks) | REQ-FMT-01, 05, 12; REQ-RUN-09, 22; REQ-RES-02 | W21 |
 | F6.4 S4 fictional domain (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature, comparison.feature (the held-out mechanism's scenarios: task-197 and task-201, W22; Q-F1, Q-F2 in experiment design 1.16) | scenarios/S4.md; REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 13, 18; REQ-RES-02, 03, 06, 07 | W22 |
 | F6.7 S7 legacy refactoring (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature, comparison.feature (the held-out mechanism's scenarios: task-197 and task-201, and S7's metrics: task-198, W22; Q-D1 to Q-D3 in experiment design 1.16) | scenarios/S7.md; REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 13, 17, 19; REQ-RES-02, 03, 06, 07 | W22 |
+| F6.5 S5 spec authoring (v0.4) | — | scenarios.feature, runner.feature, scoring.feature, campaign.feature, results.feature (the spike's, S5's runner task's and the judge's task's, W23; Q-A1, Q-A2 in experiment design 1.17) | scenarios/S5.md, written by S5's content task; REQ-FMT-04, 15; REQ-RUN-24; REQ-SCO-09, 21; REQ-CLI-10; REQ-RES-02, 06, 13 | W23 |
+| F4.6 blind rubric judge (v0.4) | J2.5 | scoring.feature, campaign.feature, results.feature, scenarios.feature (the judge's task, W23; experiment design 1.17 §4.8) | REQ-FMT-15; REQ-CLI-15; REQ-SCO-20, 21, 22; REQ-RES-13 | W23 |
 | F6.14 S11 role isolation (v0.4) | — | scenarios.feature (W25's tasks; Q-E4, M-E5 to M-E8 in experiment design 1.14) | scenarios/S11.md and its requirements, written by W25's specification task; REQ-FMT-04 | W25 |
 
 **Coverage:**
@@ -103,19 +107,21 @@ scheduled), G-A, G-B (v0.4 from sequencer 1.2) and G-G (v1.0) have no v0.1 scena
 | T2 category bias | no overall score; outcome-based governance | REQ-RES-03; REQ-SCO-05, 06 |
 | T3 more context, not harness | a docs control per harness, generated mechanically; each harness compared with its own; manual size recorded | REQ-RUN-11, 12; v0.2: REQ-FMT-14, REQ-SCO-14; v0.3: REQ-RUN-11 (1.50), the configured docs controls |
 | T4 prompt leakage or asymmetry | identical prompts; leak scan | REQ-FMT-08; runner.feature @F2.7 |
-| T5 training contamination | hold-out additions; purpose-written seeds (S2, S3, S8) | REQ-SCO-09; scenario specs |
+| T5 training contamination | hold-out additions; purpose-written seeds (S2, S3, S8); v0.4 (experiment design 1.17): S5's interview, answers and expected list held out, the judges' two vendors the residual (T19) | REQ-SCO-09; scenario specs; v0.4: REQ-FMT-15, REQ-RUN-24, REQ-SCO-20, 22 (1.73) |
 | T6 model non-determinism | repetitions; `n` on every value | REQ-FMT-07; REQ-SCO-07 |
 | T7 model or agent drift | model id and agent version pinned; baseline rerun per campaign | REQ-FMT-01 (baseline mandatory, 1.1); REQ-RUN-16 |
 | T8 small n | preliminary labels | REQ-RES-03 |
 | T9 approver policy favours some tools | one versioned policy; interventions per arm | REQ-RUN-06, 07 |
 | T10 harness capability gap | expected failures | REQ-FMT-10; REQ-SCO-10 |
-| T11 oracle validity | several metrics per goal | scoring.feature (all); blind judge in **v0.4** (sequencer 1.2) |
+| T11 oracle validity | several metrics per goal | scoring.feature (all); blind judge in **v0.4** (sequencer 1.2), specified in experiment design 1.17 §4.8: REQ-SCO-20, 21, 22, REQ-CLI-15, REQ-RES-13 (1.73), built in W23 |
 | T12 unequal setup effort | scripted setups from official documentation; telemetry off; setups published and contestable; setup cost apart; v0.3: the configured variants' configuring agent the same for every harness (experiment design 1.7) | REQ-RUN-03; REQ-FMT-05; v0.2: REQ-RUN-18, REQ-RES-09, REQ-RES-10; v0.3: REQ-FMT-01, REQ-RUN-20, REQ-RES-02 (1.50) |
-| T13 answer lookup | web requests logged; hold-out additions; v0.4 (experiment design 1.16): S4's and S7's seeds and prompts held out | REQ-RUN-10 (**partial**: shell network use is not detected); REQ-SCO-09; v0.4: REQ-CLI-10, REQ-FMT-04, REQ-FMT-08, REQ-RES-06 (1.70) |
+| T13 answer lookup | web requests logged; hold-out additions; v0.4 (experiment design 1.16): S4's and S7's seeds and prompts held out | REQ-RUN-10 (**partial**: shell network use is not detected); REQ-SCO-09; v0.4: REQ-CLI-10, REQ-FMT-04, REQ-FMT-08, REQ-RES-06 (1.70); S5's transcript, answers file and expected list held out (experiment design 1.17): REQ-FMT-15, REQ-RUN-24, REQ-SCO-22 (1.73) |
 | T14 model sensitivity | model slices as a separate comparison; v0.2: a model ladder (dl-007, dl-008), cross-model comparisons marked | REQ-FMT-01 (`models` slices); v0.2: REQ-SCO-13 |
 | T15 tool drift (v0.2) | every harness pinned, assessed at that version and its artifact published; the version beside every value; across campaigns only deltas | REQ-FMT-03, 11, 12; REQ-RES-03 (as amended in 1.26); REQ-SCO-13 |
 | T16 reviewer kinship (v0.3) | one reviewer, model and prompt for every arm; M-V values marked across models | REQ-RUN-21; REQ-RES-02 |
 | T17 stripping limits (v0.3) | every path the setup added, the reserved names and the run's history stripped from the reviewer's copy | REQ-RUN-21 |
+| T19 judge bias (v0.4; traceability 1.16) | two vendors, never the evaluated model; item-by-item binary verdicts; a stripped input; a third pass; a calibration gate; each judge's figures shown apart and marked | REQ-SCO-20, 21, 22; REQ-FMT-15; REQ-RES-13 (1.73) |
+| T20 invented-interview ambiguity (v0.4; traceability 1.16) | the hold-out; a second reader; a reference specification judged before a version is frozen; a new version for an item found wrong | REQ-FMT-15; REQ-RUN-24; REQ-SCO-22 (1.73); scenario specs (S5's content task) |
 
 ## 4. Findings
 
@@ -258,3 +264,16 @@ in place of "written by S4's task". The version's public tree is its card, `scen
 **§2**: row F6.7 names [scenarios/S7.md](scenarios/S7.md), written by
 [task-200](../memory/task/task-200-s7-legacy-refactoring-1.0-its-page-its-public-card-and-its-held-out-seed-and-tests-f6.7.md),
 in place of "written by S7's task". The version's public tree is its card, `scenarios/S7/1.0/scenario.yaml`.
+
+## Amendment 1.16 (v0.4, W23 task-207, 2026-12-22)
+
+**§1**'s introduction is rewritten to count the v0.4 questions, and it gains two rows: Q-A1 (S5, M-A1) and Q-A2 (S5,
+M-A2, with M-A3 as context), experiment design 1.17 §1 and §4.8.
+**§2** gains F6.5 (S5) and F4.6 (the blind rubric judge), with REQ-FMT-15, REQ-RUN-24, REQ-CLI-15, REQ-SCO-20, 21 and 22
+and REQ-RES-13 (requirements 1.73); the F6.5 row also lists `results.feature`, REQ-SCO-09 and REQ-RES-02, 06 and 13.
+Their acceptance scenarios are written by the spike, S5's runner task and the judge's task, three of the four tasks
+filed after this one (plan-006's W23 row); `scenarios/S5.md` is written by the fourth, S5's content task. **§3**
+gains two rows, T19 (the judge's bias) and T20 (the invented interview's ambiguity), and T5, T11 and T13 name S5 and the
+judge (experiment design 1.17 §5). The tags "(v0.4; traceability 1.16)" on the Q-A1, Q-A2, T19 and T20 rows name this
+amendment. Source:
+[task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md).

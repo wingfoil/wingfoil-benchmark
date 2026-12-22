@@ -1,7 +1,7 @@
 # Features — WingFoil Benchmark
 
-**Version:** 1.8
-**Date:** 2026-12-09
+**Version:** 1.9
+**Date:** 2026-12-22
 **Status:** Approved
 **Traces to:** [05_journeys.md](05_journeys.md), [03_is-isnot.md](03_is-isnot.md); input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md)
 
@@ -62,7 +62,7 @@ decision in the experiment design.
 | F4.3 | **Cost metrics**: tokens, money, wall time, turns and interventions, per step and per run. | J2.5 | H | L | L |
 | F4.4 | **Setup / step split and break-even**: separates setup cost from step cost and computes the per-scenario break-even. | J5.3 | M | L | M |
 | F4.5 | **Determinism metric**: agreement between repeated runs of the same arm, and across agents when more than one is available (for example agreement on hidden tests, and structural similarity of the result). No harness in the input landscape measures this, so it is an original metric, and it needs an operational definition. | J2.6 | H | M | **H** |
-| F4.6 | **Blind rubric judge** (not in the first release; arrives with S5): an LLM judge scores spec adherence against a rubric, with harness files stripped so that it cannot tell the arms apart. | J2.5 | M | M | **H** |
+| F4.6 | **Blind rubric judge** (v0.4, W23, arrives with S5; proposal 2 of the external-benchmarks triage): two LLM judges from two vendors (Anthropic and OpenAI), never the evaluated model, each saying covered yes or no for every item of the scenario's expected list, item by item and not as a holistic score; the harness's files stripped from what they read so that they cannot tell the arms apart; a disagreement recorded and settled by a third pass whose rule is fixed before any run; used only after the approver's human-rated calibration sample clears a threshold fixed before the sample is rated (amended in 1.9). | J2.5 | M | M | **H** |
 | F4.8 | **Tool-neutral governance metrics**: governance is measured by outcomes that any harness can achieve, for example "is an illegal state transition prevented?" or "can who approved what, and why, be reconstructed from the repository?", and never by the presence of one tool's file or commit format. | J5.2, J6.1 | H | M | M |
 | F4.7 | **Continuity metrics**: maintainability as **next-change cost** (M-F2), the cost and success of the later steps of a scenario attributed to the code produced by the earlier ones; and **decision consistency** (M-F1), whether earlier decisions are respected or explicitly revised (extended in 1.2). | vision | H | L | M |
 | F4.9 | **Review loop per arm** (v0.3): the code an arm produced is reviewed by the same independent reviewer in every arm, with the same severities (blocker, should-fix, nit) and the same closing rule (a re-review of the fix's diff after a blocker or a should-fix; a nit-only round closes); measured per arm: rounds to a clean review, the share of later findings induced by fixes, and the review's cost. | J2.5 | M | M | H |
@@ -91,7 +91,7 @@ phase. The IDs below are the candidates from the brief.
 | F6.2 | S2 — Injected-bug hunt, with a false bug and a duplicate among the reports | D Maintenance & Quality | H | M | L |
 | F6.3 | S3 — Multi-session evolution, with a change request that contradicts an earlier decision | F Knowledge & Continuity | H | M | M |
 | F6.4 | S4 — Fictional domain with consistent invented rules (v0.4, W22, G-F): a domain invented for the benchmark, its rules only in the hold-out; later steps depend on rules and decisions recorded by earlier fresh sessions, with facts injected that cannot be inferred and one step where a recorded decision goes stale and has to be revised explicitly; answers Q-F1 and Q-F2 | F Knowledge & Continuity | H | M | M |
-| F6.5 | S5 — Spec authoring from an ambiguous stakeholder interview | A Inception & Specification | M | M | **H** |
+| F6.5 | S5 — Spec authoring from an ambiguous stakeholder interview (v0.4, W23, G-A; amended in 1.9): a fixed interview transcript written for the benchmark, with deliberate ambiguities; the answers to the agent's clarifying questions are a fixed file, so that no second model takes part in a run; both in the hold-out (T5); the oracle is a held-out list of the expected requirements and of the ambiguities to flag, judged by F4.6; answers Q-A1 and Q-A2 | A Inception & Specification | M | M | **H** |
 | F6.6 | S6 — Plan, then execute the plan in another session | B Planning & Management | M | H | **H** |
 | F6.7 | S7 — Legacy refactoring under characterization tests (v0.4, W22, G-D): a legacy codebase written for the benchmark and kept in the hold-out; shipped characterization tests plus hidden tests that catch the regressions the shipped ones miss; a regression rate per step; answers Q-D1 to Q-D3 | D Maintenance & Quality | M | M | L |
 | F6.8 | S8 — Directive compliance across steps | E Governance & Compliance | M | L | M |
@@ -120,7 +120,8 @@ phase. The IDs below are the candidates from the brief.
   - **F2.4 (neutral approver):** how to detect that a headless agent is waiting for an answer, and
     what a fixed policy says.
   - **F4.5 (determinism metric):** what "substantially equivalent" means in numbers.
-  - **F4.6 (blind judge):** its cost against the budget, and its bias.
+  - **F4.6 (blind judge):** its cost against the budget, and its bias. Shaped in 1.9 (experiment design 1.17, §4.8);
+    its cost per run is measured by S5's spike, never estimated here.
   - **F2.8 (step B)** and **F6.14 (S11)**, added in 1.7: whether the external runner can take the benchmark's needs
     (R1–R6 of dl-037), and whether Spec Kit and OpenSpec can bind a rule to a role (dl-036). Each starts with a spike.
 
@@ -212,3 +213,15 @@ phase. The IDs below are the candidates from the brief.
     1.70), its oracle still by scoring only. Source:
     [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md)
     (experiment design 1.16, requirements 1.70).
+
+14. **Amendment 1.9 (v0.4, W23, 2026-12-22) — F6.5 and F4.6 shaped.** The approver's four choices of 2026-12-22 at
+    task-207's decisions: S5's input a fixed interview transcript written for the benchmark and held out, its answers to
+    clarifying questions a fixed file so that no second model takes part in a run (not a simulated stakeholder); S5's
+    oracle a held-out list of the expected requirements and of the ambiguities to flag, judged item by item (Q-A1 and
+    Q-A2 as counts); F4.6's judges two, from Anthropic and OpenAI, never the evaluated model, the harness's files
+    stripped, a disagreement settled by a third pass whose rule is written before any run (proposal 2 of the
+    external-benchmarks triage); the calibration the approver's item-by-item rating of about 10 S5 outputs before any
+    judged figure enters a campaign, against a threshold written before the sample is rated. F4.6 moves from "arrives
+    with S5" to v0.4, W23. Source:
+    [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md)
+    (experiment design 1.17, requirements 1.73).
