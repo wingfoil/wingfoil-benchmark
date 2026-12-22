@@ -54,7 +54,7 @@ import { CONFIGURED_SUFFIX, prepareWorkspace, releaseOf } from '../scenario/inde
 import type { CheckedCampaign } from './campaign.js';
 import { campaignKeys, keyName } from './estimate.js';
 import { prepareHarnesses } from './harness.js';
-import { agentIdentityFor } from './identity.js';
+import { agentIdentityFor, hostUser } from './identity.js';
 import { prepareProjectRules, PROJECT_RULES } from './project-rules.js';
 import type { HarnessArtefact } from './harness.js';
 import { copyEnvironment } from './workspace.js';
@@ -361,8 +361,8 @@ export interface RunSummary {
 /** The Dockerfile of the run image, relative to the package root (REQ-RUN-01). */
 const RUN_IMAGE_DIRECTORY = 'docker/run-image';
 
-/** Runs execute as this unprivileged user of the image (REQ-RUN-02). */
-const CONTAINER_USER = 'node';
+/** The home of the image's `node`, which a run's user (the host's ids, bug-070) takes as its own (REQ-RUN-02). */
+const CONTAINER_HOME = '/home/node';
 
 /** Where an arm's directory is copied in the container: its user's home, outside the workspace. */
 const ARM_DIR = '/home/node/arm';
@@ -1063,9 +1063,12 @@ export async function openContainer(
     image: request.image,
     name: request.name,
     workspace,
-    user: CONTAINER_USER,
+    // The host's ids (bug-070): what the agent writes in the mounted workspace stays the host's, whatever its uid.
+    user: hostUser(),
     // The arm's telemetry settings (REQ-RUN-18), then the credential: the runner's names win over an arm's.
     env: {
+      // The user has no passwd entry: its home is the image's, where the arm and the agent's files are.
+      HOME: CONTAINER_HOME,
       ...(arm === undefined ? {} : telemetryEnvironment(arm)),
       ...profile.environment,
       ...options.containerEnv,

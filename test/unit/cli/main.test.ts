@@ -387,6 +387,7 @@ describe('bench campaign run', () => {
       // The credential reaches the container, stripped, under the variable the spike proved works.
       // The credential, and the runner's own setting that turns the agent's auto-memory off (bug-006).
       expect(ports.recorded.creates[0]?.env).toEqual({
+        HOME: '/home/node',
         CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
         ANTHROPIC_AUTH_TOKEN: token,
       });

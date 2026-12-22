@@ -34,6 +34,10 @@ RUN if [ "$AGENT_NAME" = "claude-code" ]; then \
 # agent's shell finds it. Empty in an arm with no harness, so the image is the same for every arm.
 ENV PATH=/home/node/.local/bin:$PATH
 
+# A run executes with the host's uid and gid (bug-070), which may not be node's: the home it takes as its own
+# (HOME=/home/node, set by the runner) is writable to any uid.
+RUN chmod -R a+rwX /home/node
+
 # Runs execute as an unprivileged user, in the only directory bound into the container.
 USER node
 WORKDIR /workspace

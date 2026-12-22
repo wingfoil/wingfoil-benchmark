@@ -81,25 +81,5 @@ jobs:
           git clone -q --branch "$SPECKIT_REF" "$SPECKIT_URL" "$RUNNER_TEMP/spec-kit"
           echo "BENCH_WINGFOIL_REPO=$RUNNER_TEMP/wingfoil" >> "$GITHUB_ENV"
           echo "BENCH_SPECKIT_REPO=$RUNNER_TEMP/spec-kit" >> "$GITHUB_ENV"
-      # bug-070: a run writes the mounted workspace as the image's node, uid 1000, and GitHub's runner user is uid 1001.
-      # Until it is fixed, the docker suite runs as a uid-1000 user that owns the checkout and the clones; this step and
-      # the shell of the next one go with the fix.
-      - name: a uid-1000 user for the docker suite (bug-070)
-        run: |
-          getent passwd 1000 > /dev/null || sudo useradd -u 1000 -m -s /bin/bash bench
-          user="$(getent passwd 1000 | cut -d: -f1)"
-          sudo usermod -aG docker "$user"
-          sudo chmod o+x "$HOME" "$(dirname "$GITHUB_WORKSPACE")" "$(dirname "$(dirname "$GITHUB_WORKSPACE")")"
-          sudo chmod o+rx "$RUNNER_TEMP"
-          sudo chown -R 1000:1000 "$GITHUB_WORKSPACE" "$RUNNER_TEMP/wingfoil" "$RUNNER_TEMP/spec-kit"
-          sudo -u "$user" -H git config --global user.name 'wingfoil-benchmark ci'
-          sudo -u "$user" -H git config --global user.email 'ci@example.invalid'
-          sudo -u "$user" -H git config --global init.defaultBranch main
-          printf '#!/usr/bin/env bash\nexec sudo -u %s -H env CI="$CI" PATH="$PATH" BENCH_WINGFOIL_REPO="$BENCH_WINGFOIL_REPO" BENCH_SPECKIT_REPO="$BENCH_SPECKIT_REPO" bash -e -o pipefail "$@"\n' "$user" | sudo tee /usr/local/bin/as-uid-1000 > /dev/null
-          sudo chmod 755 /usr/local/bin/as-uid-1000
       - name: docker
-        shell: as-uid-1000 {0}
         run: npm run test:docker
-      - name: the checkout back to the runner's user
-        if: always()
-        run: sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"

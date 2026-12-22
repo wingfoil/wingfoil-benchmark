@@ -1738,8 +1738,8 @@ describe("the agent's auto-memory is kept out of the next step (bug-006, REQ-RUN
     await runCampaign(checked, { ...ports, containerEnv: { ANTHROPIC_AUTH_TOKEN: 'tok' }, secrets: ['tok'] });
 
     expect(ports.recorded.creates.map((create) => create.env)).toEqual([
-      { CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', ANTHROPIC_AUTH_TOKEN: 'tok' },
-      { CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', ANTHROPIC_AUTH_TOKEN: 'tok' },
+      { HOME: '/home/node', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', ANTHROPIC_AUTH_TOKEN: 'tok' },
+      { HOME: '/home/node', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', ANTHROPIC_AUTH_TOKEN: 'tok' },
     ]);
   });
 });
