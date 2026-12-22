@@ -876,8 +876,8 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
       judge (two judges from two vendors, never the evaluated model; what is stripped; the disagreement rule and its
       third pass; the calibration on about 10 approver-rated outputs, with the thresholds 0.85, kappa 0.60 and 0.80
       fixed before the sample is rated; the cost counted apart and measured by the spike, not estimated); S5's
-      hypotheses S5-a to S5-c; proposal 2 cited with its sources (OctoBench, grade B; Spec Kit Agents, grade B−) and the parts not adopted with
-      their reasons.
+      hypotheses S5-a to S5-c; proposal 2 cited with its sources (OctoBench, grade B; Spec Kit Agents, grade B−) and
+      the parts not adopted with their reasons.
     - **§5:** T19 (judge bias) and T20 (the ambiguity of an invented interview); T5, T11 and T13 name S5 and the judge.
     - **§6:** one line: the judge's cost per run is the value S5's spike measures, counted apart from the arm's steps.
     - **Review round 1:** M-A3 counts as M-K2 does; the calibration's sample names its arms and condition 4 says that
