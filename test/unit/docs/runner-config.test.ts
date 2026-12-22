@@ -199,6 +199,7 @@ describe('the runner launches only what spends nothing and the release does not 
       'Bash(npx tsc:*)',
       'Bash(node --test:*)',
       'Bash(node scripts/checks/:*)',
+      'Bash(bash scripts/pre-review.sh:*)', // bug-071, task-208
     ]);
     expect(config.permissions?.extra_by_role, 'permissions.extra_by_role').toEqual({
       developer: ['Bash(chmod +x:*)', 'WebFetch'],

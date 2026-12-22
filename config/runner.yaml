@@ -101,6 +101,8 @@ permissions:
     - Bash(npx tsc:*)
     - Bash(node --test:*)
     - Bash(node scripts/checks/:*)
+    # The check AGENTS.md asks for before a review round, in the form it names (bug-071, task-208).
+    - Bash(bash scripts/pre-review.sh:*)
   # Tools for one role only (runner-1.2.11, task-183, dl-041), added before the runner's denials: N-066 (a developer
   # step refused chmod +x) and N-069 (no WebFetch to re-read a source at its origin). The reviewer checks it there.
   extra_by_role:

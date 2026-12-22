@@ -8,10 +8,25 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
+<!-- key:halt-trunk-environment -->
+### N-131 · 2026-12-22 · trunk:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh
+
+- **Status:** closed 2026-12-22T14:02:15Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-22T14:00:23Z
+- **Line:** trunk
+- **Element:** trunk:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh
+- **Reason:** a check reported a fault of the machine, not of the code (the CI of integration/task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh after the update onto main: environment: CI of integration/task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh: the GitHub API cannot be reached): fix the environment (for example reinstall what the check needs), then --resume; the step runs again
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh -->
 ### N-130 · 2026-12-22 · trunk:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh
 
-- **Status:** open
+- **Status:** closed 2026-12-22T13:27:41Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-22T12:36:42Z
 - **Line:** trunk
@@ -21,10 +36,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** 008d15ce
 - **Evidence:** run task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh/review/1 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-130 --reason 'Approved work-item.approve@task:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh at 008d15ce: run task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh/review/1 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed -->
 ### N-129 · 2026-12-22 · trunk:task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed
