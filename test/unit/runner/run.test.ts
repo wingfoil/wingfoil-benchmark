@@ -206,7 +206,9 @@ describe('runCampaign', () => {
     expect(recorded.creates[0]?.env?.LOGNAME).toBe(CONTAINER_USER_NAME);
   });
 
-  it('refuses a root host before the image, the harnesses or the workspace are built', async () => {
+  // `runUser()` is runPlan's first statement, so no harness build or one-off can precede it; this campaign's arms need
+  // no harness, so `runOnce` being empty is a guard, not the proof.
+  it('refuses a root host before the image is built, any one-off container runs or the workspace is made', async () => {
     const { checked, root } = checkedCampaign();
     const { docker, git, agent, recorded } = doubles();
     const getuid = vi.spyOn(process, 'getuid').mockReturnValue(0);
@@ -217,6 +219,7 @@ describe('runCampaign', () => {
     }
 
     expect(recorded.builds).toEqual([]);
+    expect(recorded.runOnce).toEqual([]);
     expect(recorded.creates).toEqual([]);
     expect(existsSync(join(root, 'runs'))).toBe(false);
     expect(existsSync(join(root, 'results'))).toBe(false);

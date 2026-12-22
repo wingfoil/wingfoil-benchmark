@@ -40,8 +40,8 @@ ENV PATH=/home/node/.local/bin:$PATH
 RUN chmod -R a+rwX /home/node
 
 # `node` is the user of the scoring containers and of a manual run. A campaign's run, its harness builds and its
-# project-rules one-offs override it with the host's ids (bug-070), so that they write the mounted workspace as the
-# host user; that needs a rootful Docker daemon with a
-# non-root host user: rootless Docker and Podman are not supported.
+# project-rules one-offs override it with the host's ids (bug-070), so that what they write in their bind-mounted
+# folders (the run's workspace, the harness or rules build folder) stays the host user's; that needs a rootful Docker
+# daemon with a non-root host user: rootless Docker and Podman are not supported.
 USER node
 WORKDIR /workspace
