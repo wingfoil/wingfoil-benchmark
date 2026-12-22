@@ -2,7 +2,7 @@
 id: task-210-s5-s-spike-the-judge-s-cost-per-judgment-and-s5-s-input-on-one-dry-run-measured-before-s5-is-built
 type: task
 title: "S5's spike: the judge's cost per judgment and S5's input on one dry run, measured before S5 is built"
-status: draft
+status: pending
 release: v0.4
 wave: W23
 features: [F6.5, F4.6]
