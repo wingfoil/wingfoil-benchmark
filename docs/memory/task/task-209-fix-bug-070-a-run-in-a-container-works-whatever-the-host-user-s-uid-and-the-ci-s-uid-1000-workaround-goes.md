@@ -151,3 +151,28 @@ Round 3 fix (developer, resumed start step), on the branch:
   typecheck` green, Prettier applied to the touched files.
 - **Pending:** `npm run test:docker` as uid 1000 (the approver's session, per the ruling) and the real-agent check under
   a uid other than 1000, at the gate of W23's last task.
+
+Round 4 fix (developer): commit `e03252ff` answers round 3's park (should-fix 1, nits 2 and 3). The docker suite no
+longer asserts `.git/index` (every commit goes through the host's git), only `hello.txt`, which the fake agent's step 01
+writes inside the container; the root-host unit test asserts `recorded.builds` is empty; the Dockerfile comment names
+the harness builds and the project-rules one-offs.
+
+Review round 4 (reviewer, independent read-only agent, the fix diff `e03252ff` only, per N-133):
+
+- Should-fix 1 resolved: `hello.txt` is written by `test/fixtures/fake-script.json`'s command, run in the container
+  (`src/agents/fake.ts`); no ownership assertion on a host-written file remains.
+- Nit A (class "a test title that promises more than it asserts"): the harness builds and the project-rules one-offs go
+  through `docker.runOnce`, not `docker.build`, so `recorded.builds` covered the image only. Fixed by the reviewer
+  (commit "bug-070 review 4 nits"): the test also asserts `recorded.runOnce` is empty and its title says what it checks.
+  This campaign's arms need no harness, so the empty `runOnce` is a guard; the proof is that `runUser()` is `runPlan`'s
+  first statement.
+- Nit B: the Dockerfile comment said the harness builds write "the mounted workspace"; they bind-mount their build
+  folder at `/build`. Fixed in the same commit.
+- Nits only, so the review closes; the nits' diff got a quick check by another independent read-only agent: no
+  findings.
+- Checks (lowest priority, `nice -n 19`; `ionice` is refused in a headless step): `npm run -s typecheck` and `npm run
+  -s lint` green; `test/unit/runner/run.test.ts` and `test/unit/docs/ci-workflow.test.ts` green before the nit fix (102
+  tests), `run.test.ts` green again after it (97 tests). The CI's full suites passed (runner's live check). Traceability:
+  REQ-RUN-02 and bug-070 named, criteria 1 to 5 as in Design; pending as above (docker suite as uid 1000 by the
+  approver's session, real-agent check at W23's gate).
+- `wingfoil` commands: none run in this step (declared vs observed: not applicable).
