@@ -2,7 +2,7 @@
 id: task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
 type: task
 title: "S5's runner task: the oracle's expected and ambiguity items, the answers file's scripted approver and M-A1 to M-A3 from a stored judgment"
-status: draft
+status: pending
 release: v0.4
 wave: W23
 features: [F6.5]
