@@ -2,7 +2,7 @@
 id: task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed
 type: task
 title: "W23's specification: S5 spec authoring and the blind rubric judge F4.6, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposal 2 weighed"
-status: draft
+status: pending
 release: v0.4
 wave: W23
 features: [F6.5, F4.6]
