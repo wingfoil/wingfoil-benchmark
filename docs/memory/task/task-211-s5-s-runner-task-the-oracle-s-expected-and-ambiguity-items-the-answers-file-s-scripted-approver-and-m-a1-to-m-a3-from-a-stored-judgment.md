@@ -113,3 +113,56 @@ No bug is fixed by this task.
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Build step, developer. Red first: each criterion's tests were committed failing before the code (`test(task-211): red
+tests …` commits on the branch), then the code that turns them green.
+
+**Where the work is** (all in `<worktree>`): `src/scenario/judged.ts` (loader: items' text, the answers file),
+`src/scenario/held-out.ts` (layout: `oracle/items.yaml`, `answers/<file>`; `inputsDigest` now covers `answers/`),
+`src/core/scenario.ts` (card fields `oracle.expected`, `oracle.ambiguities`, `answers`), `src/core/approver.ts`
+(`answerFromFile`, `answersPolicyIssue`, policy v6), `src/runner/run.ts` (the scripted reply and the intervention's
+`entry`), `src/scoring/judged.ts` and `score.ts` (`m_a`). Acceptance tests: `test/acceptance/s5-format.test.ts`,
+`s5-answers.test.ts`, `s5-scoring.test.ts`, with the feature scenarios added to `scenarios.feature`, `runner.feature`
+and `scoring.feature`; the fixture is `test/support/s5-fixture.ts`.
+
+**Decisions the Design left open, settled here:**
+
+- **The open point (the question's kind).** The policy already has `question` as an intervention kind, so no new kind is
+  added. The rule is a change of policy (REQ-RUN-24: "a change of the rule is a new approver policy version"), so it is
+  **policy v6** (v5 plus the answers file); a scenario with an answers file is refused under v1 to v5 at the campaign
+  check and the dry run, naming the policy to pin, as `verdictPolicyIssue` does for verdicts. A scenario with no answers
+  file reads v6 as v5. The five tests that listed the policy versions or used `v6` as the version that does not exist
+  were updated (`v7`).
+- **Held-out replies.** A run held out in full keeps `held out` as the reply of every intervention in `run.json`
+  (existing rule, REQ-RES-06); the new `entry` field is kept, since it is an id. The run log names the entry, never the
+  reply of a held-out file. The reply sent to the session is the file's.
+- **File names the judge's task must follow.** `judgment.json` is the first judgment of a run, `judgment-<n>.json` the
+  nth (n from 2): the newest is the highest number. REQ-SCO-20 says "a new file with the next number" without a name;
+  this is the name scoring reads. What scoring reads of a judgment: `judge_version`, `judges` (two entries with
+  `model`), and per item `id`, `kind`, `verdicts` (the two judges', in the judges' order) and `settled` (`unsettled`
+  when the third pass failed); anything else in the file (reasons, usage, `leaked`, the third pass's verdict) is
+  ignored. A judgment holding no verdict for a declared item, or not of this shape, is refused naming the file.
+- **`score.json`.** A new optional key `m_a` (after `regression` in `SCORE_FILE_KEYS`), absent for a scenario with no
+  judged item, so that no existing score changes a byte and `score_version` stays. It holds `judge_version`, `m_a1` and
+  `m_a2` (`covered`/`flagged`, `total`, `unsettled`, `ratio`, or the string `not judged`), `m_a3` (`questions`), and per
+  judge `model`, `m_a1`, `m_a2` (counts, `unanswered`, `ratio`). No item id, verdict, reason or text is in it. M-A3 is
+  counted from the interventions of `run.json` that carry an `entry`, also for a run with no judgment.
+- **`items.yaml`** maps an item id to its text, and an item with no non-empty text is refused; text of an id the card
+  does not declare is not read. The loaded `Scenario` carries each item's text only when the hold-out's oracle was read
+  (`validate`, scoring): a run's load (`read: 'inputs'`) opens the answers file and never `items.yaml`.
+- A public (not full hold-out) `scenario.yaml` declaring the new fields is parsed, then refused naming each field
+  (`answers`, `oracle.expected`, `oracle.ambiguities`), not as unknown keys.
+
+**Not done, by the task's scope:** the judge, the judge pin, `bench judge`, the page and the real S5 content. No
+requirement or traceability row changed: the rows already name the three feature files; the requirements text is
+unchanged, so no document version was bumped.
+
+**Checks.** `npm run -s typecheck` and `npm run lint` were clean after the last code change. The full suite was run with
+`npm test` and the pre-review with `npm run pre-review -- main`. Outcomes, as the commands printed them: `npm test`
+exited 0 (`Test Files 219 passed (219)`, `Tests 3247 passed | 10 skipped (3257)`; it ran before the last commit, which
+adds one unit-test file); `npm run pre-review -- main` ended `pre-review: green` (prettier, eslint, tsc, doc-versions,
+the touched tests, and 179 related test files, all passed; `test:bin` skipped by the script, as nothing under
+`src/cli`, `src/site` or `test/bin` changed). The CI runs the full suites (`scripts/full-suites.sh`) before the review.
+
+**Follow-ups for the judge's task** (not filed here, they are its scope): write `judgment.json` /
+`judgment-<n>.json` in the shape above; put the judge's cost apart from M-K1; show `m_a` on the page (REQ-RES-13).
