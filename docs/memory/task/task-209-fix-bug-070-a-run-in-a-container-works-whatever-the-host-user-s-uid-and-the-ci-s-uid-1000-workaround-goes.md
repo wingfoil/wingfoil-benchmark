@@ -115,3 +115,21 @@ Review round 1 (developer, resumed start step), on the branch, after merging `ma
 - `pre-review.sh main` stops at `test/acceptance/traceability.test.ts`: task-208 is done but bug-058 and bug-071 are
   still `approved`, not `fixed`. Not this task's: the approver closes them. The stages after it did not run; the unit
   folders `test/unit/runner`, `test/unit/docs` and `test/unit/cli/main.test.ts` ran green (541 tests).
+
+**The approver's ruling after review rounds 1 and 2 (N-133, 2026-12-22).** Given in chat to the approver's session,
+which wrote it here. It holds for round 3 and after.
+
+- **(A) Merge `main` first.** The fix starts by merging `main` into the branch (bug-058 and bug-071 are `fixed` there,
+  `05ddb794..292339e3`). The review needs the CI's evidence: the `docker` job green as the runner's user (uid 1001).
+- **(B) stays, narrowed.** A root host is refused before anything is built: a check at the start of `runCampaign`
+  (before the image, the harnesses and the workspace), with unit tests that do not depend on the real process's uid.
+  Moving the run user into the runner's options is not asked.
+- **(C) stays.** `USER` and `LOGNAME` are set beside `HOME`, last in the container's environment, with a unit test. The
+  real-agent check under a uid other than 1000 is recorded as pending at the gate of W23's last task.
+- **The three nits are fixed:** the docker suite asserts the owner of a file the container writes, not `.git`; the
+  Dockerfile's `USER node` comment says it applies to scoring and manual runs; the same comment says rootless Docker
+  and Podman are not supported.
+- **Criterion 3 on this machine.** A headless step is refused `npm run test:docker`; the approver's session runs the
+  docker suite as uid 1000 on the branch before the gate and records it here.
+- **Review scope.** Round 3 reviews the fix diff of these points only. A new finding of another class goes to a
+  follow-up element, not to a should-fix of this task.
