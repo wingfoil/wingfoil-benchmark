@@ -7,7 +7,7 @@ release: v0.4
 wave: W23
 features: []          # e.g. [F1.1, F3.1]
 acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
+requirements: [REQ-NFR-04]
 fixes: [bug-058-tsc-is-red-on-main-scripts-exec-bits.mjs-from-task-167-leaves-its-split-results-possibly-undefined-so-pre-review-fails-on-every-branch, bug-071-a-headless-step-is-refused-bash-scripts-pre-review.sh-the-runner-s-permissions-lack-the-form-agents.md-names-before-a-review-round]
 tags: ["bug","review-practice","runner","v0.4"]
 ---
