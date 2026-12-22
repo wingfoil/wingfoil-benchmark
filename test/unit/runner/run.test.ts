@@ -13,8 +13,9 @@ import { describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
 
 import type { ModelsUsage } from '../../../src/agents/index.js';
-import { hostUser } from '../../../src/runner/identity.js';
+import { runUser } from '../../../src/runner/identity.js';
 import { checkCampaign, runCampaign } from '../../../src/runner/index.js';
+import { CONTAINER_HOME } from '../../../src/runner/run.js';
 import { writeArmsNamed } from '../../support/arm-fixture.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
 import { doubles, invocationOf, NO_USAGE } from '../../support/runner-doubles.js';
@@ -171,8 +172,23 @@ describe('runCampaign', () => {
 
     expect(recorded.creates[0]?.name).toBe(`bench-${checked.campaign.id}-1-S1-1.0-baseline-fake-model-r1`);
     // bug-070: the host's ids, so that what the agent writes in the workspace stays the host's, whatever its uid.
-    expect(recorded.creates[0]?.user).toBe(hostUser());
-    expect(recorded.creates[0]?.env?.HOME).toBe('/home/node');
+    expect(recorded.creates[0]?.user).toBe(runUser());
+    expect(recorded.creates[0]?.env?.HOME).toBe(CONTAINER_HOME);
+  });
+
+  it("runs as the host's ids, and refuses a host that is root (REQ-RUN-02: always unprivileged)", () => {
+    expect(runUser({ uid: 1001, gid: 123 })).toBe('1001:123');
+    expect(() => runUser({ uid: 0, gid: 0 })).toThrow(/root/);
+  });
+
+  it("keeps the run's HOME the image's, whatever an option or the agent's profile sets", async () => {
+    const { checked } = checkedCampaign();
+    const { docker, git, agent, recorded } = doubles();
+
+    await runCampaign(checked, { docker, git, agent, containerEnv: { HOME: '/root', LANG: 'C' } });
+
+    expect(recorded.creates[0]?.env?.HOME).toBe(CONTAINER_HOME);
+    expect(recorded.creates[0]?.env?.LANG).toBe('C');
   });
 
   it("lets the agent run commands in the run's own container", async () => {

@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { readSession } from '../../src/agents/index.js';
 import { main } from '../../src/cli/index.js';
+import { hostUser } from '../../src/runner/identity.js';
+import { ARM_DIR } from '../../src/runner/run.js';
 import { approveCampaignFile } from '../support/campaign-fixture.js';
 import { dryRunProfileYaml, priceCampaign, writeDryRunProfile } from '../support/dry-run-fixture.js';
 import { repoPath } from '../support/paths.js';
@@ -66,8 +68,11 @@ describe('runs in a real container', () => {
     // the agent's identity is in the workspace's own config; the history is seed, setup, step 01.
     const output1 = join(root, 'results', image, '1', 'runs', 'T0@1.0', 'baseline', 'fake-model', 'r1');
     expect(readFileSync(join(output1, 'setup', 'log.txt'), 'utf8')).toBe(
-      'fixture setup ran as node in /workspace, from /home/node/arm\n',
+      `fixture setup ran as ${hostUser()} in /workspace, from ${ARM_DIR}\n`,
     );
+    // bug-070: what the run wrote in the workspace is the host user's, whatever its uid.
+    expect(statSync(join(workspace, 'hello.txt')).uid).toBe(process.getuid?.());
+    expect(statSync(join(workspace, '.git')).uid).toBe(process.getuid?.());
     const git = (...args: string[]) =>
       execFileSync('git', ['-C', workspace, '-c', 'safe.directory=*', ...args], { encoding: 'utf8' }).trim();
     expect(git('log', '--format=%s <%ae>').split('\n')).toEqual([

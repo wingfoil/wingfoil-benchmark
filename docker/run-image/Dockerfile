@@ -21,7 +21,8 @@ RUN apt-get update \
 # nothing installed, so a campaign that uses it never downloads an agent.
 ARG AGENT_NAME=fake
 ARG AGENT_VERSION
-# Codex (task-094, REQ-RUN-16 as amended in 1.32): its home created owned by the container user, so that the
+# Codex (task-094, REQ-RUN-16 as amended in 1.32): its home created in the image's `node` home (made writable to the
+# run's user, whatever its ids, at the end of this file: bug-070), so that the
 # credential's single-file mount (dl-019) does not make Docker create it owned by root, where Codex could not write.
 RUN if [ "$AGENT_NAME" = "claude-code" ]; then \
         npm install --global "@anthropic-ai/claude-code@${AGENT_VERSION}"; \

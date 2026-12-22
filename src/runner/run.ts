@@ -54,7 +54,7 @@ import { CONFIGURED_SUFFIX, prepareWorkspace, releaseOf } from '../scenario/inde
 import type { CheckedCampaign } from './campaign.js';
 import { campaignKeys, keyName } from './estimate.js';
 import { prepareHarnesses } from './harness.js';
-import { agentIdentityFor, hostUser } from './identity.js';
+import { agentIdentityFor, runUser } from './identity.js';
 import { prepareProjectRules, PROJECT_RULES } from './project-rules.js';
 import type { HarnessArtefact } from './harness.js';
 import { copyEnvironment } from './workspace.js';
@@ -362,10 +362,10 @@ export interface RunSummary {
 const RUN_IMAGE_DIRECTORY = 'docker/run-image';
 
 /** The home of the image's `node`, which a run's user (the host's ids, bug-070) takes as its own (REQ-RUN-02). */
-const CONTAINER_HOME = '/home/node';
+export const CONTAINER_HOME = '/home/node';
 
 /** Where an arm's directory is copied in the container: its user's home, outside the workspace. */
-const ARM_DIR = '/home/node/arm';
+export const ARM_DIR = `${CONTAINER_HOME}/arm`;
 
 /** Where the harness artefact is copied in the container, for the arm's setup to install. */
 const HARNESS_ARTEFACT = '/home/node/harness.tgz';
@@ -1064,14 +1064,15 @@ export async function openContainer(
     name: request.name,
     workspace,
     // The host's ids (bug-070): what the agent writes in the mounted workspace stays the host's, whatever its uid.
-    user: hostUser(),
+    user: runUser(),
     // The arm's telemetry settings (REQ-RUN-18), then the credential: the runner's names win over an arm's.
     env: {
-      // The user has no passwd entry: its home is the image's, where the arm and the agent's files are.
-      HOME: CONTAINER_HOME,
       ...(arm === undefined ? {} : telemetryEnvironment(arm)),
       ...profile.environment,
       ...options.containerEnv,
+      // Last, so that no arm or option moves it: the user has no passwd entry, and its home is the image's, where the
+      // arm and the agent's files are.
+      HOME: CONTAINER_HOME,
     },
     // The credential file (dl-019), the one mount besides the workspace, read-write as Codex refreshes it.
     ...(credentialMount === undefined ? {} : { mounts: [credentialMount] }),

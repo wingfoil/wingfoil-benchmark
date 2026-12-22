@@ -41,9 +41,7 @@ describe("Codex's home in the run container (REQ-RUN-15, REQ-NFR-01 as amended i
       [{ source: AUTH, target: `${CODEX_HOME}/auth.json` }],
     ]);
     // No Claude Code variable, and nothing secret: the credential is the mount.
-    expect(ports.recorded.creates.map((create) => create.env)).toEqual([
-      { HOME: '/home/node', CODEX_HOME },
-    ]);
+    expect(ports.recorded.creates.map((create) => create.env)).toEqual([{ HOME: '/home/node', CODEX_HOME }]);
   });
 
   it("writes Codex's configuration before the arm's setup: a file credential store, no history, memories, analytics or exporter", async () => {
