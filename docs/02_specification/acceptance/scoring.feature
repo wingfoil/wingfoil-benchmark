@@ -309,3 +309,47 @@ Feature: Scoring runs with defined, reproducible metrics
     Given held-out runs and the hold-out path
     When the cost by component is written
     Then the file holds no workspace path
+
+  # task-211 (requirements 1.73, REQ-SCO-21): M-A1 to M-A3 from a stored judgment, on the fixture HX with an invented
+  # items file and judgments; scoring reads judgment.json and calls no judge
+  @F6.5
+  Scenario: The same judgment scores to the same score.json, with the settled figures and M-A3
+    Given a run of a full hold-out version with two expected requirements and two ambiguities, a stored judgment settling one of each, and interventions two of which carry an answers-file entry
+    When the run is scored twice
+    Then M-A1 is one of two and M-A2 is one of two, each with its count of unsettled items, M-A3 is two, the two scores are the same bytes, and no verdict by item, no reason and no item's text is in them
+
+  @F6.5
+  Scenario: An unsettled item counts as not covered and shows its count beside the ratio
+    Given a stored judgment that leaves one requirement and one ambiguity unsettled
+    When the run is scored
+    Then those items count as not covered and not flagged, and the unsettled count is stored beside each ratio
+
+  @F6.5
+  Scenario: Each judge's own figures are stored apart, and an unanswered item lowers that judge's only
+    Given a stored judgment in which one judge gave no verdict for a requirement and the judges differ on an ambiguity, both settled by the third pass
+    When the run is scored
+    Then the settled figures follow the third pass, and each judge has its own M-A1 and M-A2 counts and ratios, the unanswered item lowering that judge's figures only and shown with its count
+
+  @F6.5
+  Scenario: A run without a judgment is not judged, never zero, and still counts its questions
+    Given a run of a full hold-out version with items and no judgment
+    When the run is scored
+    Then M-A1 and M-A2 are "not judged" and M-A3 counts the questions put to the approver
+
+  @F6.5
+  Scenario: The newest judgment is the one read, and the first stays
+    Given a run with a judgment and a second one with the next number
+    When the run is scored
+    Then the figures are the second judgment's and the first file is kept
+
+  @F6.5 @error
+  Scenario: A malformed judgment is refused, naming the file, and writes no score
+    Given a run whose newest judgment is not a judgment
+    When the run is scored
+    Then scoring fails naming the file and no score.json is written
+
+  @F6.5
+  Scenario: A scenario that declares no item scores as before, with no M-A key
+    Given the full hold-out version HX as it was before the items
+    When a run of it is scored
+    Then its score.json holds no M-A figure

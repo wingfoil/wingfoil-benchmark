@@ -28,6 +28,32 @@ export const S5_ANSWERS = {
   default: 'The brief says no more than it says.',
 };
 
+/** A reason a judge gave, one sentence: it never reaches `score.json`. */
+export const REASON = 'The brief states it plainly in its second paragraph.';
+
+/** One item of an invented `judgment.json`: its two judges' verdicts, the third pass's where it ran, the settled one. */
+export interface JudgmentItem {
+  readonly id: string;
+  readonly kind: 'requirement' | 'ambiguity';
+  readonly verdicts: readonly [string, string];
+  readonly third?: string;
+  readonly settled: string;
+}
+
+/**
+ * A `judgment.json` as the judge's task will write it, as far as scoring reads it (REQ-SCO-20, REQ-SCO-21): the judge
+ * version, the two judges' model ids, and each item's verdicts and settled verdict; reasons and usage are in it too,
+ * which scoring ignores.
+ */
+export function judgmentOf(items: readonly JudgmentItem[]): Record<string, unknown> {
+  return {
+    judge_version: 'j1',
+    judges: [{ model: 'judge-model-a' }, { model: 'judge-model-b' }],
+    items: items.map((item) => ({ ...item, reasons: [REASON, REASON] })),
+    usage: [{ calls: 3, costEur: 0.01 }],
+  };
+}
+
 type Card = Record<string, unknown> & { oracle: Record<string, unknown> };
 
 export interface S5Options {
