@@ -2,7 +2,7 @@
 id: bug-071-a-headless-step-is-refused-bash-scripts-pre-review.sh-the-runner-s-permissions-lack-the-form-agents.md-names-before-a-review-round
 type: bug
 title: "A headless step is refused bash scripts/pre-review.sh: the runner's permissions lack the form AGENTS.md names before a review round"
-status: approved
+status: fixed
 fixed_by: task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh
 tags: ["runner","review-practice","v0.4"]
 ---
