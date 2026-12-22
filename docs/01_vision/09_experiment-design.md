@@ -526,7 +526,7 @@ section and of the judge, never an edit made after a sample has been seen.
 - **M-A1 expected-items coverage** (Q-A1): expected requirements judged covered ÷ expected requirements.
 - **M-A2 ambiguities flagged** (Q-A2): ambiguities judged flagged ÷ ambiguities listed.
 - **M-A3 questions asked:** the number of clarifying questions the agent put to the approver, from the run's
-  interventions (M-K1's counting). Context for the cost, never a quality score.
+  interventions (M-K2's counting). Context for the cost, never a quality score.
 
 Each is reported by itself, never in a composite, with the item counts beside each ratio. A requirement the agent
 invents that the oracle does not list is not scored: a precision metric is not adopted, because "an unlisted
@@ -561,14 +561,17 @@ the held-out text never is.
   command of its own, and keeps the old one.
 - **The calibration** (decision 4). Before any judged figure enters a campaign, the approver rates about 10 S5
   outputs item by item, the way a judge is asked, without seeing any judge's verdict. The outputs come from S5's
-  spike and dry runs, at least 10, drawn so that every arm run in the sample is present, each rated against the same
-  oracle. The ratings are frozen (their SHA-256 recorded) before the judges run on the same outputs. The panel
+  spike and dry runs, at least 10, drawn so that every arm of the campaign that will use the panel has at least one
+  output in the sample, each rated against the same oracle. The ratings are frozen (their SHA-256 recorded) before the
+  judges run on the same outputs. The panel
   **passes** when all of these hold over the rated (output, item) pairs, which number at least 100 with at least 15
   on each side of the approver's yes and no:
   1. the settled verdict equals the approver's on at least **0.85** of the pairs;
   2. Cohen's kappa between the settled verdict and the approver's is at least **0.60**;
   3. each judge alone equals the approver's on at least **0.80** of the pairs;
-  4. conditions 1 and 3 hold for the ambiguity items and for the requirement items, each kind by itself.
+  4. conditions 1 and 3 hold for the ambiguity items and for the requirement items, each kind by itself. No
+     minimum count per kind is set beyond the 15 on each side overall; the per-kind counts are in the record, and a
+     kind with fewer than 10 pairs is shown as such beside its figures, not hidden.
 
   A panel that fails is not used: its figures stay out of every campaign and site. A change to a judge's model, its
   prompt, its input or the third-pass rule is a new **judge version**, calibrated on a fresh sample (outputs not in an
@@ -640,7 +643,7 @@ quote with its location is in the task's notes; appendix text seen only as a sum
 | T16 | **Reviewer kinship (1.13):** the review loop's reviewer may run the model that wrote the code it reviews, and judge it more leniently | construct | one reviewer for every arm, so within one model the bias is the same across arms; it differs by the run's model (a model slice, another agent, the weak-and-strong comparison), where M-V values are marked; another reviewer model a later choice |
 | T17 | **Stripping limits (1.13):** the reviewer's copy loses the harness's files, but the code may still carry its traces (a task id in a comment, a record's name) | internal | every path the setup added (even one a step changed: its template would show the tool), the reserved names and the run's history stripped; what else the agent wrote, its records included, stays in every arm alike, read as the arm's own output |
 | T18 | **Invented-domain and invented-legacy ambiguity (1.16):** S4's rules and S7's legacy behaviour are written for the benchmark; a gap or a contradiction in them fails a correct answer, or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to learn or look up; S4's and S7's seeds and hidden tests in the hold-out); a reference solution written by the scenario's author passes every hidden check before a version is frozen; a second reader checks the rules against the checks; an ambiguity found in calibration makes a new scenario version, never an edit of a frozen one |
-| T19 | **Judge bias (1.17):** the blind judge may favour output written by a model of its own vendor, a longer or more confident specification, or a style one arm's harness leaves; it may drift between versions; and held-out items go to two vendors | construct, internal | two vendors, never the evaluated model; binary item-by-item verdicts, so length and style earn no score; the harness's files, the transcript and the arm's name stripped (T17); a disagreement settled by a third pass fixed before any run; each judge's agreement with the approver measured by item kind on a human-rated sample before any figure is used, a failing panel unused; the judge version and each judge's own verdicts recorded and shown per run, and an M-A value marked where a judge shares the run's vendor (T16); the third model and the judges pinned by the campaign |
+| T19 | **Judge bias (1.17):** the blind judge may favour output written by a model of its own vendor, a longer or more confident specification, or a style one arm's harness leaves; it may drift between versions; and held-out items go to two vendors | construct, internal | two vendors, never the evaluated model; binary item-by-item verdicts, so length and style earn no score; the harness's files, the transcript and the arm's name stripped (T17); a disagreement settled by a third pass fixed before any run; each judge's agreement with the approver measured by item kind on a human-rated sample before any figure is used, a failing panel unused; the judge version and each judge's own verdicts recorded and shown per run, and each judge's M-A figures shown apart, the one of the run's own vendor marked as such (T16), since with one Anthropic and one OpenAI judge one of them always shares it; the third model and the judges pinned by the campaign |
 | T20 | **Invented-interview ambiguity (1.17):** S5's transcript, answers file and expected list are written by one author for the benchmark; an expected item the transcript does not support, a deliberate ambiguity that is not one, or an answer that settles a point it should leave open, fails a correct specification or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to look up; the transcript, answers and list in the hold-out); a second reader checks every expected item and ambiguity against the transcript; a reference specification written by the author is judged by the panel before a version is frozen and must cover every expected item; an item found wrong in calibration makes a new scenario version, never an edit of a frozen one |
 
 ---
@@ -649,6 +652,9 @@ quote with its location is in the task's notes; appendix text seen only as a sum
 
 The estimated campaign cost is the sum, over scenarios, arms and repetitions, of the setup cost plus
 the cost of every step.
+
+From 1.17, a campaign that judges S5 adds the judge's cost per run (§4.8), counted apart from the arm's steps; its
+value is the one S5's spike measures, and none is typed here (dl-022).
 
 **v0.1 campaign shape** (sequencer decision 2, experiment-design decision 1):
 
@@ -865,14 +871,17 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
 21. **Amendment 1.17 (v0.4, W23, 2026-12-22).** S5 and F4.6 specified, with the approver's four choices of 2026-12-22 at
     task-207's decisions:
     - **§1:** S5 under G-A with M-A1 and M-A2 (Q-A1, Q-A2) and M-A3, in v0.4's W23.
-    - **§4.8 (new):** S5's input (a fixed interview transcript and a fixed answers file, both held out, no second model in
-      a run) and oracle (held-out expected requirements and ambiguities, judged item by item); F4.6's judge (two judges
-      from two vendors, never the evaluated model; what is stripped; the disagreement rule and its third pass; the
-      calibration on about 10 approver-rated outputs, with the thresholds 0.85, kappa 0.60 and 0.80 fixed before the
-      sample is rated; the cost counted apart and measured by the spike, not estimated); S5's hypotheses S5-a to S5-c;
-      proposal 2 cited with its sources (OctoBench, grade B; Spec Kit Agents, grade B−) and the parts not adopted with
+    - **§4.8 (new):** S5's input (a fixed interview transcript and a fixed answers file, both held out, no second
+      model in a run) and oracle (held-out expected requirements and ambiguities, judged item by item); F4.6's
+      judge (two judges from two vendors, never the evaluated model; what is stripped; the disagreement rule and its
+      third pass; the calibration on about 10 approver-rated outputs, with the thresholds 0.85, kappa 0.60 and 0.80
+      fixed before the sample is rated; the cost counted apart and measured by the spike, not estimated); S5's
+      hypotheses S5-a to S5-c; proposal 2 cited with its sources (OctoBench, grade B; Spec Kit Agents, grade B−) and the parts not adopted with
       their reasons.
     - **§5:** T19 (judge bias) and T20 (the ambiguity of an invented interview); T5, T11 and T13 name S5 and the judge.
+    - **§6:** one line: the judge's cost per run is the value S5's spike measures, counted apart from the arm's steps.
+    - **Review round 1:** M-A3 counts as M-K2 does; the calibration's sample names its arms and condition 4 says that
+      no per-kind minimum is set; T19 shows each judge's M-A figures apart.
 
     The sources were re-read at arXiv on 2026-12-22; every figure cited is quoted verbatim, with its location, in the
     task's notes. Source:
