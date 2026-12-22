@@ -3,27 +3,38 @@ id: task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-una
 type: task
 title: "task-207's follow-ups: the calibration's sample size stated once, unanswered pairs in each judge's agreement, the page's unanswered count"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+release: v0.4
+wave: W23
+features: [F6.5, F4.6]
+acceptance: []
+requirements: [REQ-SCO-20, REQ-SCO-22, REQ-RES-13]
 tags: ["spec","followup","v0.4"]
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+The points that [task-207](task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md)'s review rounds 4 to 6 left out of scope under the approver's rulings on N-127 and
+N-128 (a finding of another class goes to a follow-up element). Small text changes to the documents task-207 wrote;
+W23, before the judge's task writes its acceptance.
+
+**Done** means: each point below is fixed or answered in the documents, with a version entry, or dropped with a
+reason in these notes.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+1. Experiment design 1.17's version entry records the whole of task-207 (it records review round 1 only).
+2. §4.8 gives the calibration sample's size once: "about 10" and "at least 10" outputs, two lines apart, become one
+   statement.
+3. §4.8 condition 3 and REQ-SCO-22 say how an `unanswered` pair counts in each judge's own agreement with the
+   approver.
+4. REQ-RES-13 says whether S5's page shows each judge's `unanswered` count that REQ-SCO-21 stores.
+5. §4.8's short lines (the calibration bullet's "… The panel") are reflowed with the text unchanged.
+6. Checks: `scripts/pre-review.sh main`, the docs and traceability tests; an independent review (dl-020).
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+A new minor version of the documents touched (experiment design 1.18, requirements 1.74, if their text changes),
+each with its version entry. Points 3 and 4 change what the judge's task builds: this task goes before it.
 
 ## Execution notes
 
