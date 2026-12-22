@@ -2,7 +2,7 @@
 id: task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
 type: task
 title: "Fix bug-070: a run in a container works whatever the host user's uid, and the CI's uid-1000 workaround goes"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: []          # e.g. [F1.1, F3.1]
@@ -133,3 +133,21 @@ which wrote it here. It holds for round 3 and after.
   docker suite as uid 1000 on the branch before the gate and records it here.
 - **Review scope.** Round 3 reviews the fix diff of these points only. A new finding of another class goes to a
   follow-up element, not to a should-fix of this task.
+
+Round 3 fix (developer, resumed start step), on the branch:
+
+- (A) `main` merged into the branch (bug-058 and bug-071 are `fixed` there); the CI's docker job as uid 1001 is the
+  evidence for criterion 3 on the CI side.
+- (B) `runUser()` is called at the start of `runPlan` (`src/runner/run.ts`, the one entry of `runCampaign` and of the
+  resume), before the image, the harnesses and the workspace: a root host fails there and leaves nothing. Unit test
+  with `process.getuid` mocked to 0: `runCampaign` rejects, no container created, no `runs/` or `results/` folder.
+  `openContainer` keeps its own `runUser()`. The run options are unchanged, as the ruling said.
+- (C) `USER` and `LOGNAME` (`CONTAINER_USER_NAME`, `node`) are set beside `HOME`, last in the env; unit test that an
+  option's `USER`/`LOGNAME` does not win. Five existing env-equality tests gained the two variables.
+- Nits: the docker suite asserts the owner of `.git/index` (written by the container's commit), not `.git`; the
+  Dockerfile's `USER node` comment says it applies to scoring and manual runs and that rootless Docker and Podman are
+  not supported.
+- Checks run: `test/unit/runner`, `test/unit/docs` and `test/unit/cli/main.test.ts` (543 green), `npm run -s
+  typecheck` green, Prettier applied to the touched files.
+- **Pending:** `npm run test:docker` as uid 1000 (the approver's session, per the ruling) and the real-agent check under
+  a uid other than 1000, at the gate of W23's last task.
