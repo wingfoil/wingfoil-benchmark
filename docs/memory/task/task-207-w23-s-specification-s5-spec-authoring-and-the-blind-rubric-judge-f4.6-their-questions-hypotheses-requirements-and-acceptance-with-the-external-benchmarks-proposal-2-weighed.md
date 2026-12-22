@@ -2,7 +2,7 @@
 id: task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed
 type: task
 title: "W23's specification: S5 spec authoring and the blind rubric judge F4.6, their questions, hypotheses, requirements and acceptance, with the external benchmarks' proposal 2 weighed"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5, F4.6]
@@ -76,8 +76,18 @@ criterion 6 is the pre-review script and the independent review. `fixes` stays e
 
 ## Design
 
-To be written by the build, as task-194's was: the order of the documents, the amendment numbers then free, and how
-proposal 2's sources are re-read (the browser, never a cached summary).
+Documentation only, in the order of the acceptance criteria, as task-194 did for W22. Each document gets its version
+bump as the doc-versioning directive asks: `06_features.md` 1.8 → 1.9, `09_experiment-design.md` 1.16 → 1.17,
+`requirements.md` 1.72 → the next free amendment (1.73 at the time of this start; the build re-reads the file for the
+number then free). The scenario id and version (`S5@1.0`), its seed, the transcript, the expected list and the judge's
+code are built by the spike and by the scenario and judge tasks, not here. The hold-out content (transcript, answers
+file, expected requirements and ambiguities) is described by its role, never published in this repository (T5). The
+judge's agreement threshold and the third-pass rule are written in the experiment design before any run and before the
+sample is rated (decision 4), as numbers or a rule, not as "to be set". Proposal 2's sources (OctoBench, Spec Kit
+Agents) are re-read at their primary source with the browser, never from a cached summary; a figure is cited only where
+the quote held, otherwise the part is recorded as not adopted with its reason. No real-agent run and no spending
+(dl-022); the spike's spend waits for the approver's consent and ceiling. The wave table in plan-006 and rel-v0.4's W23
+row are updated last, so that they agree with the three documents above.
 
 ## Execution notes
 
