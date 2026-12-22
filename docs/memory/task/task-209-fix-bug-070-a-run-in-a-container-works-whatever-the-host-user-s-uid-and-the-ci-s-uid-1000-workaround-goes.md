@@ -2,7 +2,7 @@
 id: task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
 type: task
 title: "Fix bug-070: a run in a container works whatever the host user's uid, and the CI's uid-1000 workaround goes"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: []          # e.g. [F1.1, F3.1]
@@ -40,18 +40,31 @@ stays the host's, and the CI's docker job runs as the runner's own user.
 
 ## Design
 
-To be chosen by the start step, with the reason in this section; two candidates from the bug:
+**Chosen: the host's ids.** `openContainer` (`src/runner/run.ts`) passes `user: hostUser()` (`src/runner/identity.ts`,
+the helper `src/runner/harness.ts` and `src/runner/project-rules.ts` already use) in place of `CONTAINER_USER = 'node'`,
+so a run's files in the mounted workspace stay the host's to read and remove, whatever its uid. The container gets
+`HOME=/home/node` in its environment, so the arm, the artefacts, the scenario and the MCP configuration (all under
+`/home/node`) stay where they are. The image's `/home/node` is made writable to any uid (a `chmod` of it and of
+`.codex-run` in `docker/run-image/Dockerfile`), and that image change is recorded with its new digest. The start step
+did not run an agent CLI under a uid with no passwd entry; the first step of the task does, in the docker suite, before
+anything else. If a CLI refuses it, the fallback is the bug's second candidate (an entrypoint that remaps `node`),
+recorded as a deviation in the Execution notes, not silently.
 
-- **The host's ids:** `--user` takes `hostUser()` (as `src/runner/harness.ts` and `src/runner/project-rules.ts` already
-  do), with `HOME=/home/node` and the image's `/home/node` writable to any uid, so the copied arm and artefacts stay
-  where they are.
-- **The image's user takes the host's ids at start:** an entrypoint that changes `node`'s uid and gid to the host's
-  and drops to it; heavier (it starts as root) and it changes the run image's digest.
+**Classification of the criteria:**
 
-The first is preferred unless the agents' CLIs refuse a uid with no passwd entry. Either way the run image's change, if
-any, is recorded with its new digest, and the CI's `docker` job loses the step "a uid-1000 user for the docker suite
-(bug-070)", its wrapper and the chown back. After the merge, the approver closes bug-070: `fixed_by` set by hand, then
-`approved → fixed`.
+1. Red first: a unit test on the options `openContainer` gives `docker.create` (`user` equals `hostUser()`, `HOME` in
+   `env`); it fails on `main`, where `user` is `node`.
+2. Red first: `test/unit/docs/ci-workflow.test.ts` asserts the `docker` job has no step adding a uid-1000 user and no
+   `shell:`; it fails until `ci.yml` drops the step "a uid-1000 user for the docker suite (bug-070)", its wrapper and
+   the chown back.
+3. Characterization: `npm run test:docker` on this machine (uid 1000) and in the CI as the runner's user (uid 1001); a
+   docker-suite check that a run's files belong to the host user.
+4. Characterization: the agent's home stays readable and writable to the run's user; REQ-RUN-02 is amended only if its
+   text names the user or ids.
+5. Checks, not tests: `scripts/pre-review.sh main`, the docs and docker tests, the full suites in the CI, an
+   independent review (dl-020); the real-agent check at the wave's last task.
+
+After the merge, the approver closes bug-070: `fixed_by` set by hand, then `approved → fixed`.
 
 ## Execution notes
 
