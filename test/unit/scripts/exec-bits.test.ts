@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { modeProblems } from '../../../scripts/exec-bits.mjs';
+import { modeProblems, parseLsFiles } from '../../../scripts/exec-bits.mjs';
 
 const root = resolve(__dirname, '../../..');
 
@@ -26,6 +26,14 @@ describe('exec-bits (task-167)', () => {
         { mode: '100644', path: 'x.mjs', head: '#!/usr/bin/env node' },
       ]),
     ).toEqual([]);
+  });
+
+  it('parses git ls-files -s -z rows and skips a malformed one (bug-058, task-208)', () => {
+    const out = '100755 abc 0\tscripts/a.sh\0no-tab-row\0\tscripts/nomode.sh\x00100644 def 0\tb.sh\0';
+    expect(parseLsFiles(out)).toEqual([
+      { mode: '100755', path: 'scripts/a.sh', head: '' },
+      { mode: '100644', path: 'b.sh', head: '' },
+    ]);
   });
 
   it('holds for every tracked script of this repository', () => {
