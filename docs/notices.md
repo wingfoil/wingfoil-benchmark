@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:halt-trunk-environment -->
+### N-131 · 2026-12-22 · trunk:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh
+
+- **Status:** open
+- **Kind:** halt
+- **Opened:** 2026-12-22T14:00:23Z
+- **Line:** trunk
+- **Element:** trunk:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh
+- **Reason:** a check reported a fault of the machine, not of the code (the CI of integration/task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh after the update onto main: environment: CI of integration/task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh: the GitHub API cannot be reached): fix the environment (for example reinstall what the check needs), then --resume; the step runs again
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
 ## Closed
 
 <!-- runner:closed -->
