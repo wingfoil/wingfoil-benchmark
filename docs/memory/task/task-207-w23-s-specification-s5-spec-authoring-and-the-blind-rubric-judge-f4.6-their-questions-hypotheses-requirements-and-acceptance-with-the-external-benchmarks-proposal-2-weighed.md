@@ -93,3 +93,56 @@ row are updated last, so that they agree with the three documents above.
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**Build (developer, 2026-12-22).** Documentation only, so nothing is red-first (the Classification). Commits on the
+task's branch, in the order of the criteria: `06_features.md` 1.9 (criterion 1), `09_experiment-design.md` 1.17 with
+§4.8, T19 and T20 (criteria 2 and 4), `requirements.md` 1.73 and `traceability.md` 1.16 (criterion 3), plan-006's W23
+row (criterion 5); rel-v0.4's W23 row is in this checkout, committed with these notes.
+
+**Checks.** `nice -n 19 npm run -s lint` (eslint and prettier): clean. `nice -n 19 npm run test -- test/unit/docs
+test/acceptance/traceability.test.ts test/unit/site/site-spec.test.ts test/unit/scripts/pre-review.test.ts
+--maxWorkers=2 --coverage.enabled=false`: 14 files, 159 tests, all passed. `bash scripts/pre-review.sh main` was **not
+run**: this headless step may run checks only through `npm run`, and the call was refused. The review step runs it
+(AGENTS.md). The independent review (criterion 6) is the next step, not this one.
+
+**Proposal 2's sources**, re-read on 2026-12-22 at arXiv (abstract page and HTML text; an appendix the reader saw only as a
+model-written summary is not cited). Quotes as found, with their location:
+
+- OctoBench, arXiv:2601.10343, v1 2026-01-15, v2 2026-01-16, grade B. §3.2: "we use an LLM judge to evaluate each
+  checklist item independently"; "We use a panel of three judge models and the mean score across judges, unless
+  otherwise stated." §3.3: "For each item k∈𝒦i, the judge returns ri,k∈{0,1}". §4.2: "we score with three judge models
+  (GPT-5.1 (OpenAI, 2025), Claude-Sonnet-4.5 (Anthropic, 2025c), and Gemini-3-Pro …) and report the ensemble-averaged
+  results to mitigate potential judge bias". §4.1: the evaluated models include Claude-Opus-4.5, Claude-Sonnet-4.5 and
+  Gemini-3-Pro. §4.3.4, Finding 7: "Judge models do not give higher scores to themselves." §3.1.3: "We further perform a
+  20% manual spot-check of the generated and consolidated checklists …" (the checklists, not the verdicts). Not found:
+  a judge-versus-human agreement figure, a tie-break or majority rule, an inter-judge kappa.
+- Spec Kit Agents, arXiv:2604.05278, v1 2026-04-07, grade B−. §3.3: "Quality is evaluated independently using Claude
+  Opus 4.6 as an LLM-as-judge. Outputs are scored on a 1–5 scale along four dimensions: completeness, correctness,
+  style, and maintainability, and the composite score is their mean."; "The agentic workflow … is executed through
+  Claude Code CLI, routed to an Anthropic-compatible endpoint backed by MiniMax-M2.5."; "This separation reduces
+  self-evaluation bias by isolating scoring from the agent's prompts and tool access." §4.1: "Our primary outcome is
+  judged quality, measured by an independent LLM-as-judge (Claude Opus 4.6) using a 1–5 composite score." Abstract:
+  "+0.15 on a 1–5 composite LLM-as-judge score". Table 2: "Full vs. Full-Aug. | 6 | 60 | 19 | 33 | 8" (6 tasks, 60
+  votes, 19 for Full, 33 ties, 8 for Full-Augmented; a blinded preference vote). Not found: a judge-versus-human
+  agreement figure, a limitations section on the judge. The "+13 min" of the triage note reads "+13.2" in Table 4
+  (Full 24.0 min, Full-Augmented 37.2 min, 16 pairs); experiment design 1.17 does not cite it.
+
+These are the checker's quotes of the page text as the fetch returned it, not typed from the triage note.
+
+**Choices of mine, for the review and the approver.**
+
+- The calibration thresholds (settled agreement ≥ 0.85, kappa ≥ 0.60, each judge ≥ 0.80, at least 100 pairs and 15 on
+  each side, by item kind) are mine, written before the sample is rated as decision 4 asked. They are numbers the
+  approver may change before any rating; after one is seen they are a new judge version.
+- The third pass is a third model id of either vendor, never a run's, reading only the disputed items. A failed
+  third pass leaves the item `unsettled`, counted as not covered. The approver chose "a third pass whose rule is
+  written before any run" and left the rule open.
+- The judges read the oracle's items, which are hold-out text, so the two vendors see them (T5's residual, T19). The
+  approver's choice 3 implies it; it is stated so that it is a decision made knowingly, not found later.
+- The judge's cost per run is **not estimated** here (no script measured it, and figures come from a script): the
+  spike measures it, and the real-agent spend waits for the approver's consent and ceiling (dl-022). No real-agent run
+  and no spending took place in this step.
+- No existing requirement row was amended: S5 uses the held-out mechanism of 1.70 to 1.72 as it stands. Seven rows are
+  new (REQ-FMT-15, REQ-RUN-24, REQ-CLI-15, REQ-SCO-20, 21, 22, REQ-RES-13).
+
+**`wingfoil` commands.** None run in this step (no Memory transition: the runner submits).
