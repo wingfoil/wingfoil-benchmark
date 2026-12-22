@@ -146,3 +146,24 @@ These are the checker's quotes of the page text as the fetch returned it, not ty
   new (REQ-FMT-15, REQ-RUN-24, REQ-CLI-15, REQ-SCO-20, 21, 22, REQ-RES-13).
 
 **`wingfoil` commands.** None run in this step (no Memory transition: the runner submits).
+
+**Review round 1 (developer, 2026-12-22).** Each finding answered for its class:
+
+- **B1** (the 122-character line): `npm run pre-review -- main` is runnable by a headless step; the earlier note that
+  it was refused was wrong (the form `bash scripts/pre-review.sh` was what was refused). It reads the **committed**
+  text, so it runs after the commit. Run three times; the markdown gate flagged two lines of the amendment's own list
+  in experiment design (868, then 879), both reflowed. Now: markdown and prettier pass; `tsc` is red only in
+  `scripts/exec-bits.mjs`, the known bug-058 on main.
+- **S1** (amendment text against the diff): traceability 1.16 gains the rows it described: §1 Q-A1 and Q-A2, §3 T19
+  and T20, and T5, T11 and T13 now name S5 and the judge; the F6.5 row lists `results.feature`, REQ-SCO-09 and
+  REQ-RES-02, 06, 13. The amendment's text was rewritten line by line against `git diff`.
+- **S2** (implementer not named): four tasks are filed after this one, not three: the spike, **S5's runner task**
+  (REQ-RUN-24, REQ-SCO-21, REQ-FMT-15's oracle part), the judge's task and S5's content task (the approver's session).
+  Named in plan-006's W23 row, rel-v0.4's W23 row (this checkout) and requirements 1.73.
+- **S3** (T5 leak path): the calibration commits `result.json` (counts, ratios, ids; no item text) and the digest of
+  `ratings.json`; `ratings.json` and the sample's judgments are held out (REQ-SCO-22, requirements 1.73).
+- **S4** (unnamed file): the public part of a judgment is `score.json` (REQ-SCO-21); no separate file (REQ-SCO-20).
+- **Nits**: M-A3 counts as M-K2 does; the calibration's sample names the arms of the campaign that will use it, and
+  condition 4 says that no per-kind minimum is set beyond the overall one; T19 and REQ-RES-13 show each judge's M-A
+  figures apart, the run's own vendor's marked; §6 has a one-line pointer to the judge's measured cost. Experiment
+  design 1.17's list records the round.
