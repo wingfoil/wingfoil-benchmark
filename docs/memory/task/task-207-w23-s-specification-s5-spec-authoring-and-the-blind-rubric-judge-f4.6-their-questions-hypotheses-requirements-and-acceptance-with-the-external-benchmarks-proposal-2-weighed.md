@@ -182,3 +182,17 @@ wrote it here. It holds for round 3 and after.
 - **Review scope.** Round 3 reviews the fix diff of these points only, with the post-fix term search over every
   document the fix touches. A new finding of another class goes to a follow-up element, not to a should-fix of this
   task.
+
+**The approver's ruling after review rounds 3 and 4 (N-128, 2026-12-22).** Given in chat to the approver's session,
+which wrote it here. It holds for round 5 and after.
+
+- **SF1 stays.** It is point (1) of N-127's ruling: experiment design §4.8 says only that REQ-SCO-22 fixes what is
+  committed and held out, with no list of its own; requirements 1.73's entry cites REQ-SCO-22 instead of restating
+  the split.
+- **SF2 stays,** because the text it reads was added by the fix: REQ-SCO-20 (and §4.8) states what a judge's failed or
+  incomplete call records, REQ-SCO-21 cites that state by name, and both acceptances name the case.
+- **Nits N1 to N3 are fixed.**
+- **Before the hand-over** the fix runs `bash scripts/pre-review.sh main` on the committed fix and hands over only
+  when it is green; a refused call goes in these notes.
+- **Review scope.** Round 5 reviews the fix diff of these points only. A new finding of another class goes to a
+  follow-up element, not to a should-fix of this task; the two out-of-scope points of round 4 are such follow-ups.
