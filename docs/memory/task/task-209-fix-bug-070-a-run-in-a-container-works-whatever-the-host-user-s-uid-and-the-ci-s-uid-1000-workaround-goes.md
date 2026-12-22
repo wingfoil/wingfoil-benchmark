@@ -45,7 +45,12 @@ the helper `src/runner/harness.ts` and `src/runner/project-rules.ts` already use
 so a run's files in the mounted workspace stay the host's to read and remove, whatever its uid. The container gets
 `HOME=/home/node` in its environment, so the arm, the artefacts, the scenario and the MCP configuration (all under
 `/home/node`) stay where they are. The image's `/home/node` is made writable to any uid (a `chmod` of it and of
-`.codex-run` in `docker/run-image/Dockerfile`), and that image change is recorded with its new digest. The start step
+`.codex-run` in `docker/run-image/Dockerfile`); the image is built per campaign and tagged with the campaign's identity,
+so no digest is recorded for it (review round 1: the promise is dropped). A host running as root is refused with a clear
+error (`runUser()`, REQ-RUN-02: a run is always unprivileged; the agent refuses its bypass mode as uid 0). `HOME` is
+last in the container's environment, so no arm, profile or option moves it. The docker suite names no user: it reads
+`hostUser()`, `CONTAINER_HOME` and `ARM_DIR` (exported from `src/runner/run.ts`). The scoring containers keep `node`:
+they bind-mount nothing from the host (the snapshot is copied in) and write no host-owned file. The start step
 did not run an agent CLI under a uid with no passwd entry; the first step of the task does, in the docker suite, before
 anything else. If a CLI refuses it, the fallback is the bug's second candidate (an entrypoint that remaps `node`),
 recorded as a deviation in the Execution notes, not silently.
@@ -87,3 +92,44 @@ Build step (developer), on the branch `task/task-209-…`:
   yet recorded. The CI's docker job (now the runner's own user, uid 1001) is the first real run; if a CLI refuses a
   uid with no passwd entry, the fallback is the entrypoint that remaps `node` (a deviation to record). The real-agent
   check stays at the wave's last task.
+
+Review round 1 (developer, resumed start step), on the branch, after merging `main` (task-208's fix of `scripts/exec-bits.mjs`;
+`npm run -s typecheck` is now green):
+
+- Blocker 1, class "a test or fixture that assumes the run's user is the named `node`": `test/fixtures/arms/baseline/setup.sh`
+  prints `$(id -u):$(id -g)` and also touches and removes a file in `$HOME`; `test/docker/run.test.ts` expects
+  `hostUser()` and `ARM_DIR` (no literal `node`) and checks that the workspace's `hello.txt` and `.git` belong to the host
+  uid. Swept: the scoring containers' `user: 'node'` (`src/scoring/ast.ts`, `interface.ts`, `quality.ts`,
+  `hidden-tests.ts`) are unchanged, because they mount nothing from the host (the snapshot is copied in); the Dockerfile
+  comment about the home "owned by the container user" is rewritten.
+- Blocker 2: `test/unit/runner/codex-home.test.ts` formatted with Prettier; `npm run pre-review -- main` run (prettier,
+  eslint, tsc, doc-versions, exec-bits and the touched tests are green).
+- Should-fix 3: `HOME` moved last in the env, unit test that an option's `HOME` does not win.
+- Should-fix 4: `runUser()` refuses uid 0, with a unit test.
+- Should-fix 5: the docker suite now checks workspace ownership and a writable home. **Not evidenced:** `npm run
+  test:docker` (uid 1000 and 1001) and the agent-CLI-under-an-unlisted-uid check: Bash refused `npm run test:docker` in
+  this headless step again, so the CI's docker job (runner's own user, uid 1001) is the first real run; the fallback
+  stays the entrypoint that remaps `node`. The image digest promise is dropped from Design.
+- `docker cp` of the arm creates root-owned files in `/home/node/arm` as before this change (the run's user only reads
+  and executes them); the docker suite's setup run proves that.
+- `pre-review.sh main` stops at `test/acceptance/traceability.test.ts`: task-208 is done but bug-058 and bug-071 are
+  still `approved`, not `fixed`. Not this task's: the approver closes them. The stages after it did not run; the unit
+  folders `test/unit/runner`, `test/unit/docs` and `test/unit/cli/main.test.ts` ran green (541 tests).
+
+**The approver's ruling after review rounds 1 and 2 (N-133, 2026-12-22).** Given in chat to the approver's session,
+which wrote it here. It holds for round 3 and after.
+
+- **(A) Merge `main` first.** The fix starts by merging `main` into the branch (bug-058 and bug-071 are `fixed` there,
+  `05ddb794..292339e3`). The review needs the CI's evidence: the `docker` job green as the runner's user (uid 1001).
+- **(B) stays, narrowed.** A root host is refused before anything is built: a check at the start of `runCampaign`
+  (before the image, the harnesses and the workspace), with unit tests that do not depend on the real process's uid.
+  Moving the run user into the runner's options is not asked.
+- **(C) stays.** `USER` and `LOGNAME` are set beside `HOME`, last in the container's environment, with a unit test. The
+  real-agent check under a uid other than 1000 is recorded as pending at the gate of W23's last task.
+- **The three nits are fixed:** the docker suite asserts the owner of a file the container writes, not `.git`; the
+  Dockerfile's `USER node` comment says it applies to scoring and manual runs; the same comment says rootless Docker
+  and Podman are not supported.
+- **Criterion 3 on this machine.** A headless step is refused `npm run test:docker`; the approver's session runs the
+  docker suite as uid 1000 on the branch before the gate and records it here.
+- **Review scope.** Round 3 reviews the fix diff of these points only. A new finding of another class goes to a
+  follow-up element, not to a should-fix of this task.
