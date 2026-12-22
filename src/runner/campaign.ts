@@ -4,7 +4,15 @@ import { join } from 'node:path';
 import { docsGeneratorOf } from '../arms/index.js';
 import { loadCampaign } from '../campaign/index.js';
 import type { Campaign } from '../campaign/index.js';
-import { baseArmOf, fail, harnessCoverage, heldOutPaths, ok, verdictPolicyIssue } from '../core/index.js';
+import {
+  answersPolicyIssue,
+  baseArmOf,
+  fail,
+  harnessCoverage,
+  heldOutPaths,
+  ok,
+  verdictPolicyIssue,
+} from '../core/index.js';
 import type { Arm, Issue, Result, Scenario } from '../core/index.js';
 import { versionChange } from '../results/index.js';
 import { inputsDigest, loadScenario, reviewPromptIssues } from '../scenario/index.js';
@@ -49,7 +57,9 @@ export function checkCampaign(file: string, options: LoadOptions = {}): Result<C
     if (changed !== undefined) issues.push({ path: `scenarios[${index}]`, message: changed });
     else if (scenario.ok) {
       // A verdict a policy does not read would be answered "Approved. Proceed." (task-117): refused, not ignored.
-      const unread = verdictPolicyIssue(scenario.value, campaign.spec.approver_policy);
+      const unread =
+        verdictPolicyIssue(scenario.value, campaign.spec.approver_policy) ??
+        answersPolicyIssue(scenario.value, campaign.spec.approver_policy);
       if (unread !== undefined) issues.push({ path: `scenarios[${index}]`, message: unread });
       else scenarios.push(scenario.value);
     } else {

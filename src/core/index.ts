@@ -122,6 +122,8 @@ export {
 } from './ports/process.js';
 export type { ProcessPort, ProcessResult } from './ports/process.js';
 export {
+  answerFromFile,
+  answersPolicyIssue,
   approverPolicy,
   approverPolicyVersions,
   awaitsApprover,
@@ -130,7 +132,7 @@ export {
   replyFor,
   verdictPolicyIssue,
 } from './approver.js';
-export type { ApproverPolicy, InterventionKind } from './approver.js';
+export type { AnswerFromFile, ApproverPolicy, InterventionKind } from './approver.js';
 export { configuringProfileSchema } from './configuring.js';
 export type { ConfiguringProfile } from './configuring.js';
 export { CONFIGURED_OUTCOMES, configuredRecordSchema, configuredRecordsSchema } from './configured.js';

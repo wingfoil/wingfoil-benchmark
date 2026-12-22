@@ -17,6 +17,8 @@ import { tempDir } from '../support/scenario-fixture.js';
  * database queries, API responses, computed results, or something else?"; the answers file is invented.
  */
 const QUESTION_REPLY = 'Cache the database queries only.';
+/** What the public record keeps of a reply in a run held out in full (REQ-RES-06 as amended in 1.70). */
+const HELD_OUT = 'held out';
 
 interface ReplayedStep {
   readonly events: string;
@@ -124,9 +126,7 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     expect(run.issues).toEqual([]);
     // The first entry matches (case-insensitively); the second matches the same question and is not used
     expect(run.resumes.map((resume) => [resume.step, resume.reply])).toEqual([[1, QUESTION_REPLY]]);
-    expect(run.record.interventions).toEqual([
-      { step: 1, kind: 'question', reply: QUESTION_REPLY, entry: 'db' },
-    ]);
+    expect(run.record.interventions).toEqual([{ step: 1, kind: 'question', reply: HELD_OUT, entry: 'db' }]);
     // No second model: the run called the agent's two steps and one resume, nothing else
     expect(run.sessions()).toBe(2);
   });
@@ -135,8 +135,9 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     const run = await runHX({ ...ANSWERS, entries: [ANSWERS.entries[2]] }, QUESTION_STEPS);
     expect(run.issues).toEqual([]);
     expect(run.resumes.map((resume) => resume.reply)).toEqual([S5_ANSWERS.default]);
+    expect(JSON.stringify(run.record)).not.toContain(S5_ANSWERS.default);
     expect(run.record.interventions).toEqual([
-      { step: 1, kind: 'question', reply: S5_ANSWERS.default, entry: 'default' },
+      { step: 1, kind: 'question', reply: HELD_OUT, entry: 'default' },
     ]);
   });
 
@@ -151,20 +152,25 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
       },
       QUESTION_STEPS,
     );
+    expect(run.resumes.map((resume) => resume.reply)).toEqual(['First in file.']);
     expect(run.record.interventions).toEqual([
-      { step: 1, kind: 'question', reply: 'First in file.', entry: 'second-in-text-first-in-file' },
+      { step: 1, kind: 'question', reply: HELD_OUT, entry: 'second-in-text-first-in-file' },
     ]);
   });
 
   it('@F6.5 A session that is not waiting is not answered, and an approval request keeps the policy reply', async () => {
-    const quiet = await runHX(ANSWERS, { '1': { events: 'completed.jsonl' }, '2': { events: 'completed.jsonl' } });
+    const quiet = await runHX(ANSWERS, {
+      '1': { events: 'completed.jsonl' },
+      '2': { events: 'completed.jsonl' },
+    });
     expect(quiet.resumes).toEqual([]);
     expect(quiet.record.interventions).toEqual([]);
     const approval = await runHX(ANSWERS, {
       '1': { events: 'approval.jsonl', resumes: ['completed.jsonl'] },
       '2': { events: 'completed.jsonl' },
     });
-    expect(approval.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: 'Approved. Proceed.' }]);
+    expect(approval.resumes.map((resume) => resume.reply)).toEqual(['Approved. Proceed.']);
+    expect(approval.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
   });
 
   it('@F6.5 A scenario with an answers file is refused under an approver policy that does not read it', async () => {
@@ -172,8 +178,7 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     expect(run.issues).toEqual([
       {
         path: 'scenarios[0]',
-        message:
-          'HX@1.0: declares an answers file, which approver policy v5 does not read; pin v6',
+        message: 'HX@1.0: declares an answers file, which approver policy v5 does not read; pin v6',
       },
     ]);
   });

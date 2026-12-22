@@ -56,7 +56,11 @@ export function judgedItemsOf(
     return found === undefined ? {} : { text: found };
   };
   return {
-    expected: (card.oracle.expected ?? []).map((item) => ({ id: item.id, kind: item.kind, ...text(item.id) })),
+    expected: (card.oracle.expected ?? []).map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      ...text(item.id),
+    })),
     ambiguities: (card.oracle.ambiguities ?? []).map((item) => ({
       id: item.id,
       kind: item.kind,
@@ -113,7 +117,8 @@ export function loadAnswers(card: CardFile, versionDir: string): Result<Answers 
     return fail([{ path: 'answers', message: `the hold-out has no ${relative}` }]);
   }
   const read = readYamlFile(path);
-  if (!read.ok) return fail([{ path: 'answers', message: read.issues.map((issue) => issue.message).join('; ') }]);
+  if (!read.ok)
+    return fail([{ path: 'answers', message: read.issues.map((issue) => issue.message).join('; ') }]);
   const parsed = parseWith(answersFileSchema, read.value, relative);
   if (!parsed.ok) {
     return fail(parsed.issues.map((issue) => ({ path: `answers.${issue.path}`, message: issue.message })));
@@ -130,7 +135,10 @@ export function loadAnswers(card: CardFile, versionDir: string): Result<Answers 
     }
     entry.match.forEach((phrase, phraseIndex) => {
       if (phrase.trim() === '') {
-        issues.push({ path: `${at}.match[${phraseIndex}]`, message: `entry '${entry.id}' has an empty phrase` });
+        issues.push({
+          path: `${at}.match[${phraseIndex}]`,
+          message: `entry '${entry.id}' has an empty phrase`,
+        });
       }
     });
     const earlier = entries.findIndex((other) => other.id === entry.id);

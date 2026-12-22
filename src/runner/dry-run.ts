@@ -5,6 +5,7 @@ import { armDigest } from '../arms/index.js';
 import {
   canonicalJson,
   fail,
+  answersPolicyIssue,
   harnessCoverage,
   modelId,
   ok,
@@ -94,7 +95,9 @@ export function checkDryRun(request: DryRunRequest, root: string): Result<Checke
     versionChange(join(root, 'results'), root, scenario.value) ?? heldOutInputsIssue(scenario.value);
   if (changed !== undefined) return fail([{ path: 'scenario', message: changed }]);
   // The profile's policy must read the scenario's verdicts, as a campaign's must (task-117).
-  const unread = verdictPolicyIssue(scenario.value, profile.value.approver_policy);
+  const unread =
+    verdictPolicyIssue(scenario.value, profile.value.approver_policy) ??
+    answersPolicyIssue(scenario.value, profile.value.approver_policy);
   if (unread !== undefined) return fail([{ path: 'scenario', message: unread }]);
   const declarations = loadLeakScanDeclarations(join(scenariosRoot, 'leak-scan.yaml'));
   if (!declarations.ok) return declarations;
