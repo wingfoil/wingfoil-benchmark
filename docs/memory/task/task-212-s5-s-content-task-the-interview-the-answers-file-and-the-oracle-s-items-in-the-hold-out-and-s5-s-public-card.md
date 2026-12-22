@@ -2,7 +2,7 @@
 id: task-212-s5-s-content-task-the-interview-the-answers-file-and-the-oracle-s-items-in-the-hold-out-and-s5-s-public-card
 type: task
 title: "S5's content task: the interview, the answers file and the oracle's items in the hold-out, and S5's public card"
-status: draft
+status: pending
 release: v0.4
 wave: W23
 features: [F6.5]
