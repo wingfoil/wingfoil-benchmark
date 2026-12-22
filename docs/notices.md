@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh -->
+### N-130 · 2026-12-22 · trunk:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-22T12:36:42Z
+- **Line:** trunk
+- **Element:** trunk:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh
+- **Reason:** work-item.approve@task:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh waits for the approver
+- **Ready:** yes
+- **Head:** 008d15ce
+- **Evidence:** run task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-130 --reason 'Approved work-item.approve@task:task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh at 008d15ce: run task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh/review/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
