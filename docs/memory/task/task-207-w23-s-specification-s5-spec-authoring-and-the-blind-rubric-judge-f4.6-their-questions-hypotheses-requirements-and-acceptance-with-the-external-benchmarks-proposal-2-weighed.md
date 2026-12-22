@@ -196,3 +196,20 @@ which wrote it here. It holds for round 5 and after.
   when it is green; a refused call goes in these notes.
 - **Review scope.** Round 5 reviews the fix diff of these points only. A new finding of another class goes to a
   follow-up element, not to a should-fix of this task; the two out-of-scope points of round 4 are such follow-ups.
+
+**Review round 6 (reviewer, 2026-12-22).** Scope: the fix diff of `beb54aaf` only (round 5's B1 and N1). An
+independent read-only agent re-reviewed it: B1's reflow is word for word the same text and every line it added is
+within 120 characters; N1's wording ("differ, or on which either is unanswered"; disputed items include the
+unanswered) agrees with the unanswered bullet above it, REQ-SCO-20, REQ-SCO-21 and REQ-RES-13, and the term search
+over `docs/` for "third pass", "disputed" and "unanswered" found no contradiction. No blocker, no should-fix.
+
+- **Nit, fixed:** experiment design §4.8, the third-pass bullet stopped short after "fails after one" (the rest of the
+  paragraph was not reflowed); reflowed in `54f86941`, text unchanged. Nits only, so the review closes with no new
+  round.
+- **Follow-up candidate, not a finding:** §4.8's calibration bullet has the same cosmetic short line ("… The panel").
+- **Checks**, run by the reviewer on the committed branch: `npm run pre-review -- main` markdown and prettier pass,
+  eslint skipped (no source changed), `tsc` red only in `scripts/exec-bits.mjs` (bug-058, unchanged on this branch);
+  docs, traceability and site-spec tests 13 files, 136 passed, and after the nit 12 files, 106 passed; full-suites
+  passed (runner). `ionice` was refused in this headless step, so the checks ran under `nice -n 19` only.
+
+**`wingfoil` commands (round 6).** None run (the runner submits).
