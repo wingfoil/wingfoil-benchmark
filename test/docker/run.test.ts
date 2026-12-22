@@ -70,10 +70,10 @@ describe('runs in a real container', () => {
     expect(readFileSync(join(output1, 'setup', 'log.txt'), 'utf8')).toBe(
       `fixture setup ran as ${hostUser()} in /workspace, from ${ARM_DIR}\n`,
     );
-    // bug-070: what the run wrote in the workspace is the host user's, whatever its uid.
+    // bug-070: hello.txt is written by a command inside the container (the fake agent's step 01), so its owner is
+    // the uid the container ran as: the host user's, whatever its uid. Nothing under `.git` is asserted: every
+    // commit goes through the host's git, so its files are the host's whatever the container's uid.
     expect(statSync(join(workspace, 'hello.txt')).uid).toBe(process.getuid?.());
-    // `.git` itself is made by the host; the index is written by the container's commit (the agent's step 01).
-    expect(statSync(join(workspace, '.git', 'index')).uid).toBe(process.getuid?.());
     const git = (...args: string[]) =>
       execFileSync('git', ['-C', workspace, '-c', 'safe.directory=*', ...args], { encoding: 'utf8' }).trim();
     expect(git('log', '--format=%s <%ae>').split('\n')).toEqual([

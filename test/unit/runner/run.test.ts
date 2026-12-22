@@ -216,6 +216,7 @@ describe('runCampaign', () => {
       getuid.mockRestore();
     }
 
+    expect(recorded.builds).toEqual([]);
     expect(recorded.creates).toEqual([]);
     expect(existsSync(join(root, 'runs'))).toBe(false);
     expect(existsSync(join(root, 'results'))).toBe(false);
