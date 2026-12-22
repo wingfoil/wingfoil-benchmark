@@ -364,6 +364,9 @@ const RUN_IMAGE_DIRECTORY = 'docker/run-image';
 /** The home of the image's `node`, which a run's user (the host's ids, bug-070) takes as its own (REQ-RUN-02). */
 export const CONTAINER_HOME = '/home/node';
 
+/** The name a run's environment gives its user (`USER`, `LOGNAME`): the host's ids have no passwd entry in the image. */
+export const CONTAINER_USER_NAME = 'node';
+
 /** Where an arm's directory is copied in the container: its user's home, outside the workspace. */
 export const ARM_DIR = `${CONTAINER_HOME}/arm`;
 
@@ -534,6 +537,9 @@ function countRuns(n: number): string {
  * ceiling counts what it already spent.
  */
 export async function runPlan(plan: RunPlan, options: RunnerOptions, resume?: number): Promise<RunSummary> {
+  // The run's user is checked before anything is built or written: a root host fails here, not after the image, the
+  // harnesses and the workspace exist (bug-070, review round 2).
+  runUser();
   const execution = resume ?? nextExecution(plan.resultsRoot, plan.key);
   const resultsDir = join(plan.resultsRoot, plan.key, String(execution));
   let earlier: ExecutionRecord | undefined;
@@ -1073,6 +1079,9 @@ export async function openContainer(
       // Last, so that no arm or option moves it: the user has no passwd entry, and its home is the image's, where the
       // arm and the agent's files are.
       HOME: CONTAINER_HOME,
+      // The same for the name: no passwd entry, so whoami, getpass.getuser(), os.userInfo() and ssh need these.
+      USER: CONTAINER_USER_NAME,
+      LOGNAME: CONTAINER_USER_NAME,
     },
     // The credential file (dl-019), the one mount besides the workspace, read-write as Codex refreshes it.
     ...(credentialMount === undefined ? {} : { mounts: [credentialMount] }),

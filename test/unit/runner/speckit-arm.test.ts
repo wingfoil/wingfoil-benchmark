@@ -171,6 +171,8 @@ describe('the speckit arm, its edges (task-066 review round 1)', () => {
     const create = ports.recorded.creates.find((c) => c.workspace.includes('/speckit/'));
     expect(create?.env).toEqual({
       HOME: '/home/node',
+      USER: 'node',
+      LOGNAME: 'node',
       DO_NOT_TRACK: '1',
       CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
       ANTHROPIC_AUTH_TOKEN: 'token',

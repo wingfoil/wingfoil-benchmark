@@ -72,7 +72,8 @@ describe('runs in a real container', () => {
     );
     // bug-070: what the run wrote in the workspace is the host user's, whatever its uid.
     expect(statSync(join(workspace, 'hello.txt')).uid).toBe(process.getuid?.());
-    expect(statSync(join(workspace, '.git')).uid).toBe(process.getuid?.());
+    // `.git` itself is made by the host; the index is written by the container's commit (the agent's step 01).
+    expect(statSync(join(workspace, '.git', 'index')).uid).toBe(process.getuid?.());
     const git = (...args: string[]) =>
       execFileSync('git', ['-C', workspace, '-c', 'safe.directory=*', ...args], { encoding: 'utf8' }).trim();
     expect(git('log', '--format=%s <%ae>').split('\n')).toEqual([

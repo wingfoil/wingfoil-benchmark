@@ -388,6 +388,8 @@ describe('bench campaign run', () => {
       // The credential, and the runner's own setting that turns the agent's auto-memory off (bug-006).
       expect(ports.recorded.creates[0]?.env).toEqual({
         HOME: '/home/node',
+        USER: 'node',
+        LOGNAME: 'node',
         CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
         ANTHROPIC_AUTH_TOKEN: token,
       });

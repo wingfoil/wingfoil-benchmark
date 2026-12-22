@@ -39,6 +39,8 @@ ENV PATH=/home/node/.local/bin:$PATH
 # (HOME=/home/node, set by the runner) is writable to any uid.
 RUN chmod -R a+rwX /home/node
 
-# Runs execute as an unprivileged user, in the only directory bound into the container.
+# `node` is the user of the scoring containers and of a manual run. A campaign's run overrides it with the host's ids
+# (bug-070), so that it writes the mounted workspace as the host user; that needs a rootful Docker daemon with a
+# non-root host user: rootless Docker and Podman are not supported.
 USER node
 WORKDIR /workspace

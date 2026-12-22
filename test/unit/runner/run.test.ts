@@ -9,13 +9,13 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parse, stringify } from 'yaml';
 
 import type { ModelsUsage } from '../../../src/agents/index.js';
 import { runUser } from '../../../src/runner/identity.js';
 import { checkCampaign, runCampaign } from '../../../src/runner/index.js';
-import { CONTAINER_HOME } from '../../../src/runner/run.js';
+import { CONTAINER_HOME, CONTAINER_USER_NAME } from '../../../src/runner/run.js';
 import { writeArmsNamed } from '../../support/arm-fixture.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
 import { doubles, invocationOf, NO_USAGE } from '../../support/runner-doubles.js';
@@ -189,6 +189,36 @@ describe('runCampaign', () => {
 
     expect(recorded.creates[0]?.env?.HOME).toBe(CONTAINER_HOME);
     expect(recorded.creates[0]?.env?.LANG).toBe('C');
+  });
+
+  it("gives the run's user a name, last, so that whoami, getpass and ssh work without a passwd entry", async () => {
+    const { checked } = checkedCampaign();
+    const { docker, git, agent, recorded } = doubles();
+
+    await runCampaign(checked, {
+      docker,
+      git,
+      agent,
+      containerEnv: { USER: 'root', LOGNAME: 'root' },
+    });
+
+    expect(recorded.creates[0]?.env?.USER).toBe(CONTAINER_USER_NAME);
+    expect(recorded.creates[0]?.env?.LOGNAME).toBe(CONTAINER_USER_NAME);
+  });
+
+  it('refuses a root host before the image, the harnesses or the workspace are built', async () => {
+    const { checked, root } = checkedCampaign();
+    const { docker, git, agent, recorded } = doubles();
+    const getuid = vi.spyOn(process, 'getuid').mockReturnValue(0);
+    try {
+      await expect(runCampaign(checked, { docker, git, agent })).rejects.toThrow(/root/);
+    } finally {
+      getuid.mockRestore();
+    }
+
+    expect(recorded.creates).toEqual([]);
+    expect(existsSync(join(root, 'runs'))).toBe(false);
+    expect(existsSync(join(root, 'results'))).toBe(false);
   });
 
   it("lets the agent run commands in the run's own container", async () => {
@@ -1754,8 +1784,20 @@ describe("the agent's auto-memory is kept out of the next step (bug-006, REQ-RUN
     await runCampaign(checked, { ...ports, containerEnv: { ANTHROPIC_AUTH_TOKEN: 'tok' }, secrets: ['tok'] });
 
     expect(ports.recorded.creates.map((create) => create.env)).toEqual([
-      { HOME: '/home/node', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', ANTHROPIC_AUTH_TOKEN: 'tok' },
-      { HOME: '/home/node', CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', ANTHROPIC_AUTH_TOKEN: 'tok' },
+      {
+        HOME: '/home/node',
+        USER: 'node',
+        LOGNAME: 'node',
+        CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+        ANTHROPIC_AUTH_TOKEN: 'tok',
+      },
+      {
+        HOME: '/home/node',
+        USER: 'node',
+        LOGNAME: 'node',
+        CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+        ANTHROPIC_AUTH_TOKEN: 'tok',
+      },
     ]);
   });
 });
