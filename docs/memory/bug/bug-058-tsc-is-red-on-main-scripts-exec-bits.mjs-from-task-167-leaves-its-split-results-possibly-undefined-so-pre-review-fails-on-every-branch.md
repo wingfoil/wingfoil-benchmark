@@ -29,3 +29,12 @@ line 38 (`modeProblems(tracked())`).
 Narrow the parsed fields in `tracked()` (skip a row with no tab, default the mode), so the returned entries are
 `{ mode: string, path: string, head: string }`; a red-first unit test on a malformed `ls-files` row; `tsc` clean on
 `main`. Why task-167's own pre-review missed it is worth one line in the fixing task's notes.
+
+## Seen again (2026-12-22, task-207)
+
+Still red on `main` at `c9d4374d`, three weeks later. On the runner's line it costs review rounds: `pre-review.sh`
+exits 1 on every branch, so an agent cannot read its exit code as the gate AGENTS.md asks for before a review round.
+task-207 was handed to review three times with a markdown line over 120 characters (rounds 1, 3 and 5, each a
+blocker); the start steps' transcripts show `npm run pre-review -- main` run and red, with the markdown stage's line
+lost among `tsc`'s errors or checked before the last commit. Severity raised to should-fix: the fix is small and every
+task of the line pays for it.
