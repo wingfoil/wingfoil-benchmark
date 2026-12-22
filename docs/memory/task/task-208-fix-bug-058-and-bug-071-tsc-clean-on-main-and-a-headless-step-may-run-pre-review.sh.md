@@ -2,7 +2,7 @@
 id: task-208-fix-bug-058-and-bug-071-tsc-clean-on-main-and-a-headless-step-may-run-pre-review.sh
 type: task
 title: "Fix bug-058 and bug-071: tsc clean on main, and a headless step may run pre-review.sh"
-status: in-review
+status: approved
 release: v0.4
 wave: W23
 features: []          # e.g. [F1.1, F3.1]
