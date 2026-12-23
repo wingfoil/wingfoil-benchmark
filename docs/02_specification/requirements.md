@@ -1554,10 +1554,10 @@ Source: [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expecte
 Rows amended, task-207's follow-ups and the approver's decision of 2026-12-23 (the spike's finding 1). **REQ-FMT-15**
 gives a judged `oracle` a `judged_file`, the one file the scenario's prompt asks for, the same for every arm; `validate`
 refuses a missing, absolute, workspace-leaving or reserved-name-in-its-path one, each with an acceptance clause.
-**REQ-SCO-20**: the judge reads that file and no other file the run wrote or changed; a table of cases (file read, absent or stripped, a
-counted question asked or not) says what each item is judged on: an item with no input is settled not covered or not
-flagged with no call, a question the agent asked wins over a missing file, and no call is made when no item has an
-input; never refused; the counted questions and the scan for `leaked` names stay. **REQ-SCO-21**: an item with no input
+**REQ-SCO-20**: the judge reads that file and no other file the run wrote or changed; a table of cases (file read,
+absent or stripped, a counted question asked or not) says what each item is judged on: an item with no input is
+settled not covered or not flagged with no call, a question the agent asked wins over a missing file, and no call is
+made when no item has an input; never refused; the counted questions and the scan for `leaked` names stay. **REQ-SCO-21**: an item with no input
 counts as not covered or not flagged, outside the `unanswered` count. **REQ-SCO-22**: a pair a judge left `unanswered`
 counts as a disagreement in that judge's own agreement and stays in the denominator, an `unsettled` item takes the not
 covered or not flagged value, and an item with no input is in no pair; the sample's size is stated once, in §4.8.
