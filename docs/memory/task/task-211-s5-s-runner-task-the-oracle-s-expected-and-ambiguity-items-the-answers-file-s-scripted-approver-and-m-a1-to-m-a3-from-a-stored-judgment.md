@@ -205,3 +205,33 @@ which wrote it here. It holds for round 3 and after.
   scoring tests also assert the file's name; an entry's id is trimmed before both checks.
 - **Review scope.** Round 3 reviews the fix diff of these points only. A place outside the closed list is a nit; a new
   finding of another class goes to a follow-up element, not to a should-fix of this task.
+
+**The approver's ruling after review round 3 (N-137, 2026-12-23).** Given in chat to the approver's session, which
+wrote it here. The findings of round 3 stand; the approver's session found the fourth edit below on the branch at
+`04708725`. The fix applies these edits **as written**, re-wrapped to the file's width, and touches nothing else.
+
+1. **`docs/02_specification/requirements.md`, REQ-ARC-03's row** (the table, not an amendment entry). Replace "holds the
+   version's seed, step prompts and oracle, at the paths a public version would hold them" with "holds the version's
+   inputs (the hold-out's inputs, REQ-FMT-04) and oracle, at the paths a public version would hold them".
+2. **The same file, the entry of Amendment 1.70:** restore its bullets REQ-ARC-03 and REQ-CLI-10 to their text at
+   `26778db3` ("a full-hold-out version's seed, prompts and oracle"; "a `holdout: full` scenario's seed and prompts, and").
+3. **The same file, REQ-FMT-04's row, 1.70 (a).** Replace "for `full` the seed, the step prompts and the oracle are in
+   the hold-out" with "for `full` the hold-out's inputs (defined below in this row) and the oracle are in the hold-out".
+4. **`docs/01_vision/09_experiment-design.md`:** version 1.18 has no entry. Add, after entry 21:
+   "22. **Amendment 1.18 (v0.4, W23, 2026-12-23).** §4.1: what a run reads of a version held out in full is now the
+   hold-out's inputs (REQ-FMT-04, which defines them once: the seed, the step prompts and the answers file), since a run
+   of S5 also reads the answers file (REQ-RUN-24). No design choice changes. Source:" followed by the link to task-211,
+   as entry 21 links task-207, and "(requirements 1.74)."
+5. **`src/scenario/load.ts`, the comment at line 129.** Replace "then its seed, prompts and oracle read from the
+   hold-out" with "then its inputs (REQ-FMT-04) and oracle read from the hold-out".
+6. **`docs/01_vision/06_features.md`, entry 13 (Amendment 1.8):** remove "(the record of 1.8, kept as it was; 1.10
+   amends the wording)", so that the entry is again the text at `26778db3`.
+7. **Width:** re-wrap to 120 columns the lines that round 3's fix made longer: `src/cli/preflight.ts` (253),
+   `src/core/scenario.ts` (347, 495, 724), `src/scenario/load.ts` (113), the experiment design's line 230 and the
+   README's paragraph on a version held out in full. Lines that were already longer stay as they are.
+
+- **Before submitting,** the fix answers the seven edits one by one in these notes, each with the file and the line where
+  the new text stands, read again after the commit.
+- **Review scope.** Round 4 checks that the seven edits are in place as written, and that the checks are green. Any other
+  finding, of any class, is listed as a follow-up and does not reject this task, unless a check is red or the diff
+  changes the behaviour of the code.
