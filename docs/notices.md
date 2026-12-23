@@ -12,6 +12,31 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes -->
+### N-135 · 2026-12-22 · trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
+
+- **Status:** closed 2026-12-23T08:13:50Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-22T17:39:56Z
+- **Line:** trunk
+- **Element:** trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
+- **Reason:** work-item.approve@task:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes waits for the approver
+- **Ready:** no: the last run task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes/review/5 ended check-failed; failed checks in task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes/review/5; open notices: N-134
+- **Head:** d12029d1
+- **Evidence:** run task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes/review/5 check-failed, checks role-scope:fail
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-135 --reason 'Approved work-item.approve@task:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes at d12029d1: run task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes/review/5 check-failed, checks role-scope:fail'`
+
+<!-- key:check-failed-trunk-task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes/review/5 -->
+### N-134 · 2026-12-22 · trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
+
+- **Status:** closed 2026-12-23T08:13:09Z — Accepted by the approver: 22efadbb changes a Dockerfile comment, a test title and one added assertion; checked by a second independent agent
+- **Kind:** check
+- **Opened:** 2026-12-22T17:39:43Z
+- **Line:** trunk
+- **Element:** trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
+- **Reason:** work-item.review@task:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes moved task:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes to in-review, then failed its post checks: role-scope: reviewer changed docker/run-image/Dockerfile, test/unit/runner/run.test.ts
+- **Unblock:** `fix the step's commits, return task:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes by hand (its history: cd <runner home> && node scripts/runner/run.mjs --line trunk --read memory history task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes), then close this notice`
+
 <!-- key:halt-trunk-rejected-task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes -->
 ### N-133 · 2026-12-22 · trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
 

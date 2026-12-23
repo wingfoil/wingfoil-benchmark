@@ -2,7 +2,7 @@
 id: task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
 type: task
 title: "Fix bug-070: a run in a container works whatever the host user's uid, and the CI's uid-1000 workaround goes"
-status: backlog
+status: approved
 release: v0.4
 wave: W23
 features: []          # e.g. [F1.1, F3.1]
@@ -133,3 +133,51 @@ which wrote it here. It holds for round 3 and after.
   docker suite as uid 1000 on the branch before the gate and records it here.
 - **Review scope.** Round 3 reviews the fix diff of these points only. A new finding of another class goes to a
   follow-up element, not to a should-fix of this task.
+
+Round 3 fix (developer, resumed start step), on the branch:
+
+- (A) `main` merged into the branch (bug-058 and bug-071 are `fixed` there); the CI's docker job as uid 1001 is the
+  evidence for criterion 3 on the CI side.
+- (B) `runUser()` is called at the start of `runPlan` (`src/runner/run.ts`, the one entry of `runCampaign` and of the
+  resume), before the image, the harnesses and the workspace: a root host fails there and leaves nothing. Unit test
+  with `process.getuid` mocked to 0: `runCampaign` rejects, no container created, no `runs/` or `results/` folder.
+  `openContainer` keeps its own `runUser()`. The run options are unchanged, as the ruling said.
+- (C) `USER` and `LOGNAME` (`CONTAINER_USER_NAME`, `node`) are set beside `HOME`, last in the env; unit test that an
+  option's `USER`/`LOGNAME` does not win. Five existing env-equality tests gained the two variables.
+- Nits: the docker suite asserts the owner of `.git/index` (written by the container's commit), not `.git`; the
+  Dockerfile's `USER node` comment says it applies to scoring and manual runs and that rootless Docker and Podman are
+  not supported.
+- Checks run: `test/unit/runner`, `test/unit/docs` and `test/unit/cli/main.test.ts` (543 green), `npm run -s
+  typecheck` green, Prettier applied to the touched files.
+- **Pending:** `npm run test:docker` as uid 1000 (the approver's session, per the ruling) and the real-agent check under
+  a uid other than 1000, at the gate of W23's last task.
+
+Round 4 fix (developer): commit `e03252ff` answers round 3's park (should-fix 1, nits 2 and 3). The docker suite no
+longer asserts `.git/index` (every commit goes through the host's git), only `hello.txt`, which the fake agent's step 01
+writes inside the container; the root-host unit test asserts `recorded.builds` is empty; the Dockerfile comment names
+the harness builds and the project-rules one-offs.
+
+Review round 4 (reviewer, independent read-only agent, the fix diff `e03252ff` only, per N-133):
+
+- Should-fix 1 resolved: `hello.txt` is written by `test/fixtures/fake-script.json`'s command, run in the container
+  (`src/agents/fake.ts`); no ownership assertion on a host-written file remains.
+- Nit A (class "a test title that promises more than it asserts"): the harness builds and the project-rules one-offs go
+  through `docker.runOnce`, not `docker.build`, so `recorded.builds` covered the image only. Fixed by the reviewer
+  (commit "bug-070 review 4 nits"): the test also asserts `recorded.runOnce` is empty and its title says what it checks.
+  This campaign's arms need no harness, so the empty `runOnce` is a guard; the proof is that `runUser()` is `runPlan`'s
+  first statement.
+- Nit B: the Dockerfile comment said the harness builds write "the mounted workspace"; they bind-mount their build
+  folder at `/build`. Fixed in the same commit.
+- Nits only, so the review closes; the nits' diff got a quick check by another independent read-only agent: no
+  findings.
+- Checks (lowest priority, `nice -n 19`; `ionice` is refused in a headless step): `npm run -s typecheck` and `npm run
+  -s lint` green; `test/unit/runner/run.test.ts` and `test/unit/docs/ci-workflow.test.ts` green before the nit fix (102
+  tests), `run.test.ts` green again after it (97 tests). The CI's full suites passed (runner's live check). Traceability:
+  REQ-RUN-02 and bug-070 named, criteria 1 to 5 as in Design; pending as above (docker suite as uid 1000 by the
+  approver's session, real-agent check at W23's gate).
+- `wingfoil` commands: none run in this step (declared vs observed: not applicable).
+
+**Docker suite as uid 1000 (the approver's session, 2026-12-23, per N-133's ruling).** On the branch at `22efadbb`,
+`nice -n 19 npm run test:docker -- --maxWorkers=2` with the host user's uid 1000: exit 0, 7 files passed, 23 tests
+passed and 2 skipped, 190 s. With the CI's `docker` job green as uid 1001 (run 51121499146 on `e03252ff`; `22efadbb`
+changes only a comment and a unit test), criterion 3 has its evidence on both uids.
