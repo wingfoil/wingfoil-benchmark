@@ -77,3 +77,18 @@ REQ-RUN-09, REQ-SCO-21) with their version entries; then `scripts/pre-review.sh 
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Built on branch `task/task-215-…` (<worktree>), four commits: red tests, code, documents, formatting.
+
+- **Red first:** the unit tests of `answerFromFile` and the `s5-answers` scenarios (several entries, one entry, none)
+  failed (8 of 19 tests red) before the code changed; the first-wins scenario was replaced, not kept.
+- **Record shape (a choice the design left open):** the intervention's `entry` (one id) became `entries` (the list of
+  ids, file order, `['default']` for the default). No run record exists in the repository with the old field, and
+  M-A3 (`questionsOf`) counts interventions carrying `entries`: one per message, asserted with a two-entry intervention
+  in `s5-scoring` (count unchanged at 2).
+- **Documents:** requirements 1.75 → 1.76 (REQ-RUN-24, REQ-SCO-21's M-A3 clause, an amendment entry), experiment design
+  1.19 → 1.20 (§4.8 and entry 24), `runner.feature`. REQ-RUN-09's row names no entry id; it is unchanged. v6 was
+  amended in place: no pin of v6 was found in the campaigns, dry runs or results of the repository.
+- **Checks:** `npm run pre-review -- main` green (markdown, prettier, doc-versions, tests, related tests: 179 files,
+  2867 passed, 10 skipped). The full suites and the independent review (dl-020) are the next steps' work.
+- **Commands:** `npx --no-install wingfoil workflow next` behaved as declared.
