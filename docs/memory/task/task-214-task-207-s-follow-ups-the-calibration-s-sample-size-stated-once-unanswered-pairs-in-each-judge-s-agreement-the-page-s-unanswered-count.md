@@ -2,7 +2,7 @@
 id: task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count
 type: task
 title: "task-207's follow-ups: the calibration's sample size stated once, unanswered pairs in each judge's agreement, the page's unanswered count"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5, F4.6]
@@ -72,5 +72,19 @@ followed by the docs and traceability tests; `scripts/pre-review.sh main` at the
   on the card (REQ-FMT-15), the one file read (§4.8, REQ-SCO-20), an absent file judged on an empty input.
 - **Decision to confirm:** the card field's name, `oracle.judged_file`, is my choice; the criterion asked for "the
   card field" without naming it.
-- **Checks.** `npm run pre-review -- main` green on the branch (markdown, prettier, doc-versions, 2 test files, 35
-  tests). No `wingfoil` command run. No test written: documents only, as the classification says.
+- **Review round 1 (park of 2026-12-23), fixed by class.** (A) A rule left undefined where it meets another: §4.8 now
+  has a table of the judge's input (file read, absent or stripped; a counted question asked or not) that REQ-SCO-20 and
+  REQ-SCO-22 cite. It says a question the agent asked wins over a missing file; an item with no input is settled not
+  covered or not flagged with no verdict from either judge (not `unanswered`, not disputed); a call carries only items
+  with an input, and with none no call, scan or third pass is made, the judgment stored with model ids, a usage of
+  zero and no `leaked` mark; a setup-added path reads as `stripped` and `validate` refuses a reserved name as
+  `judged_file`; an `unsettled` item or one with no input takes the not covered or not flagged value in conditions 1
+  and 2. (B) The paraphrase "counts the same way" in §4.8 and entry 23 now cites REQ-SCO-21's own rule (not covered or
+  not flagged in a judge's M-A figures, a disagreement only in the calibration's condition 3). (C) REQ-FMT-15's
+  refusals of `judged_file` (missing, absolute, leaving the workspace, reserved name) have an acceptance clause in
+  the same row. Entry 21 now records N-127's "always shares it" fix and round 6's short-line point; T17 and T19 name
+  the one-file input; REQ-SCO-20's input sentence is a list (a) to (c); REQ-SCO-22's note about the document is gone.
+  Still open for the approver: the field name `oracle.judged_file`.
+- **Checks.** `npm run pre-review -- main` green on the branch after round 1's fix too (markdown, prettier,
+  doc-versions, 2 test files, 35 tests). No `wingfoil` command run but the submit. No test written: documents only,
+  as the classification says.
