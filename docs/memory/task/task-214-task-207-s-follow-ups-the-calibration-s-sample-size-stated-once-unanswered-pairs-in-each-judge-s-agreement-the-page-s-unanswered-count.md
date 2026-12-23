@@ -143,3 +143,17 @@ amendment 1.75's entry); `read` in the table; the reserved name in any part of t
 
 **Round 3 checks** that the seven edits are applied and nothing else changed. A finding outside them goes to a
 follow-up element and does not reject.
+
+**Review round 3 (reviewer, 2026-12-23): accepted, one nit.** Read-only check of `git diff a97391db bff1143f` (two
+files: ED and RQ only). Edits 1 to 7 are each applied as written, re-wrapped only: ED entry 23; REQ-SCO-20's
+acceptance, stored fields, "(the stripped copy holds it, even when it is empty)" and "a missing file"; the calibration
+sentence, condition 1's deleted clause, REQ-SCO-22 and amendment 1.75's entry; `read` twice in §4.8's table and "a
+missing file" in §4.8; REQ-FMT-15's reserved name in any part of the path, its acceptance and §4.8's citation of
+REQ-FMT-15; "amended in 1.75" on REQ-SCO-21 and REQ-SCO-22. Versions stay 1.19 and 1.75.
+- **Nit (wording, outside the seven edits):** amendment 1.75's REQ-FMT-15 summary changed "reserved-name one" to
+  "reserved-name-in-its-path one", which the ruling did not list, and the round 3 note says "Nothing else changed".
+  The change matches edit 6 (the summary would otherwise contradict the row), so it is kept with no fix. It is a
+  one-word doc change with no code or test, so there is no diff to check. Class: an edit that follows from a listed
+  one but is not itself listed. The fix for the class is for the author's note to name every such edit.
+- Checks: the runner's full suites passed (not re-run here). Traceability: features F6.5 and F4.6, the four REQ ids
+  named, acceptance empty (documents only, as the classification says). No `wingfoil` command run by the reviewer.
