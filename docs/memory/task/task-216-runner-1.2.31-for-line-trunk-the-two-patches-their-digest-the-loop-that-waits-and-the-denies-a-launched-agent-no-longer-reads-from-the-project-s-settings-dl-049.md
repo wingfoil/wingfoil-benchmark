@@ -2,7 +2,7 @@
 id: task-216-runner-1.2.31-for-line-trunk-the-two-patches-their-digest-the-loop-that-waits-and-the-denies-a-launched-agent-no-longer-reads-from-the-project-s-settings-dl-049
 type: task
 title: "runner-1.2.31 for line trunk: the two patches, their digest, the loop that waits, and the denies a launched agent no longer reads from the project's settings (dl-049)"
-status: in-progress
+status: approved
 release: v0.4
 wave: W23
 features: []
@@ -65,3 +65,78 @@ task-215 wait for it.
   before the merge and starts it again from the updated home.
 
 ## Execution notes
+
+### Build (2026-12-23, in the approver's session, dl-048's exception; the loop stopped)
+
+- **The run's bookkeeping (WingFoil 0.3.2).** `workflow start --title` added plan-015 and stopped before its submit:
+  "missing required field on submit: workflow, phase". The fields were written by hand and the plan submitted. dl-049
+  was added without `--workflow` and `--step`, so the propose step did not count it; `workflow adopt` linked it.
+- **Red first.** `test/unit/docs/runner-config.test.ts` (the version, dl-049's digest, the two loop keys, the five
+  allows, the 17 denies) and `test/unit/docs/agent-permissions.test.ts` (each deny of `.claude/settings.json` is closed
+  to a launched developer and reviewer): 6 tests red at 5828f9f9.
+- **The red test corrected after its commit.** The coverage test handed `permissionArgs` the raw scripts of
+  `package.json`, where `run.mjs` hands it `cliScripts(package.json)`; it reported four denies of `memory approve` and
+  `memory reject` as open that the runner closes. Only that argument changed. With one deny taken out of
+  `config/runner.yaml` the test names it (tried on four: `Read` of the local file, `git grep --no-index`,
+  `npm run publish`, `Edit` of the runner's files, each by hand and put back).
+- **AC1, AC2, the patches and the digest.** The first `run.mjs --update`, with `from-1.2.30-to-1.2.31.patch` alone as
+  ADOPTION.md says, was refused: "scripts/runner/install-schedule.sh differs from the announced runner". The check reads
+  every file of the manifest, and a machine file that is present must match too, so a project that keeps the machine
+  files cannot apply the two patches one after the other. The approver ran it again with the two files joined
+  (both sha256 checked first): 76474e79, 9 files under `scripts/runner/`, merged here as ece6c96d. `manifest.mjs
+  --check --digest`: "ok: runner 1.2.31, the 19 common files match the manifest, 1 machine file(s) left out:
+  scripts/setup/codex-apparmor.sh". The refusal goes to the runner's coordination.
+- **AC3.** `node --test scripts/runner/runner.test.mjs`: 244 passed, 0 failed, 1 skipped.
+- **AC4 to AC6.** `config/runner.yaml` and D8 of `docs/pack-deviations.md`. The denies left to the approver's user
+  settings, which a launch still reads: `memory amend`, `memory deprecate` and `workflow rekey` through `npm run`, with
+  and without `-s`; the test lists them.
+- **AC9, so far.** `test/unit/docs` and the traceability tests: 111 passed; Prettier, ESLint on the changed tests,
+  `npm run -s typecheck` and `scripts/checks/governance-valid.mjs` clean.
+- **Not done yet, at the build's end.** AC7 (the live check), AC8 (`--check-config`, the approver's), the full suites
+  on the CI, the independent review, AC10.
+
+### AC7, the live check (2026-12-23, one launch, with the approver's consent)
+
+Claude Code 2.1.355 on `claude-sonnet-5-5`, in a throwaway repository of dummy files, with the developer's
+`permissionArgs` of this branch, `--setting-sources user`, `--permission-mode acceptEdits` and `--add-dir` of a second
+folder outside the worktree. The approver's user settings hold none of the rules tried, so the refusals are
+`config/runner.yaml`'s. 14 turns, 9 refusals:
+
+- **Refused**, in the worktree and by absolute path in the other folder: `Read` of `config/runner.local.yaml`, `Write`
+  of a new file and `Edit` of a file under `scripts/runner/`. Refused too: `npm run publish`, `git diff --no-index`,
+  `git commit --amend`. No dummy value reached the output, and the files were unchanged.
+- **Allowed**, as controls: `Read` of a plain file in both folders, `Write` of a file in the worktree, `git status`.
+
+### Review round 1 (2026-12-23, an independent read-only agent at 29a74645): changes requested, no blocker
+
+1. **should-fix, what ends the loop.** The comment of `config/runner.yaml` and D8 said that it ends only at `max_hours`,
+   `--max-steps` or the stop file. `watchNext` also ends it when nothing is left to do and on a run that exits 2 or 3,
+   and a signal does. Both corrected. **dl-049's Consequences hold the same "only"**: the approver's to amend.
+2. **should-fix, the coverage test's false green.** `Bash(git commit:*)` or `Bash(git * --no-verify*)` added to the
+   settings left it green, as each `*` was read as the letter x. No deny of today was hidden. A deny now counts as open
+   when its literal start may meet an allow's and one of its example commands is not denied; the reviewer's cases are in
+   the test.
+3. **nit, D8** now names the three verbs that only the approver's user settings deny.
+4. **nit, the limits of dl-049's list**, implemented as approved: `git commit -q --amend` passes (only `--amend` as the
+   first option is denied, as in the settings' `ask`); `npm test -- --config vitest.docker.config.ts` still reaches the
+   docker suite; `*docker*` also refuses `test/unit/ports/docker.test.ts` in the `nice` form, which `npm test -- <file>`
+   runs. For the approver.
+
+### Review round 2 (2026-12-23, the same agent at 7fc15f86): changes requested, one should-fix
+
+Findings 1 and 3 of round 1 are fixed, and 2 but for one case: an allow on a folder (`Bash(node scripts/checks/:*)`)
+never met a deny of a file in it. `wordsOf` now writes that form as `/*`, and the case is in the test.
+
+### Review round 3 (2026-12-23, the same agent at 06de1495): accept
+
+The case of round 2 is closed: the reviewer's mutation turns the coverage test red. Left for the approver: dl-049's text
+on what ends the loop, and the limits of its deny list (round 1, finding 4).
+
+### The CI and the configuration (2026-12-23)
+
+- **AC9.** The full suites on the CI at feb590af, workflow `ci` run 51363651911: lint, test, build, bin, runner and
+  docker green. The commits after it touch this file only.
+- **AC8.** The approver ran `run.mjs --check-config` on this branch with the home's local configuration and reported it
+  ok; its output was not seen by the session.
+- **dl-049** amended by the approver on `main` (b10d36b3): its Consequences name every case that ends the loop.
+- **AC10** follows the merge and the push.

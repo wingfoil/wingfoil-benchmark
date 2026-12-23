@@ -1,0 +1,25 @@
+# The --watch loop of the @PROJECT@ runner for line %i, started at login and again after a reboot (1.2.31). Installed
+# by scripts/runner/install-schedule.sh, disabled: the approver enables it with
+#   systemctl --user enable --now @PROJECT@-runner-watch@<line>.service
+# and, so that it starts at boot without a login, once per machine: loginctl enable-linger "$USER".
+# Not with the line's timer (@PROJECT@-runner@<line>.timer) at the same time: one or the other.
+[Unit]
+Description=@PROJECT@ runner loop (--watch), line %i
+Documentation=file://@REPO@/.wingfoil/directives/custom/runner.md
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO@
+Environment=PATH=@PATH@
+ExecStart=@NODE@ @REPO@/scripts/runner/run.mjs --line %i --watch
+# The loop ends by itself on what it was told to end on (a stop file, a notice, --max-hours): no restart then. Only a
+# crash or a kill restarts it; a reboot starts it again through the enabled unit.
+Restart=on-abnormal
+RestartSec=60
+KillSignal=SIGINT
+TimeoutStopSec=300
+Nice=10
+
+[Install]
+WantedBy=default.target
