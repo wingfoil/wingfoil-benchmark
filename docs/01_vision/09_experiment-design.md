@@ -1,9 +1,9 @@
 # Experiment Design (GQM) — WingFoil Benchmark
 
-**Version:** 1.18
+**Version:** 1.19
 **Date:** 2026-12-23
 **Status:** Approved
-**Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)); [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md) (1.17); [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md) (1.18: a run's hold-out inputs include the answers file)
+**Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)); [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md) (1.17); [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md) (1.18: a run's hold-out inputs include the answers file); [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md) (1.19: task-207's follow-ups and what the judge reads)
 
 ---
 
@@ -546,12 +546,32 @@ the held-out text never is.
   repeated once; an item still without one from that judge is `unanswered` for it (REQ-SCO-20) and goes to the third
   pass like a disagreement.
 - **Blindness: what is stripped.** A judge never sees the arm's name, the harness's name, the model id, the step
-  prompts, the transcript or the other judge's verdicts. It reads the files the run wrote or changed, taken from the
-  same stripped copy as the review loop's reviewer (§4.7: every path the setup added, even one a step changed, the
-  reserved names and the run's history), and, where an ambiguity's item says that a question counts, the questions the
-  agent asked, each with the answers file's reply and no arm trace. A scan of that input for the harness and tool names
-  the leak scan uses (REQ-FMT-08) runs before the call; a name found is recorded as `leaked` on the judgment, and
-  the verdict still counts, marked, never silently dropped (T17).
+  prompts, the transcript or the other judge's verdicts. **What it reads** (the approver's decision of 2026-12-23,
+  from the spike's finding 1): of the run's output, **the one file the scenario's prompt asks for**, the same for
+  every arm, named by the card's `oracle.judged_file` field and read from the run's stripped copy (REQ-RUN-21), and
+  no other file the run wrote or changed. Where an ambiguity's item says that a question counts, it also reads the
+  questions the agent asked, each with the answers file's reply and no arm trace. What an item is judged on, when
+  the file or the questions are missing, is fixed by this table, never by a refusal:
+
+  | Item                                              | The file         | Questions the agent asked | The item's input    | Result                                   |
+  | ------------------------------------------------- | ---------------- | ------------------------- | ------------------- | ---------------------------------------- |
+  | a requirement, or an ambiguity not counting them  | read             | not read                  | the file            | judged                                   |
+  | a requirement, or an ambiguity not counting them  | absent, stripped | not read                  | none                | not covered / not flagged, no call       |
+  | an ambiguity whose item says a question counts    | read             | asked or none             | the file, and them  | judged                                   |
+  | an ambiguity whose item says a question counts    | absent, stripped | asked                     | the questions alone | judged: a question the agent asked wins  |
+  | an ambiguity whose item says a question counts    | absent, stripped | none                      | none                | not flagged, no call                     |
+
+  An item with **no input** is settled by the table, with no verdict from either judge: it is neither `unanswered`
+  nor disputed, and in a judge's own M-A figures it counts as not covered or not flagged, apart from the
+  `unanswered` count. A judge's call carries only the items that have an input, so a judge is never asked to
+  answer on a missing file; when no item has one, no call and no third pass is made, and the judgment is stored all
+  the same, with the judge version, each judge's model id, a usage of zero and no `leaked` mark (nothing was
+  scanned). A path the arm's setup added and a reserved name are stripped from the copy (T17) and read as absent;
+  the judgment records the file as `read`, `absent` or `stripped`, and `validate` refuses a `judged_file` with a
+  reserved name in its path (REQ-FMT-15). For an item with an input, each judge answers or is `unanswered`; the rest
+  is the next bullet's. A scan of the input for the harness and tool names the leak scan uses (REQ-FMT-08) runs
+  before the call; a name found is recorded as `leaked` on the judgment, and the verdict still counts, marked, never
+  silently dropped (T17).
 - **A disagreement and the third pass.** An item is **settled** when the two judges agree. For an item on which they
   differ, or on which either is unanswered, the **third pass** runs by this rule, fixed now: a third model id pinned
   by the campaign (neither judge's, never a run's, from either vendor) reads the same stripped input and only the
@@ -563,16 +583,19 @@ the held-out text never is.
 - **A judgment is recorded once.** Scoring stays deterministic (REQ-SCO-03) because the verdicts are an input it
   reads from the run's record, never a call it makes: a re-score reads the stored verdicts; a new judgment is a
   command of its own, and keeps the old one.
-- **The calibration** (decision 4). Before any judged figure enters a campaign, the approver rates about 10 S5
-  outputs item by item, the way a judge is asked, without seeing any judge's verdict. The outputs come from S5's
-  spike and dry runs, at least 10, drawn so that every arm of the campaign that will use the panel has at least one
-  output in the sample, each rated against the same oracle. The ratings are frozen (their SHA-256 recorded) before the
-  judges run on the same outputs. The panel
-  **passes** when all of these hold over the rated (output, item) pairs, which number at least 100 with at least 15
-  on each side of the approver's yes and no:
-  1. the settled verdict equals the approver's on at least **0.85** of the pairs;
-  2. Cohen's kappa between the settled verdict and the approver's is at least **0.60**;
-  3. each judge alone equals the approver's on at least **0.80** of the pairs;
+- **The calibration** (decision 4). Before any judged figure enters a campaign, the approver rates **at least 10**
+  S5 outputs item by item, the way a judge is asked, without seeing any judge's verdict. The outputs come from S5's
+  spike and dry runs, drawn so that every arm of the campaign that will use the panel has at least one output in the
+  sample, each rated against the same oracle. The ratings are frozen (their SHA-256 recorded) before the judges run
+  on the same outputs. An item with no input (the table above) is not rated and is in no pair. The panel **passes**
+  when all of these hold over the rated (output, item) pairs, which number at least 100 with at least 15 on each side
+  of the approver's yes and no:
+  1. the settled verdict equals the approver's on at least **0.85** of the pairs (an `unsettled` item takes the value
+     not covered or not flagged, as in M-A1 and M-A2, and stays in the pairs);
+  2. Cohen's kappa between the settled verdict and the approver's is at least **0.60**, over the same values;
+  3. each judge alone equals the approver's on at least **0.80** of the pairs; a pair the judge left `unanswered`
+     counts as a disagreement with the approver in that judge's own agreement, and stays in the denominator (the
+     settled verdict of conditions 1 and 2 is the third pass's, as for any item that has an `unanswered` judge);
   4. conditions 1 and 3 hold for the ambiguity items and for the requirement items, each kind by itself. No
      minimum count per kind is set beyond the 15 on each side overall; the per-kind counts are in the record, and a
      kind with fewer than 10 pairs is shown as such beside its figures, not hidden.
@@ -580,14 +603,17 @@ the held-out text never is.
   A panel that fails is not used: its figures stay out of every campaign and site. A change to a judge's model, its
   prompt, its input or the third-pass rule is a new **judge version**, calibrated on a fresh sample (outputs not in an
   earlier sample), and the version is recorded on every judgment. REQ-SCO-22 fixes what the calibration commits and
-  what it holds out.
-- **Cost.** A judgment is one call per judge, with all items in the call, plus the third pass on the disputed items
-  only. Its cost is counted by M-K1's rule **apart from the arm's step cost**, as M-V3 and M-K3 are, so that a harness
-  is never charged for the instrument that measures it; the calibration's calls are a one-off cost of the scenario.
-  The cost per judgment is **not estimated here**: S5's spike measures it with a script, and the budget model (§6)
-  takes the measured value. The judge's real-agent calls spend, so each calibration and each campaign waits for the
-  approver's consent and ceiling (dl-022). The budget pressure F4.6 puts on repetitions (features, review notes) is
-  answered by judging once per run, all items in a call, and by judging S5 only.
+  what it holds out. In a judge's own M-A figures an `unanswered` item counts as not covered or not flagged, with
+  its count beside (REQ-SCO-21); a run has no approver rating, so condition 3's disagreement is for the calibration
+  only.
+- **Cost.** A judgment is one call per judge, with all the items that have an input in the call (none when no item
+  has one), plus the third pass on the disputed items only. Its cost is counted by M-K1's rule **apart from the arm's
+  step cost**, as M-V3 and M-K3 are, so that a harness is never charged for the instrument that measures it; the
+  calibration's calls are a one-off cost of the scenario. The cost per judgment is **not estimated here**: S5's spike
+  measures it with a script, and the budget model (§6) takes the measured value. The judge's real-agent calls spend,
+  so each calibration and each campaign waits for the approver's consent and ceiling (dl-022). The budget pressure
+  F4.6 puts on repetitions (features, review notes) is answered by judging once per run, all items in a call, and by
+  judging S5 only.
 - **Held-out text reaches the two vendors.** A judge reads the oracle's items, which are hold-out text, and the run's
   output, which the agent's own vendor already holds. This is a cost of the approver's choice 3, accepted as T5's
   residual; a judge's reasons stay in the run's private copy (REQ-RES-06).
@@ -645,9 +671,9 @@ quote with its location is in the task's notes; appendix text seen only as a sum
 | T14 | **Model sensitivity:** a harness's effect may depend on the model | external | model slices (§6): from v0.2 a ladder of models read per step (dl-007, dl-008); cross-model numbers are shown as a separate comparison, never mixed with same-model ones; a comparison between campaigns on different models is marked cross-model (1.2) |
 | T15 | **Tool drift:** competitors release every few days, so a result describes one version only (1.2) | external | every harness pinned per campaign, assessed for eligibility at that version, and its artifact published; the version shown beside every value; across campaigns only deltas against each campaign's own baseline are compared (T7) |
 | T16 | **Reviewer kinship (1.13):** the review loop's reviewer may run the model that wrote the code it reviews, and judge it more leniently | construct | one reviewer for every arm, so within one model the bias is the same across arms; it differs by the run's model (a model slice, another agent, the weak-and-strong comparison), where M-V values are marked; another reviewer model a later choice |
-| T17 | **Stripping limits (1.13):** the reviewer's copy loses the harness's files, but the code may still carry its traces (a task id in a comment, a record's name) | internal | every path the setup added (even one a step changed: its template would show the tool), the reserved names and the run's history stripped; what else the agent wrote, its records included, stays in every arm alike, read as the arm's own output |
+| T17 | **Stripping limits (1.13):** the reviewer's copy loses the harness's files, but the code may still carry its traces (a task id in a comment, a record's name) | internal | every path the setup added (even one a step changed: its template would show the tool), the reserved names and the run's history stripped; what else the agent wrote, its records included, stays in every arm alike, read as the arm's own output; the S5 judge reads only the one file `oracle.judged_file` names (§4.8), so what else the agent wrote never reaches it |
 | T18 | **Invented-domain and invented-legacy ambiguity (1.16):** S4's rules and S7's legacy behaviour are written for the benchmark; a gap or a contradiction in them fails a correct answer, or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to learn or look up; S4's and S7's seeds and hidden tests in the hold-out); a reference solution written by the scenario's author passes every hidden check before a version is frozen; a second reader checks the rules against the checks; an ambiguity found in calibration makes a new scenario version, never an edit of a frozen one |
-| T19 | **Judge bias (1.17):** the blind judge may favour output written by a model of its own vendor, a longer or more confident specification, or a style one arm's harness leaves; it may drift between versions; and held-out items go to two vendors | construct, internal | two vendors, never the evaluated model; binary item-by-item verdicts, so length and style earn no score; the harness's files, the transcript and the arm's name stripped (T17); a disagreement settled by a third pass fixed before any run; each judge's agreement with the approver measured by item kind on a human-rated sample before any figure is used, a failing panel unused; the judge version and each judge's own verdicts recorded and shown per run, and each judge's M-A figures shown apart, the one of the run's own vendor marked as such (T16), since with one Anthropic and one OpenAI judge one of them shares it for a Claude or a Codex run; the third model and the judges pinned by the campaign |
+| T19 | **Judge bias (1.17):** the blind judge may favour output written by a model of its own vendor, a longer or more confident specification, or a style one arm's harness leaves; it may drift between versions; and held-out items go to two vendors | construct, internal | two vendors, never the evaluated model; binary item-by-item verdicts, so length and style earn no score; the harness's files, the transcript and the arm's name stripped, and one file read, the same for every arm (T17, §4.8); a disagreement settled by a third pass fixed before any run; each judge's agreement with the approver measured by item kind on a human-rated sample before any figure is used, a failing panel unused; the judge version and each judge's own verdicts recorded and shown per run, and each judge's M-A figures shown apart, the one of the run's own vendor marked as such (T16), since with one Anthropic and one OpenAI judge one of them shares it for a Claude or a Codex run; the third model and the judges pinned by the campaign |
 | T20 | **Invented-interview ambiguity (1.17):** S5's transcript, answers file and expected list are written by one author for the benchmark; an expected item the transcript does not support, a deliberate ambiguity that is not one, or an answer that settles a point it should leave open, fails a correct specification or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to look up; the transcript, answers and list in the hold-out); a second reader checks every expected item and ambiguity against the transcript; a reference specification written by the author is judged by the panel before a version is frozen and must cover every expected item; an item found wrong in calibration makes a new scenario version, never an edit of a frozen one |
 
 ---
@@ -886,6 +912,13 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     - **§6:** one line: the judge's cost per run is the value S5's spike measures, counted apart from the arm's steps.
     - **Review round 1:** M-A3 counts as M-K2 does; the calibration's sample names its arms and condition 4 says that
       no per-kind minimum is set; T19 shows each judge's M-A figures apart.
+    - **Review rounds 2 to 6** (the approver's rulings N-127 and N-128): the calibration's sample stays in the
+      hold-out whole, with §4.8 citing REQ-SCO-22 for what is committed and held out; a judge's failed or incomplete
+      call is recorded `unanswered` and goes to the third pass like a disagreement, the disputed items counting the
+      unanswered; each judge's own M-A1 and M-A2 are stored in `score.json` and shown apart (T19, REQ-RES-13); the
+      third-pass bullet reflowed; the "always shares it" wording of T19 and REQ-RES-13 fixed (N-127). Round 6's
+      short-line point (the calibration bullet's "… The panel") went to task-214 (amendment 1.19), with the other
+      points of another class.
 
     The sources were re-read at arXiv on 2026-12-22; every figure cited is quoted verbatim, with its location, in the
     task's notes. Source:
@@ -897,3 +930,17 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     run of S5 also reads the answers file (REQ-RUN-24). No design choice changes. Source:
     [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md)
     (requirements 1.74).
+
+23. **Amendment 1.19 (v0.4, W23, 2026-12-23).** task-207's follow-ups, in §4.8 and its entry 21: the calibration's
+    sample size is stated once ("at least 10"); an `unanswered` pair counts as a disagreement in each judge's own
+    agreement with the approver (condition 3), and an `unanswered` item as not covered or not flagged in its own M-A
+    figures (REQ-SCO-21), with its count beside; an `unsettled` item takes that value in conditions 1 and 2; the
+    calibration bullet is reflowed, text unchanged; entry 21 now records review rounds 2 to 6, the T19 and REQ-RES-13
+    wording of N-127 and round 6's short-line point. **What the judge reads** (the approver's decision of
+    2026-12-23, from the spike's finding 1): the one file the scenario's prompt asks for, named by the card's
+    `oracle.judged_file`, and no other file the run wrote or changed; what an item is judged on when the file or
+    the questions are missing is fixed by §4.8's table, and an item with no input is in no pair of the calibration;
+    `validate` refuses a `judged_file` with a reserved name in its path. The counted questions and the scan for
+    `leaked` names stay. Source:
+    [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md)
+    (requirements 1.75).
