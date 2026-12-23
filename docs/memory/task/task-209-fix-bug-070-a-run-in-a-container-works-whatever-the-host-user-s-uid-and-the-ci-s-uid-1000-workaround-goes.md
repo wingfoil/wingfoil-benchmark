@@ -2,7 +2,7 @@
 id: task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
 type: task
 title: "Fix bug-070: a run in a container works whatever the host user's uid, and the CI's uid-1000 workaround goes"
-status: in-review
+status: approved
 release: v0.4
 wave: W23
 features: []          # e.g. [F1.1, F3.1]
