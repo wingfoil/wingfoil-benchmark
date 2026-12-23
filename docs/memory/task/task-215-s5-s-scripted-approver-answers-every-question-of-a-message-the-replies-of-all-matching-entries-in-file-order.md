@@ -10,6 +10,7 @@ acceptance: [runner.feature]
 requirements: [REQ-RUN-24]
 tags: ["s5","runner","spec","v0.4"]
 depends_on:
+  - task-216-runner-1.2.31-for-line-trunk-the-two-patches-their-digest-the-loop-that-waits-and-the-denies-a-launched-agent-no-longer-reads-from-the-project-s-settings-dl-049
   - task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
 ---
 
