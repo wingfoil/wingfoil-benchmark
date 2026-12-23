@@ -2,7 +2,7 @@
 id: plan-015-governance-evolution-runner-1.2.31-the-loop-that-waits-and-the-denies-of-a-launched-agent
 type: plan
 title: "governance-evolution — runner-1.2.31, the loop that waits and the denies of a launched agent"
-status: active
+status: done
 workflow: governance-evolution
 phase: assess
 tags: ["governance","runner","permissions","v0.4"]
