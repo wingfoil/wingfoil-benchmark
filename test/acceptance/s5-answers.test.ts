@@ -166,6 +166,18 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     ]);
   });
 
+  it('@F6.5 A scenario with no answers file runs under v6 as under v5: the policy reply, no entries recorded', async () => {
+    const [v6, v5] = [await runHX(false, QUESTION_STEPS, 'v6'), await runHX(false, QUESTION_STEPS, 'v5')];
+    expect(v6.issues).toEqual([]);
+    expect(v6.resumes.map((resume) => resume.reply)).toEqual(v5.resumes.map((resume) => resume.reply));
+    expect(v6.resumes).toHaveLength(1);
+    expect(v6.resumes[0]?.reply).not.toContain(S5_ANSWERS.default);
+    expect(v6.record.interventions).toHaveLength(1);
+    expect(v6.record.interventions[0]).toMatchObject({ step: 1, kind: 'question' });
+    expect(v6.record.interventions[0]).not.toHaveProperty('entries');
+    expect(v6.record.interventions).toEqual(v5.record.interventions);
+  });
+
   it('@F6.5 A session that is not waiting is not answered, and an approval request keeps the policy reply', async () => {
     const quiet = await runHX(ANSWERS, {
       '1': { events: 'completed.jsonl' },
