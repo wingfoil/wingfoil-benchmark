@@ -131,3 +131,12 @@ never met a deny of a file in it. `wordsOf` now writes that form as `/*`, and th
 
 The case of round 2 is closed: the reviewer's mutation turns the coverage test red. Left for the approver: dl-049's text
 on what ends the loop, and the limits of its deny list (round 1, finding 4).
+
+### The CI and the configuration (2026-12-23)
+
+- **AC9.** The full suites on the CI at feb590af, workflow `ci` run 51363651911: lint, test, build, bin, runner and
+  docker green. The commits after it touch this file only.
+- **AC8.** The approver ran `run.mjs --check-config` on this branch with the home's local configuration and reported it
+  ok; its output was not seen by the session.
+- **dl-049** amended by the approver on `main` (b10d36b3): its Consequences name every case that ends the loop.
+- **AC10** follows the merge and the push.
