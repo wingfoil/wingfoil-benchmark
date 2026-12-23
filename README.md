@@ -160,8 +160,8 @@ relative to the working directory: the two agree when `bench` runs from the root
 `run.json` and never counted as a campaign's result. Before it starts, it prints what the latest
 completed dry run of the same version, arm and model cost; when it ends, it prints what this one cost
 per step and in total. A version held out in full (`holdout: full`, requirements 1.70) needs the hold-out
-(`--holdout` or `BENCH_HOLDOUT_PATH`): its seed and prompts are read there, never its oracle, and every record outside
-REQ-RES-06's closed list is git-ignored and copied to the hold-out at the run's path. `scenario configure` refuses such
+(`--holdout` or `BENCH_HOLDOUT_PATH`): its inputs (the seed, the step prompts and the answers file; REQ-FMT-04) are read there, never its oracle, and every
+record outside REQ-RES-06's closed list is git-ignored and copied to the hold-out at the run's path. `scenario configure` refuses such
 a version.
 
 ```bash

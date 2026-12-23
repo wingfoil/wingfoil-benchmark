@@ -1,7 +1,7 @@
 # Features — WingFoil Benchmark
 
-**Version:** 1.9
-**Date:** 2026-12-22
+**Version:** 1.10
+**Date:** 2026-12-23
 **Status:** Approved
 **Traces to:** [05_journeys.md](05_journeys.md), [03_is-isnot.md](03_is-isnot.md); input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md)
 
@@ -51,7 +51,7 @@ decision in the experiment design.
 | F3.3 | **Dry run**: runs a single arm once, to measure real cost and calibrate difficulty. It feeds F1.2. | J3.7 | H | L | L |
 | F3.4 | **Scenario versioning**: any change creates a new version; results always record the version they ran. | J3.8 | M | L | L |
 | F3.6 | **Capability requirements and expected failures**: a scenario declares which harness capabilities it exercises. When the harness version under test lacks one (for example the WingFoil v0.2 pre-release has no workflow engine), the result is marked **expected failure** and published as a loss, never skipped. | vision (losses published equally) | H | L | M |
-| F3.5 | **Hold-out integration**: oracles and private scenarios are read from a configured path, used only for scoring, and never mounted into a container. Amended in 1.8: a fully held-out scenario's seed and step prompts are the one exception, read by the run to build the workspace and give each step's request; its oracle stays scoring's only and is never in a container. | J2.5, J3.4 | H | L | L |
+| F3.5 | **Hold-out integration**: oracles and private scenarios are read from a configured path, used only for scoring, and never mounted into a container. Amended in 1.8 and 1.10: a fully held-out scenario's inputs (the hold-out's inputs, REQ-FMT-04) are the one exception, read by the run to build the workspace, give each step's request and answer its questions; its oracle stays scoring's only and is never in a container. | J2.5, J3.4 | H | L | L |
 
 ## F4 — Scoring
 
@@ -210,7 +210,7 @@ phase. The IDs below are the candidates from the brief.
     characterization tests plus hidden tests, the regression rate per step a secondary metric, and an EvoScore-like
     score described but not computed before a calibration shows it separates the arms. F3.5 amended to match: the
     seed and step prompts of a fully held-out scenario are read by the run (REQ-CLI-10, REQ-RUN-02 as amended in
-    1.70), its oracle still by scoring only. Source:
+    1.70), its oracle still by scoring only (the record of 1.8, kept as it was; 1.10 amends the wording). Source:
     [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md)
     (experiment design 1.16, requirements 1.70).
 
@@ -225,3 +225,9 @@ phase. The IDs below are the candidates from the brief.
     with S5" to v0.4, W23. Source:
     [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md)
     (experiment design 1.17, requirements 1.73).
+
+15. **Amendment 1.10 (v0.4, W23, 2026-12-23) — F3.5's wording.** S5's runner task (task-211) found that a run also reads
+    the answers file and must never open the oracle to check it. F3.5 now says "the hold-out's inputs" (REQ-FMT-04,
+    which defines them once: the seed, the step prompts and the answers file) and no longer lists them. Source:
+    [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md)
+    (experiment design 1.18, requirements 1.74).

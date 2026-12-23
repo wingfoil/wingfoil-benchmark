@@ -16,7 +16,7 @@ import type { JudgedItem, Result } from '../core/index.js';
 export const NOT_JUDGED = 'not judged';
 
 /**
- * A ratio over no item: never a measured zero. A defensive value (REQ-SCO-21 as amended in 1.75): loading refuses one
+ * A ratio over no item: never a measured zero. A defensive value (REQ-SCO-21 as amended in 1.74): loading refuses one
  * list without the other and any empty list (REQ-FMT-15), so no run reaches it.
  */
 export const NOT_MEASURED = 'not measured';
