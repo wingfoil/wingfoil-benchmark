@@ -893,7 +893,7 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     (requirements 1.73).
 
 22. **Amendment 1.18 (v0.4, W23, 2026-12-23).** §4.1: what a run reads of a version held out in full is now the
-    hold-out's inputs (REQ-FMT-04, which defines them once: the seed, the step prompts and the answers file), since a run
-    of S5 also reads the answers file (REQ-RUN-24). No design choice changes. Source:
+    hold-out's inputs (REQ-FMT-04, which defines them once: the seed, the step prompts and the answers file), since a
+    run of S5 also reads the answers file (REQ-RUN-24). No design choice changes. Source:
     [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md)
     (requirements 1.74).
