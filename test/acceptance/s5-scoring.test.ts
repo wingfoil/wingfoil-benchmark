@@ -213,12 +213,14 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     const kind = await scored({ judgment: judgmentOf(swapped) });
     expect(kind.first.code).not.toBe(0);
     expect(kind.first.stderr).toContain("'R1'");
+    expect(kind.first.stderr).toContain('judgment.json');
     expect(kind.first.text).toBe('');
     const repeated = await scored({
       judgment: judgmentOf([...ALL_SETTLED, ALL_SETTLED[0]] as JudgmentItem[]),
     });
     expect(repeated.first.code).not.toBe(0);
     expect(repeated.first.stderr).toContain("'R1'");
+    expect(repeated.first.stderr).toContain('judgment.json');
     expect(repeated.first.text).toBe('');
   });
 

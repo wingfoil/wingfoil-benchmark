@@ -143,6 +143,7 @@ describe('scenarios.feature, the oracle items and the answers file (task-211, RE
           { id: '', match: ['one'], reply: 'x' },
           { id: 'default', match: ['two'], reply: 'y' },
           { id: 'c', match: ['three'], reply: '  ' },
+          { id: ' default ', match: ['four'], reply: 'z' },
         ],
       },
     });
@@ -150,6 +151,7 @@ describe('scenarios.feature, the oracle items and the answers file (task-211, RE
       "answers.entries[0].id: has the id '': an id is not empty and is not 'default', which names the default reply",
       "answers.entries[1].id: has the id 'default': an id is not empty and is not 'default', which names the default reply",
       "answers.entries[2].reply: entry 'c' has an empty reply",
+      "answers.entries[3].id: has the id ' default ': an id is not empty and is not 'default', which names the default reply",
     ]);
   });
 

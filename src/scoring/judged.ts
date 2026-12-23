@@ -15,7 +15,10 @@ import type { JudgedItem, Result } from '../core/index.js';
 /** A figure that needs a judgment, when the run has none: never zero (REQ-SCO-21). */
 export const NOT_JUDGED = 'not judged';
 
-/** A ratio over no item: never a measured zero (REQ-SCO-21). */
+/**
+ * A ratio over no item: never a measured zero. A defensive value (REQ-SCO-21 as amended in 1.75): loading refuses one
+ * list without the other and any empty list (REQ-FMT-15), so no run reaches it.
+ */
 export const NOT_MEASURED = 'not measured';
 
 /** A ratio with the counts behind it, and the number of unsettled items counted as not covered or not flagged. */

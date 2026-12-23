@@ -137,7 +137,8 @@ export function loadAnswers(card: CardFile, versionDir: string): Result<Answers 
   }
   entries.forEach((entry, index) => {
     const at = `answers.entries[${index}]`;
-    if (entry.id.trim() === '' || entry.id === 'default') {
+    const trimmedId = entry.id.trim();
+    if (trimmedId === '' || trimmedId === 'default') {
       issues.push({
         path: `${at}.id`,
         message: `has the id '${entry.id}': an id is not empty and is not 'default', which names the default reply`,
