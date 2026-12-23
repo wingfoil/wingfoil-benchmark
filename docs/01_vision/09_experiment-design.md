@@ -940,6 +940,7 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     2026-12-23, from the spike's finding 1): the one file the scenario's prompt asks for, named by the card's
     `oracle.judged_file`, and no other file the run wrote or changed; what an item is judged on when the file or
     the questions are missing is fixed by §4.8's table, and an item with no input is in no pair of the calibration;
-    `validate` refuses a `judged_file` with a reserved name in its path. The counted questions and the scan for `leaked` names stay. Source:
+    `validate` refuses a `judged_file` with a reserved name in its path. The counted questions and the scan for
+    `leaked` names stay. Source:
     [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md)
     (requirements 1.75).

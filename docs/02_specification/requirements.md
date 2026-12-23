@@ -1557,10 +1557,11 @@ refuses a missing, absolute, workspace-leaving or reserved-name-in-its-path one,
 **REQ-SCO-20**: the judge reads that file and no other file the run wrote or changed; a table of cases (file read,
 absent or stripped, a counted question asked or not) says what each item is judged on: an item with no input is
 settled not covered or not flagged with no call, a question the agent asked wins over a missing file, and no call is
-made when no item has an input; never refused; the counted questions and the scan for `leaked` names stay. **REQ-SCO-21**: an item with no input
-counts as not covered or not flagged, outside the `unanswered` count. **REQ-SCO-22**: a pair a judge left `unanswered`
-counts as a disagreement in that judge's own agreement and stays in the denominator, an `unsettled` item takes the not
-covered or not flagged value, and an item with no input is in no pair; the sample's size is stated once, in §4.8.
+made when no item has an input; never refused; the counted questions and the scan for `leaked` names stay.
+**REQ-SCO-21**: an item with no input counts as not covered or not flagged, outside the `unanswered` count.
+**REQ-SCO-22**: a pair a judge left `unanswered` counts as a disagreement in that judge's own agreement and stays in
+the denominator, an `unsettled` item takes the not covered or not flagged value, and an item with no input is in no
+pair; the sample's size is stated once, in §4.8.
 **REQ-RES-13**: S5's page shows each judge's `unanswered` count beside its figures. The experiment design is at 1.19.
 
 Source: [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md).
