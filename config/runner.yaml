@@ -147,7 +147,8 @@ permissions:
 # on_failure: wait a runner failure makes it sleep one round instead of ending. With on_line_notice: wait and
 # on_approver: wait (1.2.31, dl-049, task-216) it sleeps too on a notice that holds the whole line (origin, branch,
 # diverged, security, budget, lock, uncommitted, amend) and on a round that leaves only the approver's steps, and goes
-# on by itself once they are settled. It ends at max_hours, --max-steps or the stop file; the approver starts it again.
+# on by itself once they are settled. It ends at max_hours, --max-steps, the stop file or a signal, when nothing is left
+# to do, and on a run that stops on the home or the configuration (exit 2 or 3); the approver starts it again.
 loop:
   max_hours: 8
   stop_on: line

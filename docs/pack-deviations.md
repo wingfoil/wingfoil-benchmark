@@ -139,10 +139,11 @@ have yet). The runner signs as the tool's `team.agents` entry, `Claude Code` on 
 `gate.mjs`. Only the developer and the reviewer get tools beyond the shared list (`permissions.extra_by_role`: the
 developer `chmod +x` and WebFetch, the reviewer WebFetch), and the runner's denials apply after them. A launched agent
 does not read `.claude/settings.json` (`--setting-sources user`, runner-1.2.31): what that file denies a session and
-the runner's lists leave open is denied in `permissions.deny` (dl-049, `test/unit/docs/agent-permissions.test.ts`). The
-approver starts the runner's own loop (`run.mjs --line trunk --watch`), which ends after `loop.max_hours` (8); a halt, a
-notice that holds the whole line and a round that waits for the approver only make it sleep (dl-048, dl-049). The
-runner's journal lives in its state folder, outside the repository. `npm run test:runner` runs the runner's own
+the runner's lists leave open is denied in `permissions.deny` (dl-049, `test/unit/docs/agent-permissions.test.ts`),
+except `memory amend`, `memory deprecate` and `workflow rekey` through `npm run`, which the approver's user settings
+deny. The approver starts the runner's own loop (`run.mjs --line trunk --watch`), which ends after `loop.max_hours` (8),
+when nothing is left to do, or on a run that stops on the home or the configuration; a halt, a notice that holds the
+whole line and a round that waits for the approver only make it sleep (dl-048, dl-049). The runner's journal lives in its state folder, outside the repository. `npm run test:runner` runs the runner's own
 tests, a stage of the full suites. The full suites before each review round and the tests before each integration run
 on the CI (`.github/workflows/ci.yml`, task-205, dl-047 C): the runner pushes the commit to its own ref
 `runner/ci/<line>/<element>` (`ci_push.allowed`) and waits for workflow `ci`, reading its runs with the token of
