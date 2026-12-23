@@ -2,7 +2,7 @@
 id: task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
 type: task
 title: "S5's runner task: the oracle's expected and ambiguity items, the answers file's scripted approver and M-A1 to M-A3 from a stored judgment"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5]
@@ -235,3 +235,27 @@ wrote it here. The findings of round 3 stand; the approver's session found the f
 - **Review scope.** Round 4 checks that the seven edits are in place as written, and that the checks are green. Any other
   finding, of any class, is listed as a follow-up and does not reject this task, unless a check is red or the diff
   changes the behaviour of the code.
+
+**Round 3 fix: the seven edits of N-137, read again after the commit** (branch commits `docs(task-211): round 3 fix` and
+`wrap the entry 22 line`):
+
+1. `docs/02_specification/requirements.md`, REQ-ARC-03's row, 1.70 part: "holds the version's inputs (the hold-out's
+   inputs, REQ-FMT-04) and oracle, at the paths a public version would hold them".
+2. The same file, Amendment 1.70's entry, bullets REQ-ARC-03 (line 1410) and REQ-CLI-10 (line 1412): back to their text
+   at `26778db3`.
+3. REQ-FMT-04's row, 1.70 (a): "for `full` the hold-out's inputs (defined below in this row) and the oracle are in the
+   hold-out".
+4. `docs/01_vision/09_experiment-design.md`, entry 22 (Amendment 1.18) after entry 21 (line 895), linking task-211 and
+   "(requirements 1.74)".
+5. `src/scenario/load.ts`, the doc comment of the full hold-out loader (line 129): "then its inputs (REQ-FMT-04) and oracle
+   read from the hold-out".
+6. `docs/01_vision/06_features.md`, entry 13 (line 213): the parenthesis removed; the entry reads as at `26778db3`.
+7. Width: `src/cli/preflight.ts` (253), `src/core/scenario.ts` (347, 495, 724), `src/scenario/load.ts` (113), the
+   experiment design's §4.1 paragraph (230) and the README's paragraph (163) re-wrapped to 120 columns; the 1.74
+   entry's paragraph also re-wrapped.
+
+The class search for 'seed and prompts' (and the variants) over the closed list's files, outside the amendment entries
+and the left-as-is list, leaves only: REQ-ARC-03's row and REQ-CLI-05 and REQ-CLI-10's acceptance parentheticals that
+repeat the names of acceptance scenarios ("reads its seed and prompts and not the oracle"), which the ruling leaves as
+they are. A follow-up may reword those parentheticals together with the scenarios' names.
+`npm run pre-review -- main`: markdown, prettier, eslint, tsc, doc-versions, exec-bits and the touched tests green.
