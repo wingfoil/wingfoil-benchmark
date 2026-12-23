@@ -721,7 +721,7 @@ export const TEST_KEY_SEPARATOR = ' > ';
 /**
  * What a full hold-out version holds besides a public one's (REQ-FMT-04 as amended in 1.70): where its held-out content
  * was read (`<hold-out>/scenarios/<id>/<version>/`), what of it was read (`card`: nothing, for the card-only commands;
- * `inputs`, the seed and prompts only, for a run; `all` for validate and scoring), and its card's digests, absent from
+ * `inputs`, the hold-out's inputs of REQ-FMT-04 only, for a run; `all` for validate and scoring), and its card's digests, absent from
  * a card being built.
  */
 export interface HeldOut {

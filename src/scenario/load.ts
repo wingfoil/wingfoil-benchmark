@@ -110,7 +110,7 @@ export function loadScenario(
 
 /**
  * What the loader reads of a full hold-out version (REQ-CLI-10 as amended in 1.70): the hold-out's root, and whether
- * it reads the seed and prompts only (`inputs`: `campaign run` and `scenario dry-run`, which never open the oracle) or
+ * it reads the hold-out's inputs only (REQ-FMT-04; `inputs`: `campaign run` and `scenario dry-run`, which never open the oracle) or
  * the whole of it (`all`, the default: `scenario validate` and scoring). A public version reads neither.
  */
 export interface LoadOptions {

@@ -43,7 +43,7 @@ export interface DryRunRequest {
    */
   readonly profile?: string;
   /**
-   * The hold-out (REQ-CLI-05 as amended in 1.70): a full hold-out version's seed and prompts are read there, and its
+   * The hold-out (REQ-CLI-05 as amended in 1.70): a full hold-out version's inputs (REQ-FMT-04) are read there, and its
    * run's held-out files written to its private copy. A dry run of such a version is refused without it.
    */
   readonly holdout?: string;

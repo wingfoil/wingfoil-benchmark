@@ -188,7 +188,7 @@ function armIssues(armsRoot: string, arm: Arm): string[] {
 }
 
 /**
- * A full hold-out version read for its run (REQ-CLI-10 as amended in 1.70): its seed and prompts digest to the card's
+ * A full hold-out version read for its run (REQ-CLI-10 as amended in 1.70): its inputs (REQ-FMT-04) digest to the card's
  * `inputs`, or the version is refused, naming the digest; a card with none is refused too. `undefined` when it holds, or
  * when the version is not read for a run.
  */
