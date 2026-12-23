@@ -65,3 +65,32 @@ task-215 wait for it.
   before the merge and starts it again from the updated home.
 
 ## Execution notes
+
+### Build (2026-12-23, in the approver's session, dl-048's exception; the loop stopped)
+
+- **The run's bookkeeping (WingFoil 0.3.2).** `workflow start --title` added plan-015 and stopped before its submit:
+  "missing required field on submit: workflow, phase". The fields were written by hand and the plan submitted. dl-049
+  was added without `--workflow` and `--step`, so the propose step did not count it; `workflow adopt` linked it.
+- **Red first.** `test/unit/docs/runner-config.test.ts` (the version, dl-049's digest, the two loop keys, the five
+  allows, the 17 denies) and `test/unit/docs/agent-permissions.test.ts` (each deny of `.claude/settings.json` is closed
+  to a launched developer and reviewer): 6 tests red at 5828f9f9.
+- **The red test corrected after its commit.** The coverage test handed `permissionArgs` the raw scripts of
+  `package.json`, where `run.mjs` hands it `cliScripts(package.json)`; it reported four denies of `memory approve` and
+  `memory reject` as open that the runner closes. Only that argument changed. With one deny taken out of
+  `config/runner.yaml` the test names it (tried on four: `Read` of the local file, `git grep --no-index`,
+  `npm run publish`, `Edit` of the runner's files, each by hand and put back).
+- **AC1, AC2, the patches and the digest.** The first `run.mjs --update`, with `from-1.2.30-to-1.2.31.patch` alone as
+  ADOPTION.md says, was refused: "scripts/runner/install-schedule.sh differs from the announced runner". The check reads
+  every file of the manifest, and a machine file that is present must match too, so a project that keeps the machine
+  files cannot apply the two patches one after the other. The approver ran it again with the two files joined
+  (both sha256 checked first): 76474e79, 9 files under `scripts/runner/`, merged here as ece6c96d. `manifest.mjs
+  --check --digest`: "ok: runner 1.2.31, the 19 common files match the manifest, 1 machine file(s) left out:
+  scripts/setup/codex-apparmor.sh". The refusal goes to the runner's coordination.
+- **AC3.** `node --test scripts/runner/runner.test.mjs`: 244 passed, 0 failed, 1 skipped.
+- **AC4 to AC6.** `config/runner.yaml` and D8 of `docs/pack-deviations.md`. The denies left to the approver's user
+  settings, which a launch still reads: `memory amend`, `memory deprecate` and `workflow rekey` through `npm run`, with
+  and without `-s`; the test lists them.
+- **AC9, so far.** `test/unit/docs` and the traceability tests: 111 passed; Prettier, ESLint on the changed tests,
+  `npm run -s typecheck` and `scripts/checks/governance-valid.mjs` clean.
+- **Not done yet.** AC7 (the live check), AC8 (`--check-config`, the approver's), the full suites on the CI, the
+  independent review, AC10.
