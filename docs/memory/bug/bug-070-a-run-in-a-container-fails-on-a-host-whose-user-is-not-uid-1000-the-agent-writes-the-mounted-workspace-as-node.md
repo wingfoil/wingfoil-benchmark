@@ -2,7 +2,7 @@
 id: bug-070-a-run-in-a-container-fails-on-a-host-whose-user-is-not-uid-1000-the-agent-writes-the-mounted-workspace-as-node
 type: bug
 title: "A run in a container fails on a host whose user is not uid 1000: the agent writes the mounted workspace as node"
-status: approved
+status: fixed
 fixed_by: task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
 tags: ["docker","portability","v0.4"]
 ---
