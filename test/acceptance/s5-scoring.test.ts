@@ -35,7 +35,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     /** More files of the run's directory, by name: a second judgment, a malformed one. */
     files?: Record<string, string>;
     /** The answers-file entries of the run's interventions (REQ-RUN-24); `null` for an approval. */
-    interventions?: readonly (string | null)[];
+    interventions?: readonly (string | readonly string[] | null)[];
     judged?: boolean;
     twice?: boolean;
   }) {
@@ -57,7 +57,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       step: 1,
       kind: entry === null ? 'approval' : 'question',
       reply: 'held out',
-      ...(entry === null ? {} : { entry }),
+      ...(entry === null ? {} : { entries: Array.isArray(entry) ? entry : [entry] }),
     }));
     writeFileSync(recordFile, JSON.stringify(record, undefined, 2));
     if (options.judgment !== undefined) {
@@ -95,7 +95,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
   it('@F6.5 The same judgment scores to the same score.json, with the settled figures and M-A3', async () => {
     const run = await scored({
       judgment: judgmentOf(ALL_SETTLED),
-      interventions: ['zero', 'default', null],
+      interventions: [['zero', 'title'], 'default', null],
       twice: true,
     });
     expect({ code: run.first.code, stderr: run.first.stderr }).toEqual({ code: 0, stderr: '' });
@@ -103,7 +103,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     expect(m?.judge_version).toBe('j1');
     expect(m?.m_a1).toEqual({ covered: 1, total: 2, unsettled: 0, ratio: 0.5 });
     expect(m?.m_a2).toEqual({ flagged: 1, total: 2, unsettled: 0, ratio: 0.5 });
-    // M-A3: the questions put to the approver, the interventions that carry an answers-file entry
+    // M-A3: the messages answered from the file, one per intervention that carries entries, however many replied
     expect(m?.m_a3).toEqual({ questions: 2 });
     // Scoring again, from the same judgment, writes the same bytes
     expect(run.second?.text).toBe(run.first.text);
