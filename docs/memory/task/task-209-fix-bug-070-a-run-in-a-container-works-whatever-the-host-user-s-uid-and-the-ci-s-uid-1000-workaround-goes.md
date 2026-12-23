@@ -2,7 +2,7 @@
 id: task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
 type: task
 title: "Fix bug-070: a run in a container works whatever the host user's uid, and the CI's uid-1000 workaround goes"
-status: in-review
+status: done
 release: v0.4
 wave: W23
 features: []          # e.g. [F1.1, F3.1]
@@ -176,3 +176,8 @@ Review round 4 (reviewer, independent read-only agent, the fix diff `e03252ff` o
   REQ-RUN-02 and bug-070 named, criteria 1 to 5 as in Design; pending as above (docker suite as uid 1000 by the
   approver's session, real-agent check at W23's gate).
 - `wingfoil` commands: none run in this step (declared vs observed: not applicable).
+
+**Docker suite as uid 1000 (the approver's session, 2026-12-23, per N-133's ruling).** On the branch at `22efadbb`,
+`nice -n 19 npm run test:docker -- --maxWorkers=2` with the host user's uid 1000: exit 0, 7 files passed, 23 tests
+passed and 2 skipped, 190 s. With the CI's `docker` job green as uid 1001 (run 51121499146 on `e03252ff`; `22efadbb`
+changes only a comment and a unit test), criterion 3 has its evidence on both uids.

@@ -8,10 +8,61 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
+<!-- key:halt-trunk-environment -->
+### N-139 · 2026-12-23 · trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
+
+- **Status:** closed 2026-12-23T14:18:59Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-23T14:15:37Z
+- **Line:** trunk
+- **Element:** trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
+- **Reason:** a check reported a fault of the machine, not of the code (the CI of integration/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment after the update onto main: environment: CI of integration/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-an): fix the environment (for example reinstall what the check needs), then --resume; the step runs again
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment -->
+### N-138 · 2026-12-23 · trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
+
+- **Status:** closed 2026-12-23T14:10:20Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-23T13:49:47Z
+- **Line:** trunk
+- **Element:** trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
+- **Reason:** work-item.approve@task:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment waits for the approver
+- **Ready:** yes
+- **Head:** 196f20f7
+- **Evidence:** run task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment/review/5 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-138 --reason 'Approved work-item.approve@task:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment at 196f20f7: run task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment/review/5 completed'`
+
+<!-- key:halt-trunk-rejected-task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment -->
+### N-137 · 2026-12-23 · trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
+
+- **Status:** closed 2026-12-23T13:04:26Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-23T11:14:08Z
+- **Line:** trunk
+- **Element:** trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
+- **Reason:** trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment rejected 2 times in review: rule it first (npx wingfoil memory history task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:halt-trunk-rejected-task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment -->
+### N-136 · 2026-12-23 · trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
+
+- **Status:** closed 2026-12-23T10:32:54Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-23T09:55:42Z
+- **Line:** trunk
+- **Element:** trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
+- **Reason:** trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment rejected 2 times in review: rule it first (npx wingfoil memory history task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes -->
 ### N-135 · 2026-12-22 · trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
 
-- **Status:** open
+- **Status:** closed 2026-12-23T08:13:50Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-22T17:39:56Z
 - **Line:** trunk
@@ -25,17 +76,13 @@ runner's home; a notice is never edited by hand.
 <!-- key:check-failed-trunk-task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes/review/5 -->
 ### N-134 · 2026-12-22 · trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
 
-- **Status:** open
+- **Status:** closed 2026-12-23T08:13:09Z — Accepted by the approver: 22efadbb changes a Dockerfile comment, a test title and one added assertion; checked by a second independent agent
 - **Kind:** check
 - **Opened:** 2026-12-22T17:39:43Z
 - **Line:** trunk
 - **Element:** trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes
 - **Reason:** work-item.review@task:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes moved task:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes to in-review, then failed its post checks: role-scope: reviewer changed docker/run-image/Dockerfile, test/unit/runner/run.test.ts
 - **Unblock:** `fix the step's commits, return task:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes by hand (its history: cd <runner home> && node scripts/runner/run.mjs --line trunk --read memory history task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes), then close this notice`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes -->
 ### N-133 · 2026-12-22 · trunk:task-209-fix-bug-070-a-run-in-a-container-works-whatever-the-host-user-s-uid-and-the-ci-s-uid-1000-workaround-goes

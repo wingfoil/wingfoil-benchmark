@@ -9,11 +9,13 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parse, stringify } from 'yaml';
 
 import type { ModelsUsage } from '../../../src/agents/index.js';
+import { runUser } from '../../../src/runner/identity.js';
 import { checkCampaign, runCampaign } from '../../../src/runner/index.js';
+import { CONTAINER_HOME, CONTAINER_USER_NAME } from '../../../src/runner/run.js';
 import { writeArmsNamed } from '../../support/arm-fixture.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
 import { doubles, invocationOf, NO_USAGE } from '../../support/runner-doubles.js';
@@ -169,7 +171,58 @@ describe('runCampaign', () => {
     await runCampaign(checked, { docker, git, agent });
 
     expect(recorded.creates[0]?.name).toBe(`bench-${checked.campaign.id}-1-S1-1.0-baseline-fake-model-r1`);
-    expect(recorded.creates[0]?.user).toBe('node');
+    // bug-070: the host's ids, so that what the agent writes in the workspace stays the host's, whatever its uid.
+    expect(recorded.creates[0]?.user).toBe(runUser());
+    expect(recorded.creates[0]?.env?.HOME).toBe(CONTAINER_HOME);
+  });
+
+  it("runs as the host's ids, and refuses a host that is root (REQ-RUN-02: always unprivileged)", () => {
+    expect(runUser({ uid: 1001, gid: 123 })).toBe('1001:123');
+    expect(() => runUser({ uid: 0, gid: 0 })).toThrow(/root/);
+  });
+
+  it("keeps the run's HOME the image's, whatever an option or the agent's profile sets", async () => {
+    const { checked } = checkedCampaign();
+    const { docker, git, agent, recorded } = doubles();
+
+    await runCampaign(checked, { docker, git, agent, containerEnv: { HOME: '/root', LANG: 'C' } });
+
+    expect(recorded.creates[0]?.env?.HOME).toBe(CONTAINER_HOME);
+    expect(recorded.creates[0]?.env?.LANG).toBe('C');
+  });
+
+  it("gives the run's user a name, last, so that whoami, getpass and ssh work without a passwd entry", async () => {
+    const { checked } = checkedCampaign();
+    const { docker, git, agent, recorded } = doubles();
+
+    await runCampaign(checked, {
+      docker,
+      git,
+      agent,
+      containerEnv: { USER: 'root', LOGNAME: 'root' },
+    });
+
+    expect(recorded.creates[0]?.env?.USER).toBe(CONTAINER_USER_NAME);
+    expect(recorded.creates[0]?.env?.LOGNAME).toBe(CONTAINER_USER_NAME);
+  });
+
+  // `runUser()` is runPlan's first statement, so no harness build or one-off can precede it; this campaign's arms need
+  // no harness, so `runOnce` being empty is a guard, not the proof.
+  it('refuses a root host before the image is built, any one-off container runs or the workspace is made', async () => {
+    const { checked, root } = checkedCampaign();
+    const { docker, git, agent, recorded } = doubles();
+    const getuid = vi.spyOn(process, 'getuid').mockReturnValue(0);
+    try {
+      await expect(runCampaign(checked, { docker, git, agent })).rejects.toThrow(/root/);
+    } finally {
+      getuid.mockRestore();
+    }
+
+    expect(recorded.builds).toEqual([]);
+    expect(recorded.runOnce).toEqual([]);
+    expect(recorded.creates).toEqual([]);
+    expect(existsSync(join(root, 'runs'))).toBe(false);
+    expect(existsSync(join(root, 'results'))).toBe(false);
   });
 
   it("lets the agent run commands in the run's own container", async () => {
@@ -1735,8 +1788,20 @@ describe("the agent's auto-memory is kept out of the next step (bug-006, REQ-RUN
     await runCampaign(checked, { ...ports, containerEnv: { ANTHROPIC_AUTH_TOKEN: 'tok' }, secrets: ['tok'] });
 
     expect(ports.recorded.creates.map((create) => create.env)).toEqual([
-      { CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', ANTHROPIC_AUTH_TOKEN: 'tok' },
-      { CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', ANTHROPIC_AUTH_TOKEN: 'tok' },
+      {
+        HOME: '/home/node',
+        USER: 'node',
+        LOGNAME: 'node',
+        CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+        ANTHROPIC_AUTH_TOKEN: 'tok',
+      },
+      {
+        HOME: '/home/node',
+        USER: 'node',
+        LOGNAME: 'node',
+        CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+        ANTHROPIC_AUTH_TOKEN: 'tok',
+      },
     ]);
   });
 });

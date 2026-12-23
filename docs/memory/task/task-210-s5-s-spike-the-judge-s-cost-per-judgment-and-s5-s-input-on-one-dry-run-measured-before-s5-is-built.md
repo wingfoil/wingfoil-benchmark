@@ -43,3 +43,63 @@ goes to the approver as a proposal for the next version, never into the text aft
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**The approver's choices (2026-12-23, in chat, written here by the approver's session).** The measures come first, with
+no spend; the dry run and the judges' real calls (criterion 2) are decided after them and wait for task-211. The task is
+built in the approver's session and stays `pending`. The draft of S5 (interview, prompt, answers file, 14 expected
+requirements R1–R14 and 6 ambiguities A1–A6) was read and accepted by the approver; it is in the hold-out only.
+
+**The measures (2026-12-23), criterion 1.** Branch `task/task-210-s5-spike`: `scripts/judge-input-size.mjs` and
+`scripts/tokens-per-character.mjs`, with unit tests; no call, no network, no spend. `scripts/pre-review.sh main` green.
+
+- **The fixed part** of a judge's input: 505 characters of (draft) instructions, 4,048 of items, at most 725 of
+  questions and replies.
+- **The run's part**, on the 412 stored runs that wrote or changed a document, `.md` files only, stripped by the review
+  copy's own rule. These are other scenarios' documents, a stand-in for S5's specifications, which do not exist yet.
+
+  | Arm | Runs | Median characters | p90 | Max |
+  |---|---|---|---|---|
+  | baseline | 27 | 2,961 | 3,881 | 6,710 |
+  | baseline-docs | 77 | 2,769 | 3,955 | 17,721 |
+  | speckit | 13 | 7,781 | 10,541 | 27,941 |
+  | wingfoil | 100 | 8,548 | 23,194 | 75,425 |
+  | openspec | 14 | 35,976 | 49,113 | 57,477 |
+  | all, dry runs and configured arms included | 412 | 6,407 | 28,515 | 86,314 |
+
+- **Characters per token.** Anthropic: median 2.62 on claude-sonnet-5-5 (509 samples, p10 2.24, p90 2.94), 2.52 on
+  claude-haiku-5-5 (13), 2.47 on claude-opus-5-5 (6). OpenAI: **not measured well enough**: Codex reports no context by
+  request, and the 18 usable turns (gpt-6-luna 17, median 1.66; gpt-5.6-terra 1, 2.70) hold commands, not prose. The
+  estimate below uses 2.5 for both vendors.
+- **The whole input** at 2.5: 4,700 tokens at the median, 13,500 at p90, 36,600 at most.
+- **The calls** of one judgment: 2 when the judges agree on every item, 3 with a third pass, at most 6 with every call
+  repeated.
+
+**The priced estimate (criterion 2, no call made).** List prices per million tokens, input/output, read on 2026-12-23 at
+`platform.claude.com/docs/en/about-claude/pricing` and `developers.openai.com/api/docs/pricing` (Standard): Sonnet 5.6
+and gpt-6.2-sol $2/$10, Opus 5.6 $4/$20, Fable 5.2 and gpt-6.3-astra $8/$40. The output is an **assumption**: 1,000
+tokens a call (20 verdicts and reasons) with no reasoning, 7,000 with it. Three full calls, an upper bound of the usual
+judgment, in US dollars:
+
+| Price of both judges and the third | Median input, 1,000 out | Median, 7,000 out | p90 input, 7,000 out | Max input, 7,000 out |
+|---|---|---|---|---|
+| $2/$10 | 0.06 | 0.24 | 0.29 | 0.43 |
+| $4/$20 | 0.12 | 0.48 | 0.58 | 0.86 |
+| $8/$40 | 0.23 | 0.95 | 1.16 | 1.72 |
+
+The output, not the input, makes the cost; only a real call measures it. §6 is not edited: its value is the measured one.
+
+**Findings for the approver** (each a proposal for the next version of §4.8, not a change made here):
+
+1. **The judge's input names the harness.** REQ-SCO-20 gives the judge every file the run wrote or changed. In the
+   stored runs of the campaigns, 72 of 100 `wingfoil` runs name WingFoil in their documents, and all 21 `openspec` and
+   `openspec-configured` runs hold it in their paths. `leaked` would mark most judgments of these arms, and the judge
+   would not be blind. The input's size differs by arm too, 12 times between the medians of `openspec` and `baseline`.
+   **Proposed:** the judge reads the one file the scenario's prompt asks for (`docs/specification.md`), for every arm.
+   **Accepted by the approver on 2026-12-23:** task-214 amends §4.8 and the requirements, task-213 builds it.
+2. **OpenAI's tokens** need one real call, or its tokenizer, to be measured.
+
+**Criterion 4.** Traceability's rows give the spike no scenario of its own: every requirement of S5 and of the judge
+names S5's runner task or the judge's task as the author of its acceptance. The spike adds no behaviour of `bench`, so
+none is written; its scripts have unit tests. For the approver to confirm.
+
+**Not done:** the dry run, the judges' real calls, the independent review (criterion 5), which reads the final branch.
