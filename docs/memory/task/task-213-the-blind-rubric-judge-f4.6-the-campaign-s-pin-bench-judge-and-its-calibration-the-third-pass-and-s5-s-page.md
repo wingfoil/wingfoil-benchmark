@@ -9,6 +9,10 @@ features: [F4.6]
 acceptance: [scenarios.feature, scoring.feature, campaign.feature, results.feature]
 requirements: [REQ-FMT-15, REQ-CLI-15, REQ-SCO-20, REQ-SCO-22, REQ-RES-13]
 tags: ["judge","scoring","results","v0.4"]
+depends_on:
+  - task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
+  - task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count
+  - task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order
 ---
 
 ## Context
@@ -27,9 +31,11 @@ REQ-CLI-15 holds before any call, and the page shows the settled and per-judge f
    run's model), in `scenarios.feature` or `campaign.feature`, as REQ-FMT-15 states.
 2. Red first: REQ-CLI-15's guards, with injected judges that record their calls: no `--allow-spending` refuses before
    any call; `--dry` calls nothing; a ceiling stops the judgment; `calibrate` calls no judge.
-3. Red first: REQ-SCO-20's input and output: the input never holds the arm's or the harness's name, the model id, a
-   step prompt, the transcript or the other judge's verdicts; a leaked name is recorded as `leaked`; one repeat, then
-   `unanswered`; the third pass on a difference or an `unanswered`; `unsettled` when the third pass fails.
+3. Red first: REQ-SCO-20's input and output, as task-214 amends it: of the run's files the input holds only the one
+   the scenario's prompt asks for (the approver's decision of 2026-12-23); it never holds the arm's or the harness's
+   name, the model id, a step prompt, the transcript or the other judge's verdicts; a leaked name is recorded as
+   `leaked`; one repeat, then `unanswered`; the third pass on a difference or an `unanswered`; `unsettled` when the
+   third pass fails.
 4. Red first: REQ-SCO-22's `result.json` from fixture ratings and judgments (the thresholds of §4.8, the ratings'
    SHA-256 checked, nothing held out committed), and REQ-RES-13's page in `results.feature` (`not calibrated`, the
    judge sharing the run's vendor marked, no item text).

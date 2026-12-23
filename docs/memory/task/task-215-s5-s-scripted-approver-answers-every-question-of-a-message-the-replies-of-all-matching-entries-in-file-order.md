@@ -9,6 +9,8 @@ features: [F6.5]
 acceptance: [runner.feature]
 requirements: [REQ-RUN-24]
 tags: ["s5","runner","spec","v0.4"]
+depends_on:
+  - task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
 ---
 
 ## Context

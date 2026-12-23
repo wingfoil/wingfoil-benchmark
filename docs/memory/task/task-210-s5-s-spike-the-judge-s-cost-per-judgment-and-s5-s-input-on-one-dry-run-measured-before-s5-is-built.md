@@ -95,6 +95,7 @@ The output, not the input, makes the cost; only a real call measures it. §6 is 
    `openspec-configured` runs hold it in their paths. `leaked` would mark most judgments of these arms, and the judge
    would not be blind. The input's size differs by arm too, 12 times between the medians of `openspec` and `baseline`.
    **Proposed:** the judge reads the one file the scenario's prompt asks for (`docs/specification.md`), for every arm.
+   **Accepted by the approver on 2026-12-23:** task-214 amends §4.8 and the requirements, task-213 builds it.
 2. **OpenAI's tokens** need one real call, or its tokenizer, to be measured.
 
 **Criterion 4.** Traceability's rows give the spike no scenario of its own: every requirement of S5 and of the judge

@@ -7,7 +7,7 @@ release: v0.4
 wave: W23
 features: [F6.5, F4.6]
 acceptance: []
-requirements: [REQ-SCO-20, REQ-SCO-22, REQ-RES-13]
+requirements: [REQ-FMT-15, REQ-SCO-20, REQ-SCO-22, REQ-RES-13]
 tags: ["spec","followup","v0.4"]
 ---
 
@@ -29,12 +29,18 @@ reason in these notes.
    approver.
 4. REQ-RES-13 says whether S5's page shows each judge's `unanswered` count that REQ-SCO-21 stores.
 5. §4.8's short lines (the calibration bullet's "… The panel") are reflowed with the text unchanged.
-6. Checks: `scripts/pre-review.sh main`, the docs and traceability tests; an independent review (dl-020).
+6. **What the judge reads** (the approver's decision of 2026-12-23, from the spike's finding 1 in
+   [task-210](task-210-s5-s-spike-the-judge-s-cost-per-judgment-and-s5-s-input-on-one-dry-run-measured-before-s5-is-built.md)'s notes): of the run's
+   output, the one file the scenario's prompt asks for, the same for every arm, and no other file the run wrote or
+   changed. §4.8, REQ-SCO-20 and REQ-FMT-15 say so, with the card field that names the file and what is judged when the
+   run did not write it (every item not covered or not flagged, never a refusal). The counted questions and the scan
+   for `leaked` names stay.
+7. Checks: `scripts/pre-review.sh main`, the docs and traceability tests; an independent review (dl-020).
 
 ## Design
 
 A new minor version of the documents touched (experiment design 1.18, requirements 1.74, if their text changes),
-each with its version entry. Points 3 and 4 change what the judge's task builds: this task goes before it.
+each with its version entry. Points 3, 4 and 6 change what the judge's task builds: this task goes before it.
 
 ## Execution notes
 
