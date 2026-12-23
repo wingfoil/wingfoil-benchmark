@@ -259,3 +259,28 @@ and the left-as-is list, leaves only: REQ-ARC-03's row and REQ-CLI-05 and REQ-CL
 repeat the names of acceptance scenarios ("reads its seed and prompts and not the oracle"), which the ruling leaves as
 they are. A follow-up may reword those parentheticals together with the scenarios' names.
 `npm run pre-review -- main`: markdown, prettier, eslint, tsc, doc-versions, exec-bits and the touched tests green.
+
+**Review round 4 (reviewer, a fresh headless session, read-only on the branch at `3a2931cc`), scope of N-137.**
+
+- **The seven edits, each checked against the ruling's text.** 1: REQ-ARC-03's row (line 29) holds "holds the
+  version's inputs (the hold-out's inputs, REQ-FMT-04) and oracle, at the paths a public version would hold them". 2:
+  `git diff 26778db3 HEAD` on `requirements.md` has no hunk in Amendment 1.70's entry; lines 1410 and 1412 read "a
+  full-hold-out version's seed, prompts and oracle" and "a `holdout: full` scenario's seed and prompts, and". 3:
+  REQ-FMT-04's row (line 42) holds "for `full` the hold-out's inputs (defined below in this row) and the oracle are in
+  the hold-out". 4: entry 22 of `09_experiment-design.md` stands after entry 21 with the ruling's words, the link to
+  task-211 and "(requirements 1.74)". 5: `src/scenario/load.ts` 129 reads "then its inputs (REQ-FMT-04) and oracle read
+  from the hold-out". 6: `git diff 26778db3 HEAD` on `06_features.md` leaves entry 13 untouched (only F3.5's row, the
+  header and entry 15 differ). 7: every line the round 3 fix wrote is within 120 columns; `git diff --stat 04708725
+  HEAD` touches only the seven files of the list, and in code only comments. All seven are in place.
+- **Checks** (this session, on the branch): `npm run -s typecheck` clean; `npm run -s lint` clean; `npm run test --
+  test/acceptance/traceability.test.ts test/unit/scripts/doc-versions.test.ts test/unit/cli/requirement-rows.test.ts
+  test/acceptance/s5-format.test.ts test/acceptance/s5-answers.test.ts test/acceptance/s5-scoring.test.ts` passed (81
+  tests; the exit code 1 is only the global coverage threshold, which a targeted run cannot reach); `npm run pre-review
+  -- main` ended `pre-review: green` (179 related files, 2862 tests passed, `test:bin` 22 passed). The runner's live
+  check `full-suites` passed. `nice`/`ionice` were refused by the sandbox, so the commands ran at normal priority.
+- **Follow-up (a nit, outside N-137's scope, does not reject):** four doc comments this task added are one column past
+  120, which prettier does not wrap: `src/core/scenario.ts` 413 and 659, `src/scenario/judged.ts` 115,
+  `src/scoring/judged.ts` 12. Structural fix: a markdown/comment width check in `pre-review` for comments, if the
+  project wants one; left to a follow-up element.
+- **Verdict:** accepted. No blocker, no should-fix; no `wingfoil` command run by this step besides `workflow next`
+  (declared: prints the next step and the ready ones; observed: the same).
