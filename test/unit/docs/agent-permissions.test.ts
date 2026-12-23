@@ -149,8 +149,9 @@ function matchesBash(rule: string, command: string): boolean {
   return new RegExp(`^${pattern}$`, 's').test(command);
 }
 
-/** The words of a Bash rule, with a trailing `:*` written as ` *`. */
-const wordsOf = (rule: string) => (/^Bash\((.*)\)$/s.exec(rule)?.[1] ?? '').replace(/:\*$/, ' *');
+/** The words of a Bash rule, with a trailing `:*` written as ` *`, or `/*` after a folder. */
+const wordsOf = (rule: string) =>
+  (/^Bash\((.*)\)$/s.exec(rule)?.[1] ?? '').replace(/\/:\*$/, '/*').replace(/:\*$/, ' *');
 
 /** Whether some command may match both rules: the text before the first wildcard of one starts the other's. */
 function mayOverlap(rule: string, other: string): boolean {
@@ -218,12 +219,19 @@ describe('what the settings deny a session is denied to a launched agent too (ta
     ['Bash(git commit --no-verify*)', true],
     ['Bash(git * --no-verify*)', true],
     ['Bash(*--no-verify*)', true],
+    ['Bash(node scripts/checks/governance-valid.mjs*)', true],
     ['Bash(git push *)', false], // the runner denies it
     ['Bash(gh release create *)', false], // no allow reaches it
     ['WebFetch', true],
     ['Edit(docs/memory/**)', true],
   ])('judges %s: open %s', (rule, open) => {
-    const allowed = ['Bash(git commit:*)', 'Bash(npm run:*)', 'Edit', 'WebFetch'];
+    const allowed = [
+      'Bash(git commit:*)',
+      'Bash(npm run:*)',
+      'Bash(node scripts/checks/:*)',
+      'Edit',
+      'WebFetch',
+    ];
     expect(leavesOpen(rule, allowed, ['Bash(git push:*)'])).toBe(open);
   });
 });
