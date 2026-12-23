@@ -2,7 +2,7 @@
 id: task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count
 type: task
 title: "task-207's follow-ups: the calibration's sample size stated once, unanswered pairs in each judge's agreement, the page's unanswered count"
-status: approved
+status: done
 release: v0.4
 wave: W23
 features: [F6.5, F4.6]
