@@ -55,8 +55,9 @@ exception: it changes the runner itself and the permissions).
 
 ## Consequences
 
-- **The loop** ends only at `max_hours`, `--max-steps` or the stop file. A notice that holds the line, a halt and a gate
-  make it wait, and it goes on when they are closed.
+- **The loop** ends at `max_hours`, `--max-steps`, the stop file or a signal, when nothing is left to do, and on a run
+  that stops on the home or the configuration (exit 2 or 3). A notice that holds the line, a halt and a gate make it
+  wait, and it goes on when they are closed.
 - **Two lists to keep.** A deny added to `.claude/settings.json` does not reach the launched agents: whoever adds one
   asks whether `config/runner.yaml` needs it too. A test pins the runner's list.
 - **Known limit.** A deny on a tool does not stop a Bash command that reads or writes the same file (ADOPTION.md).
