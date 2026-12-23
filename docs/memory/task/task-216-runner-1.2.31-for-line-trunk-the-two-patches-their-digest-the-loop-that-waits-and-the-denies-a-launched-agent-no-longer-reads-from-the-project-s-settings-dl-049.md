@@ -126,3 +126,8 @@ folder outside the worktree. The approver's user settings hold none of the rules
 
 Findings 1 and 3 of round 1 are fixed, and 2 but for one case: an allow on a folder (`Bash(node scripts/checks/:*)`)
 never met a deny of a file in it. `wordsOf` now writes that form as `/*`, and the case is in the test.
+
+### Review round 3 (2026-12-23, the same agent at 06de1495): accept
+
+The case of round 2 is closed: the reviewer's mutation turns the coverage test red. Left for the approver: dl-049's text
+on what ends the loop, and the limits of its deny list (round 1, finding 4).
