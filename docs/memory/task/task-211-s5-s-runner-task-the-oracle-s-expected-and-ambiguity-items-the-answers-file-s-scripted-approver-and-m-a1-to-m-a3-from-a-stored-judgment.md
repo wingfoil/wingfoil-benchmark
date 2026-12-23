@@ -2,7 +2,7 @@
 id: task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
 type: task
 title: "S5's runner task: the oracle's expected and ambiguity items, the answers file's scripted approver and M-A1 to M-A3 from a stored judgment"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5]
@@ -154,8 +154,25 @@ and `scoring.feature`; the fixture is `test/support/s5-fixture.ts`.
   (`answers`, `oracle.expected`, `oracle.ambiguities`), not as unknown keys.
 
 **Not done, by the task's scope:** the judge, the judge pin, `bench judge`, the page and the real S5 content. No
-requirement or traceability row changed: the rows already name the three feature files; the requirements text is
-unchanged, so no document version was bumped.
+traceability row changed: the rows already name the three feature files. One requirement row changed, found in the
+review (round 1, SF3): `inputsDigest` covers `answers/`, so REQ-FMT-04 now says `inputs` is over the seed, the step
+prompts and the answers file; requirements are at 1.74 (amendment 1.74), the version bumped once, as doc-versioning asks.
+
+**Review round 1 (parked), each point answered** (commit `fix(task-211): review round 1 …` on the branch):
+
+- **SF1 (a validation skipped on the card-only load):** the card-only `Scenario` now carries `answersFile`, the card's
+  declaration, set in the card-only and the full load alike, and `answersPolicyIssue` reads it; `campaign validate` and
+  `estimate` refuse an answers scenario under v1 to v5 as a run does (test in `s5-answers.test.ts` with `read: 'card'`,
+  and in `approver-answers.test.ts`). `verdictPolicyIssue` reads the card's steps and needed no change.
+- **SF2 (a ratio over an empty denominator):** two layers. The card declares both lists or neither (`validate` refuses
+  one list without the other, `cardJudgedIssues`); and `ratioOf` gives `not measured`, never 0, whenever a total is 0,
+  for the settled figures and for each judge's own (`own()`).
+- **SF3 (spec and comment drift):** REQ-FMT-04 amended (requirements 1.74) and the comment in `held-out.ts`; no other
+  text in Design, notes or README says "seed and the step prompts" of this digest.
+- **N1:** a judgment item whose kind is not the card's, or an id that repeats, is refused naming the file and the item.
+  **N2:** an answers entry with an empty id, the id `default` or an empty reply is refused by `validate`. **N3:**
+  `verdictPolicyIssue`'s message names v6. **N4:** tests for `judgment-10` against `judgment-9`, the bytes of a score with
+  no judged item scored twice, and the issue a missing `items.yaml` gives.
 
 **Checks.** `npm run -s typecheck` and `npm run lint` were clean after the last code change. The full suite was run with
 `npm test` and the pre-review with `npm run pre-review -- main`. Outcomes, as the commands printed them: `npm test`
