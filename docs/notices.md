@@ -8,10 +8,14 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment -->
 ### N-138 · 2026-12-23 · trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
 
-- **Status:** open
+- **Status:** closed 2026-12-23T14:10:20Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-23T13:49:47Z
 - **Line:** trunk
@@ -21,10 +25,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** 196f20f7
 - **Evidence:** run task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment/review/5 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-138 --reason 'Approved work-item.approve@task:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment at 196f20f7: run task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment/review/5 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment -->
 ### N-137 · 2026-12-23 · trunk:task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
