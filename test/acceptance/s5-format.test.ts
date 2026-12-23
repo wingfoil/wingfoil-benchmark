@@ -86,7 +86,9 @@ describe('scenarios.feature, the oracle items and the answers file (task-211, RE
       "oracle.ambiguities[1]: has no text for 'A2' in the hold-out's oracle/items.yaml",
     ]);
     const noItemsFile = judgedHX({ items: false });
-    expect(issues(check(noItemsFile)).length).toBeGreaterThan(0);
+    expect(issues(check(noItemsFile))).toEqual([
+      "oracle: the hold-out has no oracle/items.yaml, which holds the items' text",
+    ]);
   });
 
   it('@F6.5 An answers file needs a default, and every entry needs a phrase and an id of its own', () => {
