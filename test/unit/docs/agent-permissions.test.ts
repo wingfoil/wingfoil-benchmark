@@ -126,7 +126,7 @@ type LaunchArgs = (access: {
   command: string;
   role: string;
   cli: string[];
-  scripts: Record<string, string>;
+  scripts: Record<string, string[]>;
   extra: string[];
   deny: string[];
 }) => string[];
@@ -152,11 +152,12 @@ describe('what the settings deny a session is denied to a launched agent too (ta
   const runner = parse(readFileSync(repoPath('config', 'runner.yaml'), 'utf8')) as {
     permissions?: { extra?: string[]; extra_by_role?: Record<string, string[]>; deny?: string[] };
   };
-  const { scripts } = JSON.parse(readFileSync(repoPath('package.json'), 'utf8')) as {
+  const pkg = JSON.parse(readFileSync(repoPath('package.json'), 'utf8')) as {
     scripts: Record<string, string>;
   };
   const lib = (await import(pathToFileURL(repoPath('scripts', 'runner', 'lib.mjs')).href)) as {
     permissionArgs: LaunchArgs;
+    cliScripts: (pkg: { scripts: Record<string, string> }) => Record<string, string[]>;
   };
 
   it.each(['developer', 'reviewer'])('leaves a %s nothing open but the listed user-level denials', (role) => {
@@ -164,7 +165,7 @@ describe('what the settings deny a session is denied to a launched agent too (ta
       command: 'claude',
       role,
       cli: ['npx', '--no-install', 'wingfoil'],
-      scripts,
+      scripts: lib.cliScripts(pkg), // as run.mjs does: the scripts that run the CLI, by their words
       extra: [...(runner.permissions?.extra ?? []), ...(runner.permissions?.extra_by_role?.[role] ?? [])],
       deny: runner.permissions?.deny ?? [],
     });
