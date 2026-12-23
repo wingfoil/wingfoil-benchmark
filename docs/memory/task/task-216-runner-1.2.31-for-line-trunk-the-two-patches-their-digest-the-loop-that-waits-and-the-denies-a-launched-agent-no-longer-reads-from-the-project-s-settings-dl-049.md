@@ -140,3 +140,10 @@ on what ends the loop, and the limits of its deny list (round 1, finding 4).
   ok; its output was not seen by the session.
 - **dl-049** amended by the approver on `main` (b10d36b3): its Consequences name every case that ends the loop.
 - **AC10** follows the merge and the push.
+
+### After the merge and the push (2026-12-23, AC10)
+
+Merged as a5f113e4 and pushed by the approver; the home is at 1.2.31 on bc591e6d, and the approver reports `--doctor`
+and `--check-config` ok there. The loop started at 16:34 from the home. Its first two rounds opened no notice and
+launched nothing: the 1-minute load of the machine, from another project's tests, was over `limits.max_load`, and
+task-214 waited for it. A launch by the loop with 1.2.31's arguments has not been seen yet.
