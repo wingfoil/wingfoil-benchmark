@@ -2,11 +2,12 @@
 id: task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order
 type: task
 title: "S5's scripted approver answers every question of a message: the replies of all matching entries, in file order"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5]
 acceptance: [runner.feature]
+fixes: []             # no bug: a decision of 2026-12-23, not a defect of behaviour
 requirements: [REQ-RUN-24]
 tags: ["s5","runner","spec","v0.4"]
 depends_on:
@@ -46,13 +47,31 @@ in file order.
 
 ## Design
 
-To be written by the start step. Two points to settle there:
+**Classification of the criteria.** Criteria 1 and 2 are **red first**: the `runner.feature` scenarios (several
+matching entries, one entry, none, the first-wins scenario replaced) and the unit tests of `answerFromFile` are written
+and seen failing before the code changes. Criterion 3 (REQ-RUN-24, experiment design §4.8, REQ-RUN-09 and REQ-SCO-21
+searched for a single entry id) and criterion 4 (M-A3 unchanged, stated in the requirement) are **characterization**:
+the docs and traceability tests that pass today must pass after each edit; the M-A3 count gets a red-first assertion
+only if the code is found to count replies and not messages. Criterion 5 is **characterization**: the scenario with no
+answers file runs as before. Criterion 6 is the checks and the review.
 
-- **The policy's version.** REQ-RUN-24 makes a change of the rule a new approver policy version. If no campaign and no
-  dry run has pinned task-211's version, amending it in place is allowed, with the reason in the version entry;
-  otherwise a new version.
+**Fixes:** none. The rule is a decision (2026-12-23), not a defect of behaviour (`fixes: []`).
+
+**Code.** `answerFromFile` (`src/core/approver.ts`) returns every matching entry, in file order, each once, instead of
+the first; the reply is the replies joined as separate paragraphs (a blank line between them), the `default` only when
+no entry matches, never added to another reply. The intervention records the list of entry ids (or `default`); the run
+(`src/runner/run.ts`) and the intervention's record in `run.json` follow, and M-A3 still counts one per message.
+
+**Resolved points.**
+
+- **The policy's version.** No campaign, no dry run and no result pins v6: only task-211's own text names it. So v6 is
+  **amended in place**, with the reason in the version entry of REQ-RUN-24 (the approver's decision of 2026-12-23, and
+  that nothing pinned v6), not a v7. If a pin is found before the code lands, the step stops and asks for a v7.
 - **Entries that overlap.** With one reply per entry, the file's phrases must name one point each, since an entry
   matched by accident now adds its reply. S5's content task writes the phrases; this task only states the rule.
+
+**Commits.** One per part: the red scenarios and tests; the code; the documents (requirements, experiment design §4.8,
+REQ-RUN-09, REQ-SCO-21) with their version entries; then `scripts/pre-review.sh main`.
 
 ## Execution notes
 
