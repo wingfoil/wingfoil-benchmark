@@ -2,11 +2,12 @@
 id: task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count
 type: task
 title: "task-207's follow-ups: the calibration's sample size stated once, unanswered pairs in each judge's agreement, the page's unanswered count"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5, F4.6]
 acceptance: []
+fixes: []             # no bug: the points are gaps in text, not defects of behaviour
 requirements: [REQ-FMT-15, REQ-SCO-20, REQ-SCO-22, REQ-RES-13]
 tags: ["spec","followup","v0.4"]
 depends_on:
@@ -40,10 +41,22 @@ reason in these notes.
    for `leaked` names stay.
 7. Checks: `scripts/pre-review.sh main`, the docs and traceability tests; an independent review (dl-020).
 
+## Classification of the criteria
+
+The task changes documents, not code: no behaviour is added, so no new test is written. Criteria 1 to 6 are
+**characterization**: the docs and traceability tests that pass today must still pass after each edit (they pin the
+version entries, the REQ ids and the links); a wording change has no failing test to write first. Criterion 7 is the
+check itself and the independent review (dl-020).
+
 ## Design
 
 A new minor version of the documents touched (experiment design 1.18, requirements 1.74, if their text changes),
 each with its version entry. Points 3, 4 and 6 change what the judge's task builds: this task goes before it.
+
+Edits by point: 1 and 2 and 5 in experiment design §4.8 and its version entry; 3 in §4.8 condition 3 and REQ-SCO-22;
+4 in REQ-RES-13; 6 in §4.8, REQ-SCO-20 and REQ-FMT-15 (one file read, named by a card field; absent file: every item
+not covered or not flagged). The counted questions and the `leaked` scan are not touched. One commit per point, each
+followed by the docs and traceability tests; `scripts/pre-review.sh main` at the end.
 
 ## Execution notes
 
