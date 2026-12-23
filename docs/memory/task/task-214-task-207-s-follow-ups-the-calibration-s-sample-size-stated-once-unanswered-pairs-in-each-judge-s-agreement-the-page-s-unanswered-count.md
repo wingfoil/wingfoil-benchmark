@@ -88,3 +88,52 @@ followed by the docs and traceability tests; `scripts/pre-review.sh main` at the
 - **Checks.** `npm run pre-review -- main` green on the branch after round 1's fix too (markdown, prettier,
   doc-versions, 2 test files, 35 tests). No `wingfoil` command run but the submit. No test written: documents only,
   as the classification says.
+
+**The approver's ruling after review rounds 1 and 2 (N-140, 2026-12-23).** Given in chat to the approver's session,
+which wrote it here. The four should-fix findings of round 2 stand. The fix applies the edits below **as written**,
+re-wrapped to the file's width, and touches nothing else. ED is `docs/01_vision/09_experiment-design.md`, RQ is
+`docs/02_specification/requirements.md`, both as they are on the branch at `a97391db`; the versions stay 1.19 and
+1.75.
+
+1. **ED, entry 23.** Replace "a run that did not write it is judged on an empty input (every item not covered or not
+   flagged, never a refusal), as a table of §4.8 fixes for the file present, absent or stripped and a counted question
+   asked or not (no call on an empty input); `validate` refuses a reserved name as `judged_file`" with "what an item
+   is judged on when the file or the questions are missing is fixed by §4.8's table, and an item with no input is in
+   no pair of the calibration; `validate` refuses a `judged_file` with a reserved name in its path".
+2. **RQ, REQ-SCO-20, acceptance.** Replace "a run without that file is judged `not covered` and `not flagged` on every
+   item with no call to a judge, and is not refused" with "an item with no input is settled `not covered` or `not
+   flagged` with no call to a judge for it, and the run is not refused".
+3. **RQ, REQ-SCO-20, what `judgment.json` stores.** Replace "each judge's model id, every item's two verdicts (or
+   `unanswered`)" with "each judge's model id, the judged file's state (`read`, `absent` or `stripped`), every item's
+   two verdicts (or `unanswered`, or `no input` for an item the table settles)".
+4. **An item with no input is in no pair of the calibration** (the approver's decision: the table gives its value, not
+   a judge, so its agreement would raise the figures and test nobody).
+   - ED §4.8, calibration, the sentence that ends "with at least 15 on each side of the approver's yes and no:": put
+     before it "An item with no input (the table above) is not rated and is in no pair."
+   - ED §4.8, condition 1: delete "; so does an item with no input, whose value the table above fixes".
+   - RQ, REQ-SCO-22: replace "an `unsettled` item, and an item with no input (REQ-SCO-20's table), take the value not
+     covered or not flagged and stay in the pairs" with "an `unsettled` item takes the value not covered or not
+     flagged and stays in the pairs; an item with no input (REQ-SCO-20's table) is not rated and is in no pair".
+   - RQ, Amendment 1.75's entry: replace "an `unsettled` item or one with no input takes the not covered or not
+     flagged value" with "an `unsettled` item takes the not covered or not flagged value, and an item with no input is
+     in no pair".
+5. **An empty file is a file.** RQ, REQ-SCO-20, "An item's input, by case": after "the file `read`" add "(the stripped
+   copy holds it, even when it is empty)"; and "never asked about an empty file" becomes "never asked about a missing
+   file". ED §4.8: "asked to answer on an empty file" becomes "asked to answer on a missing file", and in the table's
+   column "The file" the word `present` becomes `read`.
+6. **A reserved name anywhere the copy strips it.** RQ, REQ-FMT-15: "or a reserved name (REQ-FMT-08)" becomes "or one
+   with a reserved name in it (REQ-FMT-08: in any part of the path, or at the root for the names reserved there)"; in
+   its acceptance, "with a reserved name as `judged_file`" becomes "with a reserved name in its path". ED §4.8:
+   "refuses a `judged_file` that is a reserved name (REQ-FMT-08)" becomes "refuses a `judged_file` with a reserved
+   name in its path (REQ-FMT-15)".
+7. **RQ, REQ-SCO-21 and REQ-SCO-22:** "(added in 1.73," becomes "(added in 1.73, amended in 1.75," in each row's
+   title.
+
+**Confirmed:** the card field's name is `oracle.judged_file`.
+
+**Dropped, with the reason:** a warning when an arm's setup adds the `judged_file` path (the judgment stores the state
+`stripped`, and S5's card, task-212, picks a path no arm's setup adds); the new table's width (the markdown check
+passes).
+
+**Round 3 checks** that the seven edits are applied and nothing else changed. A finding outside them goes to a
+follow-up element and does not reject.
