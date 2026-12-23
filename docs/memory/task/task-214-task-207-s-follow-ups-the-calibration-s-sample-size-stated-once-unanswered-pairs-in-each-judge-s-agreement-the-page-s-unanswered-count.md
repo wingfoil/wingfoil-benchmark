@@ -62,3 +62,15 @@ followed by the docs and traceability tests; `scripts/pre-review.sh main` at the
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+- **Versions.** Experiment design 1.19 and requirements 1.75 (1.18 and 1.74 were taken by task-211 meanwhile), each
+  with its entry. The six points went in one commit on the branch, not one per point: points 2, 3, 5 and 6 edit the
+  same §4.8 bullet and the version entry covers all of them; a second commit reflowed one line over 120 columns.
+- **Points.** 1: entry 21 records review rounds 2 to 6 (from task-207's notes). 2 and 5: "at least 10" stated once,
+  the calibration bullet reflowed. 3: an `unanswered` pair is a disagreement in that judge's own agreement, in the
+  denominator (§4.8 condition 3, REQ-SCO-22). 4: REQ-RES-13 shows each judge's `unanswered` count. 6: `judged_file`
+  on the card (REQ-FMT-15), the one file read (§4.8, REQ-SCO-20), an absent file judged on an empty input.
+- **Decision to confirm:** the card field's name, `oracle.judged_file`, is my choice; the criterion asked for "the
+  card field" without naming it.
+- **Checks.** `npm run pre-review -- main` green on the branch (markdown, prettier, doc-versions, 2 test files, 35
+  tests). No `wingfoil` command run. No test written: documents only, as the classification says.
