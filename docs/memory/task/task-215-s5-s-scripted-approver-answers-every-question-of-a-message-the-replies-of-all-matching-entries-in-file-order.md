@@ -2,7 +2,7 @@
 id: task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order
 type: task
 title: "S5's scripted approver answers every question of a message: the replies of all matching entries, in file order"
-status: pending
+status: backlog
 release: v0.4
 wave: W23
 features: [F6.5]
