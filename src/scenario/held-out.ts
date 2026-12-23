@@ -69,7 +69,7 @@ export function heldOutShippedFile(): string {
 /**
  * The two digests of a held-out version (REQ-FMT-04 as amended in 1.70 (a)), each as `holdoutHash` takes an addition's:
  * the SHA-256 of one `<sha256 of the bytes>  <path>` line per file, paths relative to the version directory in
- * code-unit order. `inputs` is over `seed/` and `prompts/`, `oracle` over `oracle/`. A directory missing digests as
+ * code-unit order. `inputs` is over `seed/`, `prompts/` and `answers/`, `oracle` over `oracle/`. A directory missing digests as
  * empty.
  */
 export function heldOutDigests(versionDir: string): { inputs: string; oracle: string } {

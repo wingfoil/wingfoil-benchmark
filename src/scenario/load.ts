@@ -256,6 +256,7 @@ function loadHeldOut(
       ...items,
     },
     ...(answers.ok && answers.value !== undefined ? { answers: answers.value } : {}),
+    ...(card.answers === undefined ? {} : { answersFile: card.answers.file }),
     heldOut,
   });
 }
@@ -330,6 +331,7 @@ function cardScenario(card: CardFile, dir: string, heldOut: HeldOut): Scenario {
     },
     holdout: 'full',
     heldOut,
+    ...(card.answers === undefined ? {} : { answersFile: card.answers.file }),
     ...(card.approver === undefined ? {} : { approver: card.approver }),
     armDirs: {},
     configurations: {},

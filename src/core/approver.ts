@@ -352,10 +352,15 @@ export function answerFromFile(
  * policy does not read it, so its questions would get the policy's reply; nothing when it can.
  */
 export function answersPolicyIssue(
-  scenario: { readonly id: string; readonly version: string; readonly answers?: unknown },
+  scenario: {
+    readonly id: string;
+    readonly version: string;
+    readonly answers?: unknown;
+    readonly answersFile?: string;
+  },
   version: string,
 ): string | undefined {
-  if (scenario.answers === undefined) return undefined;
+  if (scenario.answers === undefined && scenario.answersFile === undefined) return undefined;
   if (approverPolicy(version)?.scriptedAnswers === true) return undefined;
   return `${scenario.id}@${scenario.version}: declares an answers file, which approver policy ${version} does not read; pin v6`;
 }
@@ -394,7 +399,7 @@ export function verdictPolicyIssue(
 ): string | undefined {
   if (!scenario.steps.some((step) => step.verdict !== undefined)) return undefined;
   if (approverPolicy(version)?.scriptedVerdicts === true) return undefined;
-  return `${scenario.id}@${scenario.version}: declares scripted verdicts, which approver policy ${version} does not read; pin v3, v4 or v5`;
+  return `${scenario.id}@${scenario.version}: declares scripted verdicts, which approver policy ${version} does not read; pin v3, v4, v5 or v6`;
 }
 
 /**

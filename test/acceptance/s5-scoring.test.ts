@@ -189,6 +189,39 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     expect(existsSync(join(run.fixture.runDir, 'judgment.json'))).toBe(true);
   });
 
+  it('@F6.5 judgment-10 is newer than judgment-9, by number and not by name', async () => {
+    const withR1 = (verdict: 'covered' | 'not covered') =>
+      JSON.stringify(
+        judgmentOf([
+          { id: 'R1', kind: 'requirement', verdicts: [verdict, verdict], settled: verdict },
+          ...ALL_SETTLED.slice(1),
+        ] as JudgmentItem[]),
+      );
+    const run = await scored({
+      judgment: judgmentOf(ALL_SETTLED),
+      files: { 'judgment-9.json': withR1('covered'), 'judgment-10.json': withR1('not covered') },
+    });
+    expect(maOf(run.first.text)?.m_a1).toEqual({ covered: 0, total: 2, unsettled: 0, ratio: 0 });
+  });
+
+  it("@F6.5 A judgment item of the other list's kind, or repeated, is refused naming the item", async () => {
+    const swapped = ALL_SETTLED.map((item) =>
+      item.id === 'R1'
+        ? { ...item, kind: 'ambiguity', verdicts: ['flagged', 'flagged'], settled: 'flagged' }
+        : item,
+    ) as JudgmentItem[];
+    const kind = await scored({ judgment: judgmentOf(swapped) });
+    expect(kind.first.code).not.toBe(0);
+    expect(kind.first.stderr).toContain("'R1'");
+    expect(kind.first.text).toBe('');
+    const repeated = await scored({
+      judgment: judgmentOf([...ALL_SETTLED, ALL_SETTLED[0]] as JudgmentItem[]),
+    });
+    expect(repeated.first.code).not.toBe(0);
+    expect(repeated.first.stderr).toContain("'R1'");
+    expect(repeated.first.text).toBe('');
+  });
+
   it('@F6.5 A malformed judgment is refused, naming the file, and writes no score', async () => {
     const run = await scored({
       judgment: judgmentOf(ALL_SETTLED),
@@ -200,8 +233,11 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
   });
 
   it('@F6.5 A scenario that declares no item scores as before, with no M-A key', async () => {
-    const run = await scored({ judged: false });
+    const run = await scored({ judged: false, twice: true });
     expect(run.first.code).toBe(0);
     expect(run.first.text).not.toContain('m_a');
+    expect(Object.keys(JSON.parse(run.first.text) as object)).not.toContain('m_a');
+    // The same bytes when scored again: nothing of the new scoring enters the file
+    expect(run.second?.text).toBe(run.first.text);
   });
 });

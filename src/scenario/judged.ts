@@ -34,6 +34,13 @@ export function cardJudgedIssues(card: CardFile): Issue[] {
       issues.push({ path: `oracle.${field}`, message: 'is declared and empty: list at least one item' });
     }
   }
+  if ((card.oracle.expected === undefined) !== (card.oracle.ambiguities === undefined)) {
+    const missing = card.oracle.expected === undefined ? 'expected' : 'ambiguities';
+    issues.push({
+      path: `oracle.${missing}`,
+      message: 'is not declared: the card declares one list of items and not the other (list both)',
+    });
+  }
   const declared = lists.flatMap(([field, list]) =>
     (list ?? []).map((item, index) => ({ id: item.id, at: `oracle.${field}[${index}]` })),
   );
@@ -130,6 +137,15 @@ export function loadAnswers(card: CardFile, versionDir: string): Result<Answers 
   }
   entries.forEach((entry, index) => {
     const at = `answers.entries[${index}]`;
+    if (entry.id.trim() === '' || entry.id === 'default') {
+      issues.push({
+        path: `${at}.id`,
+        message: `has the id '${entry.id}': an id is not empty and is not 'default', which names the default reply`,
+      });
+    }
+    if (entry.reply.trim() === '') {
+      issues.push({ path: `${at}.reply`, message: `entry '${entry.id}' has an empty reply` });
+    }
     if (entry.match.length === 0) {
       issues.push({ path: `${at}.match`, message: `entry '${entry.id}' has no phrase to match` });
     }

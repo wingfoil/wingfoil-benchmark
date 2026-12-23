@@ -114,6 +114,43 @@ describe('scenarios.feature, the oracle items and the answers file (task-211, RE
     expect(issues(check(sameId))).toEqual(["answers.entries[1]: repeats the id 'a' of answers.entries[0]"]);
   });
 
+  it('@F6.5 A card declares both lists of items or neither, so no ratio is over an empty list', () => {
+    const noAmbiguities = judgedHX({
+      card: (card) => {
+        delete card.oracle.ambiguities;
+      },
+    });
+    expect(issues(check(noAmbiguities))).toEqual([
+      'oracle.ambiguities: is not declared: the card declares one list of items and not the other (list both)',
+    ]);
+    const noExpected = judgedHX({
+      card: (card) => {
+        delete card.oracle.expected;
+      },
+    });
+    expect(issues(check(noExpected))).toEqual([
+      'oracle.expected: is not declared: the card declares one list of items and not the other (list both)',
+    ]);
+  });
+
+  it("@F6.5 An answers entry has an id that is not empty and not 'default', and a reply", () => {
+    const bad = judgedHX({
+      answers: {
+        ...S5_ANSWERS,
+        entries: [
+          { id: '', match: ['one'], reply: 'x' },
+          { id: 'default', match: ['two'], reply: 'y' },
+          { id: 'c', match: ['three'], reply: '  ' },
+        ],
+      },
+    });
+    expect(issues(check(bad))).toEqual([
+      "answers.entries[0].id: has the id '': an id is not empty and is not 'default', which names the default reply",
+      "answers.entries[1].id: has the id 'default': an id is not empty and is not 'default', which names the default reply",
+      "answers.entries[2].reply: entry 'c' has an empty reply",
+    ]);
+  });
+
   it('@F6.5 A version that declares none of it validates as before', () => {
     const result = validateScenario({ ...HX, holdout: hxHoldout() }, hxRepository());
     expect(result).toEqual({

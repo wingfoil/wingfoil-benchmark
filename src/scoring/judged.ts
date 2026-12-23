@@ -15,13 +15,16 @@ import type { JudgedItem, Result } from '../core/index.js';
 /** A figure that needs a judgment, when the run has none: never zero (REQ-SCO-21). */
 export const NOT_JUDGED = 'not judged';
 
+/** A ratio over no item: never a measured zero (REQ-SCO-21). */
+export const NOT_MEASURED = 'not measured';
+
 /** A ratio with the counts behind it, and the number of unsettled items counted as not covered or not flagged. */
 export interface SettledFigure {
   readonly covered?: number;
   readonly flagged?: number;
   readonly total: number;
   readonly unsettled: number;
-  readonly ratio: number;
+  readonly ratio: number | typeof NOT_MEASURED;
 }
 
 /** One judge's own figure, from its first verdicts: an `unanswered` item counts as not covered or not flagged. */
@@ -30,7 +33,7 @@ export interface JudgeFigure {
   readonly flagged?: number;
   readonly total: number;
   readonly unanswered: number;
-  readonly ratio: number;
+  readonly ratio: number | typeof NOT_MEASURED;
 }
 
 /** `score.json`'s `m_a` (REQ-SCO-21): present for a scenario that declares judged items. */
@@ -107,9 +110,9 @@ export function questionsOf(runDir: string): Result<number> {
   );
 }
 
-/** A ratio from two integers, computed once; none for no item. */
-function ratioOf(count: number, total: number): number {
-  return total === 0 ? 0 : count / total;
+/** A ratio from two integers, computed once; `not measured` over no item, never a zero. */
+function ratioOf(count: number, total: number): number | typeof NOT_MEASURED {
+  return total === 0 ? NOT_MEASURED : count / total;
 }
 
 /**
@@ -130,12 +133,32 @@ export function scoreJudged(
   const read = readJudgment(join(runDir, name), name);
   if (!read.ok) return read;
   const judgment = read.value;
-  const byId = new Map(judgment.items.map((item) => [item.id, item]));
-  const missing = [...expected, ...ambiguities].filter((item) => !byId.has(item.id));
-  if (missing.length > 0) {
+  const repeated = judgment.items.filter(
+    (item, index) => judgment.items.findIndex((other) => other.id === item.id) < index,
+  );
+  if (repeated.length > 0) {
     return fail(
-      missing.map((item) => ({ path: name, message: `holds no verdict for the item '${item.id}'` })),
+      repeated.map((item) => ({
+        path: name,
+        message: `holds more than one verdict for the item '${item.id}'`,
+      })),
     );
+  }
+  const byId = new Map(judgment.items.map((item) => [item.id, item]));
+  const declared = [...expected, ...ambiguities];
+  const missing = declared.filter((item) => !byId.has(item.id));
+  const wrongKind = declared.filter((item) => {
+    const found = byId.get(item.id);
+    return found !== undefined && found.kind !== item.kind;
+  });
+  if (missing.length > 0 || wrongKind.length > 0) {
+    return fail([
+      ...missing.map((item) => ({ path: name, message: `holds no verdict for the item '${item.id}'` })),
+      ...wrongKind.map((item) => ({
+        path: name,
+        message: `holds the item '${item.id}' as a ${byId.get(item.id)?.kind ?? ''}, the card declares a ${item.kind}`,
+      })),
+    ]);
   }
   const lookup = (items: readonly JudgedItem[]) =>
     items.map((item) => byId.get(item.id) as Judgment['items'][number]);

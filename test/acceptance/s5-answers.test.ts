@@ -74,6 +74,7 @@ async function runHX(
   answers: unknown,
   steps: Record<string, ReplayedStep>,
   policy = 'v6',
+  read: 'inputs' | 'card' = 'inputs',
 ): Promise<{
   record: RunRecord;
   resumes: ResumeRequest[];
@@ -95,7 +96,7 @@ async function runHX(
   mkdirSync(dir, { recursive: true });
   copyFileSync(join(judged.root, 'scenarios', 'HX', '1.0', 'scenario.yaml'), join(dir, 'scenario.yaml'));
   copyFileSync(repoPath('scenarios/leak-scan.yaml'), join(repo.root, 'scenarios', 'leak-scan.yaml'));
-  const checked = checkCampaign(repo.file, { holdout: judged.holdout, read: 'inputs' });
+  const checked = checkCampaign(repo.file, { holdout: judged.holdout, read });
   const double = replaying(steps);
   if (!checked.ok) {
     return { ...double, record: { interventions: [] }, issues: checked.issues, outputDir: '' };
@@ -181,5 +182,16 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
         message: 'HX@1.0: declares an answers file, which approver policy v5 does not read; pin v6',
       },
     ]);
+  });
+
+  it('@F6.5 The card-only check (campaign validate, estimate) refuses the same policy as a run does', async () => {
+    const run = await runHX(ANSWERS, QUESTION_STEPS, 'v5', 'card');
+    expect(run.issues).toEqual([
+      {
+        path: 'scenarios[0]',
+        message: 'HX@1.0: declares an answers file, which approver policy v5 does not read; pin v6',
+      },
+    ]);
+    expect((await runHX(ANSWERS, QUESTION_STEPS, 'v6', 'card')).issues).toEqual([]);
   });
 });

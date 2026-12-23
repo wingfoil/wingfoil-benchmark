@@ -813,6 +813,8 @@ export interface Scenario {
   readonly heldOut?: HeldOut;
   /** The answers file the neutral approver answers questions from (REQ-RUN-24); absent in a card-only load. */
   readonly answers?: Answers;
+  /** The answers file's name as the card declares it, also in a card-only load, where a policy check reads it. */
+  readonly answersFile?: string;
   /** The separate approver, when the scenario declares one (task-118): the agent is then a developer only. */
   readonly approver?: { readonly name: string; readonly email: string };
   /**
