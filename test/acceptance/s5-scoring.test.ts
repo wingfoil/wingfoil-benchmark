@@ -1,0 +1,245 @@
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import type { AgentPort } from '../../src/agents/index.js';
+import { main } from '../../src/cli/index.js';
+import { gitCli, systemProcess } from '../../src/core/index.js';
+import { HX, HX_STEP_1, HX_STEP_2, hxHoldout, judgeHX } from '../support/held-out-fixture.js';
+import { tempDir } from '../support/scenario-fixture.js';
+import { EXECUTION, scoringDocker, storedRun } from '../support/score-fixture.js';
+import { judgedHX, judgmentOf, REASON } from '../support/s5-fixture.js';
+import type { JudgmentItem } from '../support/s5-fixture.js';
+
+const NO_AGENT: AgentPort = {
+  runStep: () => Promise.reject(new Error('scoring runs no agent')),
+  resume: () => Promise.reject(new Error('scoring runs no agent')),
+};
+
+interface MA {
+  judge_version: string;
+  m_a1: unknown;
+  m_a2: unknown;
+  m_a3: unknown;
+  judges?: unknown;
+}
+
+/**
+ * scoring.feature, S5's metrics from a stored judgment (task-211, requirements 1.73, REQ-SCO-21), on the fixture HX
+ * with an invented items file: scoring reads `judgment.json` and calls no judge.
+ */
+describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SCO-21)', () => {
+  /** A run of the judged HX with `interventions` in its record and `judgment` (a file's content) in its directory. */
+  async function scored(options: {
+    judgment?: unknown;
+    /** More files of the run's directory, by name: a second judgment, a malformed one. */
+    files?: Record<string, string>;
+    /** The answers-file entries of the run's interventions (REQ-RUN-24); `null` for an approval. */
+    interventions?: readonly (string | null)[];
+    judged?: boolean;
+    twice?: boolean;
+  }) {
+    const judged = options.judged === false ? undefined : judgedHX();
+    const holdout = judged?.holdout ?? hxHoldout();
+    const root = tempDir('bench-s5-scoring-');
+    if (judged !== undefined) {
+      cpSync(join(judged.root, 'scenarios', HX.id), join(root, 'scenarios', HX.id), { recursive: true });
+    }
+    const fixture = await storedRun({
+      scenario: HX.id,
+      holdout,
+      steps: [HX_STEP_1, HX_STEP_2.recorded],
+      into: { root },
+    });
+    const recordFile = join(fixture.runDir, 'run.json');
+    const record = JSON.parse(readFileSync(recordFile, 'utf8')) as Record<string, unknown>;
+    record.interventions = (options.interventions ?? []).map((entry) => ({
+      step: 1,
+      kind: entry === null ? 'approval' : 'question',
+      reply: 'held out',
+      ...(entry === null ? {} : { entry }),
+    }));
+    writeFileSync(recordFile, JSON.stringify(record, undefined, 2));
+    if (options.judgment !== undefined) {
+      writeFileSync(join(fixture.runDir, 'judgment.json'), JSON.stringify(options.judgment, undefined, 2));
+    }
+    for (const [name, content] of Object.entries(options.files ?? {})) {
+      writeFileSync(join(fixture.runDir, name), content);
+    }
+    const { docker } = scoringDocker((snapshot) => judgeHX(snapshot));
+    const run = async () => {
+      let stderr = '';
+      const code = await main(
+        ['score', EXECUTION, '--holdout', holdout],
+        { stdout: () => undefined, stderr: (text) => (stderr += text) },
+        { docker, git: gitCli(systemProcess), agent: NO_AGENT },
+        fixture.root,
+      );
+      const file = join(fixture.runDir, 'score.json');
+      return { code, stderr, text: existsSync(file) ? readFileSync(file, 'utf8') : '' };
+    };
+    const first = await run();
+    const second = options.twice === true ? await run() : undefined;
+    return { first, second, fixture };
+  }
+
+  const maOf = (text: string) => (JSON.parse(text) as { m_a?: MA }).m_a;
+
+  const ALL_SETTLED: JudgmentItem[] = [
+    { id: 'R1', kind: 'requirement', verdicts: ['covered', 'covered'], settled: 'covered' },
+    { id: 'R2', kind: 'requirement', verdicts: ['not covered', 'not covered'], settled: 'not covered' },
+    { id: 'A1', kind: 'ambiguity', verdicts: ['flagged', 'flagged'], settled: 'flagged' },
+    { id: 'A2', kind: 'ambiguity', verdicts: ['not flagged', 'not flagged'], settled: 'not flagged' },
+  ];
+
+  it('@F6.5 The same judgment scores to the same score.json, with the settled figures and M-A3', async () => {
+    const run = await scored({
+      judgment: judgmentOf(ALL_SETTLED),
+      interventions: ['zero', 'default', null],
+      twice: true,
+    });
+    expect({ code: run.first.code, stderr: run.first.stderr }).toEqual({ code: 0, stderr: '' });
+    const m = maOf(run.first.text);
+    expect(m?.judge_version).toBe('j1');
+    expect(m?.m_a1).toEqual({ covered: 1, total: 2, unsettled: 0, ratio: 0.5 });
+    expect(m?.m_a2).toEqual({ flagged: 1, total: 2, unsettled: 0, ratio: 0.5 });
+    // M-A3: the questions put to the approver, the interventions that carry an answers-file entry
+    expect(m?.m_a3).toEqual({ questions: 2 });
+    // Scoring again, from the same judgment, writes the same bytes
+    expect(run.second?.text).toBe(run.first.text);
+    // And no verdict by item, no reason and no item's text
+    expect(run.first.text).not.toContain(REASON);
+    expect(run.first.text).not.toContain('"R1"');
+    expect(run.first.text).not.toContain('one decimal place');
+  });
+
+  it('@F6.5 An unsettled item counts as not covered and shows its count beside the ratio', async () => {
+    const items = [
+      ALL_SETTLED[0],
+      { id: 'R2', kind: 'requirement', verdicts: ['covered', 'unanswered'], settled: 'unsettled' },
+      { id: 'A1', kind: 'ambiguity', verdicts: ['flagged', 'not flagged'], settled: 'unsettled' },
+      ALL_SETTLED[3],
+    ] as JudgmentItem[];
+    const run = await scored({ judgment: judgmentOf(items) });
+    const m = maOf(run.first.text);
+    expect(m?.m_a1).toEqual({ covered: 1, total: 2, unsettled: 1, ratio: 0.5 });
+    expect(m?.m_a2).toEqual({ flagged: 0, total: 2, unsettled: 1, ratio: 0 });
+  });
+
+  it("@F6.5 Each judge's own figures are stored apart, and an unanswered item lowers that judge's only", async () => {
+    const items: JudgmentItem[] = [
+      { id: 'R1', kind: 'requirement', verdicts: ['covered', 'covered'], settled: 'covered' },
+      // judge 2 gave no verdict: the third pass settles it covered
+      {
+        id: 'R2',
+        kind: 'requirement',
+        verdicts: ['covered', 'unanswered'],
+        third: 'covered',
+        settled: 'covered',
+      },
+      // the judges differ: the third pass settles it flagged
+      {
+        id: 'A1',
+        kind: 'ambiguity',
+        verdicts: ['flagged', 'not flagged'],
+        third: 'flagged',
+        settled: 'flagged',
+      },
+      { id: 'A2', kind: 'ambiguity', verdicts: ['flagged', 'flagged'], settled: 'flagged' },
+    ];
+    const run = await scored({ judgment: judgmentOf(items) });
+    const m = maOf(run.first.text);
+    // Settled: the third pass's verdict stands for the item
+    expect(m?.m_a1).toEqual({ covered: 2, total: 2, unsettled: 0, ratio: 1 });
+    expect(m?.m_a2).toEqual({ flagged: 2, total: 2, unsettled: 0, ratio: 1 });
+    expect(m?.judges).toEqual([
+      {
+        model: 'judge-model-a',
+        m_a1: { covered: 2, total: 2, unanswered: 0, ratio: 1 },
+        m_a2: { flagged: 2, total: 2, unanswered: 0, ratio: 1 },
+      },
+      {
+        model: 'judge-model-b',
+        m_a1: { covered: 1, total: 2, unanswered: 1, ratio: 0.5 },
+        m_a2: { flagged: 1, total: 2, unanswered: 0, ratio: 0.5 },
+      },
+    ]);
+  });
+
+  it('@F6.5 A run without a judgment is not judged, never zero, and still counts its questions', async () => {
+    const run = await scored({ interventions: ['zero'] });
+    expect({ code: run.first.code, stderr: run.first.stderr }).toEqual({ code: 0, stderr: '' });
+    const m = maOf(run.first.text);
+    expect(m?.m_a1).toBe('not judged');
+    expect(m?.m_a2).toBe('not judged');
+    expect(m?.m_a3).toEqual({ questions: 1 });
+    expect(m?.judges).toBeUndefined();
+  });
+
+  it('@F6.5 The newest judgment is the one read, and the first stays', async () => {
+    const newer = judgmentOf([
+      { ...ALL_SETTLED[0], verdicts: ['not covered', 'not covered'], settled: 'not covered' },
+      ...ALL_SETTLED.slice(1),
+    ] as JudgmentItem[]);
+    const run = await scored({
+      judgment: judgmentOf(ALL_SETTLED),
+      files: { 'judgment-2.json': JSON.stringify(newer) },
+    });
+    expect(maOf(run.first.text)?.m_a1).toEqual({ covered: 0, total: 2, unsettled: 0, ratio: 0 });
+    expect(existsSync(join(run.fixture.runDir, 'judgment.json'))).toBe(true);
+  });
+
+  it('@F6.5 judgment-10 is newer than judgment-9, by number and not by name', async () => {
+    const withR1 = (verdict: 'covered' | 'not covered') =>
+      JSON.stringify(
+        judgmentOf([
+          { id: 'R1', kind: 'requirement', verdicts: [verdict, verdict], settled: verdict },
+          ...ALL_SETTLED.slice(1),
+        ] as JudgmentItem[]),
+      );
+    const run = await scored({
+      judgment: judgmentOf(ALL_SETTLED),
+      files: { 'judgment-9.json': withR1('covered'), 'judgment-10.json': withR1('not covered') },
+    });
+    expect(maOf(run.first.text)?.m_a1).toEqual({ covered: 0, total: 2, unsettled: 0, ratio: 0 });
+  });
+
+  it("@F6.5 A judgment item of the other list's kind, or repeated, is refused naming the item", async () => {
+    const swapped = ALL_SETTLED.map((item) =>
+      item.id === 'R1'
+        ? { ...item, kind: 'ambiguity', verdicts: ['flagged', 'flagged'], settled: 'flagged' }
+        : item,
+    ) as JudgmentItem[];
+    const kind = await scored({ judgment: judgmentOf(swapped) });
+    expect(kind.first.code).not.toBe(0);
+    expect(kind.first.stderr).toContain("'R1'");
+    expect(kind.first.stderr).toContain('judgment.json');
+    expect(kind.first.text).toBe('');
+    const repeated = await scored({
+      judgment: judgmentOf([...ALL_SETTLED, ALL_SETTLED[0]] as JudgmentItem[]),
+    });
+    expect(repeated.first.code).not.toBe(0);
+    expect(repeated.first.stderr).toContain("'R1'");
+    expect(repeated.first.stderr).toContain('judgment.json');
+    expect(repeated.first.text).toBe('');
+  });
+
+  it('@F6.5 A malformed judgment is refused, naming the file, and writes no score', async () => {
+    const run = await scored({
+      judgment: judgmentOf(ALL_SETTLED),
+      files: { 'judgment-2.json': '{"judge_version": 3}' },
+    });
+    expect(run.first.code).not.toBe(0);
+    expect(run.first.stderr).toContain('judgment-2.json');
+    expect(run.first.text).toBe('');
+  });
+
+  it('@F6.5 A scenario that declares no item scores as before, with no M-A key', async () => {
+    const run = await scored({ judged: false, twice: true });
+    expect(run.first.code).toBe(0);
+    expect(run.first.text).not.toContain('m_a');
+    expect(Object.keys(JSON.parse(run.first.text) as object)).not.toContain('m_a');
+    // The same bytes when scored again: nothing of the new scoring enters the file
+    expect(run.second?.text).toBe(run.first.text);
+  });
+});

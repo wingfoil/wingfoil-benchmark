@@ -5,6 +5,7 @@ import { armDigest } from '../arms/index.js';
 import {
   canonicalJson,
   fail,
+  answersPolicyIssue,
   harnessCoverage,
   modelId,
   ok,
@@ -42,7 +43,7 @@ export interface DryRunRequest {
    */
   readonly profile?: string;
   /**
-   * The hold-out (REQ-CLI-05 as amended in 1.70): a full hold-out version's seed and prompts are read there, and its
+   * The hold-out (REQ-CLI-05 as amended in 1.70): a full hold-out version's inputs (REQ-FMT-04) are read there, and its
    * run's held-out files written to its private copy. A dry run of such a version is refused without it.
    */
   readonly holdout?: string;
@@ -94,7 +95,9 @@ export function checkDryRun(request: DryRunRequest, root: string): Result<Checke
     versionChange(join(root, 'results'), root, scenario.value) ?? heldOutInputsIssue(scenario.value);
   if (changed !== undefined) return fail([{ path: 'scenario', message: changed }]);
   // The profile's policy must read the scenario's verdicts, as a campaign's must (task-117).
-  const unread = verdictPolicyIssue(scenario.value, profile.value.approver_policy);
+  const unread =
+    verdictPolicyIssue(scenario.value, profile.value.approver_policy) ??
+    answersPolicyIssue(scenario.value, profile.value.approver_policy);
   if (unread !== undefined) return fail([{ path: 'scenario', message: unread }]);
   const declarations = loadLeakScanDeclarations(join(scenariosRoot, 'leak-scan.yaml'));
   if (!declarations.ok) return declarations;

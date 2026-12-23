@@ -344,9 +344,9 @@ export type DecisionKind = 'rule' | 'fact' | 'stale';
 
 /**
  * Where a scenario version's oracle lives (REQ-FMT-04 as amended in 1.70): `none`, `additions` (the former `true`:
- * hidden tests added in the hold-out) or `full` (seed, prompts and oracle in the hold-out, the card alone public). The
- * published versions keep their `true` and `false`, which their scenario hash covers: they read as `additions` and
- * `none`.
+ * hidden tests added in the hold-out) or `full` (the hold-out's inputs of REQ-FMT-04 and the oracle in the hold-out,
+ * the card alone public). The published versions keep their `true` and `false`, which their scenario hash covers: they
+ * read as `additions` and `none`.
  */
 export const HOLDOUT_MODES = ['none', 'additions', 'full'] as const;
 
@@ -393,6 +393,31 @@ const oracleItem = z.strictObject({
   id: z.string().regex(/^[A-Z][A-Za-z0-9]*$/, 'must be a capitalised word, such as DF1'),
 });
 
+/**
+ * An expected requirement and an ambiguity of S5's oracle (REQ-FMT-15, task-211): by id and kind only, the text lies in
+ * the hold-out. An ambiguity says whether a question about it counts (M-A3's context, REQ-SCO-20).
+ */
+const expectedItem = z.strictObject({
+  id: z.string().regex(/^[A-Z][A-Za-z0-9]*$/, 'must be a capitalised word, such as R1'),
+  kind: z.literal('requirement'),
+});
+const ambiguityItem = z.strictObject({
+  id: z.string().regex(/^[A-Z][A-Za-z0-9]*$/, 'must be a capitalised word, such as A1'),
+  kind: z.literal('ambiguity'),
+  question_counts: z.boolean(),
+});
+
+/** `answers: {file}` (REQ-RUN-24): the answers file's name, below `answers/` of the hold-out. */
+const answersRef = z.strictObject({ file: relativePath });
+
+/** The hold-out's answers file (REQ-RUN-24): entries in file order and a default; the loader checks what this allows. */
+export const answersFileSchema = z.strictObject({
+  entries: z
+    .array(z.strictObject({ id: z.string(), match: z.array(z.string()), reply: z.string() }))
+    .default([]),
+  default: z.string().optional(),
+});
+
 /** A separate approver (task-118, open question 1 option (b1)): then the agent never holds the approver role. */
 const approverSchema = z.strictObject({
   name: z.string().refine((text) => text.trim() !== '', 'must not be empty'),
@@ -435,7 +460,11 @@ export const scenarioSchema = z.strictObject({
     defects: z.array(oracleItem).default([]),
     non_defects: z.array(oracleItem).default([]),
     shipped: z.strictObject({ dir: relativePath }).optional(),
+    // Declared only by a full hold-out version (REQ-FMT-15): read here so that the loader names the field it refuses.
+    expected: z.array(expectedItem).optional(),
+    ambiguities: z.array(ambiguityItem).optional(),
   }),
+  answers: answersRef.optional(),
   // A `scenario.yaml` with `holdout: full` is a card ({@link cardSchema}), which the loader reads instead of this.
   holdout: holdoutMode,
   approver: approverSchema.optional(),
@@ -463,9 +492,9 @@ const CHECK_KINDS = [
 /**
  * The public card of a full hold-out version (REQ-FMT-04 as amended in 1.70 (a)): what the version is, each step's
  * number and one-line public description, the oracle's declarations by id and kind, and the digests of the held-out
- * content. No path, no prompt text and no literal: the seed, the prompts and the oracle lie in the hold-out at the
- * layout `src/scenario/held-out.ts` names. `holdout_digest` is optional here so that `bench scenario validate` can
- * print the values to copy into a card being built; it refuses a card without it.
+ * content. No path, no prompt text and no literal: the hold-out's inputs (REQ-FMT-04) and the oracle lie in the
+ * hold-out at the layout `src/scenario/held-out.ts` names. `holdout_digest` is optional here so that
+ * `bench scenario validate` can print the values to copy into a card being built; it refuses a card without it.
  */
 export const cardSchema = z.strictObject({
   id: z.string().regex(SCENARIO_ID, 'must look like S1, M2 or T0'),
@@ -497,7 +526,11 @@ export const cardSchema = z.strictObject({
     non_defects: z.array(oracleItem).default([]),
     // A flag, no path (task-202): the directory is a seed path, which lies in the hold-out's `oracle/shipped.yaml`.
     shipped: z.literal(true).optional(),
+    // REQ-FMT-15: by id and kind only; the text is the hold-out's `oracle/items.yaml`. Absent is not declared.
+    expected: z.array(expectedItem).optional(),
+    ambiguities: z.array(ambiguityItem).optional(),
   }),
+  answers: answersRef.optional(),
   holdout: z.literal('full'),
   holdout_digest: z.strictObject({ inputs: heldOutDigest, oracle: heldOutDigest }).optional(),
   approver: approverSchema.optional(),
@@ -623,6 +656,27 @@ export interface Decision {
   readonly revisedBy?: string;
 }
 
+/** An item of S5's oracle (REQ-FMT-15): an expected requirement or an ambiguity; its text only where the hold-out was read. */
+export interface JudgedItem {
+  readonly id: string;
+  readonly kind: 'requirement' | 'ambiguity';
+  /** An ambiguity's flag: whether a question about it counts (REQ-SCO-20). */
+  readonly questionCounts?: boolean;
+  /** `oracle/items.yaml`'s text, read for validation and scoring and never by a run. */
+  readonly text?: string;
+}
+
+/** A scenario's answers file as the run reads it (REQ-RUN-24): the entries in file order, and the default reply. */
+export interface Answers {
+  readonly file: string;
+  readonly entries: readonly {
+    readonly id: string;
+    readonly match: readonly string[];
+    readonly reply: string;
+  }[];
+  readonly default: string;
+}
+
 /** A defect or a non-defect (REQ-SCO-19): its id, which its hidden tests are named after ({@link testsDecision}). */
 export interface OracleItem {
   readonly id: string;
@@ -667,8 +721,8 @@ export const TEST_KEY_SEPARATOR = ' > ';
 /**
  * What a full hold-out version holds besides a public one's (REQ-FMT-04 as amended in 1.70): where its held-out content
  * was read (`<hold-out>/scenarios/<id>/<version>/`), what of it was read (`card`: nothing, for the card-only commands;
- * `inputs`, the seed and prompts only, for a run; `all` for validate and scoring), and its card's digests, absent from
- * a card being built.
+ * `inputs`, the hold-out's inputs of REQ-FMT-04 only, for a run; `all` for validate and scoring), and its card's
+ * digests, absent from a card being built.
  */
 export interface HeldOut {
   /**
@@ -741,6 +795,10 @@ export interface Scenario {
     readonly defects: readonly OracleItem[];
     /** The non-defects M-D2 reads (REQ-SCO-19, task-198), in declaration order; none by default. */
     readonly nonDefects: readonly OracleItem[];
+    /** The expected requirements S5's judge reads (REQ-FMT-15, task-211), in declaration order; none by default. */
+    readonly expected: readonly JudgedItem[];
+    /** The ambiguities S5's judge reads (REQ-FMT-15), in declaration order; none by default. */
+    readonly ambiguities: readonly JudgedItem[];
     /**
      * The shipped suite (REQ-SCO-17, task-198): the seed's own test directory, absolute, whose seed copy runs over
      * each snapshot. Absent when the scenario declares none: then no regression rate is computed.
@@ -750,9 +808,13 @@ export interface Scenario {
   readonly holdout: HoldoutMode;
   /**
    * A full hold-out version's held-out content (REQ-FMT-04 as amended in 1.70): `dir` above is then the hold-out's
-   * version directory, where its seed, prompts and oracle lie, and each step has its card's public description.
+   * version directory, where its inputs (REQ-FMT-04) and oracle lie, and each step has its card's public description.
    */
   readonly heldOut?: HeldOut;
+  /** The answers file the neutral approver answers questions from (REQ-RUN-24); absent in a card-only load. */
+  readonly answers?: Answers;
+  /** The answers file's name as the card declares it, also in a card-only load, where a policy check reads it. */
+  readonly answersFile?: string;
   /** The separate approver, when the scenario declares one (task-118): the agent is then a developer only. */
   readonly approver?: { readonly name: string; readonly email: string };
   /**

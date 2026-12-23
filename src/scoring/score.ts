@@ -24,6 +24,8 @@ import { determinismPaths, ENTRY_POINT, INTERFACE_VERSION, interfaceFiles } from
 import type { DeterminismScore } from './determinism.js';
 import type { PublicScoreFile } from './held-out.js';
 import { interfaceInContainer } from './interface.js';
+import { scoreJudged } from './judged.js';
+import type { MAScore } from './judged.js';
 import type { InterfaceRunner } from './interface.js';
 import { mDItems, regressionOf, stepTests } from './regression.js';
 import type { MDScore, RegressionScore } from './regression.js';
@@ -147,6 +149,11 @@ export interface ScoreFile {
   readonly m_d2?: MDScore;
   /** The regression rate per step (REQ-SCO-17, task-198); absent for a scenario that declares no shipped suite. */
   readonly regression?: RegressionScore;
+  /**
+   * M-A1 to M-A3 from the run's stored judgment (REQ-SCO-21, task-211); absent for a scenario that declares no judged
+   * item, so that its score is what it was.
+   */
+  readonly m_a?: MAScore;
   /** M-Q2 on the files the run changed (REQ-SCO-04, task-041). */
   readonly m_q2: MQ2Score;
   /** M-R2's and M-R3's inputs on the final snapshot (REQ-SCO-07 as amended in 1.17, task-042). */
@@ -175,6 +182,7 @@ export const SCORE_FILE_KEYS = [
   'm_d1',
   'm_d2',
   'regression',
+  'm_a',
   'm_q2',
   'determinism',
   'cost',
@@ -304,6 +312,12 @@ export async function scoreRun(request: ScoreRequest): Promise<Result<ScoreFile>
     if (!nonDefects.ok) return nonDefects;
     const regression = await regressionScore(request, scorer, publicScore.value, snapshots.value, workDir);
     if (!regression.ok) return regression;
+    // S5's metrics, read from the stored judgment; a scenario with no judged item has none (REQ-SCO-21).
+    const judged =
+      scenario.oracle.expected.length + scenario.oracle.ambiguities.length === 0
+        ? ok(undefined)
+        : scoreJudged(request.runDir, scenario.oracle.expected, scenario.oracle.ambiguities);
+    if (!judged.ok) return judged;
     const seed = publicScore.value.seed as SeedScore;
     const quality = await staticQuality(request, final, snapshots.value);
     if (!quality.ok) return quality;
@@ -342,6 +356,7 @@ export async function scoreRun(request: ScoreRequest): Promise<Result<ScoreFile>
         ...(defects.value === undefined ? {} : { m_d1: defects.value }),
         ...(nonDefects.value === undefined ? {} : { m_d2: nonDefects.value }),
         ...(regression.value === undefined ? {} : { regression: regression.value }),
+        ...(judged.value === undefined ? {} : { m_a: judged.value }),
         m_q2: quality.value,
         determinism: determinism.value,
         cost: cost.value,

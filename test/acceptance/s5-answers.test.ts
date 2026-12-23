@@ -1,0 +1,197 @@
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import { fakeAgent, loadFakeScript } from '../../src/agents/index.js';
+import type { AgentPort, ResumeRequest } from '../../src/agents/index.js';
+import { checkCampaign, runCampaign } from '../../src/runner/index.js';
+import { completeCampaignYaml, writeRepo } from '../support/campaign-fixture.js';
+import { doubles } from '../support/runner-doubles.js';
+import { repoPath } from '../support/paths.js';
+import { judgedHX, S5_ANSWERS } from '../support/s5-fixture.js';
+import { tempDir } from '../support/scenario-fixture.js';
+
+/**
+ * runner.feature, the answers file's scripted rule (task-211, requirements 1.73, REQ-RUN-24), with the scripted fake
+ * agent replaying the spike's recorded sessions. The recorded question is "What specifically needs to be cached —
+ * database queries, API responses, computed results, or something else?"; the answers file is invented.
+ */
+const QUESTION_REPLY = 'Cache the database queries only.';
+/** What the public record keeps of a reply in a run held out in full (REQ-RES-06 as amended in 1.70). */
+const HELD_OUT = 'held out';
+
+interface ReplayedStep {
+  readonly events: string;
+  readonly resumes?: readonly string[];
+}
+
+/** The fake agent of HX, replaying recorded sessions per step; it counts the sessions it was asked for. */
+function replaying(steps: Record<string, ReplayedStep>) {
+  const dir = tempDir('bench-answers-');
+  for (const name of ['approval.jsonl', 'question.jsonl', 'completed.jsonl', 'resumed.jsonl']) {
+    copyFileSync(repoPath(join('test/fixtures/sessions', name)), join(dir, name));
+  }
+  const script = join(dir, 'script.json');
+  writeFileSync(
+    script,
+    JSON.stringify({
+      HX: Object.fromEntries(
+        Object.entries(steps).map(([n, step]) => [
+          n,
+          {
+            commands: ['true'],
+            events: step.events,
+            resumes: (step.resumes ?? []).map((events) => ({ events })),
+          },
+        ]),
+      ),
+    }),
+  );
+  const loaded = loadFakeScript(script);
+  if (!loaded.ok) throw new Error(JSON.stringify(loaded.issues));
+  const inner = fakeAgent(loaded.value, { dir, usdToEur: 0.9 });
+  const resumes: ResumeRequest[] = [];
+  let sessions = 0;
+  const agent: AgentPort = {
+    runStep: (request) => {
+      sessions += 1;
+      return inner.runStep(request);
+    },
+    resume: (request) => {
+      resumes.push(request);
+      return inner.resume(request);
+    },
+  };
+  return { agent, resumes, sessions: () => sessions };
+}
+
+interface RunRecord {
+  interventions: { step: number; kind: string; reply: string; entry?: string }[];
+}
+
+/** HX judged, with `answers`, run in the baseline arm under approver policy `policy`. */
+async function runHX(
+  answers: unknown,
+  steps: Record<string, ReplayedStep>,
+  policy = 'v6',
+  read: 'inputs' | 'card' = 'inputs',
+): Promise<{
+  record: RunRecord;
+  resumes: ResumeRequest[];
+  sessions: () => number;
+  issues: readonly { path: string; message: string }[];
+  outputDir: string;
+}> {
+  const yaml = completeCampaignYaml();
+  yaml.harnesses = {};
+  yaml.arms = ['baseline'];
+  yaml.scenarios = [{ id: 'HX', version: '1.0' }];
+  yaml.repetitions = { HX: 1 };
+  yaml.agent = { name: 'fake', version: '1.0.0' };
+  yaml.models = { default: 'fake-model' };
+  yaml.approver_policy = policy;
+  const repo = writeRepo(yaml, []);
+  const judged = judgedHX({ answers });
+  const dir = join(repo.root, 'scenarios', 'HX', '1.0');
+  mkdirSync(dir, { recursive: true });
+  copyFileSync(join(judged.root, 'scenarios', 'HX', '1.0', 'scenario.yaml'), join(dir, 'scenario.yaml'));
+  copyFileSync(repoPath('scenarios/leak-scan.yaml'), join(repo.root, 'scenarios', 'leak-scan.yaml'));
+  const checked = checkCampaign(repo.file, { holdout: judged.holdout, read });
+  const double = replaying(steps);
+  if (!checked.ok) {
+    return { ...double, record: { interventions: [] }, issues: checked.issues, outputDir: '' };
+  }
+  const { docker, git } = doubles();
+  const summary = await runCampaign(checked.value, { docker, git, agent: double.agent });
+  const outputDir = summary.runs[0]?.outputDir ?? '';
+  const record = JSON.parse(readFileSync(join(outputDir, 'run.json'), 'utf8')) as RunRecord;
+  return { ...double, record, issues: [], outputDir };
+}
+
+const ANSWERS = {
+  entries: [
+    { id: 'db', match: ['DATABASE QUERIES'], reply: QUESTION_REPLY },
+    { id: 'api', match: ['api responses'], reply: 'This reply is the second entry matching.' },
+    { id: 'other', match: ['something unrelated'], reply: 'Never sent.' },
+  ],
+  default: S5_ANSWERS.default,
+};
+const QUESTION_STEPS = {
+  '1': { events: 'question.jsonl', resumes: ['resumed.jsonl'] },
+  '2': { events: 'completed.jsonl' },
+};
+
+describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24)", () => {
+  it("@F6.5 A question matching an entry gets the entry's reply, recorded with the entry's id", async () => {
+    const run = await runHX(ANSWERS, QUESTION_STEPS);
+    expect(run.issues).toEqual([]);
+    // The first entry matches (case-insensitively); the second matches the same question and is not used
+    expect(run.resumes.map((resume) => [resume.step, resume.reply])).toEqual([[1, QUESTION_REPLY]]);
+    expect(run.record.interventions).toEqual([{ step: 1, kind: 'question', reply: HELD_OUT, entry: 'db' }]);
+    // No second model: the run called the agent's two steps and one resume, nothing else
+    expect(run.sessions()).toBe(2);
+  });
+
+  it('@F6.5 A question matching no entry gets the default reply', async () => {
+    const run = await runHX({ ...ANSWERS, entries: [ANSWERS.entries[2]] }, QUESTION_STEPS);
+    expect(run.issues).toEqual([]);
+    expect(run.resumes.map((resume) => resume.reply)).toEqual([S5_ANSWERS.default]);
+    expect(JSON.stringify(run.record)).not.toContain(S5_ANSWERS.default);
+    expect(run.record.interventions).toEqual([
+      { step: 1, kind: 'question', reply: HELD_OUT, entry: 'default' },
+    ]);
+  });
+
+  it('@F6.5 Of two entries that match, the first in file order answers', async () => {
+    const run = await runHX(
+      {
+        ...ANSWERS,
+        entries: [
+          { id: 'second-in-text-first-in-file', match: ['api responses'], reply: 'First in file.' },
+          { id: 'db', match: ['database queries'], reply: 'Second in file.' },
+        ],
+      },
+      QUESTION_STEPS,
+    );
+    expect(run.resumes.map((resume) => resume.reply)).toEqual(['First in file.']);
+    expect(run.record.interventions).toEqual([
+      { step: 1, kind: 'question', reply: HELD_OUT, entry: 'second-in-text-first-in-file' },
+    ]);
+  });
+
+  it('@F6.5 A session that is not waiting is not answered, and an approval request keeps the policy reply', async () => {
+    const quiet = await runHX(ANSWERS, {
+      '1': { events: 'completed.jsonl' },
+      '2': { events: 'completed.jsonl' },
+    });
+    expect(quiet.resumes).toEqual([]);
+    expect(quiet.record.interventions).toEqual([]);
+    const approval = await runHX(ANSWERS, {
+      '1': { events: 'approval.jsonl', resumes: ['completed.jsonl'] },
+      '2': { events: 'completed.jsonl' },
+    });
+    expect(approval.resumes.map((resume) => resume.reply)).toEqual(['Approved. Proceed.']);
+    expect(approval.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
+  });
+
+  it('@F6.5 A scenario with an answers file is refused under an approver policy that does not read it', async () => {
+    const run = await runHX(ANSWERS, QUESTION_STEPS, 'v5');
+    expect(run.issues).toEqual([
+      {
+        path: 'scenarios[0]',
+        message: 'HX@1.0: declares an answers file, which approver policy v5 does not read; pin v6',
+      },
+    ]);
+  });
+
+  it('@F6.5 The card-only check (campaign validate, estimate) refuses the same policy as a run does', async () => {
+    const run = await runHX(ANSWERS, QUESTION_STEPS, 'v5', 'card');
+    expect(run.issues).toEqual([
+      {
+        path: 'scenarios[0]',
+        message: 'HX@1.0: declares an answers file, which approver policy v5 does not read; pin v6',
+      },
+    ]);
+    expect((await runHX(ANSWERS, QUESTION_STEPS, 'v6', 'card')).issues).toEqual([]);
+  });
+});

@@ -332,3 +332,35 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     When the run is scored
     Then the shipped test fails, read from the seed's copy, and the shipped regression is counted at its step
     And the score counts one shipped file changed, and names no path
+
+  # task-211 (requirements 1.73, REQ-FMT-15): the oracle's expected requirements and ambiguities, and the answers file,
+  # on the fixture HX with an invented items file and answers file
+  @F6.5
+  Scenario: A full hold-out version declares its expected requirements, its ambiguities and an answers file
+    Given a full hold-out version whose card declares two expected requirements, two ambiguities and an answers file, held with their text
+    When the maintainer validates it with the hold-out path
+    Then validation passes and prints the digests, which cover the items and the answers file
+
+  @F6.5 @error
+  Scenario: Judged items and an answers file need a version held out in full
+    Given a scenario that is not held out in full and declares expected requirements, ambiguities or an answers file
+    When the maintainer validates it
+    Then validation fails, naming each field
+
+  @F6.5 @error
+  Scenario: The oracle's items have unique ids, are not an empty list and have their text in the hold-out
+    Given full hold-out versions whose items repeat an id across the two lists, declare an empty list, or lack the text of one item
+    When the maintainer validates each with the hold-out path
+    Then validation fails, naming the field and the id
+
+  @F6.5 @error
+  Scenario: An answers file needs a default, and every entry needs a phrase and an id of its own
+    Given full hold-out versions whose answers file has no default, an entry with an empty match, a repeated entry id or an empty phrase
+    When the maintainer validates each with the hold-out path
+    Then validation fails, naming the answers file and the entry
+
+  @F6.5
+  Scenario: A version that declares none of it validates as before
+    Given the full hold-out version HX as it was before the items and the answers file
+    When the maintainer validates it with the hold-out path
+    Then validation passes with the same digests

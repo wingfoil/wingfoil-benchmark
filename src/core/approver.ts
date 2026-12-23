@@ -22,6 +22,11 @@ export interface ApproverPolicy {
    * `broad`, by any approval word in a sentence naming her, verdicts already given aside (v5); absent before v4.
    */
   readonly approverWaits?: 'narrow' | 'broad';
+  /**
+   * Whether the policy answers a question by a scenario's answers file (REQ-RUN-24, task-211, v6): the first entry
+   * whose phrase the question contains, else the default; no model is called. Absent before v6.
+   */
+  readonly scriptedAnswers?: boolean;
 }
 
 /**
@@ -294,6 +299,14 @@ const V4: ApproverPolicy = { ...V3, version: 'v4', approverWaits: 'narrow' };
  */
 const V5: ApproverPolicy = { ...V3, version: 'v5', approverWaits: 'broad' };
 
+/**
+ * Policy v6 (task-211, REQ-RUN-24 as added in 1.73): v5, and a scenario's answers file: a question that ends a
+ * session is answered by the file's first entry one of whose phrases it contains (case-insensitive), else by its
+ * default, by {@link answerFromFile}; a scenario with no answers file reads v6 as v5. The rule is a change of policy,
+ * so v5 stays what it was.
+ */
+const V6: ApproverPolicy = { ...V5, version: 'v6', scriptedAnswers: true };
+
 /** Every policy this runner implements, by the version a campaign pins. */
 const POLICIES: ReadonlyMap<string, ApproverPolicy> = new Map([
   [V1.version, V1],
@@ -301,7 +314,56 @@ const POLICIES: ReadonlyMap<string, ApproverPolicy> = new Map([
   [V3.version, V3],
   [V4.version, V4],
   [V5.version, V5],
+  [V6.version, V6],
 ]);
+
+/** What an answers file gives for a question: the reply, and the entry's id or `default` (REQ-RUN-24). */
+export interface AnswerFromFile {
+  readonly reply: string;
+  readonly entry: string;
+}
+
+/**
+ * The scripted rule of REQ-RUN-24, a pure function and no model: the first entry, in file order, one of whose `match`
+ * phrases the question contains (case-insensitive), else the default.
+ */
+export function answerFromFile(
+  question: string,
+  answers: {
+    readonly entries: readonly {
+      readonly id: string;
+      readonly match: readonly string[];
+      readonly reply: string;
+    }[];
+    readonly default: string;
+  },
+): AnswerFromFile {
+  const text = question.toLowerCase();
+  const found = answers.entries.find((entry) =>
+    entry.match.some((phrase) => text.includes(phrase.toLowerCase())),
+  );
+  return found === undefined
+    ? { reply: answers.default, entry: 'default' }
+    : { reply: found.reply, entry: found.id };
+}
+
+/**
+ * Why a scenario cannot run under the policy pinned as `version`: it declares an answers file (REQ-RUN-24) and the
+ * policy does not read it, so its questions would get the policy's reply; nothing when it can.
+ */
+export function answersPolicyIssue(
+  scenario: {
+    readonly id: string;
+    readonly version: string;
+    readonly answers?: unknown;
+    readonly answersFile?: string;
+  },
+  version: string,
+): string | undefined {
+  if (scenario.answers === undefined && scenario.answersFile === undefined) return undefined;
+  if (approverPolicy(version)?.scriptedAnswers === true) return undefined;
+  return `${scenario.id}@${scenario.version}: declares an answers file, which approver policy ${version} does not read; pin v6`;
+}
 
 /**
  * What a waiting session asks for at a step (REQ-RUN-06): the policy's classifier, and, under v4, at a step that
@@ -337,7 +399,7 @@ export function verdictPolicyIssue(
 ): string | undefined {
   if (!scenario.steps.some((step) => step.verdict !== undefined)) return undefined;
   if (approverPolicy(version)?.scriptedVerdicts === true) return undefined;
-  return `${scenario.id}@${scenario.version}: declares scripted verdicts, which approver policy ${version} does not read; pin v3, v4 or v5`;
+  return `${scenario.id}@${scenario.version}: declares scripted verdicts, which approver policy ${version} does not read; pin v3, v4, v5 or v6`;
 }
 
 /**
