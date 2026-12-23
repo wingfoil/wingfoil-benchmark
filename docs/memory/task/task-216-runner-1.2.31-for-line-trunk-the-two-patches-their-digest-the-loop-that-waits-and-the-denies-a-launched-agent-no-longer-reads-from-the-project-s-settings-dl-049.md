@@ -121,3 +121,8 @@ folder outside the worktree. The approver's user settings hold none of the rules
    first option is denied, as in the settings' `ask`); `npm test -- --config vitest.docker.config.ts` still reaches the
    docker suite; `*docker*` also refuses `test/unit/ports/docker.test.ts` in the `nice` form, which `npm test -- <file>`
    runs. For the approver.
+
+### Review round 2 (2026-12-23, the same agent at 7fc15f86): changes requested, one should-fix
+
+Findings 1 and 3 of round 1 are fixed, and 2 but for one case: an allow on a folder (`Bash(node scripts/checks/:*)`)
+never met a deny of a file in it. `wordsOf` now writes that form as `/*`, and the case is in the test.
