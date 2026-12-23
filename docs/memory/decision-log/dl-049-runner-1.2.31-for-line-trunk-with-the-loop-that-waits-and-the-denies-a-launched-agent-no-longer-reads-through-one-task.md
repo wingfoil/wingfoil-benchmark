@@ -2,7 +2,7 @@
 id: dl-049-runner-1.2.31-for-line-trunk-with-the-loop-that-waits-and-the-denies-a-launched-agent-no-longer-reads-through-one-task
 type: decision-log
 title: "Runner-1.2.31 for line trunk, with the loop that waits and the denies a launched agent no longer reads, through one task"
-status: pending
+status: approved
 tags: ["governance","runner","permissions","v0.4"]
 ---
 
