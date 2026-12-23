@@ -9,6 +9,8 @@ features: [F6.5, F4.6]
 acceptance: []
 requirements: [REQ-FMT-15, REQ-SCO-20, REQ-SCO-22, REQ-RES-13]
 tags: ["spec","followup","v0.4"]
+depends_on:
+  - task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
 ---
 
 ## Context
