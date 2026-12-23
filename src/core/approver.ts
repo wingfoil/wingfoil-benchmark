@@ -23,8 +23,9 @@ export interface ApproverPolicy {
    */
   readonly approverWaits?: 'narrow' | 'broad';
   /**
-   * Whether the policy answers a question by a scenario's answers file (REQ-RUN-24, task-211, v6): the first entry
-   * whose phrase the question contains, else the default; no model is called. Absent before v6.
+   * Whether the policy answers a question by a scenario's answers file (REQ-RUN-24, task-211, v6): the replies of
+   * every entry whose phrase the question contains, in file order, else the default; no model is called. Absent
+   * before v6.
    */
   readonly scriptedAnswers?: boolean;
 }
@@ -301,9 +302,9 @@ const V5: ApproverPolicy = { ...V3, version: 'v5', approverWaits: 'broad' };
 
 /**
  * Policy v6 (task-211, REQ-RUN-24 as added in 1.73): v5, and a scenario's answers file: a question that ends a
- * session is answered by the file's first entry one of whose phrases it contains (case-insensitive), else by its
- * default, by {@link answerFromFile}; a scenario with no answers file reads v6 as v5. The rule is a change of policy,
- * so v5 stays what it was.
+ * session is answered by the replies of every entry one of whose phrases it contains (case-insensitive), in file
+ * order (task-215, amended in place: no pin of v6 existed), else by the default, by {@link answerFromFile}; a
+ * scenario with no answers file reads v6 as v5. The rule is a change of policy, so v5 stays what it was.
  */
 const V6: ApproverPolicy = { ...V5, version: 'v6', scriptedAnswers: true };
 
@@ -317,15 +318,16 @@ const POLICIES: ReadonlyMap<string, ApproverPolicy> = new Map([
   [V6.version, V6],
 ]);
 
-/** What an answers file gives for a question: the reply, and the entry's id or `default` (REQ-RUN-24). */
+/** What an answers file gives for a message: the reply, and the ids of the entries used, or `['default']` (REQ-RUN-24). */
 export interface AnswerFromFile {
   readonly reply: string;
-  readonly entry: string;
+  readonly entries: readonly string[];
 }
 
 /**
- * The scripted rule of REQ-RUN-24, a pure function and no model: the first entry, in file order, one of whose `match`
- * phrases the question contains (case-insensitive), else the default.
+ * The scripted rule of REQ-RUN-24, a pure function and no model: every entry, in file order, one of whose `match`
+ * phrases the message contains (case-insensitive), each once, their replies joined as separate paragraphs; the default
+ * alone when no entry matches, never added to another reply.
  */
 export function answerFromFile(
   question: string,
@@ -339,12 +341,12 @@ export function answerFromFile(
   },
 ): AnswerFromFile {
   const text = question.toLowerCase();
-  const found = answers.entries.find((entry) =>
+  const found = answers.entries.filter((entry) =>
     entry.match.some((phrase) => text.includes(phrase.toLowerCase())),
   );
-  return found === undefined
-    ? { reply: answers.default, entry: 'default' }
-    : { reply: found.reply, entry: found.id };
+  return found.length === 0
+    ? { reply: answers.default, entries: ['default'] }
+    : { reply: found.map((entry) => entry.reply).join('\n\n'), entries: found.map((entry) => entry.id) };
 }
 
 /**

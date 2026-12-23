@@ -87,7 +87,10 @@ export function newestJudgmentFile(runDir: string): string | undefined {
   return found[0]?.name;
 }
 
-/** The questions the run put to the approver: its interventions that carry an answers-file entry id (REQ-RUN-24). */
+/**
+ * The questions the run put to the approver: its interventions that carry answers-file entry ids, one per message
+ * however many entries replied (REQ-RUN-24).
+ */
 export function questionsOf(runDir: string): Result<number> {
   const file = join(runDir, RUN_FILES.run);
   let record: unknown;
@@ -108,7 +111,7 @@ export function questionsOf(runDir: string): Result<number> {
       (entry: unknown) =>
         typeof entry === 'object' &&
         entry !== null &&
-        typeof (entry as { entry?: unknown }).entry === 'string',
+        Array.isArray((entry as { entries?: unknown }).entries),
     ).length,
   );
 }

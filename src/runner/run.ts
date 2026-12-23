@@ -161,10 +161,10 @@ export interface Intervention {
   readonly kind: InterventionKind;
   readonly reply: string;
   /**
-   * The answers file's entry that gave the reply, or `default` (REQ-RUN-24, task-211); absent for every other
-   * intervention, which keeps REQ-RUN-09's shape.
+   * The answers file's entries that gave the reply, in file order, or `['default']` (REQ-RUN-24, task-211, task-215);
+   * absent for every other intervention, which keeps REQ-RUN-09's shape.
    */
-  readonly entry?: string;
+  readonly entries?: readonly string[];
 }
 
 /**
@@ -1994,11 +1994,11 @@ export async function executeStep(
       step: step.n,
       kind,
       reply,
-      ...(scripted === undefined ? {} : { entry: scripted.entry }),
+      ...(scripted === undefined ? {} : { entries: scripted.entries }),
     });
     options.log?.(
       // A held-out file's reply never reaches the log (REQ-RES-06): its entry's id does.
-      `step ${number}: ${KIND_LABEL[kind]}, intervention ${intervention} of ${policy.maxInterventions}: ${scripted === undefined ? reply : `answers file entry ${scripted.entry}`}`,
+      `step ${number}: ${KIND_LABEL[kind]}, intervention ${intervention} of ${policy.maxInterventions}: ${scripted === undefined ? reply : `answers file entries ${scripted.entries.join(', ')}`}`,
     );
     const resumed = await invoke(() =>
       options.agent.resume({
