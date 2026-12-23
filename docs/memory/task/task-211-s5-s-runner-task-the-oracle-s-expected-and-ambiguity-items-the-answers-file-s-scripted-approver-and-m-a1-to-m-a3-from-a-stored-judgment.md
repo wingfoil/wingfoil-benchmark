@@ -183,3 +183,25 @@ the touched tests, and 179 related test files, all passed; `test:bin` skipped by
 
 **Follow-ups for the judge's task** (not filed here, they are its scope): write `judgment.json` /
 `judgment-<n>.json` in the shape above; put the judge's cost apart from M-K1; show `m_a` on the page (REQ-RES-13).
+
+**The approver's ruling after review rounds 1 and 2 (N-136, 2026-12-23).** Given in chat to the approver's session,
+which wrote it here. It holds for round 3 and after.
+
+- **The should-fix stays.** REQ-FMT-04 defines **the hold-out's inputs** once: the seed, the step prompts and the
+  answers file (when the card names one). Every place below refers to that term instead of listing its parts.
+- **The closed list** (the reviewer's places, and those the approver's session found on the branch at `26778db3`):
+  - requirements: REQ-ARC-03; REQ-FMT-04 (what `full` keeps in the hold-out, and what `campaign run` recomputes
+    `inputs` from); REQ-CLI-05's dry run; REQ-CLI-10 (its exception, and the group that reads the hold-out's inputs);
+  - `docs/01_vision/09_experiment-design.md` §4.1, "for such a scenario's seed and prompts and for nothing else";
+  - `docs/01_vision/06_features.md`, F3.5; `README.md`, the dry run's paragraph on a version held out in full;
+  - comments: `src/core/scenario.ts` (at 347, 495, 724 and 811), `src/scenario/load.ts` (113 and 129),
+    `src/runner/campaign.ts` (191), `src/runner/dry-run.ts` (46), `src/cli/preflight.ts` (253 and 323).
+- **Left as they are:** the past versions' amendment entries, REQ-FMT-08's leak scan and REQ-FMT-09, the acceptance
+  scenarios' and tests' names, and the descriptions of S4, S7 and HX, which name no answers file.
+- **Versions:** requirements stay at 1.74, which is not on `main` yet, and its entry names every row it amends; the
+  experiment design and the features document each take their next version with an entry.
+- **The four nits of round 2 are fixed:** REQ-FMT-15 says both lists or neither and the entry rules (an id not empty and
+  not `default`, a reply not empty); `not measured` is explained as a defensive value where it is written; the two
+  scoring tests also assert the file's name; an entry's id is trimmed before both checks.
+- **Review scope.** Round 3 reviews the fix diff of these points only. A place outside the closed list is a nit; a new
+  finding of another class goes to a follow-up element, not to a should-fix of this task.
