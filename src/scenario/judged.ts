@@ -158,7 +158,7 @@ export function loadAnswers(card: CardFile, versionDir: string): Result<Answers 
         });
       }
     });
-    const earlier = entries.findIndex((other) => other.id === entry.id);
+    const earlier = entries.findIndex((other) => other.id.trim() === trimmedId);
     if (earlier < index) {
       issues.push({ path: at, message: `repeats the id '${entry.id}' of answers.entries[${earlier}]` });
     }

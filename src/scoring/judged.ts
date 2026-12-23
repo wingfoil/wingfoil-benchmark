@@ -45,7 +45,7 @@ export interface MAScore {
   readonly judge_version?: string;
   readonly m_a1: SettledFigure | typeof NOT_JUDGED;
   readonly m_a2: SettledFigure | typeof NOT_JUDGED;
-  /** The questions the agent put to the approver, from the run's interventions that carry an answers-file entry. */
+  /** The questions the agent put to the approver, from the run's interventions that carry answers-file entry ids. */
   readonly m_a3: { readonly questions: number };
   /** Each judge's own figures, in the judgment's order (REQ-RES-13 shows them apart); absent with no judgment. */
   readonly judges?: readonly {

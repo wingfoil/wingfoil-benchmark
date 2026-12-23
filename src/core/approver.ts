@@ -346,7 +346,10 @@ export function answerFromFile(
   );
   return found.length === 0
     ? { reply: answers.default, entries: ['default'] }
-    : { reply: found.map((entry) => entry.reply).join('\n\n'), entries: found.map((entry) => entry.id) };
+    : {
+        reply: found.map((entry) => entry.reply.trim()).join('\n\n'),
+        entries: found.map((entry) => entry.id),
+      };
 }
 
 /**

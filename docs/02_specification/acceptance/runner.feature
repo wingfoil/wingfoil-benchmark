@@ -353,7 +353,7 @@ Feature: Isolated, multi-step runs of a scenario in an arm
   Scenario: A question matching no entry gets the default reply
     Given a run whose session ends on a question that no entry matches
     When the run finishes
-    Then the session is resumed with the default reply and the intervention records the entry as default
+    Then the session is resumed with the default reply and the intervention records the entries as the list default
 
   @F6.5
   Scenario: A message that matches several entries gets their replies in file order, each once

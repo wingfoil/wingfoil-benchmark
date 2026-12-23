@@ -114,6 +114,19 @@ describe('scenarios.feature, the oracle items and the answers file (task-211, RE
       },
     });
     expect(issues(check(sameId))).toEqual(["answers.entries[1]: repeats the id 'a' of answers.entries[0]"]);
+    // The default check trims the id (REQ-FMT-15): so does the repeat check
+    const sameTrimmedId = judgedHX({
+      answers: {
+        ...S5_ANSWERS,
+        entries: [
+          { id: 'a', match: ['one'], reply: 'x' },
+          { id: 'a ', match: ['two'], reply: 'y' },
+        ],
+      },
+    });
+    expect(issues(check(sameTrimmedId))).toEqual([
+      "answers.entries[1]: repeats the id 'a ' of answers.entries[0]",
+    ]);
   });
 
   it('@F6.5 A card declares both lists of items or neither, so no ratio is over an empty list', () => {
@@ -152,6 +165,7 @@ describe('scenarios.feature, the oracle items and the answers file (task-211, RE
       "answers.entries[1].id: has the id 'default': an id is not empty and is not 'default', which names the default reply",
       "answers.entries[2].reply: entry 'c' has an empty reply",
       "answers.entries[3].id: has the id ' default ': an id is not empty and is not 'default', which names the default reply",
+      "answers.entries[3]: repeats the id ' default ' of answers.entries[1]",
     ]);
   });
 

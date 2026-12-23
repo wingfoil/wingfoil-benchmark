@@ -26,6 +26,17 @@ describe('the answers file rule (task-211, task-215, REQ-RUN-24)', () => {
     });
   });
 
+  it('joins the replies with one blank line, whatever newlines a block reply ends with', () => {
+    const block = {
+      entries: [
+        { id: 'a', match: ['one'], reply: 'First.\n' },
+        { id: 'b', match: ['two'], reply: 'Second.\n\n' },
+      ],
+      default: 'd',
+    };
+    expect(answerFromFile('one and two', block).reply).toBe('First.\n\nSecond.');
+  });
+
   it('answers with the one reply of the one entry that matches, without the default', () => {
     expect(answerFromFile('And the title?', ANSWERS)).toEqual({
       reply: 'The table is named.',

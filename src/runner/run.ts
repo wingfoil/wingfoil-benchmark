@@ -1966,7 +1966,7 @@ export async function executeStep(
     // reply after; questions are not counted.
     const approvalsBefore = answered;
     // A question under a policy that reads the scenario's answers file is answered by its scripted rule (REQ-RUN-24):
-    // no model, and the entry's id is recorded beside the reply.
+    // no model, and the ids of the entries used are recorded beside the reply.
     const scripted =
       kind === 'question' && policy.scriptedAnswers === true && scenario.answers !== undefined
         ? answerFromFile(last?.finalMessage ?? '', scenario.answers)
@@ -1997,7 +1997,7 @@ export async function executeStep(
       ...(scripted === undefined ? {} : { entries: scripted.entries }),
     });
     options.log?.(
-      // A held-out file's reply never reaches the log (REQ-RES-06): its entry's id does.
+      // A held-out file's reply never reaches the log (REQ-RES-06): the ids of its entries do.
       `step ${number}: ${KIND_LABEL[kind]}, intervention ${intervention} of ${policy.maxInterventions}: ${scripted === undefined ? reply : `answers file entries ${scripted.entries.join(', ')}`}`,
     );
     const resumed = await invoke(() =>
