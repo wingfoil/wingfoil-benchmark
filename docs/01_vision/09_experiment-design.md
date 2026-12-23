@@ -227,8 +227,9 @@ Two goals cut across all categories:
     the oracle to compute it). The seed and
     the step prompts are held out because they carry the legacy code, the domain's rules and the injected facts that
     reach the agent in a prompt or a seed document; the oracle is held out as in S1. `campaign run` reads the hold-out
-    for such a scenario's inputs (the seed, the step prompts and the answers file, REQ-FMT-04) and for nothing else, and never the oracle, and so does a dry run; the
-    container still mounts only its workspace. Every `bench` command states what it reads of such a scenario. Of
+    for such a scenario's inputs (the seed, the step prompts and the answers file, REQ-FMT-04) and for nothing else,
+    and never the oracle, and so does a dry run; the container still mounts only its workspace. Every `bench` command
+    states what it reads of such a scenario. Of
     what a run or a dry run records, only a closed list of files is committed (its `run.json`, `score.json`, usage,
     the loop's outcome and the execution's files built from them); every other file (its patches, commits,
     transcripts, launches, verdicts, setup log, a run's interface entries and paths) can repeat the held-out content
@@ -890,3 +891,9 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     task's notes. Source:
     [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md)
     (requirements 1.73).
+
+22. **Amendment 1.18 (v0.4, W23, 2026-12-23).** §4.1: what a run reads of a version held out in full is now the
+    hold-out's inputs (REQ-FMT-04, which defines them once: the seed, the step prompts and the answers file), since a run
+    of S5 also reads the answers file (REQ-RUN-24). No design choice changes. Source:
+    [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md)
+    (requirements 1.74).

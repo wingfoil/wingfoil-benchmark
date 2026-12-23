@@ -110,8 +110,8 @@ export function loadScenario(
 
 /**
  * What the loader reads of a full hold-out version (REQ-CLI-10 as amended in 1.70): the hold-out's root, and whether
- * it reads the hold-out's inputs only (REQ-FMT-04; `inputs`: `campaign run` and `scenario dry-run`, which never open the oracle) or
- * the whole of it (`all`, the default: `scenario validate` and scoring). A public version reads neither.
+ * it reads the hold-out's inputs only (REQ-FMT-04; `inputs`: `campaign run` and `scenario dry-run`, which never open
+ * the oracle) or the whole of it (`all`, the default: `scenario validate` and scoring). A public version reads neither.
  */
 export interface LoadOptions {
   readonly holdout?: string;
@@ -126,7 +126,7 @@ function isCard(value: unknown): boolean {
 
 /**
  * A full hold-out version (REQ-FMT-04 as amended in 1.70): its card, checked on its own (its public tree holds the card
- * alone, its decisions name declared steps and content checks), then its seed, prompts and oracle read from the
+ * alone, its decisions name declared steps and content checks), then its inputs (REQ-FMT-04) and oracle read from the
  * hold-out at {@link HELD_OUT_LAYOUT}, as a public version's are, with the card's digests. Without the hold-out path it
  * is refused, naming the version. With `read: 'inputs'` no file of the oracle is opened: the suites are the card's,
  * unread, and the checks none. The digests are not compared here: each command compares those it reads.

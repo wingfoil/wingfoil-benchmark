@@ -344,9 +344,9 @@ export type DecisionKind = 'rule' | 'fact' | 'stale';
 
 /**
  * Where a scenario version's oracle lives (REQ-FMT-04 as amended in 1.70): `none`, `additions` (the former `true`:
- * hidden tests added in the hold-out) or `full` (the hold-out's inputs of REQ-FMT-04 and the oracle in the hold-out, the card alone public). The
- * published versions keep their `true` and `false`, which their scenario hash covers: they read as `additions` and
- * `none`.
+ * hidden tests added in the hold-out) or `full` (the hold-out's inputs of REQ-FMT-04 and the oracle in the hold-out,
+ * the card alone public). The published versions keep their `true` and `false`, which their scenario hash covers: they
+ * read as `additions` and `none`.
  */
 export const HOLDOUT_MODES = ['none', 'additions', 'full'] as const;
 
@@ -492,9 +492,9 @@ const CHECK_KINDS = [
 /**
  * The public card of a full hold-out version (REQ-FMT-04 as amended in 1.70 (a)): what the version is, each step's
  * number and one-line public description, the oracle's declarations by id and kind, and the digests of the held-out
- * content. No path, no prompt text and no literal: the hold-out's inputs (REQ-FMT-04) and the oracle lie in the hold-out at the
- * layout `src/scenario/held-out.ts` names. `holdout_digest` is optional here so that `bench scenario validate` can
- * print the values to copy into a card being built; it refuses a card without it.
+ * content. No path, no prompt text and no literal: the hold-out's inputs (REQ-FMT-04) and the oracle lie in the
+ * hold-out at the layout `src/scenario/held-out.ts` names. `holdout_digest` is optional here so that
+ * `bench scenario validate` can print the values to copy into a card being built; it refuses a card without it.
  */
 export const cardSchema = z.strictObject({
   id: z.string().regex(SCENARIO_ID, 'must look like S1, M2 or T0'),
@@ -721,8 +721,8 @@ export const TEST_KEY_SEPARATOR = ' > ';
 /**
  * What a full hold-out version holds besides a public one's (REQ-FMT-04 as amended in 1.70): where its held-out content
  * was read (`<hold-out>/scenarios/<id>/<version>/`), what of it was read (`card`: nothing, for the card-only commands;
- * `inputs`, the hold-out's inputs of REQ-FMT-04 only, for a run; `all` for validate and scoring), and its card's digests, absent from
- * a card being built.
+ * `inputs`, the hold-out's inputs of REQ-FMT-04 only, for a run; `all` for validate and scoring), and its card's
+ * digests, absent from a card being built.
  */
 export interface HeldOut {
   /**

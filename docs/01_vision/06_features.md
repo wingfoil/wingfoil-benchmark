@@ -210,7 +210,7 @@ phase. The IDs below are the candidates from the brief.
     characterization tests plus hidden tests, the regression rate per step a secondary metric, and an EvoScore-like
     score described but not computed before a calibration shows it separates the arms. F3.5 amended to match: the
     seed and step prompts of a fully held-out scenario are read by the run (REQ-CLI-10, REQ-RUN-02 as amended in
-    1.70), its oracle still by scoring only (the record of 1.8, kept as it was; 1.10 amends the wording). Source:
+    1.70), its oracle still by scoring only. Source:
     [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md)
     (experiment design 1.16, requirements 1.70).
 
