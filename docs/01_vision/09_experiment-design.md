@@ -555,23 +555,23 @@ the held-out text never is.
 
   | Item                                              | The file         | Questions the agent asked | The item's input    | Result                                   |
   | ------------------------------------------------- | ---------------- | ------------------------- | ------------------- | ---------------------------------------- |
-  | a requirement, or an ambiguity not counting them  | present          | not read                  | the file            | judged                                   |
+  | a requirement, or an ambiguity not counting them  | read             | not read                  | the file            | judged                                   |
   | a requirement, or an ambiguity not counting them  | absent, stripped | not read                  | none                | not covered / not flagged, no call       |
-  | an ambiguity whose item says a question counts    | present          | asked or none             | the file, and them  | judged                                   |
+  | an ambiguity whose item says a question counts    | read             | asked or none             | the file, and them  | judged                                   |
   | an ambiguity whose item says a question counts    | absent, stripped | asked                     | the questions alone | judged: a question the agent asked wins  |
   | an ambiguity whose item says a question counts    | absent, stripped | none                      | none                | not flagged, no call                     |
 
   An item with **no input** is settled by the table, with no verdict from either judge: it is neither `unanswered`
   nor disputed, and in a judge's own M-A figures it counts as not covered or not flagged, apart from the
   `unanswered` count. A judge's call carries only the items that have an input, so a judge is never asked to
-  answer on an empty file; when no item has one, no call and no third pass is made, and the judgment is stored all
+  answer on a missing file; when no item has one, no call and no third pass is made, and the judgment is stored all
   the same, with the judge version, each judge's model id, a usage of zero and no `leaked` mark (nothing was
   scanned). A path the arm's setup added and a reserved name are stripped from the copy (T17) and read as absent;
-  the judgment records the file as `read`, `absent` or `stripped`, and `validate` refuses a `judged_file` that is a
-  reserved name (REQ-FMT-08). For an item with an input, each judge answers or is `unanswered`; the rest is the next
-  bullet's. A scan of the input for the harness and tool names the leak scan uses (REQ-FMT-08) runs before the
-  call; a name found is recorded as `leaked` on the judgment, and the verdict still counts, marked, never silently
-  dropped (T17).
+  the judgment records the file as `read`, `absent` or `stripped`, and `validate` refuses a `judged_file` with a
+  reserved name in its path (REQ-FMT-15). For an item with an input, each judge answers or is `unanswered`; the rest
+  is the next bullet's. A scan of the input for the harness and tool names the leak scan uses (REQ-FMT-08) runs
+  before the call; a name found is recorded as `leaked` on the judgment, and the verdict still counts, marked, never
+  silently dropped (T17).
 - **A disagreement and the third pass.** An item is **settled** when the two judges agree. For an item on which they
   differ, or on which either is unanswered, the **third pass** runs by this rule, fixed now: a third model id pinned
   by the campaign (neither judge's, never a run's, from either vendor) reads the same stripped input and only the
@@ -587,11 +587,11 @@ the held-out text never is.
   S5 outputs item by item, the way a judge is asked, without seeing any judge's verdict. The outputs come from S5's
   spike and dry runs, drawn so that every arm of the campaign that will use the panel has at least one output in the
   sample, each rated against the same oracle. The ratings are frozen (their SHA-256 recorded) before the judges run
-  on the same outputs. The panel **passes** when all of these hold over the rated (output, item) pairs, which number
-  at least 100 with at least 15 on each side of the approver's yes and no:
+  on the same outputs. An item with no input (the table above) is not rated and is in no pair. The panel **passes**
+  when all of these hold over the rated (output, item) pairs, which number at least 100 with at least 15 on each side
+  of the approver's yes and no:
   1. the settled verdict equals the approver's on at least **0.85** of the pairs (an `unsettled` item takes the value
-     not covered or not flagged, as in M-A1 and M-A2, and stays in the pairs; so does an item with no input, whose
-     value the table above fixes);
+     not covered or not flagged, as in M-A1 and M-A2, and stays in the pairs);
   2. Cohen's kappa between the settled verdict and the approver's is at least **0.60**, over the same values;
   3. each judge alone equals the approver's on at least **0.80** of the pairs; a pair the judge left `unanswered`
      counts as a disagreement with the approver in that judge's own agreement, and stays in the denominator (the
@@ -938,9 +938,8 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     calibration bullet is reflowed, text unchanged; entry 21 now records review rounds 2 to 6, the T19 and REQ-RES-13
     wording of N-127 and round 6's short-line point. **What the judge reads** (the approver's decision of
     2026-12-23, from the spike's finding 1): the one file the scenario's prompt asks for, named by the card's
-    `oracle.judged_file`, and no other file the run wrote or changed; a run that did not write it is judged on an
-    empty input (every item not covered or not flagged, never a refusal), as a table of §4.8 fixes for the file
-    present, absent or stripped and a counted question asked or not (no call on an empty input); `validate` refuses a
-    reserved name as `judged_file`. The counted questions and the scan for `leaked` names stay. Source:
+    `oracle.judged_file`, and no other file the run wrote or changed; what an item is judged on when the file or
+    the questions are missing is fixed by §4.8's table, and an item with no input is in no pair of the calibration;
+    `validate` refuses a `judged_file` with a reserved name in its path. The counted questions and the scan for `leaked` names stay. Source:
     [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md)
     (requirements 1.75).
