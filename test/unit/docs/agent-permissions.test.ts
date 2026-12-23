@@ -2,7 +2,8 @@
 // the software projects (the approver's coordination keeps it; 100 rules on 2026-12-21) and this repository's extras;
 // .claude/settings.local.json holds only this machine's paths. The file is the sessions': since runner-1.2.31 a launch
 // passes --setting-sources user and reads none of it (task-216, dl-049), so what it denies is denied again, where the
-// runner's own lists leave it open, by permissions.deny in config/runner.yaml.
+// runner's own lists leave it open, by permissions.deny in config/runner.yaml or, for the verbs of USER_LEVEL, by the
+// approver's user settings.
 import { existsSync, readFileSync } from 'node:fs';
 
 import { pathToFileURL } from 'node:url';
@@ -148,6 +149,35 @@ function matchesBash(rule: string, command: string): boolean {
   return new RegExp(`^${pattern}$`, 's').test(command);
 }
 
+/** The words of a Bash rule, with a trailing `:*` written as ` *`. */
+const wordsOf = (rule: string) => (/^Bash\((.*)\)$/s.exec(rule)?.[1] ?? '').replace(/:\*$/, ' *');
+
+/** Whether some command may match both rules: the text before the first wildcard of one starts the other's. */
+function mayOverlap(rule: string, other: string): boolean {
+  const [a, b] = [rule, other].map((r) => `${wordsOf(r)} `.replace(/\*.*$/s, '')) as [string, string];
+  return a.startsWith(b) || b.startsWith(a);
+}
+
+/** Commands a Bash rule matches: its last wildcard as nothing, as more letters and as more words. */
+function examples(rule: string): string[] {
+  const text = wordsOf(rule);
+  const body = text.replace(/\*$/, '');
+  const ends = body === text ? [''] : ['', 'x', ' x'];
+  return ends.map((end) => (body.replaceAll('*', 'x') + end).replace(/ +/g, ' ').trim());
+}
+
+/** Whether a denial of the settings may leave a launch something open; in doubt, it does. */
+function leavesOpen(rule: string, allowed: string[], denied: string[]): boolean {
+  if (!rule.startsWith('Bash(')) {
+    // A file rule: the runner allows Edit, Write and Read everywhere, so it needs its own denial, by absolute path too
+    // (a rule without a leading slash is read from the folder of the launch).
+    const [, tool, path] = /^(\w+)\((?:\*\*\/)?(.*)\)$/.exec(rule) ?? [];
+    return !denied.includes(`${tool}(//**/${path})`);
+  }
+  if (!allowed.some((other) => other.startsWith('Bash(') && mayOverlap(rule, other))) return false;
+  return examples(rule).some((command) => !denied.some((other) => matchesBash(other, command)));
+}
+
 describe('what the settings deny a session is denied to a launched agent too (task-216, dl-049)', async () => {
   const runner = parse(readFileSync(repoPath('config', 'runner.yaml'), 'utf8')) as {
     permissions?: { extra?: string[]; extra_by_role?: Record<string, string[]>; deny?: string[] };
@@ -171,18 +201,7 @@ describe('what the settings deny a session is denied to a launched agent too (ta
     });
     const at = args.indexOf('--disallowedTools');
     const [allowed, denied] = [args.slice(1, at), args.slice(at + 1)];
-    const open = deny.filter((rule) => {
-      const text = /^Bash\((.*)\)$/s.exec(rule)?.[1];
-      // A file rule: the runner allows Edit, Write and Read everywhere, so it needs its own denial, by
-      // absolute path too (a rule without a leading slash is read from the folder of the launch).
-      if (text === undefined) {
-        const [, tool, path] = /^(\w+)\((?:\*\*\/)?(.*)\)$/.exec(rule) ?? [];
-        return !denied.includes(`${tool}(//**/${path})`);
-      }
-      const command = text.replaceAll('*', 'x').trim();
-      if (denied.some((other) => matchesBash(other, command))) return false;
-      return allowed.some((other) => matchesBash(other, command));
-    });
+    const open = deny.filter((rule) => leavesOpen(rule, allowed, denied));
     expect(open.filter((rule) => !USER_LEVEL.includes(rule))).toEqual([]);
   });
 
@@ -191,5 +210,20 @@ describe('what the settings deny a session is denied to a launched agent too (ta
     expect(matchesBash('Bash(npm run:*)', 'npm runner')).toBe(false);
     expect(matchesBash('Bash(git diff * --no-index*)', 'git diff --stat --no-index a b')).toBe(true);
     expect(matchesBash('Bash(git diff --no-index*)', 'git diff --stat')).toBe(false);
+  });
+
+  it.each([
+    ['Bash(git commit:*)', true],
+    ['Bash(git c*)', true],
+    ['Bash(git commit --no-verify*)', true],
+    ['Bash(git * --no-verify*)', true],
+    ['Bash(*--no-verify*)', true],
+    ['Bash(git push *)', false], // the runner denies it
+    ['Bash(gh release create *)', false], // no allow reaches it
+    ['WebFetch', true],
+    ['Edit(docs/memory/**)', true],
+  ])('judges %s: open %s', (rule, open) => {
+    const allowed = ['Bash(git commit:*)', 'Bash(npm run:*)', 'Edit', 'WebFetch'];
+    expect(leavesOpen(rule, allowed, ['Bash(git push:*)'])).toBe(open);
   });
 });
