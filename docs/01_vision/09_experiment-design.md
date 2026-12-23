@@ -551,9 +551,9 @@ the held-out text never is.
   every arm, named by the card's `oracle.judged_file` field, and no other file the run wrote or changed. When the run
   did not write that file, the judge reads an empty input and every item is not covered or not flagged: never a
   refusal and never a missing judgment. Where an ambiguity's item says that a question counts, it also reads the
-  questions the agent asked, each with the answers file's reply and no arm trace. A scan of that input for the harness and tool names
-  the leak scan uses (REQ-FMT-08) runs before the call; a name found is recorded as `leaked` on the judgment, and
-  the verdict still counts, marked, never silently dropped (T17).
+  questions the agent asked, each with the answers file's reply and no arm trace. A scan of that input for the
+  harness and tool names the leak scan uses (REQ-FMT-08) runs before the call; a name found is recorded as `leaked`
+  on the judgment, and the verdict still counts, marked, never silently dropped (T17).
 - **A disagreement and the third pass.** An item is **settled** when the two judges agree. For an item on which they
   differ, or on which either is unanswered, the **third pass** runs by this rule, fixed now: a third model id pinned
   by the campaign (neither judge's, never a run's, from either vendor) reads the same stripped input and only the
