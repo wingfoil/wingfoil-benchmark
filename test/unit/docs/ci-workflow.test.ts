@@ -8,7 +8,7 @@ import { parse } from 'yaml';
 
 import { repoPath } from '../../support/paths.js';
 
-type Step = { name?: string; run?: string; uses?: string; with?: Record<string, unknown> };
+type Step = { name?: string; run?: string; shell?: string; uses?: string; with?: Record<string, unknown> };
 type Job = {
   name?: string;
   needs?: string | string[];
@@ -66,6 +66,13 @@ describe('the CI workflow (task-205, dl-047 C)', () => {
     const dockerRuns = runs('docker').join('\n');
     expect(dockerRuns).toContain('BENCH_WINGFOIL_REPO=');
     expect(dockerRuns).toContain('BENCH_SPECKIT_REPO=');
+  });
+
+  it("runs the docker job as the runner's own user: no uid-1000 user, no custom shell (bug-070, task-209)", () => {
+    const steps = workflow.jobs?.docker?.steps ?? [];
+    expect(steps.filter((step) => step.shell !== undefined)).toEqual([]);
+    const body = steps.map((step) => `${step.name ?? ''}\n${step.run ?? ''}`).join('\n');
+    expect(body).not.toMatch(/useradd|usermod|uid-1000|as-uid|sudo/);
   });
 
   it('reads no secret, no hold-out and no machine path', () => {

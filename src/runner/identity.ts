@@ -27,3 +27,21 @@ export function agentIdentityFor(scenario: { readonly approver?: unknown }): { n
 export function hostUser(): string {
   return `${process.getuid?.() ?? 1000}:${process.getgid?.() ?? 1000}`;
 }
+
+/**
+ * The user a run's container executes as (REQ-RUN-02, bug-070): the host's ids, so that the agent writes the mounted
+ * workspace as the host's own user. Never root: the agent refuses its bypass mode as uid 0, and a run is always
+ * unprivileged, so a host that runs the benchmark as root gets this error instead of a privileged run.
+ */
+export function runUser(ids: { uid: number | undefined; gid: number | undefined } = currentIds()): string {
+  if (ids.uid === 0) {
+    throw new Error(
+      'A run executes as the host user, and the host user is root (uid 0): run the benchmark as an unprivileged user (REQ-RUN-02).',
+    );
+  }
+  return `${ids.uid ?? 1000}:${ids.gid ?? 1000}`;
+}
+
+function currentIds(): { uid: number | undefined; gid: number | undefined } {
+  return { uid: process.getuid?.(), gid: process.getgid?.() };
+}
