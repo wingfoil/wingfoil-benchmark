@@ -2,7 +2,7 @@
 id: task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count
 type: task
 title: "task-207's follow-ups: the calibration's sample size stated once, unanswered pairs in each judge's agreement, the page's unanswered count"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5, F4.6]
@@ -134,6 +134,12 @@ re-wrapped to the file's width, and touches nothing else. ED is `docs/01_vision/
 **Dropped, with the reason:** a warning when an arm's setup adds the `judged_file` path (the judgment stores the state
 `stripped`, and S5's card, task-212, picks a path no arm's setup adds); the new table's width (the markdown check
 passes).
+
+**Round 3 fix (developer).** The seven edits are applied as written on the branch, re-wrapped to 120 columns
+(versions stay 1.19 and 1.75): entry 23; REQ-SCO-20's acceptance, stored fields (the file's state, `no input`) and
+"even when it is empty"; an item with no input in no pair (§4.8 calibration sentence, condition 1, REQ-SCO-22,
+amendment 1.75's entry); `read` in the table; the reserved name in any part of the path (REQ-FMT-15, §4.8);
+"amended in 1.75" on REQ-SCO-21 and REQ-SCO-22. `npm run pre-review -- main` green. Nothing else changed.
 
 **Round 3 checks** that the seven edits are applied and nothing else changed. A finding outside them goes to a
 follow-up element and does not reject.
