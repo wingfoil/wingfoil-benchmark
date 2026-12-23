@@ -2,7 +2,7 @@
 id: task-216-runner-1.2.31-for-line-trunk-the-two-patches-their-digest-the-loop-that-waits-and-the-denies-a-launched-agent-no-longer-reads-from-the-project-s-settings-dl-049
 type: task
 title: "runner-1.2.31 for line trunk: the two patches, their digest, the loop that waits, and the denies a launched agent no longer reads from the project's settings (dl-049)"
-status: draft
+status: pending
 release: v0.4
 wave: W23
 features: []
