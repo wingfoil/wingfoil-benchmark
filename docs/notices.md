@@ -8,10 +8,14 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count -->
 ### N-141 · 2026-12-23 · trunk:task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count
 
-- **Status:** open
+- **Status:** closed 2026-12-23T22:23:27Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-23T22:07:48Z
 - **Line:** trunk
@@ -21,10 +25,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** 687968e6
 - **Evidence:** run task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count/review/3 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-141 --reason 'Approved work-item.approve@task:task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count at 687968e6: run task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count/review/3 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count -->
 ### N-140 · 2026-12-23 · trunk:task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count
