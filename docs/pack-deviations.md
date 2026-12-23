@@ -126,29 +126,28 @@ The runner's common files at `runner-1.2.31` (task-216, through dl-049; before i
 dl-048, `runner-1.2.26`, task-204 through dl-047, `runner-1.2.19`, task-196 through dl-046, `runner-1.2.16`, task-192
 through dl-045, `runner-1.2.13`, task-189 through dl-044, `runner-1.2.11`, task-183 through dl-041, `runner-1.2.6`,
 task-180 through dl-038, `runner-1.2.4`, task-178, and `runner-1.2.2`, task-177) are copied unchanged into
-`scripts/runner/`, `scripts/checks/` and `scripts/lib/`
-(manifest digest `sha256:b4a4edcb…43a727`, checked with
-`node scripts/runner/manifest.mjs --check --digest`); the machine file
-`scripts/setup/codex-apparmor.sh` and the Codex adapters are left out, as no line runs Codex. Prettier and ESLint ignore
-the copied folders: the manifest is their check, and an update is the runner's patch. `config/runner.yaml` launches
-`work-item` and `governance-evolution` (dl-048), never `campaign-cycle` or the release slot; the retired real-agent check is an optional step that no
+`scripts/runner/`, `scripts/checks/` and `scripts/lib/` (manifest digest `sha256:b4a4edcb…43a727`, checked with `node
+scripts/runner/manifest.mjs --check --digest`); the machine file `scripts/setup/codex-apparmor.sh` and the Codex
+adapters are left out, as no line runs Codex. Prettier and ESLint ignore the copied folders: the manifest is their
+check, and an update is the runner's patch. `config/runner.yaml` launches `work-item` and `governance-evolution`
+(dl-048), never `campaign-cycle` or the release slot; the retired real-agent check is an optional step that no
 `launch.optional` names, so the runner passes it over (dl-044, `test/unit/docs/runner-config.test.ts`). The copied
 `scripts/checks/` run only when a step binds them (`.wingfoil/workflows/bindings.yaml`, which this repository does not
 have yet). The runner signs as the tool's `team.agents` entry, `Claude Code` on the machine account, with the model in
-`AI-Model` (dl-048), which cannot approve; gates stay the approver's, through
-`gate.mjs`. Only the developer and the reviewer get tools beyond the shared list (`permissions.extra_by_role`: the
-developer `chmod +x` and WebFetch, the reviewer WebFetch), and the runner's denials apply after them. A launched agent
-does not read `.claude/settings.json` (`--setting-sources user`, runner-1.2.31): what that file denies a session and
-the runner's lists leave open is denied in `permissions.deny` (dl-049, `test/unit/docs/agent-permissions.test.ts`),
-except `memory amend`, `memory deprecate` and `workflow rekey` through `npm run`, which the approver's user settings
-deny. The approver starts the runner's own loop (`run.mjs --line trunk --watch`), which ends after `loop.max_hours` (8),
-when nothing is left to do, or on a run that stops on the home or the configuration; a halt, a notice that holds the
-whole line and a round that waits for the approver only make it sleep (dl-048, dl-049). The runner's journal lives in its state folder, outside the repository. `npm run test:runner` runs the runner's own
-tests, a stage of the full suites. The full suites before each review round and the tests before each integration run
-on the CI (`.github/workflows/ci.yml`, task-205, dl-047 C): the runner pushes the commit to its own ref
-`runner/ci/<line>/<element>` (`ci_push.allowed`) and waits for workflow `ci`, reading its runs with the token of
-`credentials.github_token_file`; the hold-out never reaches the CI. A commit pushed by hand to `task/**` as well gets
-a second run; the runner reads the newest run of the commit, and both test the same code.
+`AI-Model` (dl-048), which cannot approve; gates stay the approver's, through `gate.mjs`. Only the developer and the
+reviewer get tools beyond the shared list (`permissions.extra_by_role`: the developer `chmod +x` and WebFetch, the
+reviewer WebFetch), and the runner's denials apply after them. A launched agent does not read `.claude/settings.json`
+(`--setting-sources user`, runner-1.2.31): what that file denies a session and the runner's lists leave open is denied
+in `permissions.deny` (dl-049, `test/unit/docs/agent-permissions.test.ts`), except `memory amend`, `memory deprecate`
+and `workflow rekey` through `npm run`, which the approver's user settings deny. The approver starts the runner's own
+loop (`run.mjs --line trunk --watch`), which ends after `loop.max_hours` (8), when nothing is left to do, or on a run
+that stops on the home or the configuration; a halt, a notice that holds the whole line and a round that waits for the
+approver only make it sleep (dl-048, dl-049). The runner's journal lives in its state folder, outside the repository.
+`npm run test:runner` runs the runner's own tests, a stage of the full suites. The full suites before each review round
+and the tests before each integration run on the CI (`.github/workflows/ci.yml`, task-205, dl-047 C): the runner pushes
+the commit to its own ref `runner/ci/<line>/<element>` (`ci_push.allowed`) and waits for workflow `ci`, reading its
+runs with the token of `credentials.github_token_file`; the hold-out never reaches the CI. A commit pushed by hand to
+`task/**` as well gets a second run; the runner reads the newest run of the commit, and both test the same code.
 
 ## Left out on purpose
 

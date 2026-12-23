@@ -92,8 +92,8 @@ task-215 wait for it.
   and without `-s`; the test lists them.
 - **AC9, so far.** `test/unit/docs` and the traceability tests: 111 passed; Prettier, ESLint on the changed tests,
   `npm run -s typecheck` and `scripts/checks/governance-valid.mjs` clean.
-- **Not done yet, at the build's end.** AC7 (the live check), AC8 (`--check-config`, the approver's), the full suites on the CI, the
-  independent review, AC10.
+- **Not done yet, at the build's end.** AC7 (the live check), AC8 (`--check-config`, the approver's), the full suites
+  on the CI, the independent review, AC10.
 
 ### AC7, the live check (2026-12-23, one launch, with the approver's consent)
 
@@ -102,12 +102,12 @@ Claude Code 2.1.355 on `claude-sonnet-5-5`, in a throwaway repository of dummy f
 folder outside the worktree. The approver's user settings hold none of the rules tried, so the refusals are
 `config/runner.yaml`'s. 14 turns, 9 refusals:
 
-- **Refused**, in the worktree and by absolute path in the other folder: `Read` of `config/runner.local.yaml`, `Write` of
-  a new file and `Edit` of a file under `scripts/runner/`. Refused too: `npm run publish`, `git diff --no-index`,
+- **Refused**, in the worktree and by absolute path in the other folder: `Read` of `config/runner.local.yaml`, `Write`
+  of a new file and `Edit` of a file under `scripts/runner/`. Refused too: `npm run publish`, `git diff --no-index`,
   `git commit --amend`. No dummy value reached the output, and the files were unchanged.
 - **Allowed**, as controls: `Read` of a plain file in both folders, `Write` of a file in the worktree, `git status`.
 
-### Review round 1 (2026-12-23, an independent read-only agent on a throwaway clone at 29a74645): changes requested, no blocker
+### Review round 1 (2026-12-23, an independent read-only agent at 29a74645): changes requested, no blocker
 
 1. **should-fix, what ends the loop.** The comment of `config/runner.yaml` and D8 said that it ends only at `max_hours`,
    `--max-steps` or the stop file. `watchNext` also ends it when nothing is left to do and on a run that exits 2 or 3,
