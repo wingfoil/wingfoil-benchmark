@@ -123,11 +123,16 @@ const QUESTION_STEPS = {
 
 describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24)", () => {
   it("@F6.5 A question matching an entry gets the entry's reply, recorded with the entry's id", async () => {
-    const run = await runHX({ ...ANSWERS, entries: [ANSWERS.entries[0], ANSWERS.entries[2]] }, QUESTION_STEPS);
+    const run = await runHX(
+      { ...ANSWERS, entries: [ANSWERS.entries[0], ANSWERS.entries[2]] },
+      QUESTION_STEPS,
+    );
     expect(run.issues).toEqual([]);
     // The one entry matches (case-insensitively); the other does not, and the default is not added
     expect(run.resumes.map((resume) => [resume.step, resume.reply])).toEqual([[1, QUESTION_REPLY]]);
-    expect(run.record.interventions).toEqual([{ step: 1, kind: 'question', reply: HELD_OUT, entries: ['db'] }]);
+    expect(run.record.interventions).toEqual([
+      { step: 1, kind: 'question', reply: HELD_OUT, entries: ['db'] },
+    ]);
     // No second model: the run called the agent's two steps and one resume, nothing else
     expect(run.sessions()).toBe(2);
   });

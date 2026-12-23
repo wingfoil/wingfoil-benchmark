@@ -34,7 +34,10 @@ describe('the answers file rule (task-211, task-215, REQ-RUN-24)', () => {
   });
 
   it('answers with the default alone when no phrase is in the question, whatever the question', () => {
-    expect(answerFromFile('Which colour?', ANSWERS)).toEqual({ reply: ANSWERS.default, entries: ['default'] });
+    expect(answerFromFile('Which colour?', ANSWERS)).toEqual({
+      reply: ANSWERS.default,
+      entries: ['default'],
+    });
     expect(answerFromFile('', ANSWERS)).toEqual({ reply: ANSWERS.default, entries: ['default'] });
     expect(answerFromFile('anything', { entries: [], default: 'Only this.' })).toEqual({
       reply: 'Only this.',
