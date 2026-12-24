@@ -34,7 +34,62 @@ function recording(model: string): JudgeClient & { requests: JudgeRequest[] } {
   };
 }
 
-function fixture(over: { calibrated?: boolean; runs?: number; ceilingEur?: number } = {}) {
+/** The pin of the campaign, and a scenario directory whose calibration of `j1` was made with `models`. */
+export const PIN = {
+  version: 'j1',
+  panel: [
+    { vendor: 'anthropic', model: 'judge-a' },
+    { vendor: 'openai', model: 'judge-b' },
+  ],
+  third: { vendor: 'anthropic', model: 'judge-c' },
+} as const;
+
+export function calibratedScenario(
+  dir: string,
+  over: { result?: 'passed' | 'failed' | 'none'; models?: readonly [string, string, string] } = {},
+): string {
+  const scenarioDir = join(dir, 'scenarios', 'S5', '1.0');
+  if (over.result === 'none') return scenarioDir;
+  const models = over.models ?? ['judge-a', 'judge-b', 'judge-c'];
+  const where = join(scenarioDir, 'calibration', 'j1');
+  mkdirSync(where, { recursive: true });
+  writeFileSync(
+    join(where, 'result.json'),
+    JSON.stringify({
+      judge_version: 'j1',
+      result: over.result ?? 'passed',
+      judges: [{ model: models[0] }, { model: models[1] }],
+      third: { model: models[2] },
+    }),
+  );
+  writeFileSync(
+    join(where, 'sample.yaml'),
+    [
+      'judge:',
+      '  panel:',
+      `    - { vendor: anthropic, model: ${models[0]} }`,
+      `    - { vendor: openai, model: ${models[1]} }`,
+      `  third: { vendor: anthropic, model: ${models[2]} }`,
+      'runs:',
+      '  - { execution: abcdef012345/1, run: baseline/m/r1 }',
+      'ceiling_eur: 5',
+      'element: task-900-the-calibration',
+      '',
+    ].join('\n'),
+  );
+  return scenarioDir;
+}
+
+function fixture(
+  over: {
+    calibrated?: 'passed' | 'failed' | 'none';
+    models?: readonly [string, string, string];
+    consent?: boolean;
+    runs?: number;
+    ceilingEur?: number;
+    file?: { state: 'read' | 'absent'; content?: string };
+  } = {},
+) {
   const dir = tempDir('bench-judge-cli-');
   const clients = {
     panel: [recording('judge-a'), recording('judge-b')] as const,
@@ -48,14 +103,20 @@ function fixture(over: { calibrated?: boolean; runs?: number; ceilingEur?: numbe
       runDir,
       expected: [{ id: 'R1', kind: 'requirement' as const, text: 'A requirement.' }],
       ambiguities: [{ id: 'A1', kind: 'ambiguity' as const, questionCounts: false, text: 'An ambiguity.' }],
-      file: { state: 'read' as const, content: 'the output' },
+      file: over.file ?? { state: 'read' as const, content: 'the output' },
       questions: [],
       leakNames: [],
     };
   });
+  const scenarioDir = calibratedScenario(dir, {
+    result: over.calibrated ?? 'passed',
+    ...(over.models === undefined ? {} : { models: over.models }),
+  });
   const plan: JudgePlan = {
-    version: 'j1',
-    calibrated: over.calibrated ?? true,
+    judge: PIN,
+    scenarios: [{ id: 'S5', version: '1.0', dir: scenarioDir }],
+    element: 'campaign abcdef012345',
+    consent: over.consent ?? true,
     ceilingEur: over.ceilingEur ?? 100,
     runs,
   };
@@ -85,8 +146,49 @@ describe('scenarios.feature, bench judge (REQ-CLI-15)', () => {
     expect(f.calls()).toBe(0);
     expect(f.out.join('')).toContain('S5@1.0 baseline m r1');
     expect(f.out.join('')).toContain('2 items');
-    expect(f.out.join('')).toMatch(/up to 3 calls/);
+    // The inputs' sizes (REQ-CLI-15): the characters each run's items are sent with, and the most calls it makes
+    expect(f.out.join('')).toMatch(/2 with an input of \d+ characters/);
+    expect(f.out.join('')).toMatch(/up to 6 calls/);
     expect(readdirSync(f.runs[0]?.runDir ?? '')).toEqual([]);
+  });
+
+  it('@F4.6 A run with no input is listed as no call, not as up to six', async () => {
+    const f = fixture({ file: { state: 'absent' } });
+    const code = await judgeCommand(['abcdef012345/1', '--dry'], f.io, f.ports, f.dir);
+    expect(code).toBe(0);
+    expect(f.out.join('')).toContain('no call');
+    expect(f.out.join('')).not.toMatch(/up to \d+ calls/);
+  });
+
+  it('@F4.6 A campaign with no recorded consent is refused before any call, naming it', async () => {
+    const f = fixture({ consent: false });
+    const code = await judgeCommand(['abcdef012345/1', '--allow-spending'], f.io, f.ports, f.dir);
+    expect(code).toBe(1);
+    expect(f.err.join('')).toContain('campaign abcdef012345');
+    expect(f.err.join('')).toContain('consent');
+    expect(f.calls()).toBe(0);
+  });
+
+  it('@F4.6 A same-named judge version calibrated with other models is refused before any call', async () => {
+    const f = fixture({ models: ['judge-a', 'judge-b', 'older-third'] });
+    const code = await judgeCommand(['abcdef012345/1', '--allow-spending'], f.io, f.ports, f.dir);
+    expect(code).toBe(1);
+    expect(f.err.join('')).toContain('older-third');
+    expect(f.calls()).toBe(0);
+  });
+
+  it('@F4.6 A stopped judgment keeps what it spent in a file beside the run, which is not a judgment', async () => {
+    const f = fixture({ ceilingEur: 0.5 });
+    const code = await judgeCommand(['abcdef012345/1', '--allow-spending'], f.io, f.ports, f.dir);
+    expect(code).toBe(1);
+    // The first judge spent the ceiling: the second was not called, and nothing is scored from the stopped one
+    expect(f.calls()).toBe(1);
+    expect(readdirSync(f.runs[0]?.runDir ?? '')).toEqual(['judgment.stopped']);
+    const stopped = JSON.parse(readFileSync(join(f.runs[0]?.runDir ?? '', 'judgment.stopped'), 'utf8')) as {
+      usage: unknown[];
+    };
+    expect(stopped.usage).toHaveLength(1);
+    expect(f.err.join('')).toContain('0.5');
   });
 
   it('@F4.6 A judgment is written for each run that has none and a run that has one is left', async () => {
@@ -114,7 +216,7 @@ describe('scenarios.feature, bench judge (REQ-CLI-15)', () => {
   });
 
   it('@F4.6 A judge version with no passed calibration is refused before any call, naming it', async () => {
-    const f = fixture({ calibrated: false });
+    const f = fixture({ calibrated: 'none' });
     const code = await judgeCommand(['abcdef012345/1', '--allow-spending'], f.io, f.ports, f.dir);
     expect(code).toBe(1);
     expect(f.err.join('')).toContain("'j1'");
@@ -153,6 +255,7 @@ describe('scoring.feature, bench judge calibrate (REQ-CLI-15, REQ-SCO-22)', () =
       JSON.stringify({
         judge_version: 'j1',
         judges: [{ model: 'judge-a' }, { model: 'judge-b' }],
+        third: { model: 'judge-c' },
         items: [{ id: 'R1', kind: 'requirement', verdicts: ['covered', 'covered'], settled: 'covered' }],
       }),
     );

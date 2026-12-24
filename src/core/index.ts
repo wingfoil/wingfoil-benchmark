@@ -73,6 +73,7 @@ export {
   EFFORT_LEVELS,
   effortRefusal,
   harnessCoverage,
+  JUDGE_VERSION,
   judgePinIssues,
   judgeSchema,
   REGISTRY_PACKAGES,

@@ -106,9 +106,8 @@ function idsOf(models: string): string {
 }
 
 /** The models `result.json` records, in the form of {@link idsOf}: a judgment holds the ids, never the vendors. */
-function recordedModels(record: { judges?: unknown; third?: unknown }): string | undefined {
-  const judges = record.judges;
-  const third = record.third as { model?: unknown } | undefined;
+function recordedModels(record: object): string | undefined {
+  const { judges, third } = record as { judges?: unknown; third?: { model?: unknown } };
   if (!Array.isArray(judges) || judges.length !== 2 || typeof third?.model !== 'string') return undefined;
   const models = judges.map((entry: { model?: unknown }) => entry.model);
   return models.every((model) => typeof model === 'string')

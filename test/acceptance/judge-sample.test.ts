@@ -16,6 +16,17 @@ import { tempDir } from '../support/scenario-fixture.js';
 
 const DIGEST = 'a'.repeat(64);
 
+function pinOf(version: string) {
+  return {
+    version,
+    panel: [
+      { vendor: 'anthropic', model: 'judge-a' },
+      { vendor: 'openai', model: 'judge-b' },
+    ] as const,
+    third: { vendor: 'anthropic', model: 'judge-c' },
+  } as const;
+}
+
 function recording(model: string, cost = 0.5): JudgeClient & { requests: JudgeRequest[] } {
   const requests: JudgeRequest[] = [];
   return {
@@ -177,7 +188,8 @@ describe('scenarios.feature, bench judge sample (REQ-CLI-15)', () => {
     expect(f.calls()).toBe(0);
     expect(f.out.join('')).toContain('S5@1.0 baseline m r1');
     expect(f.out.join('')).toContain('2 items');
-    expect(f.out.join('')).toMatch(/up to 3 calls/);
+    expect(f.out.join('')).toMatch(/up to 6 calls/);
+    expect(f.out.join('')).toMatch(/2 with an input of \d+ characters/);
     expect(readdirSync(join(f.dir, 'run-0'))).toEqual([]);
     expect(() => readdirSync(f.judgmentsDir)).toThrow();
   });
@@ -216,7 +228,14 @@ describe('scenarios.feature, bench judge sample (REQ-CLI-15)', () => {
       ...f.ports,
       plan: () => ({
         ok: true,
-        value: { version: 'j2', calibrated: false, ceilingEur: 10, runs: [] },
+        value: {
+          judge: { ...pinOf('j2') },
+          scenarios: [{ id: 'S5', version: '1.0', dir: join(f.dir, 'no-calibration') }],
+          element: 'campaign abcdef012345',
+          consent: true,
+          ceilingEur: 10,
+          runs: [],
+        },
       }),
     };
     const code = await judgeCommand(['abcdef012345/1', '--allow-spending'], f.io, ports, f.dir);

@@ -20,17 +20,29 @@ export function judgeGateIssues(
   scenarios: readonly GatedScenario[],
 ): Issue[] {
   if (judge === undefined) return [];
-  return scenarios
-    .filter((scenario) => scenario.oracle.expected.length + scenario.oracle.ambiguities.length > 0)
-    .flatMap((scenario): Issue[] => {
-      const gate = calibrationGate(scenario.dir, judge);
-      return gate.calibrated
-        ? []
-        : [
-            {
-              path: 'judge.version',
-              message: `${scenario.id}@${scenario.version} ${gate.reason} (REQ-SCO-22): its judged figures would be not calibrated`,
-            },
-          ];
-    });
+  return gateIssues(
+    judge,
+    scenarios.filter((scenario) => scenario.oracle.expected.length + scenario.oracle.ambiguities.length > 0),
+  );
+}
+
+/**
+ * The gate for the scenarios given, whatever their items: the one computation `campaign validate` and `bench judge` share,
+ * from `calibrationGate` and the files of each scenario's directory, never from a port.
+ */
+export function gateIssues(
+  judge: PinnedJudge,
+  scenarios: readonly { readonly id: string; readonly version: string; readonly dir: string }[],
+): Issue[] {
+  return scenarios.flatMap((scenario): Issue[] => {
+    const gate = calibrationGate(scenario.dir, judge);
+    return gate.calibrated
+      ? []
+      : [
+          {
+            path: 'judge.version',
+            message: `${scenario.id}@${scenario.version} ${gate.reason} (REQ-SCO-22): its judged figures would be not calibrated`,
+          },
+        ];
+  });
 }

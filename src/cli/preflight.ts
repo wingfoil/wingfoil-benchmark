@@ -157,7 +157,8 @@ export type BenchCommand =
   | 'cost-components'
   | 'images prune'
   | 'judge'
-  | 'judge calibrate';
+  | 'judge calibrate'
+  | 'judge sample';
 
 /**
  * One row of what a machine provides through a variable (bug-014): the variable, what it names (`kind`, as `validate`

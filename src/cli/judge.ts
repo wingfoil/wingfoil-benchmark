@@ -1,20 +1,18 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { canonicalJson } from '../core/index.js';
-import type { Issue, JudgedItem, Result } from '../core/index.js';
-import { calibrate, judgeRun, writeJudgment } from '../scoring/index.js';
-import type {
-  AskedQuestion,
-  CalibrationJudgment,
-  JudgeClient,
-  JudgedFile,
-  RatedJudgment,
-} from '../scoring/index.js';
+import { canonicalJson, JUDGE_VERSION } from '../core/index.js';
+import type { Issue, Result } from '../core/index.js';
+import { calibrate, writeJudgment } from '../scoring/index.js';
+import type { CalibrationJudgment, PinnedJudge, RatedJudgment } from '../scoring/index.js';
 
+import { gateIssues } from './judge-gate.js';
+import { judgeRuns, keepStopped, listDry, spendingIssues } from './judge-shared.js';
+import type { JudgeClients, JudgedRun } from './judge-shared.js';
 import { sampleCommand } from './judge-sample.js';
 import type { SampleClients, SamplePlan } from './judge-sample.js';
-import { HOLDOUT_OPTION } from './scenario.js';
+import { variableValue } from './preflight.js';
+import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
 import { EXIT, report, SPENDING_FLAG, USAGE } from './shared.js';
 import type { Io } from './shared.js';
 
@@ -26,21 +24,19 @@ import type { Io } from './shared.js';
  */
 
 /** One run to judge, with what its judgment is made from. */
-export interface JudgeRunPlan {
-  readonly label: string;
+export interface JudgeRunPlan extends JudgedRun {
   readonly runDir: string;
-  readonly expected: readonly JudgedItem[];
-  readonly ambiguities: readonly JudgedItem[];
-  readonly file: JudgedFile;
-  readonly questions: readonly AskedQuestion[];
-  readonly leakNames: readonly string[];
 }
 
-/** What an execution asks of the judge: the pinned version, whether it is calibrated, the ceiling and the runs. */
+/** What an execution asks of the judge: the campaign's pin, the scenarios it gates, the consent, the ceiling and the runs. */
 export interface JudgePlan {
-  readonly version: string;
-  /** Whether the judge version has a `passed` calibration (REQ-SCO-22's gate). */
-  readonly calibrated: boolean;
+  /** The campaign's judge pin: its version and models, which the gate compares with the calibration's. */
+  readonly judge: PinnedJudge;
+  /** The scenario versions with items to judge, and their directories (`scenarios/<id>/<version>`). */
+  readonly scenarios: readonly { readonly id: string; readonly version: string; readonly dir: string }[];
+  /** The element (REQ-CLI-03) whose spending gate covers the judging, and whether it is past that gate. */
+  readonly element: string;
+  readonly consent: boolean;
   /** The ceiling of the judgments' cost, in euros (the campaign's budget, REQ-CLI-03). */
   readonly ceilingEur: number;
   readonly runs: readonly JudgeRunPlan[];
@@ -50,10 +46,7 @@ export interface JudgePlan {
 export interface JudgePorts {
   readonly plan: (target: string, holdout: string | undefined) => Result<JudgePlan>;
   /** The judge clients; absent, `judge` refuses before any call. `calibrate` never uses them. */
-  readonly clients?: (plan: JudgePlan) => {
-    readonly panel: readonly [JudgeClient, JudgeClient];
-    readonly third: JudgeClient;
-  };
+  readonly clients?: (plan: JudgePlan) => JudgeClients;
   /** `bench judge sample`: the plan of a calibration's sample, and the clients that judge it. */
   readonly sample?: (scenario: string, judgeVersion: string, holdout: string) => Result<SamplePlan>;
   readonly sampleClients?: (plan: SamplePlan) => SampleClients;
@@ -61,9 +54,6 @@ export interface JudgePorts {
 
 const TARGET = /^[0-9a-f]{12}\/[1-9]\d*$/;
 const SCENARIO_TARGET = /^([A-Za-z0-9]+)@(\d+\.\d+)$/;
-
-/** The calls a run's judgment makes at most: the two judges, one repeat each, the third pass and its repeat. */
-const MOST_CALLS = 3;
 
 const JUDGMENT = /^judgment(?:-\d+)?\.json$/;
 
@@ -112,94 +102,70 @@ export async function judgeCommand(
     return EXIT.usage;
   }
   // The guard comes first: nothing is read, and no judge is called, without the maintainer's consent (dl-022).
-  if (!args.allowSpending && !args.dry) {
-    return report(
-      [
-        {
-          path: 'judge',
-          message: `judging spends money on the vendors' models: pass ${SPENDING_FLAG} (or --dry to list the calls)`,
-        },
-      ],
-      io,
-    );
-  }
+  const unflagged = spendingIssues('judge', args);
+  if (unflagged.length > 0) return report(unflagged, io);
   if (ports.plan === undefined) {
     return report([{ path: 'judge', message: 'no judge client is configured' }], io);
   }
   const planned = ports.plan(args.target, args.holdout);
   if (!planned.ok) return report(planned.issues, io);
   const plan = planned.value;
+  const unconsented = spendingIssues('judge', args, plan);
+  if (unconsented.length > 0) return report(unconsented, io);
   const todo = plan.runs.filter((run) => !hasJudgment(run.runDir));
-  if (args.dry) {
-    for (const run of todo) {
-      const inputs = [...run.expected, ...run.ambiguities].length;
-      io.stdout(`${run.label}: ${inputs} items, judged file ${run.file.state}, up to ${MOST_CALLS} calls\n`);
-    }
-    io.stdout(`${todo.length} run${todo.length === 1 ? '' : 's'} to judge, no call made\n`);
-    return EXIT.ok;
-  }
-  if (!plan.calibrated) {
-    return report(
-      [
-        {
-          path: 'judge.version',
-          message: `'${plan.version}' has no passed calibration (REQ-SCO-22): its judged figures are not calibrated`,
-        },
-      ],
-      io,
-    );
-  }
+  if (args.dry) return listDry(todo, io);
+  // REQ-SCO-22's gate, from the calibration's own files: the version's name alone is not enough (the models are compared).
+  const ungated = gateIssues(plan.judge, plan.scenarios);
+  if (ungated.length > 0) return report(ungated, io);
   if (ports.clients === undefined) {
     return report(
       [{ path: 'judge', message: 'no judge client is configured: the real clients are the approver’s' }],
       io,
     );
   }
-  const clients = ports.clients(plan);
-  let spent = 0;
-  for (const run of todo) {
-    const remaining = plan.ceilingEur - spent;
-    if (remaining <= 0) {
-      return report(
-        [{ path: run.label, message: `not judged: the ceiling of ${plan.ceilingEur} EUR is spent` }],
-        io,
-      );
-    }
-    const judgment = await judgeRun({
-      version: plan.version,
-      expected: run.expected,
-      ambiguities: run.ambiguities,
-      file: run.file,
-      questions: run.questions,
-      leakNames: run.leakNames,
-      panel: clients.panel,
-      third: clients.third,
-      ceilingEur: remaining,
-    });
-    spent += judgment.usage.reduce((sum, entry) => sum + entry.usage.cost_eur, 0);
-    if (judgment.stopped !== undefined) {
-      return report(
-        [{ path: run.label, message: `not judged: the ceiling of ${plan.ceilingEur} EUR stopped it` }],
-        io,
-      );
-    }
-    const name = writeJudgment(run.runDir, judgment);
-    io.stdout(`${run.label}: ${name}\n`);
-  }
-  return EXIT.ok;
+  return judgeRuns(
+    todo,
+    { version: plan.judge.version, ceilingEur: plan.ceilingEur, clients: ports.clients(plan) },
+    {
+      write: (run, judgment) => writeJudgment(run.runDir, judgment),
+      keep: (run, judgment) => keepStopped(run.runDir, 'judgment', judgment),
+    },
+    io,
+  );
+}
+
+/** Whether `value` holds what the calibration reads of a judgment: the two judges, the third and the items. */
+function isJudgment(value: unknown): value is CalibrationJudgment {
+  const judgment = value as Partial<CalibrationJudgment> | null;
+  return (
+    typeof judgment === 'object' &&
+    judgment !== null &&
+    typeof judgment.judge_version === 'string' &&
+    Array.isArray(judgment.judges) &&
+    judgment.judges.length === 2 &&
+    judgment.judges.every((judge) => typeof judge?.model === 'string') &&
+    typeof judgment.third?.model === 'string' &&
+    Array.isArray(judgment.items)
+  );
 }
 
 /**
  * `bench judge calibrate <id>@<version> <judge-version> [--holdout <path>]` (REQ-SCO-22): the record computed from the
  * ratings and the judgments of the sample, held out under `<holdout>/<id>/<version>/calibration/<judge-version>/`, and
  * the recorded digest in the scenario's own `calibration/<judge-version>/ratings.sha256`; `result.json` is written
- * beside the digest. No judge is called.
+ * beside the digest. The hold-out is the option's, or the variable's as for the other commands. No judge is called.
  */
 function calibrateCommand(argv: readonly string[], io: Io, root: string): number {
   const [scenario, judgeVersion, ...rest] = argv;
   const match = scenario === undefined ? null : SCENARIO_TARGET.exec(scenario);
-  const holdout = rest[0] === HOLDOUT_OPTION && rest.length === 2 ? rest[1] : undefined;
-  if (match === null || judgeVersion === undefined || holdout === undefined) {
+  const option = rest[0] === HOLDOUT_OPTION && rest.length === 2 ? rest[1] : undefined;
+  const holdout = rest.length === 0 ? variableValue(HOLDOUT_VARIABLE) : option;
+  // The version names a directory: a path never fits it.
+  if (match === null || judgeVersion === undefined || !JUDGE_VERSION.test(judgeVersion)) {
+    io.stderr(USAGE);
+    return EXIT.usage;
+  }
+  if (holdout === undefined) {
     io.stderr(USAGE);
     return EXIT.usage;
   }
@@ -222,8 +188,9 @@ function calibrateCommand(argv: readonly string[], io: Io, root: string): number
       .filter((file) => file.endsWith('.json'))
       .sort()) {
       try {
-        const judgment = JSON.parse(readFileSync(join(judgmentsDir, name), 'utf8')) as CalibrationJudgment;
-        judgments.push({ run: name.replace(/\.json$/, ''), judgment });
+        const judgment: unknown = JSON.parse(readFileSync(join(judgmentsDir, name), 'utf8'));
+        if (isJudgment(judgment)) judgments.push({ run: name.replace(/\.json$/, ''), judgment });
+        else issues.push({ path: `judgments/${name}`, message: 'is not a judgment' });
       } catch {
         issues.push({ path: `judgments/${name}`, message: 'is not a JSON file' });
       }
