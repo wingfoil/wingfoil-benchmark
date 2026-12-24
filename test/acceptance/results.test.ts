@@ -1309,6 +1309,112 @@ describe("results.feature, S7's metrics on D's page (task-198, requirements 1.70
   });
 });
 
+describe("results.feature, S5's page and the judge's figures (task-213, requirements 1.80, REQ-RES-13)", () => {
+  /** TD's groups given S5's figures as `bench score` aggregates them: the wingfoil arm calibrated, the others not. */
+  async function pageWith(over: { notJudged?: boolean } = {}): Promise<string> {
+    const { root, executionDir } = await siteExecution();
+    const file = join(executionDir, 'aggregate.json');
+    const aggregate = JSON.parse(readFileSync(file, 'utf8')) as {
+      groups: { scenario: string; arm: string; runs: string[]; metrics: Record<string, unknown> }[];
+    };
+    for (const group of aggregate.groups.filter((candidate) => candidate.scenario === 'TD')) {
+      const value = <T>(values: T[]) => ({
+        n: values.length,
+        runs: group.runs.slice(0, values.length),
+        values,
+      });
+      const share = (passed: number) => ({ share: value([{ passed, total: 2 }]), unsettled: 1 });
+      group.metrics.m_a =
+        group.arm === 'wingfoil'
+          ? {
+              judge_version: 'j1',
+              not_judged: [],
+              not_calibrated: [],
+              m_a1: share(1),
+              m_a2: share(2),
+              m_a3: value([3]),
+              disputed: value([{ passed: 1, total: 4 }]),
+              judges: [
+                {
+                  model: 'judge-a',
+                  shares_vendor: true,
+                  m_a1: value([{ passed: 1, total: 2 }]),
+                  m_a2: value([{ passed: 2, total: 2 }]),
+                  unanswered: 2,
+                },
+                {
+                  model: 'judge-b',
+                  shares_vendor: false,
+                  m_a1: value([{ passed: 2, total: 2 }]),
+                  m_a2: value([{ passed: 1, total: 2 }]),
+                  unanswered: 0,
+                },
+              ],
+            }
+          : over.notJudged === true
+            ? { not_judged: group.runs, not_calibrated: [], m_a3: value([0]), judges: [] }
+            : {
+                judge_version: 'j1',
+                not_judged: [],
+                not_calibrated: group.runs,
+                m_a3: value([1]),
+                judges: [],
+              };
+    }
+    writeFileSync(file, JSON.stringify(aggregate));
+    const built = await benchSite(root, 'site', 'build', EXECUTION);
+    expect(built.code, built.stderr).toBe(0);
+    return readFileSync(join(root, 'site', 'abcdef012345', '1', 'category-d.html'), 'utf8');
+  }
+
+  it("@F6.5 S5's page shows the settled figures with their counts, M-A3, the disputed share and the judge version per arm", async () => {
+    const page = await pageWith();
+    expect(page).toContain('M-A1: the expected requirements covered');
+    expect(page).toContain('1/2 (n = 1), 1 unsettled counted as not covered');
+    expect(page).toContain('M-A2: the ambiguities flagged');
+    expect(page).toContain('2/2 (n = 1), 1 unsettled counted as not flagged');
+    expect(page).toContain('M-A3: the questions put to the approver');
+    expect(page).toContain('3 (n = 1)');
+    expect(page).toContain('Disputed items');
+    expect(page).toContain('1/4 (n = 1)');
+    expect(page).toContain('judge version j1, calibrated');
+    // No item's text, verdict or reason
+    expect(page).not.toMatch(/(?<![-\w])(R1|R2|A1|A2)(?!\w)/);
+  });
+
+  it("@F6.5 Each judge's figures are shown apart with its unanswered items, the judge of the run's vendor marked", async () => {
+    const page = await pageWith();
+    expect(page).toContain('judge-a (shares the run&#39;s vendor)');
+    expect(page).toMatch(/judge-a[^<]*M-A1 1\/2[^<]*M-A2 2\/2[^<]*2 unanswered/);
+    expect(page).toMatch(/judge-b: M-A1 2\/2[^<]*M-A2 1\/2[^<]*0 unanswered/);
+    expect(page).not.toContain('judge-b (shares');
+  });
+
+  it('@F6.5 A judged value whose judge version is not calibrated is shown as not calibrated, a run with no judgment as not judged', async () => {
+    const page = await pageWith();
+    expect(page).toContain('not calibrated');
+    expect(page).toMatch(/baseline[^<]*: M-A1 and M-A2 not calibrated/);
+    const unjudged = await pageWith({ notJudged: true });
+    expect(unjudged).toMatch(/baseline[^<]*: M-A1 and M-A2 not judged/);
+  });
+
+  it("@F6.5 The method page states the judge's panel, its blindness, its third-pass rule and the thresholds", () => {
+    const method = readFileSync(repoPath('site-content/method.md'), 'utf8');
+    expect(method).toContain('blind rubric judge');
+    expect(method).toContain('third pass');
+    expect(method).toContain('one Anthropic and one OpenAI');
+    expect(method).toContain('kappa');
+  });
+
+  it('@F6.5 The page of a scenario with no judged items shows no S5 figure', async () => {
+    const { root } = await siteExecution();
+    const built = await benchSite(root, 'site', 'build', EXECUTION);
+    expect(built.code, built.stderr).toBe(0);
+    const page = readFileSync(join(root, 'site', 'abcdef012345', '1', 'category-d.html'), 'utf8');
+    expect(page).not.toContain('M-A1');
+  });
+});
+
 describe("results.feature, the comparison of S7's metrics with the baseline (task-203, requirements 1.70)", () => {
   /** TD's two groups given S7's metrics, the wingfoil arm's figures from `arm`, the baseline's from `base`. */
   async function builtWith(declare: boolean): Promise<string> {

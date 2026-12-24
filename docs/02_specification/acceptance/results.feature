@@ -258,3 +258,34 @@ Feature: Stored results, run detail, finding notes and the published site
     Given two scored runs of a full hold-out version whose stale rule one run revised and the other kept
     When the site is built
     Then F's page shows the decisions held by kind, with the card's ids, in counts
+
+  # task-213 (requirements 1.80, REQ-RES-13): S5's page and the judge's figures
+  @F6.5 @F4.6
+  Scenario: S5's page shows the settled figures with their counts, M-A3, the disputed share and the judge version per arm
+    Given the aggregate of a scenario that declares judged items, with its calibrated judge version
+    When the site is built
+    Then the page shows M-A1 and M-A2 with the counts and the unsettled items beside, M-A3, the share of disputed items and the judge version, and no item's text
+
+  @F6.5 @F4.6
+  Scenario: Each judge's figures are shown apart with its unanswered items, the judge of the run's vendor marked
+    Given the aggregate of a judged scenario run by a Claude model, whose judges are one of each vendor
+    When the site is built
+    Then each judge's M-A1 and M-A2 are shown apart with its count of unanswered items, and the Anthropic judge is marked as sharing the run's vendor
+
+  @F6.5 @F4.6
+  Scenario: A judged value whose judge version is not calibrated is shown as not calibrated, a run with no judgment as not judged
+    Given an arm whose judge version has no passed calibration, and an arm whose runs have no judgment
+    When the site is built
+    Then the first shows "not calibrated" and the second "not judged", never a figure
+
+  @F6.5 @F4.6
+  Scenario: The method page states the judge's panel, its blindness, its third-pass rule and the thresholds
+    Given the method page
+    When it is read
+    Then it states the blind rubric judge, its panel of one Anthropic and one OpenAI judge, the third pass and the thresholds of the calibration
+
+  @F6.5
+  Scenario: The page of a scenario with no judged items shows no S5 figure
+    Given the aggregate of a scenario that declares no judged item
+    When the site is built
+    Then its page shows no M-A1
