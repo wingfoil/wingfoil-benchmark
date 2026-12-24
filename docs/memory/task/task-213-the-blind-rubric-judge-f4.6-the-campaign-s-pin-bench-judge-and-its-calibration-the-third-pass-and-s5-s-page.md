@@ -146,3 +146,45 @@ delivered part stands; the split is refused, and the build goes on in this task,
    in these notes the change made and the test that failed. A test that does not fail is corrected.
 
 No real model is called by this task (dl-022): the vendors' clients stay injected.
+
+**Build step 2 (developer, 2026-12-24), following the ruling above.** Committed in `<worktree>`; `npm run typecheck`,
+`npm run lint` and `npm test` (226 files, 3338 tests passed, 10 skipped) were run after the last commit.
+
+- **Point 3, the judge module's twelve tests, mutated** (each change made in `src/scoring/judge.ts`, the file restored
+  with `git checkout` after the run; the mutations were applied in groups of changes touching different code, so a
+  failing test is listed with the group's others):
+  1. agree, no third pass: the dispute filter made always true → "Two judges that agree settle every item with no third pass" failed.
+  2. third pass sees neither verdict: the first judge's verdict added to the disputed inputs → "A disagreement goes to the third pass, which sees neither verdict" failed.
+  3. failing third pass: `unsettled` replaced by the negative verdict → "A failing third pass leaves the item unsettled and not covered" failed.
+  4. a call that fails twice: the missing-verdict default `unanswered` replaced by `not covered` → "A judge call that fails twice leaves its items unanswered…" failed.
+  5. one failed call that succeeds on the repeat: the attempts cut from 2 to 1 → "One failed call that succeeds on the repeat…" failed.
+  6. an item with no verdict is asked again: the repeat asks all items again → "An item a judge returns no verdict for is asked again…" failed.
+  7. leaked name: the leak scan replaced by `[]` → "A leaked name is marked, not dropped" failed.
+  8. only the judged file and the counted questions: the `questionCounts` condition removed → "Of a run the judge reads only the judged file and the counted questions" failed.
+  9. item with no input: settled `covered` instead of the negative → "An item with no input is settled not covered or not flagged…" failed.
+  10. a run with no input makes no call: the shortcut disabled → **no test failed**. The test's usage check (`every` over the list) was true on an empty list. Corrected: the test now expects the one zero-cost usage record; it then failed under the same change (commit `test(scoring): the judge's no-input run…`).
+  11. a second judgment keeps the first: numbering and `wx` removed → "A second judgment keeps the first" failed.
+  12. the ceiling: the check made always false → "A call stops at the ceiling…" failed.
+- **Point 2, `bench judge sample`** (`src/cli/judge-sample.ts`, `src/scoring/sample.ts`, `test/acceptance/judge-sample.test.ts`,
+  thirteen scenarios in `scenarios.feature`): red first (13 of 18 tests failed before the command existed). Every refusal,
+  `--dry`, the ceiling, where the judgments are written, a run passed over, and `bench judge` still refusing. Ports:
+  `JudgePorts.sample` and `sampleClients`, injected. REQ-FMT-15's pin refusals are shared (`judgePinIssues`).
+  **Not red first:** the four gate tests in the same file (`calibrationGate`, the models compared) and the five of
+  `test/acceptance/judge-gate.test.ts` were written after, or in the same step as, their module and not run against its
+  absence.
+- **The gate in `campaign validate`** (`src/cli/judge-gate.ts`): one issue per scenario with items to judge whose judge
+  version has no passed calibration made with the pinned models; scenarios in `campaign.feature` and `scoring.feature`.
+- **Documents:** requirements 1.77 amends REQ-CLI-15 and REQ-SCO-22 (the Amendment section; the two rows' own text is
+  not edited).
+
+**Still not done (the 90 minutes ended before them):**
+
+1. The default reader (`JudgePorts.plan`, `JudgePorts.sample`): reading a stored execution, `sample.yaml`, the digest of
+   `ratings.json`, the hold-out's items, the judged file from the stripped copy, the questions from `run.json`, the leak
+   names and the element's consent. No run of the real CLI reads a stored execution yet; the commands refuse
+   without their ports.
+2. The gate in `score` (`not calibrated` stored when the version has no passed calibration with the pinned models) and in
+   `bench judge` from the real plan (`plan.calibrated` is computed by the reader, from `calibrationGate`).
+3. S5's page (REQ-RES-13) and its `results.feature` scenarios, the method page's text.
+4. Experiment design §4.8's amendment (the sample's command), `traceability.md`'s new version, the independent review
+   (dl-020) and `scripts/pre-review.sh main`.
