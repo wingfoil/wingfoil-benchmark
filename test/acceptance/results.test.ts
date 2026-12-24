@@ -1367,7 +1367,7 @@ describe("results.feature, S5's page and the judge's figures (task-213, requirem
     return readFileSync(join(root, 'site', 'abcdef012345', '1', 'category-d.html'), 'utf8');
   }
 
-  it("@F6.5 S5's page shows the settled figures with their counts, M-A3, the disputed share and the judge version per arm", async () => {
+  it("@F6.5 @F4.6 S5's page shows the settled figures with their counts, M-A3, the disputed share and the judge version per arm", async () => {
     const page = await pageWith();
     expect(page).toContain('M-A1: the expected requirements covered');
     expect(page).toContain('1/2 (n = 1), 1 unsettled counted as not covered');
@@ -1382,7 +1382,7 @@ describe("results.feature, S5's page and the judge's figures (task-213, requirem
     expect(page).not.toMatch(/(?<![-\w])(R1|R2|A1|A2)(?!\w)/);
   });
 
-  it("@F6.5 Each judge's figures are shown apart with its unanswered items, the judge of the run's vendor marked", async () => {
+  it("@F6.5 @F4.6 Each judge's figures are shown apart with its unanswered items, the judge of the run's vendor marked", async () => {
     const page = await pageWith();
     expect(page).toContain('judge-a (shares the run&#39;s vendor)');
     expect(page).toMatch(/judge-a[^<]*M-A1 1\/2[^<]*M-A2 2\/2[^<]*2 unanswered/);
@@ -1390,7 +1390,7 @@ describe("results.feature, S5's page and the judge's figures (task-213, requirem
     expect(page).not.toContain('judge-b (shares');
   });
 
-  it('@F6.5 A judged value whose judge version is not calibrated is shown as not calibrated, a run with no judgment as not judged', async () => {
+  it('@F6.5 @F4.6 A judged value whose judge version is not calibrated is shown as not calibrated, a run with no judgment as not judged', async () => {
     const page = await pageWith();
     expect(page).toContain('not calibrated');
     expect(page).toMatch(/baseline[^<]*: M-A1 and M-A2 not calibrated/);
@@ -1398,7 +1398,7 @@ describe("results.feature, S5's page and the judge's figures (task-213, requirem
     expect(unjudged).toMatch(/baseline[^<]*: M-A1 and M-A2 not judged/);
   });
 
-  it("@F6.5 The method page states the judge's panel, its blindness, its third-pass rule and the thresholds", () => {
+  it("@F6.5 @F4.6 The method page states the judge's panel, its blindness, its third-pass rule and the thresholds", () => {
     const method = readFileSync(repoPath('site-content/method.md'), 'utf8');
     expect(method).toContain('blind rubric judge');
     expect(method).toContain('third pass');

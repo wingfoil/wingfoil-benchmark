@@ -145,7 +145,7 @@ async function fixture(options: Options = {}) {
 }
 
 describe('scenarios.feature, bench judge reads a stored execution (REQ-CLI-15, REQ-SCO-20)', () => {
-  it('@F4.6 The dry option reads the judged file from the stored patches and calls nothing', async () => {
+  it("@F4.6 bench judge reads the judged file from the stored patches and the question from the run's held-out record", async () => {
     const f = await fixture();
     const code = await f.judge(f.execution, '--holdout', f.judged.holdout, '--dry');
     expect(f.err.join('')).toBe('');
@@ -156,7 +156,7 @@ describe('scenarios.feature, bench judge reads a stored execution (REQ-CLI-15, R
     expect(readdirSync(f.run.runDir).filter((name) => name.startsWith('judgment'))).toEqual([]);
   });
 
-  it('@F4.6 A judged file the agent did not write reads as absent, and one the setup added as stripped', async () => {
+  it('@F4.6 A judged file the agent did not write is absent, one the setup added is stripped, and a symbolic link is absent', async () => {
     const absent = await fixture({ steps: [HX_STEP_2.recorded, {}] });
     await absent.judge(absent.execution, '--holdout', absent.judged.holdout, '--dry');
     expect(absent.out.join('')).toContain('judged file absent');
@@ -165,7 +165,7 @@ describe('scenarios.feature, bench judge reads a stored execution (REQ-CLI-15, R
     expect(stripped.out.join('')).toContain('judged file stripped');
   });
 
-  it('@F4.6 The judges read the judged file and the question the answers file replied to, and the judgment is held out', async () => {
+  it('@F4.6 A judgment of a held-out run is held out as the private score is', async () => {
     const f = await fixture();
     const code = await f.judge(f.execution, '--holdout', f.judged.holdout, '--allow-spending');
     expect(f.err.join('')).toBe('');
@@ -181,7 +181,7 @@ describe('scenarios.feature, bench judge reads a stored execution (REQ-CLI-15, R
     expect(existsSync(join(copy, 'judgment.json'))).toBe(true);
   });
 
-  it('@F4.6 An element with no consent, and a campaign with no judge pin, are refused before any call', async () => {
+  it('@F4.6 An element with no consent and a campaign with no judge pin are refused before any call', async () => {
     const unconsented = await fixture({ status: 'pending' });
     expect(
       await unconsented.judge(
@@ -201,7 +201,7 @@ describe('scenarios.feature, bench judge reads a stored execution (REQ-CLI-15, R
     expect(unpinned.calls()).toBe(0);
   });
 
-  it('@F4.6 The ceiling is what is left after what the campaign and its judgments spent, stopped ones included', async () => {
+  it("@F4.6 The ceiling is what is left after the campaign's spending and its stored judgments", async () => {
     const control = await fixture({ ceilingEur: 100 });
     expect(
       await control.judge(control.execution, '--holdout', control.judged.holdout, '--allow-spending'),
@@ -241,7 +241,7 @@ describe('scenarios.feature, bench judge sample reads its sample (REQ-CLI-15, RE
     return { ...f, held };
   }
 
-  it('@F4.6 The judgments of the sample are written only to the hold-out, never beside the run', async () => {
+  it("@F4.6 bench judge sample reads sample.yaml, the ratings' digest and the stored runs, and writes only to the hold-out", async () => {
     const f = await sampled();
     const code = await f.judge(
       'sample',
@@ -260,7 +260,7 @@ describe('scenarios.feature, bench judge sample reads its sample (REQ-CLI-15, RE
     expect(JSON.stringify(f.clients.panel[0].requests)).toContain('keeps every ingredient');
   });
 
-  it('@F4.6 A ratings file that is not the recorded one, and an element with no consent, are refused before any call', async () => {
+  it('@F4.6 A sample whose ratings changed, or whose element has no consent, is refused before any call', async () => {
     const changed = await sampled({ ratings: 'changed' });
     expect(
       await changed.judge(
