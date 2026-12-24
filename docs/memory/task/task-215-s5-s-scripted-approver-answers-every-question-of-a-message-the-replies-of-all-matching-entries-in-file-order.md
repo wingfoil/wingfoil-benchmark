@@ -100,3 +100,25 @@ Built on branch `task/task-215-…` (<worktree>), four commits: red tests, code,
   the repeat-id check trims like the default check (so `' default '` after `'default'` is now also reported as a
   repeat, in the existing test); each reply is trimmed before the join (unit-tested). `npm run pre-review -- main`
   green again (180 files, 2877 passed, 10 skipped).
+
+**The approver's ruling after review rounds 1 and 2 (N-142, 2026-12-24).** Given in chat to the approver's session,
+which wrote it here. The fix applies the edits below to the branch at `7ae1808b` and touches nothing else.
+
+1. **The Traces-to check is removed.** `scripts/doc-versions.mjs` and `test/unit/scripts/doc-versions.test.ts` go back
+   to `main`'s text, byte for byte (they undo `eeace94d`). The header of `docs/01_vision/09_experiment-design.md`
+   keeps task-215 (1.20). Why: the check is in no criterion of this task, and it refuses more valid bumps than it finds
+   omissions. Run over the 146 past version bumps of `docs/01_vision/` and `docs/02_specification/`, it refuses 14; read
+   from the "Source:" paragraph only, as round 2 asks, it still refuses 12, seven of them bumps of
+   `docs/02_specification/scenarios/README.md`, whose header lists no source per version; at most 3 look like real
+   omissions, this task's included. Round 2's should-fix and its nit on the comments of `scripts/doc-versions.mjs` and
+   `scripts/pre-review.sh` fall with the check.
+2. **`docs/02_specification/acceptance/scoring.feature:317`.** Replace "two of which carry an answers-file entry" with
+   "two of which carry answers-file entry ids". The comment round 2 places in `test/acceptance/scoring.test.ts` was not
+   found there: `test/acceptance/s5-scoring.test.ts:37` is already plural and stays.
+3. **`src/core/approver.ts`, `answerFromFile`.** Replace `entry.reply.trim()` with `entry.reply.trimEnd()`: a reply
+   keeps its leading indent, and one blank line still separates two replies. Red first, in the test "joins the replies with
+   one blank line, whatever newlines a block reply ends with" of `test/unit/core/approver-answers.test.ts`: the first reply
+   becomes `'  First.\n'` and the expected text `'  First.\n\nSecond.'`.
+
+The next review reads this fix's diff against this ruling. It does not ask for the Traces-to check again: a header that
+misses a source is corrected in the document, with no structural check.
