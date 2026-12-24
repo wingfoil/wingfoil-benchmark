@@ -40,6 +40,8 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     twice?: boolean;
     /** The judge version's calibration (REQ-SCO-22): `passed` by default; `none`, or made with `other` models. */
     calibration?: 'passed' | 'none' | 'other models' | 'no pin';
+    /** The run's model; `fake-model` by default. */
+    model?: string;
   }) {
     const judged = options.judged === false ? undefined : judgedHX();
     const holdout = judged?.holdout ?? hxHoldout();
@@ -51,7 +53,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       scenario: HX.id,
       holdout,
       steps: [HX_STEP_1, HX_STEP_2.recorded],
-      into: { root },
+      into: { root, ...(options.model === undefined ? {} : { model: options.model }) },
     });
     const recordFile = join(fixture.runDir, 'run.json');
     const record = JSON.parse(readFileSync(recordFile, 'utf8')) as Record<string, unknown>;
@@ -170,6 +172,67 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     // Not stored for a run with no judgment, nor for one whose judge version is not calibrated
     const unjudged = await scored({ interventions: [] });
     expect(maOf(unjudged.first.text)).not.toHaveProperty('disputed');
+  });
+
+  it("@F4.6 The group's aggregate carries the settled and per-judge figures, the disputed share and the vendor kinship (REQ-RES-13)", async () => {
+    const run = await scored({
+      // The judges are the pin's: a judgment names the models the campaign pinned
+      judgment: {
+        ...judgmentOf([
+          { id: 'R1', kind: 'requirement', verdicts: ['covered', 'covered'], settled: 'covered' },
+          {
+            id: 'R2',
+            kind: 'requirement',
+            verdicts: ['unanswered', 'not covered'],
+            third: 'not covered',
+            settled: 'unsettled',
+          },
+          { id: 'A1', kind: 'ambiguity', verdicts: ['flagged', 'flagged'], settled: 'flagged' },
+          { id: 'A2', kind: 'ambiguity', verdicts: ['not flagged', 'not flagged'], settled: 'not flagged' },
+        ]),
+        judges: [{ model: 'judge-a' }, { model: 'judge-b' }],
+      },
+      interventions: ['zero'],
+      model: 'claude-sonnet-5',
+    });
+    const aggregate = JSON.parse(readFileSync(join(run.fixture.executionDir, 'aggregate.json'), 'utf8')) as {
+      slices: { metrics: { m_a?: Record<string, unknown> } }[];
+    };
+    // A model other than the campaign's default is a slice
+    const m = aggregate.slices[0]?.metrics.m_a as Record<string, any>;
+    expect(m.judge_version).toBe('j1');
+    expect(m.m_a1.share.values).toEqual([{ passed: 1, total: 2 }]);
+    expect(m.m_a1.unsettled).toBe(1);
+    expect(m.m_a2.share.values).toEqual([{ passed: 1, total: 2 }]);
+    expect(m.m_a3.values).toEqual([1]);
+    expect(m.disputed.values).toEqual([{ passed: 1, total: 4 }]);
+    // Each judge apart, with its unanswered items; the one of the run's vendor (anthropic) marked
+    expect(m.judges).toEqual([
+      expect.objectContaining({ model: 'judge-a', shares_vendor: true, unanswered: 1 }),
+      expect.objectContaining({ model: 'judge-b', shares_vendor: false, unanswered: 0 }),
+    ]);
+    expect(m.judges[0].m_a1.values).toEqual([{ passed: 1, total: 2 }]);
+    expect(m.not_judged).toEqual([]);
+    expect(m.not_calibrated).toEqual([]);
+    expect(JSON.stringify(m)).not.toContain('R1');
+    // A version with no passed calibration, and a run with no judgment, are named, never valued
+    const uncalibrated = await scored({
+      judgment: judgmentOf(ALL_SETTLED),
+      calibration: 'none',
+      interventions: [],
+    });
+    const other = JSON.parse(
+      readFileSync(join(uncalibrated.fixture.executionDir, 'aggregate.json'), 'utf8'),
+    ) as {
+      groups: { metrics: { m_a?: Record<string, any> } }[];
+    };
+    expect(other.groups[0]?.metrics.m_a?.not_calibrated).toHaveLength(1);
+    expect(other.groups[0]?.metrics.m_a?.m_a1).toBeUndefined();
+    const unjudged = await scored({ interventions: [] });
+    const none = JSON.parse(readFileSync(join(unjudged.fixture.executionDir, 'aggregate.json'), 'utf8')) as {
+      groups: { metrics: { m_a?: Record<string, any> } }[];
+    };
+    expect(none.groups[0]?.metrics.m_a?.not_judged).toHaveLength(1);
   });
 
   it('@F4.6 A judgment whose judge version has no passed calibration is stored as not calibrated (REQ-SCO-22)', async () => {
