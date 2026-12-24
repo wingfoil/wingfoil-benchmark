@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:decision-trunk-task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/start/3 -->
 ### N-146 · 2026-12-24 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
 
-- **Status:** open
+- **Status:** closed 2026-12-24T15:56:32Z — approved by the approver: Approved, as ruled in the notes of task-213 (commit 3c3ca883): oracle.judged_file is added now with the refusals of requirements 1.75; the judged file is rebuilt from the stored patches with rebuildSnapshots, setupAddedPaths and isStripped, a symbolic link reads as absent; the run also records the text of the question the answers file replied to, redacted in the public copy; then the default readers, the S5 page and pre-review, in this task.
 - **Kind:** decision
 - **Opened:** 2026-12-24T11:52:15Z
 - **Line:** trunk
 - **Element:** trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
 - **Reason:** decision (run task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/start/3): Should this task add `oracle.judged_file` to the card schema (with requirements 1.75's refusals) and have the default readers rebuild a stored run's judged file from its stored patches in a scratch directory (REQ-RUN-21's stripping), with no change to what a run stores, or should the judged file come another way (for example stored when a run ends)?
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-146 --reason "<ruling>" [--reject]`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page -->
 ### N-145 · 2026-12-24 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
