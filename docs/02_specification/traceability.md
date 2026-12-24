@@ -1,6 +1,6 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.18
+**Version:** 1.19
 **Date:** 2026-12-24
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
@@ -277,6 +277,14 @@ gains two rows, T19 (the judge's bias) and T20 (the invented interview's ambigui
 judge (experiment design 1.17 §5). The tags "(v0.4; traceability 1.16)" on the Q-A1, Q-A2, T19 and T20 rows name this
 amendment. Source (1.17 follows below):
 [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md).
+
+## Amendment 1.19 (v0.4, W23 task-213, 2026-12-24)
+
+Requirements 1.80. **REQ-FMT-15** (`oracle.judged_file`): `scenarios.feature`, `test/acceptance/s5-format.test.ts`.
+**REQ-RUN-24, REQ-RUN-09, REQ-RES-06** (the recorded question, held out): `runner.feature`, `s5-answers.test.ts`.
+**REQ-CLI-15, REQ-SCO-20** (the default readers): `scenarios.feature`, `judge-readers.test.ts`. **REQ-SCO-21** (the
+disputed count) and the aggregate's `m_a`: `scoring.feature`, `s5-scoring.test.ts`. **REQ-RES-13** (S5's page, the
+method page's text): `results.feature`, `results.test.ts` and `test/unit/site/method-statements.test.ts`.
 
 ## Amendment 1.18 (v0.4, W23 task-213, 2026-12-24)
 
