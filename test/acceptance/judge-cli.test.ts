@@ -147,7 +147,7 @@ describe('scenarios.feature, bench judge (REQ-CLI-15)', () => {
     expect(f.out.join('')).toContain('S5@1.0 baseline m r1');
     expect(f.out.join('')).toContain('2 items');
     // The inputs' sizes (REQ-CLI-15): the characters each run's items are sent with, and the most calls it makes
-    expect(f.out.join('')).toMatch(/2 with an input of \d+ characters/);
+    expect(f.out.join('')).toMatch(/2 with an input of [1-9]\d* characters/);
     expect(f.out.join('')).toMatch(/up to 6 calls/);
     expect(readdirSync(f.runs[0]?.runDir ?? '')).toEqual([]);
   });

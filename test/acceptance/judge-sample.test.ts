@@ -189,7 +189,7 @@ describe('scenarios.feature, bench judge sample (REQ-CLI-15)', () => {
     expect(f.out.join('')).toContain('S5@1.0 baseline m r1');
     expect(f.out.join('')).toContain('2 items');
     expect(f.out.join('')).toMatch(/up to 6 calls/);
-    expect(f.out.join('')).toMatch(/2 with an input of \d+ characters/);
+    expect(f.out.join('')).toMatch(/2 with an input of [1-9]\d* characters/);
     expect(readdirSync(join(f.dir, 'run-0'))).toEqual([]);
     expect(() => readdirSync(f.judgmentsDir)).toThrow();
   });
@@ -323,6 +323,14 @@ describe('scoring.feature, the calibration gate compares the models (REQ-SCO-22)
     const gate = calibrationGate(dir, edited);
     expect(gate.calibrated).toBe(false);
     expect(JSON.stringify(gate)).toContain('judge-a');
+  });
+
+  it('@F4.6 A sample.yaml that names other models than the pin and the result is not calibrated', () => {
+    // result.json and the pin agree; only the sample the calibration claims to come from names other models
+    const dir = committed('passed', { sampled: ['judge-a', 'judge-b', 'judge-z'] });
+    const gate = calibrationGate(dir, pin);
+    expect(gate.calibrated).toBe(false);
+    expect(JSON.stringify(gate)).toContain('judge-z');
   });
 
   it('@F4.6 A result.json that names no models is not calibrated', () => {
