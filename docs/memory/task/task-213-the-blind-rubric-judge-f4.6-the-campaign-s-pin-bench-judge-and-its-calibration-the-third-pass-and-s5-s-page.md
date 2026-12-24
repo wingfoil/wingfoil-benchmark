@@ -2,7 +2,7 @@
 id: task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
 type: task
 title: "The blind rubric judge (F4.6): the campaign's pin, bench judge and its calibration, the third pass and S5's page"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F4.6]
@@ -45,8 +45,39 @@ REQ-CLI-15 holds before any call, and the page shows the settled and per-judge f
 
 ## Design
 
-To be written by the start step. The task may be split at the start step (the judge and its guards; the calibration
-and the page), with the approver's OK.
+**Classification.** Criteria 1 to 4 are red-first: each behaviour is new (REQ-FMT-15's judge pin, REQ-CLI-15,
+REQ-SCO-20, REQ-SCO-22, REQ-RES-13), so its scenario or test is written and seen failing before the code. Criterion 5
+is checks, not behaviour. No criterion is a characterization: nothing existing is pinned. `fixes`: none, this task
+fixes no bug.
+
+**Order of work (one commit per step, each starting from a failing test).**
+
+1. The judge pin (criterion 1): the campaign loader refuses a pin that does not hold two vendors (one Anthropic, one
+   OpenAI), a third model id, or a judge equal to the model of a run; the refusal names both ids. Scenarios in
+   `campaign.feature`, unit tests beside the campaign loader.
+2. The judge module (criteria 2 and 3), with the vendors' clients injected as a small interface
+   (`judge(items, input) -> verdicts, usage`), so no test calls a model. It builds the input from the oracle's items,
+   the one file `judged_file` names read from the stripped copy, and the questions with the answers file's replies
+   where an ambiguity counts them; the table of cases (`read`, `absent`, `stripped`, no input) settles items with no
+   input without a call. It scans the leak names before each call and records `leaked`. One repeat per failed call,
+   then `unanswered`; the third pass on a difference or an `unanswered`, fresh call, disputed items only, no verdicts;
+   `unsettled` when it fails twice. It writes `judgment.json` as a new numbered file, never overwriting one.
+3. `bench judge` and `bench judge calibrate` (criterion 2): the guards run before any call (no `--allow-spending`,
+   `--dry`, the ceiling that stops the judgment, `calibrate` calling no judge), and the gate of REQ-SCO-22 on judged
+   figures.
+4. The calibration (criterion 4): `result.json` computed deterministically from `ratings.json` and the sample's
+   judgments with the thresholds of §4.8 as constants of the judge version; the ratings' SHA-256 checked against the
+   recorded one; a pair a judge left `unanswered` counts as a disagreement in that judge's agreement and stays in the
+   denominator. Only `result.json` and the digest are committed; `ratings.json` and the sample's judgments stay held
+   out. A version without a `passed` calibration stores `not calibrated` in `score`.
+5. S5's page (criterion 4): the settled and per-judge figures, each judge's `unanswered` count, `not calibrated`, a
+   judge sharing the run's vendor marked, no item text. Scenarios in `results.feature`.
+6. Checks (criterion 5): `scripts/pre-review.sh main`, docs, traceability, unit and bin tests, the full suites, then the
+   independent review (dl-020).
+
+**Split.** One task, no split proposed: the judge's input and the calibration share the judge version and the
+fixtures, and a split would duplicate them. If the work does not fit one review, the approver is asked at that point.
+The real clients are not exercised here (dl-022).
 
 ## Execution notes
 
