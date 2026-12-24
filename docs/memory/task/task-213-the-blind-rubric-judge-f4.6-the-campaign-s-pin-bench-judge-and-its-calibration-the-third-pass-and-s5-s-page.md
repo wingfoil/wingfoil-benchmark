@@ -112,3 +112,37 @@ and `npm test` (224 files, 3315 tests passed, 10 skipped) were run after the las
 **Open question for the approver.** `bench judge` refuses a judge version with no passed calibration, as REQ-SCO-22 says,
 but the calibration's own sample has to be judged first, and nothing yet produces those judgments. The row needs a way
 to judge a calibration sample (a flag, or a command of its own) that the gate does not refuse. I have not chosen one.
+
+**The approver's ruling on N-144 (2026-12-24).** Given in chat to the approver's session, which wrote it here. The
+delivered part stands; the split is refused, and the build goes on in this task, on this branch.
+
+1. **No split.** The first build step ran for about 10 minutes of its 90, so the time does not ask for one, and without
+   the reader `bench judge` reads no stored execution. The next step builds the four items of "Not done" above, the
+   sample's command of point 2 and the check of point 3. No follow-up task is filed for them. If the time does end, the
+   step commits what is green and its notes name what is left.
+2. **The calibration's sample has a command of its own:** `bench judge sample <id>@<version> <judge-version> --holdout
+   <path> [--allow-spending] [--dry]`. `bench judge` is unchanged: it refuses an uncalibrated judge version.
+   - **It reads** `scenarios/<id>/<version>/calibration/<judge-version>/sample.yaml`, committed, beside the digest of
+     `ratings.json`: `judge` (`panel` and `third`, REQ-FMT-15's shape and refusals), `runs` (the stored runs to judge,
+     by execution and run id, from one or more executions), `ceiling_eur`, and `element` (the task or bug whose
+     recorded consent REQ-CLI-03's gate checks). It holds ids and figures only, never an item's text or a rating.
+   - **It refuses, before any call:** no `--allow-spending` (unless `--dry`); an element without its consent; no
+     recorded digest of `ratings.json`, or one that differs from the file's (§4.8: the ratings are frozen before the
+     judges run); a run that is not stored or is of another scenario version; a judge equal to the model of a run of
+     the sample; a run already in the sample of another judge version. The ceiling stops it as it stops `bench judge`;
+     `--dry` lists the runs, the inputs' sizes and the calls, and calls nothing.
+   - **It writes** the judgments only to the hold-out's `calibration/<judge-version>/judgments/`, where `bench judge
+     calibrate` reads them, never beside a run, so `score` never reads one. A run already judged there is passed over.
+     It builds the input and settles the items with the same code as `bench judge`.
+   - **The gate compares the models too.** A campaign's judge is calibrated only when its version has a `passed`
+     `result.json` and its `panel` and `third` are the ones of that version's `sample.yaml`: the version's name alone
+     is not enough, since a change of a model id is a new version. This holds in `campaign validate`, `bench judge`
+     and `score`.
+   - **Documents:** REQ-CLI-15 and REQ-SCO-22 (and experiment design §4.8 where it describes the calibration) are
+     amended with their version entries, and the scenarios are written red first, with injected judges: each refusal,
+     `--dry`, the ceiling, where the judgments are written, and a same-named version with another model refused.
+3. **The judge module's tests** (`test/acceptance/judge.test.ts`) were not seen failing. For each of its twelve
+   behaviours, the step changes the code so that the behaviour breaks, sees its test fail, restores the code, and lists
+   in these notes the change made and the test that failed. A test that does not fail is corrected.
+
+No real model is called by this task (dl-022): the vendors' clients stay injected.
