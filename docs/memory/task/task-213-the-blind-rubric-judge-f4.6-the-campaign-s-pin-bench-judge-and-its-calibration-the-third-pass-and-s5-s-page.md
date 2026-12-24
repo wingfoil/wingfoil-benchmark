@@ -320,3 +320,36 @@ requirements 1.75, and (b) a way to get a stored run's judged file. The proposal
 reader rebuilds the final tree from the stored patches in a scratch directory (`git apply` of the setup's and each step's
 patch on the seed, then the stripping of REQ-RUN-21's paths), with no change to what a run stores. The next step then builds
 the readers, then the page. Rule on (a) and (b), or choose another way for (b).
+
+**The approver's ruling on N-146 (2026-12-24).** Given in chat to the approver's session, which wrote it here. The
+question is approved, with the additions below. The build goes on in this task, on this branch, and is not split.
+
+1. **`oracle.judged_file`: yes, now.** The card schema and the loader take it with every refusal REQ-FMT-15 (1.75) lists:
+   a judged card without it, an absolute path, one that leaves the workspace, a reserved name. Red first, with its
+   scenarios.
+2. **The judged file is rebuilt from the stored patches: yes, with no second rebuild.** What a run stores for it does not
+   change. The reader is in `src/cli` (`scoring` does not import `runner`) and uses what exists:
+   - `rebuildSnapshots` (`src/scoring/snapshot.ts`) rebuilds a stored run's snapshots from the seed, the setup's patch and
+     the steps' patches, and checks each tree against the recorded one. The reader takes the final step's snapshot, in a
+     scratch directory;
+   - `setupAddedPaths` and `isStripped` (`src/runner/review-copy.ts`) say what REQ-RUN-21 strips.
+
+   The state is `stripped` if `isStripped` holds for `judged_file`, `read` if it is a regular file, `absent` otherwise. A
+   symbolic link, as the file or as a folder on its path, is never followed and reads as `absent`: the agent wrote it, and
+   it may point out of the workspace. For a version held out in full, the run is read from its private copy.
+3. **The question's text is stored: a gap the step did not name.** The judge's `AskedQuestion` needs `question` and
+   `reply`, and `Intervention` (`src/runner/run.ts`) keeps `reply` and `entries` only, so the readers cannot be built from
+   a stored run without it. For a reply that comes from the answers file, the run records `question`, the agent's message
+   it answered, beside `reply`. The public copy redacts it as it redacts the reply (`REDACTIONS`,
+   `src/runner/held-out-records.ts`). REQ-RUN-09 and REQ-RUN-24, and every requirement that lists the redacted fields, are
+   amended with their version entries. The field is optional when a `run.json` is read: the stored runs do not have it,
+   and none of them is changed. No S5 run exists yet.
+4. **Then, in this order,** one commit per part: the default readers (point 2.1 of the ruling on N-145), S5's page (its
+   point 2.2), `scripts/pre-review.sh main`. The page includes the M-A figures per arm in `aggregate.json`, which
+   carries none today, the site's model and renderer, the method page's text and the `results.feature` scenarios.
+5. **Time.** Build step 4 used about 10 of its 90 minutes and stopped the page as "more than what is left of this step".
+   The next step runs `date` when it starts and writes the time here, runs it again before it decides to stop, and does
+   not stop for lack of time before 75 minutes have passed. The rest of point 3 of the ruling on N-145 holds: targeted
+   tests only, and `blocked` with a list if something is left.
+
+No real model is called by this task (dl-022).
