@@ -4,7 +4,7 @@ import { codexFileSecrets } from '../agents/index.js';
 import { missingCapabilities } from '../arms/index.js';
 import { listPresets } from '../campaign/index.js';
 import { codexMcpIssues, codexScopeIssues } from './codex-scope.js';
-import { effortRefusal, fail, missingEffort, ok, reasonOf } from '../core/index.js';
+import { effortRefusal, fail, gitCli, missingEffort, ok, reasonOf, systemProcess } from '../core/index.js';
 import type { CampaignFile, Result } from '../core/index.js';
 import { campaignSpendingEur } from '../results/index.js';
 import {
@@ -36,6 +36,7 @@ import {
 } from './preflight.js';
 import { parseScenarioArguments, validateScenario } from './scenario.js';
 import { judgeCommand } from './judge.js';
+import { judgeReaders } from './judge-readers.js';
 import { judgeGateIssues } from './judge-gate.js';
 import { scoreCommand } from './score.js';
 import { findingCommand } from './finding.js';
@@ -83,7 +84,11 @@ export async function main(
   if (argv[0] === 'campaign' && argv[1] === 'presets') return presetsCommand(argv.slice(2), io, root);
   if (argv[0] === 'scenario') return scenarioCommand(argv.slice(1), io, root);
   if (argv[0] === 'score') return scoreCommand(argv.slice(1), io, ports, root);
-  if (argv[0] === 'judge') return judgeCommand(argv.slice(1), io, ports?.judge ?? {}, root);
+  if (argv[0] === 'judge') {
+    // The default readers read the stored execution; a port given replaces one (a test injects only the clients).
+    const readers = judgeReaders(root, ports?.git ?? gitCli(systemProcess));
+    return judgeCommand(argv.slice(1), io, { ...readers, ...ports?.judge }, root);
+  }
   if (argv[0] === 'run') return runCommand(argv.slice(1), io, root);
   if (argv[0] === 'finding') return findingCommand(argv.slice(1), io, root);
   if (argv[0] === 'site') return siteCommand(argv.slice(1), io, root, ports?.publish);

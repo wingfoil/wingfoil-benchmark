@@ -498,3 +498,45 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given an execution whose judge version has no passed calibration
     When the maintainer runs "bench judge" with "--allow-spending"
     Then it is refused naming the calibration and no judge is called
+
+  @F4.6
+  Scenario: bench judge reads the judged file from the stored patches and the question from the run's held-out record
+    Given a stored run of a scenario held out in full, whose judged file the agent wrote
+    When the maintainer runs "bench judge" with "--dry"
+    Then the run is listed with its judged file as read, the input's size and the calls, and no judge is called
+
+  @F4.6
+  Scenario: A judged file the agent did not write is absent, one the setup added is stripped, and a symbolic link is absent
+    Given stored runs whose judged file is missing, was added by the setup, or is a symbolic link
+    When the maintainer runs "bench judge" with "--dry"
+    Then each run is listed with its judged file as absent, stripped or absent
+
+  @F4.6
+  Scenario: A judgment of a held-out run is held out as the private score is
+    Given a stored run of a scenario held out in full
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the judgment is listed in the run's held_out and its .gitignore and copied to the private copy
+
+  @F4.6 @error
+  Scenario: An element with no consent and a campaign with no judge pin are refused before any call
+    Given an execution whose campaign element is pending, or whose campaign pins no judge
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused and no judge is called
+
+  @F4.6
+  Scenario: The ceiling is what is left after the campaign's spending and its stored judgments
+    Given an execution with a stopped judgment that spent the campaign's ceiling
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused naming the ceiling and no judge is called
+
+  @F4.6
+  Scenario: bench judge sample reads sample.yaml, the ratings' digest and the stored runs, and writes only to the hold-out
+    Given a calibration's sample.yaml, a recorded digest of ratings.json and a stored run
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then the judgment is written under the hold-out's calibration judgments and none beside the run
+
+  @F4.6 @error
+  Scenario: A sample whose ratings changed, or whose element has no consent, is refused before any call
+    Given a sample whose ratings.json differs from the recorded digest, or whose element is pending
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused and no judge is called

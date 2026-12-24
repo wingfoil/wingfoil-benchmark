@@ -135,7 +135,7 @@ export async function sampleCommand(
   if (ports.sample === undefined) {
     return report([{ path: 'judge sample', message: 'no judge client is configured' }], io);
   }
-  const planned = ports.sample(scenario, judgeVersion, holdout);
+  const planned = await ports.sample(scenario, judgeVersion, holdout);
   if (!planned.ok) return report(planned.issues, io);
   const plan = planned.value;
   const refused = [...spendingIssues('judge sample', { allowSpending, dry }, plan), ...guards(plan)];

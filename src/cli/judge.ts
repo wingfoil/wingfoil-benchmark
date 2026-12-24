@@ -26,6 +26,11 @@ import type { Io } from './shared.js';
 /** One run to judge, with what its judgment is made from. */
 export interface JudgeRunPlan extends JudgedRun {
   readonly runDir: string;
+  /**
+   * Called with the name of each file written beside the run (a judgment, a stopped one): the default reader lists it
+   * as held out and copies it to the private copy, as `score` does the private score (REQ-RES-06, REQ-SCO-20).
+   */
+  readonly written?: (file: string) => void;
 }
 
 /** What an execution asks of the judge: the campaign's pin, the scenarios it gates, the consent, the ceiling and the runs. */
@@ -44,11 +49,18 @@ export interface JudgePlan {
 
 /** The ports `bench judge` uses. */
 export interface JudgePorts {
-  readonly plan: (target: string, holdout: string | undefined) => Result<JudgePlan>;
+  readonly plan: (
+    target: string,
+    holdout: string | undefined,
+  ) => Result<JudgePlan> | Promise<Result<JudgePlan>>;
   /** The judge clients; absent, `judge` refuses before any call. `calibrate` never uses them. */
   readonly clients?: (plan: JudgePlan) => JudgeClients;
   /** `bench judge sample`: the plan of a calibration's sample, and the clients that judge it. */
-  readonly sample?: (scenario: string, judgeVersion: string, holdout: string) => Result<SamplePlan>;
+  readonly sample?: (
+    scenario: string,
+    judgeVersion: string,
+    holdout: string,
+  ) => Result<SamplePlan> | Promise<Result<SamplePlan>>;
   readonly sampleClients?: (plan: SamplePlan) => SampleClients;
 }
 
@@ -107,7 +119,7 @@ export async function judgeCommand(
   if (ports.plan === undefined) {
     return report([{ path: 'judge', message: 'no judge client is configured' }], io);
   }
-  const planned = ports.plan(args.target, args.holdout);
+  const planned = await ports.plan(args.target, args.holdout);
   if (!planned.ok) return report(planned.issues, io);
   const plan = planned.value;
   const unconsented = spendingIssues('judge', args, plan);
@@ -127,8 +139,15 @@ export async function judgeCommand(
     todo,
     { version: plan.judge.version, ceilingEur: plan.ceilingEur, clients: ports.clients(plan) },
     {
-      write: (run, judgment) => writeJudgment(run.runDir, judgment),
-      keep: (run, judgment) => keepStopped(run.runDir, 'judgment', judgment),
+      write: (run, judgment) => {
+        const name = writeJudgment(run.runDir, judgment);
+        run.written?.(name);
+        return name;
+      },
+      keep: (run, judgment) => {
+        const name = keepStopped(run.runDir, 'judgment', judgment);
+        run.written?.(name);
+      },
     },
     io,
   );

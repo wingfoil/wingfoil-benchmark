@@ -1,5 +1,5 @@
 import { existsSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { canonicalJson } from '../core/index.js';
 import type { Issue, JudgedItem } from '../core/index.js';
@@ -151,6 +151,8 @@ export async function judgeRuns<R extends JudgedRun>(
 }
 
 /** Writes `judgment` as a `.stopped` record of its usage: canonical JSON, never overwritten. */
-export function keepStopped(directory: string, name: string, judgment: Judgment): void {
-  writeFileSync(stoppedPath(directory, name), `${canonicalJson(judgment)}\n`, { flag: 'wx' });
+export function keepStopped(directory: string, name: string, judgment: Judgment): string {
+  const path = stoppedPath(directory, name);
+  writeFileSync(path, `${canonicalJson(judgment)}\n`, { flag: 'wx' });
+  return basename(path);
 }
