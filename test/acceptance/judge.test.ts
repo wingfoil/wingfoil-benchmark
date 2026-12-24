@@ -207,7 +207,10 @@ describe('scoring.feature, the blind judge (REQ-SCO-20)', () => {
     expect(judgment.judges).toEqual([{ model: 'judge-a' }, { model: 'judge-b' }]);
     expect(judgment.items.every((item) => item.verdicts[0] === 'no input')).toBe(true);
     expect(judgment.leaked).toEqual([]);
-    expect(judgment.usage.every((entry) => entry.usage.cost_eur === 0)).toBe(true);
+    // One zero-cost record: the judgment says no call was made, rather than leaving its usage empty
+    expect(judgment.usage).toEqual([
+      { judge: 'judge-a', pass: 1, usage: { input_tokens: 0, output_tokens: 0, cost_eur: 0 } },
+    ]);
   });
 
   it('@F4.6 A second judgment keeps the first', async () => {
