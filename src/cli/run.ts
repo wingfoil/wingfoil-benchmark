@@ -35,6 +35,7 @@ import {
   variableValue,
 } from './preflight.js';
 import { parseScenarioArguments, validateScenario } from './scenario.js';
+import { judgeCommand } from './judge.js';
 import { scoreCommand } from './score.js';
 import { findingCommand } from './finding.js';
 import { imagesCommand } from './images.js';
@@ -81,6 +82,7 @@ export async function main(
   if (argv[0] === 'campaign' && argv[1] === 'presets') return presetsCommand(argv.slice(2), io, root);
   if (argv[0] === 'scenario') return scenarioCommand(argv.slice(1), io, root);
   if (argv[0] === 'score') return scoreCommand(argv.slice(1), io, ports, root);
+  if (argv[0] === 'judge') return judgeCommand(argv.slice(1), io, ports?.judge ?? {}, root);
   if (argv[0] === 'run') return runCommand(argv.slice(1), io, root);
   if (argv[0] === 'finding') return findingCommand(argv.slice(1), io, root);
   if (argv[0] === 'site') return siteCommand(argv.slice(1), io, root, ports?.publish);

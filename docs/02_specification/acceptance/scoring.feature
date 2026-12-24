@@ -498,3 +498,15 @@ Feature: Scoring runs with defined, reproducible metrics
     Given ratings of a run the sample's judgments do not hold
     When the calibration is computed
     Then it is refused, naming the run
+
+  @F4.6
+  Scenario: calibrate computes the record from the stored files and calls no judge
+    Given the held-out ratings and judgments of a sample and the recorded digest of the ratings
+    When the maintainer runs "bench judge calibrate"
+    Then "result.json" is written beside the digest, holding counts and ratios only, and no judge is called
+
+  @F4.6 @error
+  Scenario: calibrate refuses ratings edited after the digest was recorded and writes nothing
+    Given ratings whose SHA-256 differs from the recorded one
+    When the maintainer runs "bench judge calibrate"
+    Then it is refused naming the digests and no "result.json" is written

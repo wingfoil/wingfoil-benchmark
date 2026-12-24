@@ -295,7 +295,14 @@ const WITHOUT_THE_PATH: readonly BenchCommand[] = [
 ];
 
 /** The commands that read no scenario's hold-out at all, or refuse a full hold-out version whatever the path. */
-const OUTSIDE: readonly BenchCommand[] = ['campaign presets', 'scenario configure', 'images prune'];
+const OUTSIDE: readonly BenchCommand[] = [
+  'campaign presets',
+  'scenario configure',
+  'images prune',
+  // task-213: `judge` takes the hold-out path as `--holdout` only, and refuses before reading it without consent.
+  'judge',
+  'judge calibrate',
+];
 
 describe('the commands REQ-CLI-10 runs without the hold-out path, for a full hold-out version', () => {
   it('campaign estimate reads the card alone: it is not refused for the missing path (round 1, nit a)', async () => {

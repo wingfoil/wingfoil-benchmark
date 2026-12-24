@@ -155,7 +155,9 @@ export type BenchCommand =
   | 'site publish'
   | 'transcripts pack'
   | 'cost-components'
-  | 'images prune';
+  | 'images prune'
+  | 'judge'
+  | 'judge calibrate';
 
 /**
  * One row of what a machine provides through a variable (bug-014): the variable, what it names (`kind`, as `validate`

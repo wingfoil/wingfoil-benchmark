@@ -364,3 +364,39 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given the full hold-out version HX as it was before the items and the answers file
     When the maintainer validates it with the hold-out path
     Then validation passes with the same digests
+
+  @F4.6 @error
+  Scenario: No allow-spending refuses before any call
+    Given an execution with runs to judge and judges that record their calls
+    When the maintainer runs "bench judge" without "--allow-spending"
+    Then it is refused naming "--allow-spending", no judge is called and no judgment is written
+
+  @F4.6
+  Scenario: The dry option lists the calls it would make and calls nothing
+    Given an execution with runs to judge and judges that record their calls
+    When the maintainer runs "bench judge" with "--dry"
+    Then it lists each run, its items and the most calls it would make, and no judge is called
+
+  @F4.6
+  Scenario: A judgment is written for each run that has none and a run that has one is left
+    Given an execution of which one run already has a judgment
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the other run gets "judgment.json" and the first run's judgment is unchanged
+
+  @F4.6 @error
+  Scenario: A ceiling stops the judgment
+    Given an execution whose judgments cost more than the ceiling allows
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the judgment stops, names the ceiling and writes no judgment for the run it did not reach
+
+  @F4.6 @error
+  Scenario: A judge version with no passed calibration is refused before any call, naming it
+    Given an execution whose judge version has no passed calibration
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused naming the version and no judge is called
+
+  @F4.6 @error
+  Scenario: Without the judge clients the command refuses and calls nothing
+    Given an execution and no judge client configured
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused saying that no judge client is configured
