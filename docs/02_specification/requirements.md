@@ -1,6 +1,6 @@
 # Requirements (v0.1, v0.2, v0.3, v0.4)
 
-**Version:** 1.77
+**Version:** 1.78
 **Date:** 2026-12-24
 **Status:** Approved
 **Traces to:** [acceptance/](acceptance/) (the v0.1 and v0.2 features), [scenarios/](scenarios/) (K1–K5), [09_experiment-design.md](../01_vision/09_experiment-design.md), [07_sequencer.md](../01_vision/07_sequencer.md) v0.1; v0.2: [rel-v0-2](../memory/release/rel-v0-2.md)
@@ -1600,5 +1600,28 @@ judge` and `score`. Acceptance: `scenarios.feature` scenarios
 "A sample refuses without allow-spending, before any call" and its siblings (each refusal, `--dry`, where the
 judgments are written, the ceiling), and `scoring.feature` and `campaign.feature` scenarios of the gate with a
 same-named version of another model.
+
+Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).
+
+### Amendment 1.78 (v0.4, W23, task-213, 2026-12-24, review round 1)
+
+Rows amended after the review's first round. **REQ-SCO-22**: the calibration is committed in the repository's
+`calibration/<id>/<version>/<judge-version>/` (`sample.yaml`, `ratings.sha256`, `result.json`), not in the scenario's
+directory as 1.77 said: the public tree of a version held out in full holds its card alone (REQ-ARC-03 as amended in
+1.70), and a file added to it would change the scenario's hash after the runs recorded it. `result.json` records the
+three models (the two judges and the third pass), `bench judge calibrate` refuses a sample whose judgments were made with
+different models, and the gate compares the campaign's pin with the models `result.json` records, as well as with
+`sample.yaml`'s, the two judges in either order. `passed` also needs at least 10 rated outputs (the threshold
+`min_outputs`); the thresholds are compared unrounded; a kind with no pair fails its thresholds; a rating given twice
+for one item of one run is refused. `score` stores a judgment's M-A1 and M-A2 as `not calibrated`, and drops its
+per-judge figures, when the execution's `campaign.yaml` pins no judge or the pinned version has no passed calibration
+with those models; M-A3 is kept. **REQ-CLI-15**: `bench judge` computes the gate itself, from the calibration's files,
+and checks the recorded consent of the plan's element as `bench judge sample` does (one guard function); a judge version
+and a run path of `sample.yaml` are validated at the parse boundary (no path); the two judges of a run are called one
+after the other, so the ceiling is checked between them, a judgment the ceiling stopped keeps its usage in a `.stopped`
+file beside where it would have been (never read as a judgment), the most calls of a run is six, and `--dry` prints the
+inputs' size and `no call` for a run with no input. `bench judge calibrate` takes the hold-out from `--holdout` or the
+hold-out variable. **REQ-SCO-20**: each usage record of a judgment carries its `attempt` (2 for a repeat), in the panel's
+order.
 
 Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).

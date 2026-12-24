@@ -1,7 +1,7 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.16
-**Date:** 2026-12-22
+**Version:** 1.17
+**Date:** 2026-12-24
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
 
@@ -275,5 +275,17 @@ Their acceptance scenarios are written by the spike, S5's runner task and the ju
 filed after this one (plan-006's W23 row); `scenarios/S5.md` is written by the fourth, S5's content task. **§3**
 gains two rows, T19 (the judge's bias) and T20 (the invented interview's ambiguity), and T5, T11 and T13 name S5 and the
 judge (experiment design 1.17 §5). The tags "(v0.4; traceability 1.16)" on the Q-A1, Q-A2, T19 and T20 rows name this
-amendment. Source:
+amendment. Source (1.17 follows below):
 [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md).
+
+## Amendment 1.17 (v0.4, W23 task-213, 2026-12-24)
+
+The judge's task traces Q-A1, Q-A2 and T19 to its scenarios. **REQ-FMT-15** (the judge pin): `campaign.feature`,
+`test/acceptance/judge-pin.test.ts`. **REQ-SCO-20** (the input, the third pass, the stored judgment): `scoring.feature`,
+`test/acceptance/judge.test.ts`. **REQ-SCO-21** with **REQ-SCO-22** (`not calibrated` stored by `score`): `scoring.feature`,
+`test/acceptance/s5-scoring.test.ts`. **REQ-SCO-22** (the record, its thresholds, the gate comparing the models):
+`scoring.feature`, `campaign.feature`, `test/acceptance/judge-calibration.test.ts`, `judge-gate.test.ts`,
+`judge-sample.test.ts`. **REQ-CLI-15** (`bench judge`, `calibrate`, `sample`; the guards): `scenarios.feature`,
+`test/acceptance/judge-cli.test.ts`, `judge-sample.test.ts`. **REQ-RES-13** (S5's page) is not traced to a test: the page
+and its `results.feature` scenarios are not delivered (task-213's notes). The calibration is committed in
+`calibration/<id>/<version>/<judge-version>/` (requirements 1.78).
