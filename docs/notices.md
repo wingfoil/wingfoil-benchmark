@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/start/3 -->
+### N-146 · 2026-12-24 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-24T11:52:15Z
+- **Line:** trunk
+- **Element:** trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+- **Reason:** decision (run task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/start/3): Should this task add `oracle.judged_file` to the card schema (with requirements 1.75's refusals) and have the default readers rebuild a stored run's judged file from its stored patches in a scratch directory (REQ-RUN-21's stripping), with no change to what a run stores, or should the judged file come another way (for example stored when a run ends)?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-146 --reason "<ruling>" [--reject]`
+
 ## Closed
 
 <!-- runner:closed -->
