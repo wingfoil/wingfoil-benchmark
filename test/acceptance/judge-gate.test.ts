@@ -19,9 +19,11 @@ const JUDGE = {
 function scenario(
   over: { items?: boolean; calibration?: 'passed' | 'failed' | 'none'; third?: string } = {},
 ) {
-  const dir = tempDir('bench-validate-gate-');
+  const root = tempDir('bench-validate-gate-');
+  // The scenario's own directory, and the calibration beside it, in the repository's `calibration/<id>/<version>`
+  const dir = join(root, 'scenarios', 'S5', '1.0');
   if (over.calibration !== 'none') {
-    const where = join(dir, 'calibration', 'j2');
+    const where = join(root, 'calibration', 'S5', '1.0', 'j2');
     mkdirSync(where, { recursive: true });
     writeFileSync(
       join(where, 'result.json'),

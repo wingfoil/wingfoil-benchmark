@@ -6,14 +6,14 @@ import { judgeSchema, parseWith, readYamlFile } from '../core/index.js';
 import type { Result } from '../core/index.js';
 
 /**
- * The calibration's sample (REQ-CLI-15, REQ-SCO-22, task-213): `scenarios/<id>/<version>/calibration/<judge-version>/
+ * The calibration's sample (REQ-CLI-15, REQ-SCO-22, task-213): `calibration/<id>/<version>/<judge-version>/
  * sample.yaml`, committed beside the digest of `ratings.json`. It holds ids and figures only, never an item's text or
  * a rating: the judge's models, the stored runs to judge, the ceiling and the element whose recorded consent the
  * spending gate checks.
  */
 export const RUN_PATH = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/;
 
-export const sampleSchema =z.strictObject({
+export const sampleSchema = z.strictObject({
   judge: judgeSchema.omit({ version: true }),
   runs: z
     .array(
@@ -38,6 +38,11 @@ export function readSample(directory: string): Result<Sample> {
   return parseWith(sampleSchema, read.value, 'sample.yaml');
 }
 
+/** Where a scenario version's calibrations are committed: `<root>/calibration/<id>/<version>`. */
+export function calibrationDirOf(root: string, id: string, version: string): string {
+  return join(root, 'calibration', id, version);
+}
+
 /** The judge a campaign pins, as the gate compares it. */
 export interface PinnedJudge {
   readonly version: string;
@@ -54,10 +59,12 @@ export type Gate = { readonly calibrated: true } | { readonly calibrated: false;
 /**
  * REQ-SCO-22's gate: a judge is calibrated only when its version has a `passed` `result.json` and its panel and third
  * are the ones of that version's `sample.yaml`: the version's name alone is not enough, since a change of a model id
- * is a new version. `scenarioDir` is `scenarios/<id>/<version>`.
+ * is a new version. `calibrationDir` is `calibration/<id>/<version>` of the repository: beside the scenario, not in it,
+ * since the public tree of a version held out in full holds its card alone (REQ-ARC-03 as amended in 1.70) and its hash
+ * covers that tree (a calibration written after the runs would otherwise change what the runs recorded).
  */
-export function calibrationGate(scenarioDir: string, judge: PinnedJudge): Gate {
-  const directory = join(scenarioDir, 'calibration', judge.version);
+export function calibrationGate(calibrationDir: string, judge: PinnedJudge): Gate {
+  const directory = join(calibrationDir, judge.version);
   const resultFile = join(directory, 'result.json');
   if (!existsSync(resultFile))
     return { calibrated: false, reason: `has no calibration record for '${judge.version}'` };
@@ -94,7 +101,10 @@ export function calibrationGate(scenarioDir: string, judge: PinnedJudge): Gate {
 }
 
 /** A panel's models as one comparable text: the two panel models in any order, then the third. */
-function modelsOf(panel: readonly { vendor: string; model: string }[], third: { vendor: string; model: string }) {
+function modelsOf(
+  panel: readonly { vendor: string; model: string }[],
+  third: { vendor: string; model: string },
+) {
   const named = panel.map((entry) => `${entry.vendor}:${entry.model}`).sort();
   return `${named.join('|')}|${third.vendor}:${third.model}`;
 }

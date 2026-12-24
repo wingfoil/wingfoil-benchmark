@@ -26,6 +26,7 @@ import {
 } from '../scoring/index.js';
 import type { Census, HoldoutInput } from '../scoring/index.js';
 
+import { executionJudgeCalibrated } from './judge-gate.js';
 import { variableValue } from './preflight.js';
 import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
 import { EXIT, report, USAGE } from './shared.js';
@@ -260,6 +261,8 @@ async function scoreOne(
     census: context.census,
     containerPrefix: context.prefix,
     holdout: holdout.value,
+    // REQ-SCO-22: a judgment's values are stored `not calibrated` unless its judge version passed with the pinned models
+    judgeCalibrated: executionJudgeCalibrated(executionDir, root, scenario.value),
   });
   if (!score.ok) return score;
   if (scenario.value.heldOut === undefined) writeScore(runDir, score.value);

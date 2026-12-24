@@ -16,6 +16,12 @@ import type { JudgedItem, Result } from '../core/index.js';
 export const NOT_JUDGED = 'not judged';
 
 /**
+ * A judged figure whose judge version has no passed calibration with the campaign's pinned models (REQ-SCO-22): stored
+ * as this value, never as a result. M-A3 is not a judge's value and is kept.
+ */
+export const NOT_CALIBRATED = 'not calibrated';
+
+/**
  * A ratio over no item: never a measured zero. A defensive value (REQ-SCO-21 as amended in 1.74): loading refuses one
  * list without the other and any empty list (REQ-FMT-15), so no run reaches it.
  */
@@ -43,8 +49,8 @@ export interface JudgeFigure {
 export interface MAScore {
   /** The judge's version; absent when there is no judgment. */
   readonly judge_version?: string;
-  readonly m_a1: SettledFigure | typeof NOT_JUDGED;
-  readonly m_a2: SettledFigure | typeof NOT_JUDGED;
+  readonly m_a1: SettledFigure | typeof NOT_JUDGED | typeof NOT_CALIBRATED;
+  readonly m_a2: SettledFigure | typeof NOT_JUDGED | typeof NOT_CALIBRATED;
   /** The questions the agent put to the approver, from the run's interventions that carry answers-file entry ids. */
   readonly m_a3: { readonly questions: number };
   /** Each judge's own figures, in the judgment's order (REQ-RES-13 shows them apart); absent with no judgment. */
@@ -131,6 +137,7 @@ export function scoreJudged(
   runDir: string,
   expected: readonly JudgedItem[],
   ambiguities: readonly JudgedItem[],
+  calibrated = true,
 ): Result<MAScore> {
   const questions = questionsOf(runDir);
   if (!questions.ok) return questions;
@@ -151,6 +158,16 @@ export function scoreJudged(
       })),
     );
   }
+  // The judgment is read and checked all the same; only its values are withheld (REQ-SCO-22): a judge version with no
+  // passed calibration made with the pinned models produces no result.
+  const withheld = calibrated
+    ? undefined
+    : ok<MAScore>({
+        judge_version: judgment.judge_version,
+        m_a1: NOT_CALIBRATED,
+        m_a2: NOT_CALIBRATED,
+        m_a3,
+      });
   const byId = new Map(judgment.items.map((item) => [item.id, item]));
   const declared = [...expected, ...ambiguities];
   const missing = declared.filter((item) => !byId.has(item.id));
@@ -167,6 +184,7 @@ export function scoreJudged(
       })),
     ]);
   }
+  if (withheld !== undefined) return withheld;
   const lookup = (items: readonly JudgedItem[]) =>
     items.map((item) => byId.get(item.id) as Judgment['items'][number]);
   const requirements = lookup(expected);

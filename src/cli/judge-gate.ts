@@ -1,5 +1,8 @@
+import { join } from 'node:path';
+
+import { judgeSchema, readYamlFile } from '../core/index.js';
 import type { Issue } from '../core/index.js';
-import { calibrationGate } from '../scoring/index.js';
+import { calibrationDirOf, calibrationGate } from '../scoring/index.js';
 import type { PinnedJudge } from '../scoring/index.js';
 
 /** What the gate needs of a loaded scenario: its id, version, directory and whether it has items to judge. */
@@ -22,8 +25,32 @@ export function judgeGateIssues(
   if (judge === undefined) return [];
   return gateIssues(
     judge,
-    scenarios.filter((scenario) => scenario.oracle.expected.length + scenario.oracle.ambiguities.length > 0),
+    scenarios
+      .filter((scenario) => scenario.oracle.expected.length + scenario.oracle.ambiguities.length > 0)
+      // `scenarios/<id>/<version>` → the repository's `calibration/<id>/<version>`
+      .map((scenario) => ({
+        id: scenario.id,
+        version: scenario.version,
+        dir: calibrationDirOf(join(scenario.dir, '..', '..', '..'), scenario.id, scenario.version),
+      })),
   );
+}
+
+/**
+ * REQ-SCO-22's gate in `score`: whether the judge pinned by the execution's own `campaign.yaml` has a `passed`
+ * calibration, made with those models, for the scenario version. An execution that pins no judge, or whose pin cannot
+ * be read, has none: a judgment found beside its runs is `not calibrated`.
+ */
+export function executionJudgeCalibrated(
+  executionDir: string,
+  root: string,
+  scenario: { readonly id: string; readonly version: string },
+): boolean {
+  const file = readYamlFile(join(executionDir, 'campaign.yaml'));
+  if (!file.ok || typeof file.value !== 'object' || file.value === null) return false;
+  const pin = judgeSchema.safeParse((file.value as { judge?: unknown }).judge);
+  if (!pin.success) return false;
+  return calibrationGate(calibrationDirOf(root, scenario.id, scenario.version), pin.data).calibrated;
 }
 
 /**

@@ -200,7 +200,10 @@ export function calibrate(input: CalibrationInput): Result<CalibrationResult> {
   for (const rating of ratings.value) {
     const key = JSON.stringify([rating.run, rating.item]);
     if (seen.has(key)) {
-      issues.push({ path: 'ratings.json', message: `rates '${rating.item}' of '${rating.run}' more than once` });
+      issues.push({
+        path: 'ratings.json',
+        message: `rates '${rating.item}' of '${rating.run}' more than once`,
+      });
       continue;
     }
     seen.add(key);

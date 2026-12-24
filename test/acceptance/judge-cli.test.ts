@@ -48,10 +48,10 @@ export function calibratedScenario(
   dir: string,
   over: { result?: 'passed' | 'failed' | 'none'; models?: readonly [string, string, string] } = {},
 ): string {
-  const scenarioDir = join(dir, 'scenarios', 'S5', '1.0');
+  const scenarioDir = join(dir, 'calibration', 'S5', '1.0');
   if (over.result === 'none') return scenarioDir;
   const models = over.models ?? ['judge-a', 'judge-b', 'judge-c'];
-  const where = join(scenarioDir, 'calibration', 'j1');
+  const where = join(scenarioDir, 'j1');
   mkdirSync(where, { recursive: true });
   writeFileSync(
     join(where, 'result.json'),
@@ -244,7 +244,7 @@ describe('scoring.feature, bench judge calibrate (REQ-CLI-15, REQ-SCO-22)', () =
     const version = join('S5', '1.0', 'calibration', 'j1');
     const held = join(holdout, version);
     const root = join(f.dir, 'repo');
-    const committed = join(root, 'scenarios', version);
+    const committed = join(root, 'calibration', 'S5', '1.0', 'j1');
     mkdirSync(join(held, 'judgments'), { recursive: true });
     mkdirSync(committed, { recursive: true });
     const ratings = JSON.stringify([{ run: 'run-0', item: 'R1', kind: 'requirement', yes: true }]);

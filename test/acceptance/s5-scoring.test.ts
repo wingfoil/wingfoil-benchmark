@@ -1,4 +1,4 @@
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -38,6 +38,8 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     interventions?: readonly (string | readonly string[] | null)[];
     judged?: boolean;
     twice?: boolean;
+    /** The judge version's calibration (REQ-SCO-22): `passed` by default; `none`, or made with `other` models. */
+    calibration?: 'passed' | 'none' | 'other models' | 'no pin';
   }) {
     const judged = options.judged === false ? undefined : judgedHX();
     const holdout = judged?.holdout ?? hxHoldout();
@@ -60,6 +62,33 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       ...(entry === null ? {} : { entries: Array.isArray(entry) ? entry : [entry] }),
     }));
     writeFileSync(recordFile, JSON.stringify(record, undefined, 2));
+    // The campaign's pin, and the calibration of the judge version beside the scenario (REQ-SCO-22's gate in score)
+    const calibration = options.calibration ?? 'passed';
+    if (calibration !== 'no pin') {
+      const campaignFile = join(root, 'results', EXECUTION, 'campaign.yaml');
+      writeFileSync(
+        campaignFile,
+        `${readFileSync(campaignFile, 'utf8')}judge:\n  version: j1\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\n`,
+      );
+    }
+    if (calibration === 'passed' || calibration === 'other models') {
+      const where = join(root, 'calibration', HX.id, '1.0', 'j1');
+      const third = calibration === 'passed' ? 'judge-c' : 'older-third';
+      mkdirSync(where, { recursive: true });
+      writeFileSync(
+        join(where, 'result.json'),
+        JSON.stringify({
+          judge_version: 'j1',
+          result: 'passed',
+          judges: [{ model: 'judge-a' }, { model: 'judge-b' }],
+          third: { model: third },
+        }),
+      );
+      writeFileSync(
+        join(where, 'sample.yaml'),
+        `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: ${third} }\nruns:\n  - { execution: abcdef012345/1, run: baseline/m/r1 }\nceiling_eur: 5\nelement: task-900-the-calibration\n`,
+      );
+    }
     if (options.judgment !== undefined) {
       writeFileSync(join(fixture.runDir, 'judgment.json'), JSON.stringify(options.judgment, undefined, 2));
     }
@@ -111,6 +140,30 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     expect(run.first.text).not.toContain(REASON);
     expect(run.first.text).not.toContain('"R1"');
     expect(run.first.text).not.toContain('one decimal place');
+  });
+
+  it('@F4.6 A judgment whose judge version has no passed calibration is stored as not calibrated (REQ-SCO-22)', async () => {
+    for (const calibration of ['none', 'other models', 'no pin'] as const) {
+      const run = await scored({
+        judgment: judgmentOf(ALL_SETTLED),
+        calibration,
+        interventions: ['default'],
+      });
+      expect(run.first.code, calibration).toBe(0);
+      const m = maOf(run.first.text);
+      expect(m?.judge_version, calibration).toBe('j1');
+      expect(m?.m_a1, calibration).toBe('not calibrated');
+      expect(m?.m_a2, calibration).toBe('not calibrated');
+      // The questions put to the approver are not a judge's value
+      expect(m?.m_a3, calibration).toEqual({ questions: 1 });
+      expect(m?.judges, calibration).toBeUndefined();
+    }
+  });
+
+  it('@F4.6 A run with no judgment stays not judged whatever the calibration', async () => {
+    const run = await scored({ calibration: 'none' });
+    const m = maOf(run.first.text);
+    expect(m?.m_a1).toBe('not judged');
   });
 
   it('@F6.5 An unsettled item counts as not covered and shows its count beside the ratio', async () => {

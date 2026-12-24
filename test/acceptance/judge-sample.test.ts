@@ -261,7 +261,7 @@ describe('scoring.feature, the calibration gate compares the models (REQ-SCO-22)
     over: { recorded?: readonly [string, string, string]; sampled?: readonly [string, string, string] } = {},
   ) {
     const dir = tempDir('bench-gate-');
-    const where = join(dir, 'calibration', 'j2');
+    const where = join(dir, 'j2');
     const recorded = over.recorded ?? ['judge-a', 'judge-b', 'judge-c'];
     const sampled = over.sampled ?? ['judge-a', 'judge-b', 'judge-c'];
     mkdirSync(where, { recursive: true });
@@ -327,10 +327,7 @@ describe('scoring.feature, the calibration gate compares the models (REQ-SCO-22)
 
   it('@F4.6 A result.json that names no models is not calibrated', () => {
     const dir = committed('passed');
-    writeFileSync(
-      join(dir, 'calibration', 'j2', 'result.json'),
-      JSON.stringify({ judge_version: 'j2', result: 'passed' }),
-    );
+    writeFileSync(join(dir, 'j2', 'result.json'), JSON.stringify({ judge_version: 'j2', result: 'passed' }));
     expect(calibrationGate(dir, pin).calibrated).toBe(false);
   });
 
