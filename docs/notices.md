@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:decision-trunk-task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/build/1 -->
+### N-144 · 2026-12-24 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+
+- **Status:** open
+- **Kind:** decision
+- **Opened:** 2026-12-24T08:08:34Z
+- **Line:** trunk
+- **Element:** trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+- **Reason:** decision (run task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/build/1): Approve closing this build step on the delivered part (judge pin, judge module, calibration record, `bench judge` and `bench judge calibrate` with injected clients), with the default stored-run reader, the calibration gate in `campaign validate` and `score`, S5's page, the doc amendments and the checks filed as a follow-up task, and rule how a calibration sample is judged given that the gate refuses an uncalibrated version?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-144 --reason "<ruling>" [--reject]`
+
 ## Closed
 
 <!-- runner:closed -->
