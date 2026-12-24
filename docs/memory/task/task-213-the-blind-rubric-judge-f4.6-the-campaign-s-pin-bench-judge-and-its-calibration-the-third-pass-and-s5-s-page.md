@@ -2,7 +2,7 @@
 id: task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
 type: task
 title: "The blind rubric judge (F4.6): the campaign's pin, bench judge and its calibration, the third pass and S5's page"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F4.6]
@@ -177,14 +177,49 @@ No real model is called by this task (dl-022): the vendors' clients stay injecte
 - **Documents:** requirements 1.77 amends REQ-CLI-15 and REQ-SCO-22 (the Amendment section; the two rows' own text is
   not edited).
 
-**Still not done (the 90 minutes ended before them):**
+**Build step 3 (developer, 2026-12-24), answering review round 1.** Committed in `<worktree>`; `npm run lint` clean and
+`npm test` (226 files, 3357 tests passed, 10 skipped) passed after the score gate; the run after the last commit
+(documents only) did not finish inside its 10 minutes in this step, so it is not claimed: `npm run lint` passed on it.
+
+- **Finding 4 (integrity check defeated), 5 (min_outputs), nits on the calibration.** `calibrate` checks every judgment's
+  panel and third model against the first one's and refuses a mixed sample; `result.json` records `third`; the gate
+  compares the campaign's pin with the models `result.json` records, as well as with `sample.yaml`'s, the two judges in
+  either order; `min_outputs` (10) is a threshold; ratios and kappa are compared unrounded; a kind with no pair fails; a
+  rating given twice is refused. Red first (7 of 18 failed in `judge-calibration.test.ts`, 3 of 21 in
+  `judge-sample.test.ts` before the code), commit `fix(scoring): calibration records the three models…`.
+- **Finding 6 (path from argv or files).** The judge version of `judge sample` and `judge calibrate` is checked with
+  `JUDGE_VERSION` (the pattern of `judgeSchema.version`, now exported), `runs[].run` of `sample.yaml` with `RUN_PATH`
+  (segments of `[A-Za-z0-9._-]`, none starting with a dot). The version test was seen red; **the `sample.yaml` test was
+  not**: the schema change was written before it and the test passed on its first run.
+- **Finding 7 (budget), 8 (output), nits.** The two first-pass judges are called one after the other (the ceiling is
+  checked between them); a judgment the ceiling stopped keeps its usage in a `.stopped` file, which no scoring or
+  calibration reads; the most calls is 6 (`MOST_CALLS`, one place); `--dry` prints the inputs' count and size and `no
+  call` for a run with no input; usage is in the panel's order and records `attempt`; `judge sample` is in
+  `BenchCommand`; `calibrate` takes the hold-out from the variable when `--holdout` is absent. The two judge tests were
+  seen red; **the CLI tests (consent, the gate from files, `--dry`, the stopped file) were written before the code but not
+  run before it**, since the plan's shape changed under them.
+- **Finding 3 (consent) and 2 (the gate is claimed, not computed).** One module, `src/cli/judge-shared.ts`
+  (`spendingIssues`, `listDry`, `judgeRuns`), serves `bench judge` and `bench judge sample`; `JudgePlan` carries `element`
+  and `consent`, the campaign's `judge` pin and the scenarios' calibration directories, and `bench judge` computes the
+  gate with `calibrationGate` itself. `score` stores `not calibrated` (REQ-SCO-22) from the execution's own
+  `campaign.yaml` pin and the calibration's files (`executionJudgeCalibrated`); `s5-scoring.test.ts` has the scenarios
+  (no calibration, other models, no pin, a run with no judgment).
+- **Deviation, to be ruled on: where the calibration is committed.** The ruling of N-144 and requirements 1.77 put
+  `sample.yaml`, the digest and `result.json` in `scenarios/<id>/<version>/calibration/<judge-version>/`. For S5, a version
+  held out in full, the loader refuses any file but `scenario.yaml` in that tree (REQ-ARC-03 as amended in 1.70) and the
+  tree's hash would change with every calibration. They are committed in `calibration/<id>/<version>/<judge-version>/` of
+  the repository instead (requirements 1.78, `calibrationDirOf`). The approver may rule otherwise.
+- **Documents:** requirements 1.78 (amends REQ-SCO-20, REQ-SCO-22, REQ-CLI-15), traceability 1.17.
+- **Process (round 1):** the four `calibrationGate` tests of `judge-sample.test.ts` and the five of `judge-gate.test.ts`
+  were **not** mutation-checked in this step: the time ended first. The next round must show each failing.
+
+**Still not done (the 90 minutes ended before them; the task is not ready for review):**
 
 1. The default reader (`JudgePorts.plan`, `JudgePorts.sample`): reading a stored execution, `sample.yaml`, the digest of
    `ratings.json`, the hold-out's items, the judged file from the stripped copy, the questions from `run.json`, the leak
-   names and the element's consent. No run of the real CLI reads a stored execution yet; the commands refuse
-   without their ports.
-2. The gate in `score` (`not calibrated` stored when the version has no passed calibration with the pinned models) and in
-   `bench judge` from the real plan (`plan.calibrated` is computed by the reader, from `calibrationGate`).
-3. S5's page (REQ-RES-13) and its `results.feature` scenarios, the method page's text.
-4. Experiment design §4.8's amendment (the sample's command), `traceability.md`'s new version, the independent review
-   (dl-020) and `scripts/pre-review.sh main`.
+   names and the element's consent into the plans the commands now take. No run of the real CLI judges anything yet; the
+   commands refuse without their ports.
+2. S5's page (REQ-RES-13) and its `results.feature` scenarios (the settled and per-judge figures, each judge's
+   `unanswered` count, `not calibrated`, the vendor-kinship mark, no item text), and the method page's text.
+3. Experiment design §4.8's amendment (the sample's command and the calibration's location), `scripts/pre-review.sh
+   main`, the mutation runs of the process point above, and the independent review (dl-020).
