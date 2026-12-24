@@ -353,3 +353,76 @@ Feature: Scoring runs with defined, reproducible metrics
     Given the full hold-out version HX as it was before the items
     When a run of it is scored
     Then its score.json holds no M-A figure
+
+  @F4.6
+  Scenario: Two judges that agree settle every item with no third pass
+    Given two scripted fake judges that give every item the same verdict
+    When the judgment of a run is made
+    Then every item is settled on that verdict, no item is disputed and the third model is not called
+
+  @F4.6
+  Scenario: A disagreement goes to the third pass, which sees neither verdict
+    Given two scripted fake judges that differ on one item
+    When the judgment of a run is made
+    Then the third model is called once, for that item only, with neither judge's verdict or reason
+    And the item is settled on the third model's verdict
+
+  @F4.6
+  Scenario: A failing third pass leaves the item unsettled and not covered
+    Given two scripted fake judges that differ on one item and a third model whose call fails twice
+    When the judgment of a run is made
+    Then the item is "unsettled" and counted in the unsettled count
+
+  @F4.6
+  Scenario: A judge call that fails twice leaves its items unanswered and sends them to the third pass
+    Given a scripted fake judge whose call fails twice
+    When the judgment of a run is made
+    Then each of its items is "unanswered" and goes to the third pass
+
+  @F4.6
+  Scenario: One failed call that succeeds on the repeat leaves no item unanswered
+    Given a scripted fake judge whose first call fails and whose repeat succeeds
+    When the judgment of a run is made
+    Then no item is "unanswered" and the third model is not called
+
+  @F4.6
+  Scenario: An item a judge returns no verdict for is asked again, then recorded unanswered
+    Given a scripted fake judge that leaves one item without a verdict twice
+    When the judgment of a run is made
+    Then the repeat asks for that item only and the item is "unanswered" for that judge
+
+  @F4.6
+  Scenario: A leaked name is marked, not dropped
+    Given a judged file that names a harness of the leak scan
+    When the judgment of a run is made
+    Then the judgment records the name as leaked and the verdicts still count
+
+  @F4.6
+  Scenario: Of a run the judge reads only the judged file and the counted questions
+    Given a run with a judged file and a question the agent asked
+    When the judgment of a run is made
+    Then a request holds the items, the judged file and, for a counting ambiguity, the question and its reply, and nothing else
+
+  @F4.6
+  Scenario: An item with no input is settled not covered or not flagged with no call to a judge for it
+    Given a run whose judged file is absent and a question the agent asked
+    When the judgment of a run is made
+    Then the judges are asked about the counting ambiguity alone, and every other item is settled with no call and no refusal
+
+  @F4.6
+  Scenario: A run with no item that has an input makes no call, and the judgment is stored all the same
+    Given a run whose judged file is stripped and no question asked
+    When the judgment of a run is made
+    Then no judge is called and the judgment holds the file's state, the judges' models, a usage of zero and no leaked mark
+
+  @F4.6
+  Scenario: A second judgment keeps the first
+    Given a run that has a judgment
+    When a second judgment is stored
+    Then it is a new numbered file and the first one is unchanged
+
+  @F4.6
+  Scenario: A call stops at the ceiling and leaves what it has not asked unanswered
+    Given a judgment whose ceiling is already spent
+    When the judgment of a run is made
+    Then no judge is called, the judgment says it stopped at the ceiling and its items are "unanswered"

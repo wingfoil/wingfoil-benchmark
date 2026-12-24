@@ -65,7 +65,8 @@ const judgmentSchema = z.object({
     z.object({
       id: z.string().min(1),
       kind: z.enum(['requirement', 'ambiguity']),
-      verdicts: z.tuple([z.enum(VERDICTS), z.enum(VERDICTS)]),
+      // `no input`: an item REQ-SCO-20's table settles with no call; it counts as not covered or not flagged.
+      verdicts: z.tuple([z.enum([...VERDICTS, 'no input']), z.enum([...VERDICTS, 'no input'])]),
       settled: z.enum([...VERDICTS, 'unsettled']),
     }),
   ),
