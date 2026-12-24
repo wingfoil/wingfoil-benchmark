@@ -2,7 +2,7 @@
 id: task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order
 type: task
 title: "S5's scripted approver answers every question of a message: the replies of all matching entries, in file order"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5]
@@ -119,6 +119,12 @@ which wrote it here. The fix applies the edits below to the branch at `7ae1808b`
    keeps its leading indent, and one blank line still separates two replies. Red first, in the test "joins the replies with
    one blank line, whatever newlines a block reply ends with" of `test/unit/core/approver-answers.test.ts`: the first reply
    becomes `'  First.\n'` and the expected text `'  First.\n\nSecond.'`.
+
+**Ruling N-142 applied (commit on the branch, after `7ae1808b`).** (1) `scripts/doc-versions.mjs` and its test are
+back to `main`'s text (`git diff main` on both is empty); the experiment design's header keeps task-215 (1.20). (2)
+`scoring.feature:317` reads "answers-file entry ids". (3) `answerFromFile` uses `trimEnd()`; the unit test was changed
+first and seen failing (1 of 5 red), then green. `npm run pre-review -- main` green (180 files, 2875 passed, 10
+skipped).
 
 The next review reads this fix's diff against this ruling. It does not ask for the Traces-to check again: a header that
 misses a source is corrected in the document, with no structural check.
