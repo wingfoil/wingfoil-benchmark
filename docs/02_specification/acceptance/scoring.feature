@@ -426,3 +426,75 @@ Feature: Scoring runs with defined, reproducible metrics
     Given a judgment whose ceiling is already spent
     When the judgment of a run is made
     Then no judge is called, the judgment says it stopped at the ceiling and its items are "unanswered"
+
+  @F4.6
+  Scenario: A sample at or above every threshold passes and records counts, ratios and ids only
+    Given the approver's ratings of 100 pairs and the sample's judgments that agree with them
+    When the calibration is computed
+    Then its result is "passed" and holds counts, ratios and ids, with no item text, reason or verdict by item
+
+  @F4.6 @error
+  Scenario: A ratings file edited after its digest was recorded is refused
+    Given a ratings file whose SHA-256 differs from the recorded one
+    When the calibration is computed
+    Then it is refused, naming both digests
+
+  @F4.6
+  Scenario: A sample below 100 pairs fails
+    Given a sample of 98 pairs
+    When the calibration is computed
+    Then its result is "failed" on "pairs"
+
+  @F4.6
+  Scenario: A sample with fewer than 15 pairs on a side fails
+    Given a sample whose approver rated yes on 10 pairs of 100
+    When the calibration is computed
+    Then its result is "failed" on "sides"
+
+  @F4.6
+  Scenario: A settled agreement below 0.85 fails, alone
+    Given a sample whose settled verdict differs from the approver on 16 pairs of 100
+    When the calibration is computed
+    Then its result is "failed" on "settled_agreement" and not on "judge_agreement"
+
+  @F4.6
+  Scenario: A kappa below 0.60 fails even when the agreement holds
+    Given a sample whose settled verdict is yes on every pair, 85 of them rated yes
+    When the calibration is computed
+    Then its result is "failed" on "kappa" and not on "settled_agreement"
+
+  @F4.6
+  Scenario: A judge whose own agreement is below 0.80 fails
+    Given a sample on which one judge differs from the approver on 21 pairs of 100
+    When the calibration is computed
+    Then its result is "failed" on "judge_agreement" and not on "settled_agreement"
+
+  @F4.6
+  Scenario: An item kind below its threshold fails although the whole sample holds
+    Given a sample whose settled agreement is 0.85 overall and 0.70 on the ambiguities
+    When the calibration is computed
+    Then its result is "failed" on "settled_agreement_by_kind"
+
+  @F4.6
+  Scenario: A pair a judge left unanswered is a disagreement in its agreement and stays in the denominator
+    Given a sample in which one judge left 10 pairs unanswered
+    When the calibration is computed
+    Then that judge's agreement is 0.9, the other's is 1 and the pairs are 100
+
+  @F4.6
+  Scenario: An unsettled item takes the not covered or not flagged value and stays in the pairs
+    Given a sample with two unsettled items rated yes
+    When the calibration is computed
+    Then the pairs are 100 and the settled agreement is below 1
+
+  @F4.6
+  Scenario: An item with no input is not rated and is in no pair
+    Given a sample in which one item had no input
+    When the calibration is computed
+    Then the pairs are 99
+
+  @F4.6 @error
+  Scenario: A rating of an item no judgment holds is refused
+    Given ratings of a run the sample's judgments do not hold
+    When the calibration is computed
+    Then it is refused, naming the run
