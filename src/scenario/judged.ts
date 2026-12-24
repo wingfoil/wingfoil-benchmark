@@ -5,6 +5,7 @@ import { answersFileSchema, fail, ok, parseWith, readYamlFile } from '../core/in
 import type { Answers, CardFile, Issue, JudgedItem, Result, ScenarioFile } from '../core/index.js';
 
 import { heldOutAnswersFile, heldOutItemsFile } from './held-out.js';
+import { RESERVED_ANYWHERE, RESERVED_AT_ROOT } from './leak-scan.js';
 
 /**
  * S5's oracle items and answers file (REQ-FMT-15, REQ-RUN-24, task-211): what the loader checks of them and reads from
@@ -19,6 +20,7 @@ export function publicJudgedIssues(spec: ScenarioFile): Issue[] {
     ...(spec.answers === undefined ? [] : [{ path: 'answers', message }]),
     ...(spec.oracle.expected === undefined ? [] : [{ path: 'oracle.expected', message }]),
     ...(spec.oracle.ambiguities === undefined ? [] : [{ path: 'oracle.ambiguities', message }]),
+    ...(spec.oracle.judged_file === undefined ? [] : [{ path: 'oracle.judged_file', message }]),
   ];
 }
 
@@ -41,6 +43,7 @@ export function cardJudgedIssues(card: CardFile): Issue[] {
       message: 'is not declared: the card declares one list of items and not the other (list both)',
     });
   }
+  issues.push(...judgedFileIssues(card));
   const declared = lists.flatMap(([field, list]) =>
     (list ?? []).map((item, index) => ({ id: item.id, at: `oracle.${field}[${index}]` })),
   );
@@ -53,16 +56,49 @@ export function cardJudgedIssues(card: CardFile): Issue[] {
   return issues;
 }
 
+/**
+ * A judged card's `judged_file` (REQ-FMT-15 as amended in 1.75): declared when the card has items, and with no reserved
+ * name in it (REQ-FMT-08: anywhere in the path for the names reserved anywhere, at the root for the others). An
+ * absolute path or one that leaves the workspace is the schema's refusal.
+ */
+function judgedFileIssues(card: CardFile): Issue[] {
+  const judged = card.oracle.expected !== undefined || card.oracle.ambiguities !== undefined;
+  const file = card.oracle.judged_file;
+  if (file === undefined) {
+    return judged
+      ? [
+          {
+            path: 'oracle.judged_file',
+            message: 'is not declared: a judged card names the one file the scenario asks for',
+          },
+        ]
+      : [];
+  }
+  const segments = file.split(/[\\/]/).filter((segment) => segment !== '' && segment !== '.');
+  const reserved =
+    segments.find((segment) => RESERVED_ANYWHERE.includes(segment)) ??
+    (RESERVED_AT_ROOT.includes(segments[0] ?? '') ? segments[0] : undefined);
+  return reserved === undefined
+    ? []
+    : [
+        {
+          path: 'oracle.judged_file',
+          message: `has the reserved name '${reserved}', which a run's setup reserves`,
+        },
+      ];
+}
+
 /** The card's items as the loaded scenario holds them, with the text of those `texts` has. */
 export function judgedItemsOf(
   card: CardFile,
   texts: ReadonlyMap<string, string> | undefined,
-): { expected: JudgedItem[]; ambiguities: JudgedItem[] } {
+): { expected: JudgedItem[]; ambiguities: JudgedItem[]; judgedFile?: string } {
   const text = (id: string) => {
     const found = texts?.get(id);
     return found === undefined ? {} : { text: found };
   };
   return {
+    ...(card.oracle.judged_file === undefined ? {} : { judgedFile: card.oracle.judged_file }),
     expected: (card.oracle.expected ?? []).map((item) => ({
       id: item.id,
       kind: item.kind,

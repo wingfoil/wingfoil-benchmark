@@ -348,6 +348,19 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Then validation fails, naming each field
 
   @F6.5 @error
+  Scenario: A judged card names the one file the judge reads, and every unusable path is refused naming the field
+    Given full hold-out versions whose card declares items and no judged_file, or a judged_file that is absolute, leaves the workspace or has a reserved name in its path
+    When the maintainer validates each with the hold-out path
+    Then validation fails, naming oracle.judged_file
+    And a name reserved at the root only is accepted below the root
+
+  @F6.5 @error
+  Scenario: A version not held out in full may not declare a judged file
+    Given a scenario that is not held out in full and declares oracle.judged_file
+    When the maintainer validates it
+    Then validation fails, naming oracle.judged_file
+
+  @F6.5 @error
   Scenario: The oracle's items have unique ids, are not an empty list and have their text in the hold-out
     Given full hold-out versions whose items repeat an id across the two lists, declare an empty list, or lack the text of one item
     When the maintainer validates each with the hold-out path

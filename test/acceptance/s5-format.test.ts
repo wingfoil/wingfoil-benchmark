@@ -169,6 +169,64 @@ describe('scenarios.feature, the oracle items and the answers file (task-211, RE
     ]);
   });
 
+  it('@F6.5 A judged card names the one file the judge reads, and every unusable path is refused naming the field', () => {
+    const none = judgedHX({
+      card: (card) => {
+        delete card.oracle.judged_file;
+      },
+    });
+    expect(issues(check(none))).toEqual([
+      'oracle.judged_file: is not declared: a judged card names the one file the scenario asks for',
+    ]);
+    const bad: [string, string][] = [
+      ['/etc/answer.md', 'must be a relative path inside the scenario directory'],
+      ['../answer.md', 'must be a relative path inside the scenario directory'],
+      ['out/../../answer.md', 'must be a relative path inside the scenario directory'],
+      ['out/CLAUDE.md', "has the reserved name 'CLAUDE.md', which a run's setup reserves"],
+      ['.claude/answer.md', "has the reserved name '.claude', which a run's setup reserves"],
+      ['PROJECT_RULES.md', "has the reserved name 'PROJECT_RULES.md', which a run's setup reserves"],
+      ['.mcp.json', "has the reserved name '.mcp.json', which a run's setup reserves"],
+    ];
+    for (const [path, message] of bad) {
+      const fixture = judgedHX({
+        card: (card) => {
+          card.oracle.judged_file = path;
+        },
+      });
+      expect(issues(check(fixture)), path).toEqual([`oracle.judged_file: ${message}`]);
+    }
+    // A name reserved at the root only is a fine name below it
+    const below = judgedHX({
+      card: (card) => {
+        card.oracle.judged_file = 'out/PROJECT_RULES.md';
+      },
+    });
+    expect(issues(check(below))).toEqual([]);
+  });
+
+  it('@F6.5 A version not held out in full may not declare a judged file', () => {
+    const root = hxRepository();
+    const card = join(root, 'scenarios', 'HX', '1.0', 'scenario.yaml');
+    writeFileSync(
+      card,
+      stringify({
+        id: 'HX',
+        version: '1.0',
+        categories: { primary: 'F', secondary: [] },
+        profiles: ['solo-developer'],
+        gqm: ['Q-F1'],
+        capabilities: [],
+        seed: 'seed',
+        steps: [{ n: 1, prompt_file: 'prompts/01.md' }],
+        oracle: { suites: [], judged_file: 'out/answer.md' },
+        holdout: 'additions',
+      }),
+    );
+    expect(issues(validateScenario(HX, root))).toEqual([
+      'oracle.judged_file: is declared by a scenario that is not held out in full (holdout: full)',
+    ]);
+  });
+
   it('@F6.5 A version that declares none of it validates as before', () => {
     const result = validateScenario({ ...HX, holdout: hxHoldout() }, hxRepository());
     expect(result).toEqual({

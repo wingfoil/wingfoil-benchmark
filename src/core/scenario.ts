@@ -463,6 +463,7 @@ export const scenarioSchema = z.strictObject({
     // Declared only by a full hold-out version (REQ-FMT-15): read here so that the loader names the field it refuses.
     expected: z.array(expectedItem).optional(),
     ambiguities: z.array(ambiguityItem).optional(),
+    judged_file: relativePath.optional(),
   }),
   answers: answersRef.optional(),
   // A `scenario.yaml` with `holdout: full` is a card ({@link cardSchema}), which the loader reads instead of this.
@@ -529,6 +530,8 @@ export const cardSchema = z.strictObject({
     // REQ-FMT-15: by id and kind only; the text is the hold-out's `oracle/items.yaml`. Absent is not declared.
     expected: z.array(expectedItem).optional(),
     ambiguities: z.array(ambiguityItem).optional(),
+    // REQ-FMT-15 as amended in 1.75: the one file of a run's workspace the judge reads, the same for every arm.
+    judged_file: relativePath.optional(),
   }),
   answers: answersRef.optional(),
   holdout: z.literal('full'),
@@ -799,6 +802,8 @@ export interface Scenario {
     readonly expected: readonly JudgedItem[];
     /** The ambiguities S5's judge reads (REQ-FMT-15), in declaration order; none by default. */
     readonly ambiguities: readonly JudgedItem[];
+    /** The one file of a run's workspace the judge reads (REQ-FMT-15 as amended in 1.75); a judged card declares it. */
+    readonly judgedFile?: string;
     /**
      * The shipped suite (REQ-SCO-17, task-198): the seed's own test directory, absolute, whose seed copy runs over
      * each snapshot. Absent when the scenario declares none: then no regression rate is computed.
