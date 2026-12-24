@@ -1585,8 +1585,8 @@ Rows amended, the approver's ruling on N-144 (2026-12-24): the calibration's sam
 **REQ-CLI-15**: `bench judge sample <id>@<version> <judge-version> --holdout <path> [--allow-spending] [--dry]` judges
 the runs of `scenarios/<id>/<version>/calibration/<judge-version>/sample.yaml` (committed, beside the digest of
 `ratings.json`; ids and figures only: `judge` with its `panel` and `third`, `runs` by execution and run id,
-`ceiling_eur` and the `element` whose recorded consent REQ-CLI-03's gate checks). It refuses, before any call: no `--allow-spending`
-(unless `--dry`); an element without its consent; no recorded digest of `ratings.json`, or one that differs from the
+`ceiling_eur` and the `element` whose recorded consent REQ-CLI-03's gate checks). It refuses, before any call: no
+`--allow-spending` (unless `--dry`); an element without its consent; no recorded digest of `ratings.json`, or one that differs from the
 file's (the ratings are frozen before the judges run); a run that is not stored or is of another scenario version; a
 judge pin that REQ-FMT-15 refuses, a judge equal to the model of a run of the sample included; a run already in the
 sample of another judge version. The ceiling stops it as it stops `bench judge`; `--dry` lists the runs, the inputs'
