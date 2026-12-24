@@ -347,7 +347,7 @@ export function answerFromFile(
   return found.length === 0
     ? { reply: answers.default, entries: ['default'] }
     : {
-        reply: found.map((entry) => entry.reply.trim()).join('\n\n'),
+        reply: found.map((entry) => entry.reply.trimEnd()).join('\n\n'),
         entries: found.map((entry) => entry.id),
       };
 }

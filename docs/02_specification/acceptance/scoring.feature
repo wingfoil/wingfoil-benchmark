@@ -314,7 +314,7 @@ Feature: Scoring runs with defined, reproducible metrics
   # items file and judgments; scoring reads judgment.json and calls no judge
   @F6.5
   Scenario: The same judgment scores to the same score.json, with the settled figures and M-A3
-    Given a run of a full hold-out version with two expected requirements and two ambiguities, a stored judgment settling one of each, and interventions two of which carry an answers-file entry
+    Given a run of a full hold-out version with two expected requirements and two ambiguities, a stored judgment settling one of each, and interventions two of which carry answers-file entry ids
     When the run is scored twice
     Then M-A1 is one of two and M-A2 is one of two, each with its count of unsettled items, M-A3 is two, the two scores are the same bytes, and no verdict by item, no reason and no item's text is in them
 

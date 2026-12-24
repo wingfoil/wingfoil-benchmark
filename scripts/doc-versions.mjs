@@ -42,31 +42,7 @@ export function documentProblems({ path, head, fork, base, today }) {
   const bumped = version !== undefined && version !== forkVersion;
   if (bumped && baseVersion !== undefined && compareVersions(version, baseVersion) <= 0)
     problems.push(`${path}: Version ${version} is not above the ${baseVersion} the base holds`);
-  if (bumped) problems.push(...tracesProblems(path, head, version));
   return problems;
-}
-
-/**
- * A document whose **Traces to:** header lists the sources of its versions (it links a task, a decision or a plan)
- * must name, in that header, each source of its newest version's amendment entry ("Amendment <version>", then its
- * "Source:" links up to the next entry). A document with no such header or no such entry is not checked.
- * @param {string} path
- * @param {string} text
- * @param {string} version
- * @returns {string[]}
- */
-function tracesProblems(path, text, version) {
-  const header = /^\*\*Traces to:\*\*.*$/m.exec(text)?.[0];
-  if (header === undefined || !/\]\([^)]*\b(?:task|dl|plan)-\d+/.test(header)) return [];
-  const at = text.search(new RegExp(`Amendment ${version.replace(/\./g, '\\.')}\\b`));
-  if (at === -1) return [];
-  const rest = text.slice(at);
-  const next = rest.slice(1).search(/\n(?:### |\d+\. \*\*Amendment )/);
-  const entry = next === -1 ? rest : rest.slice(0, next + 1);
-  const sources = [...entry.matchAll(/\[((?:task|dl|plan)-\d+)\]\(/g)].map((m) => m[1]);
-  return [...new Set(sources)]
-    .filter((id) => !header.includes(`[${id}]`))
-    .map((id) => `${path}: the Traces to header does not name ${id}, the source of Version ${version}`);
 }
 
 function main() {

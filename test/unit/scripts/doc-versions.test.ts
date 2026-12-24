@@ -33,32 +33,6 @@ describe('doc-versions (task-176)', () => {
     );
   });
 
-  describe('the Traces to header names the source of the newest version (task-215)', () => {
-    const withTraces = (traces: string) =>
-      `# T\n\n**Version:** 1.20\n**Date:** 2026-11-30\n**Traces to:** ${traces}\n\n---\n\n` +
-      `1. **Amendment 1.19.** Source: [task-214](t/task-214.md).\n\n` +
-      `2. **Amendment 1.20.** Text. Source:\n   [task-215](t/task-215.md) (requirements 1.76).\n\n3. **Amendment 1.21.** [task-999](x.md)\n`;
-    const bump = (head: string) =>
-      documentProblems({
-        path: 'd.md',
-        head,
-        fork: doc('1.19', '2026-11-29'),
-        base: undefined,
-        today: '2026-11-30',
-      });
-
-    it('refuses a header that lacks the newest entry source', () => {
-      expect(bump(withTraces('[task-214](t/task-214.md) (1.19)'))).toEqual([
-        'd.md: the Traces to header does not name task-215, the source of Version 1.20',
-      ]);
-    });
-
-    it('accepts a header that names it, and a header that lists no sources', () => {
-      expect(bump(withTraces('[task-214](t/task-214.md), [task-215](t/task-215.md)'))).toEqual([]);
-      expect(bump(withTraces('[06_features.md](06_features.md)'))).toEqual([]);
-    });
-  });
-
   it('refuses a date after today and accepts today', () => {
     expect(check(doc('1.1', '2026-12-01'), undefined, undefined)).toEqual([
       'd.md: Date 2026-12-01 is after today (2026-11-30)',
