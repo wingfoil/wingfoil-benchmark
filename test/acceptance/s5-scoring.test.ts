@@ -24,6 +24,18 @@ interface MA {
   judges?: unknown;
 }
 
+/** A group's `m_a` as the aggregate writes it, as far as these tests read it. */
+interface MAGroup {
+  judge_version?: string;
+  not_judged: string[];
+  not_calibrated: string[];
+  m_a1?: { share: { values: unknown[] }; unsettled: number };
+  m_a2?: { share: { values: unknown[] }; unsettled: number };
+  m_a3: { values: number[] };
+  disputed: { values: unknown[] };
+  judges: { model: string; shares_vendor: boolean; unanswered: number; m_a1: { values: unknown[] } }[];
+}
+
 /**
  * scoring.feature, S5's metrics from a stored judgment (task-211, requirements 1.73, REQ-SCO-21), on the fixture HX
  * with an invented items file: scoring reads `judgment.json` and calls no judge.
@@ -196,14 +208,14 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       model: 'claude-sonnet-5',
     });
     const aggregate = JSON.parse(readFileSync(join(run.fixture.executionDir, 'aggregate.json'), 'utf8')) as {
-      slices: { metrics: { m_a?: Record<string, unknown> } }[];
+      slices: { metrics: { m_a?: MAGroup } }[];
     };
     // A model other than the campaign's default is a slice
-    const m = aggregate.slices[0]?.metrics.m_a as Record<string, any>;
+    const m = aggregate.slices[0]?.metrics.m_a as MAGroup;
     expect(m.judge_version).toBe('j1');
-    expect(m.m_a1.share.values).toEqual([{ passed: 1, total: 2 }]);
-    expect(m.m_a1.unsettled).toBe(1);
-    expect(m.m_a2.share.values).toEqual([{ passed: 1, total: 2 }]);
+    expect(m.m_a1?.share.values).toEqual([{ passed: 1, total: 2 }]);
+    expect(m.m_a1?.unsettled).toBe(1);
+    expect(m.m_a2?.share.values).toEqual([{ passed: 1, total: 2 }]);
     expect(m.m_a3.values).toEqual([1]);
     expect(m.disputed.values).toEqual([{ passed: 1, total: 4 }]);
     // Each judge apart, with its unanswered items; the one of the run's vendor (anthropic) marked
@@ -211,7 +223,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       expect.objectContaining({ model: 'judge-a', shares_vendor: true, unanswered: 1 }),
       expect.objectContaining({ model: 'judge-b', shares_vendor: false, unanswered: 0 }),
     ]);
-    expect(m.judges[0].m_a1.values).toEqual([{ passed: 1, total: 2 }]);
+    expect(m.judges[0]?.m_a1.values).toEqual([{ passed: 1, total: 2 }]);
     expect(m.not_judged).toEqual([]);
     expect(m.not_calibrated).toEqual([]);
     expect(JSON.stringify(m)).not.toContain('R1');
@@ -224,13 +236,13 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     const other = JSON.parse(
       readFileSync(join(uncalibrated.fixture.executionDir, 'aggregate.json'), 'utf8'),
     ) as {
-      groups: { metrics: { m_a?: Record<string, any> } }[];
+      groups: { metrics: { m_a?: MAGroup } }[];
     };
     expect(other.groups[0]?.metrics.m_a?.not_calibrated).toHaveLength(1);
     expect(other.groups[0]?.metrics.m_a?.m_a1).toBeUndefined();
     const unjudged = await scored({ interventions: [] });
     const none = JSON.parse(readFileSync(join(unjudged.fixture.executionDir, 'aggregate.json'), 'utf8')) as {
-      groups: { metrics: { m_a?: Record<string, any> } }[];
+      groups: { metrics: { m_a?: MAGroup } }[];
     };
     expect(none.groups[0]?.metrics.m_a?.not_judged).toHaveLength(1);
   });
