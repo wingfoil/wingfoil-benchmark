@@ -302,6 +302,6 @@ The judge's task traces Q-A1, Q-A2 and T19 to its scenarios. **REQ-FMT-15** (the
 `scoring.feature`, `test/acceptance/s5-scoring.test.ts`. **REQ-SCO-22** (the record, its thresholds, the gate
 comparing the models): `scoring.feature`, `campaign.feature`, `test/acceptance/judge-calibration.test.ts`,
 `judge-gate.test.ts`, `judge-sample.test.ts`. **REQ-CLI-15** (`bench judge`, `calibrate`, `sample`; the guards):
-`scenarios.feature`, `test/acceptance/judge-cli.test.ts`, `judge-sample.test.ts`. **REQ-RES-13** (S5's page) was not traced to a test in
-1.17: 1.19 above traces it. The calibration is committed in `calibration/<id>/<version>/<judge-version>/`
-(requirements 1.78).
+`scenarios.feature`, `test/acceptance/judge-cli.test.ts`, `judge-sample.test.ts`. **REQ-RES-13** (S5's page) was
+not traced to a test in 1.17: 1.19 above traces it. The calibration is committed in
+`calibration/<id>/<version>/<judge-version>/` (requirements 1.78).
