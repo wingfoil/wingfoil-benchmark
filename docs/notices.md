@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order -->
+### N-143 · 2026-12-24 · trunk:task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-24T07:15:09Z
+- **Line:** trunk
+- **Element:** trunk:task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order
+- **Reason:** work-item.approve@task:task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order waits for the approver
+- **Ready:** yes
+- **Head:** 23ea1b21
+- **Evidence:** run task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order/review/3 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-143 --reason 'Approved work-item.approve@task:task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order at 23ea1b21: run task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order/review/3 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
