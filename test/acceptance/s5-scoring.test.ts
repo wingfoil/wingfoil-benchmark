@@ -142,6 +142,36 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     expect(run.first.text).not.toContain('one decimal place');
   });
 
+  it('@F4.6 The items sent to the third pass are counted as the disputed ones, beside the settled figures (REQ-RES-13)', async () => {
+    const run = await scored({
+      judgment: judgmentOf([
+        { id: 'R1', kind: 'requirement', verdicts: ['covered', 'covered'], settled: 'covered' },
+        {
+          id: 'R2',
+          kind: 'requirement',
+          verdicts: ['covered', 'not covered'],
+          third: 'covered',
+          settled: 'covered',
+        },
+        {
+          id: 'A1',
+          kind: 'ambiguity',
+          verdicts: ['unanswered', 'flagged'],
+          third: 'flagged',
+          settled: 'flagged',
+        },
+        { id: 'A2', kind: 'ambiguity', verdicts: ['not flagged', 'not flagged'], settled: 'not flagged' },
+      ]),
+      interventions: [],
+    });
+    expect(maOf(run.first.text)).toMatchObject({ disputed: { count: 2, total: 4 } });
+    const none = await scored({ judgment: judgmentOf(ALL_SETTLED), interventions: [] });
+    expect(maOf(none.first.text)).toMatchObject({ disputed: { count: 0, total: 4 } });
+    // Not stored for a run with no judgment, nor for one whose judge version is not calibrated
+    const unjudged = await scored({ interventions: [] });
+    expect(maOf(unjudged.first.text)).not.toHaveProperty('disputed');
+  });
+
   it('@F4.6 A judgment whose judge version has no passed calibration is stored as not calibrated (REQ-SCO-22)', async () => {
     for (const calibration of ['none', 'other models', 'no pin'] as const) {
       const run = await scored({

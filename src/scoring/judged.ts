@@ -53,6 +53,8 @@ export interface MAScore {
   readonly m_a2: SettledFigure | typeof NOT_JUDGED | typeof NOT_CALIBRATED;
   /** The questions the agent put to the approver, from the run's interventions that carry answers-file entry ids. */
   readonly m_a3: { readonly questions: number };
+  /** The items sent to the third pass, and all the items: the share of disputed ones (REQ-RES-13); absent when withheld. */
+  readonly disputed?: { readonly count: number; readonly total: number };
   /** Each judge's own figures, in the judgment's order (REQ-RES-13 shows them apart); absent with no judgment. */
   readonly judges?: readonly {
     readonly model: string;
@@ -74,6 +76,8 @@ const judgmentSchema = z.object({
       // `no input`: an item REQ-SCO-20's table settles with no call; it counts as not covered or not flagged.
       verdicts: z.tuple([z.enum([...VERDICTS, 'no input']), z.enum([...VERDICTS, 'no input'])]),
       settled: z.enum([...VERDICTS, 'unsettled']),
+      // The third pass's verdict: present for an item the judges differed on or either left unanswered (REQ-SCO-20).
+      third: z.unknown().optional(),
     }),
   ),
 });
@@ -212,6 +216,11 @@ export function scoreJudged(
     m_a1: settled(requirements, 'covered', 'covered'),
     m_a2: settled(flaggable, 'flagged', 'flagged'),
     m_a3,
+    // The items that went to the third pass, over every item (REQ-RES-13's share of disputed items)
+    disputed: {
+      count: [...requirements, ...flaggable].filter((item) => item.third !== undefined).length,
+      total: requirements.length + flaggable.length,
+    },
     judges: ([0, 1] as const).map((judge) => ({
       model: (judgment.judges[judge] as { model: string }).model,
       m_a1: own(requirements, judge, 'covered', 'covered'),
