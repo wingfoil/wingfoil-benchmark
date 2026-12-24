@@ -2,7 +2,7 @@
 id: task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
 type: task
 title: "The blind rubric judge (F4.6): the campaign's pin, bench judge and its calibration, the third pass and S5's page"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F4.6]
@@ -260,3 +260,63 @@ rejections stand. The build goes on in this task, on this branch; what is delive
    it against this task.
 
 No real model is called by this task (dl-022).
+
+**Build step 4 (developer, 2026-12-24), following the ruling on N-145.** Committed in `<worktree>`; `npm run lint` and
+`npm run typecheck` clean, and the judge's tests and `test/unit/docs` (18 files, 184 tests) pass. The whole of `npm test`
+was not run (AGENTS.md, "Before a commit").
+
+- **Point 1 of the ruling, the held-out path (done, red first).** The two calibrate tests of `judge-cli.test.ts` and the
+  sample's fixture were moved to `<holdout>/calibration/<id>/<version>/<judge-version>/` and 2 of 12 failed; then
+  `heldCalibrationDir` (`src/scoring/sample.ts`) and `calibrateCommand` were corrected, with the comments naming the old
+  path. Commit `fix(cli): bench judge calibrate reads the held-out files at …`.
+- **Point 2.4, the tests not seen failing (done).** Each change was made in the code, the tests run, the file restored with
+  `git checkout`:
+  1. `calibrationGate` accepts a result that is not `passed` → "A version whose result failed is not calibrated" and "A
+     campaign whose judge version failed its calibration is refused" failed.
+  2. the comparison of `result.json`'s models with the pin removed → "A sample.yaml and a pin both edited after the
+     calibration are not calibrated" failed.
+  3. the comparison of `sample.yaml`'s models with the pin removed → **no test failed**. Corrected: a test where only
+     `sample.yaml` names other models ("A sample.yaml that names other models than the pin and the result is not
+     calibrated"), which fails under the same change.
+  4. the panel's models no longer sorted → "The same two panel models in the other order are the same panel" failed.
+  5. the check of a `result.json` that names no models disabled → "A result.json that names no models is not calibrated" failed.
+  6. `judgeGateIssues`' filter on scenarios with items removed → "A campaign with no judge, or no scenario that has items to
+     judge, needs no calibration" failed; a gate that never refuses (one version) → the uncalibrated, failed and other-model
+     tests of `judge-gate.test.ts` (3) failed; no judge → a refusal → the same "no judge" test failed.
+  7. `RUN_PATH` accepting a leading dot → "A sample.yaml run that is a path out of the runs is refused when it is read" failed.
+  8. the consent check made always true → "A campaign with no recorded consent is refused before any call" and "A sample
+     whose element has no recorded consent is refused before any call" failed.
+  9. the stopped judgment's usage not kept → "A stopped judgment keeps what it spent in a file beside the run" failed.
+  10. `--dry`'s size forced to 0 → **no test failed** (`\d+` matches 0). Corrected: both `--dry` tests expect `[1-9]\d*`;
+      both fail under the same change.
+  11. the gate computed inside `bench judge` with no scenarios → "A judge version with no passed calibration is refused
+      before any call, naming it", "A same-named judge version calibrated with other models is refused before any call" and
+      "bench judge still refuses an uncalibrated judge version" failed.
+  The two corrected tests are in the commit `test(scoring): the gate's sample.yaml comparison and the dry run's sizes …`.
+- **Point 2.3, the documents (done for 1.79, 1.18, 1.21).** Requirements 1.79 (the two locations), traceability 1.18,
+  experiment design 1.21 (§4.8's command and locations, entry 25), the `scenarios.feature` step naming the path;
+  `test/unit/docs` passes.
+
+**Still not done, and why the step stops here (the ruling asks for `blocked`, with what is left listed):**
+
+1. **The default readers (`JudgePorts.plan` and `JudgePorts.sample`, point 2.1) cannot be built from what exists.** Two
+   things the readers need are specified and not built:
+   - **`oracle.judged_file` is in no schema.** Requirements 1.75 (REQ-FMT-15) says the card declares it and `validate`
+     refuses a judged card without it, an absolute path, one that leaves the workspace or with a reserved name. `grep
+     judged_file src/` finds it only in `src/scoring/judge.ts`; `src/core/scenario.ts` and `src/scenario/judged.ts` have
+     no such field, and no scenario or test card declares one. Without it the reader does not know which file to read.
+   - **A stored run has no stripped copy to read the file from.** REQ-SCO-20 reads "the run's stripped copy (REQ-RUN-21's)",
+     but the copy exists only during a review round; a stored run holds `setup/diff.patch` and each step's `diff.patch`.
+     Reading the file means rebuilding the final tree (the seed with the setup's and the steps' patches applied, the paths
+     the setup added and the reserved names stripped) and reading `judged_file` in it, or storing that file when a run
+     ends. Neither exists, and the choice changes what a run stores (REQ-FMT-06) or adds a rebuild step to `bench judge`.
+2. **S5's page (REQ-RES-13) is not started.** `aggregate.json` carries no M-A figure (`grep m_a1 src/results` finds
+   nothing), so the page needs the aggregate to carry the judged figures per arm, the site's model and renderer, the
+   method page's text and the `results.feature` scenarios: more than what is left of this step.
+3. `scripts/pre-review.sh main` (it runs on a branch with nothing left) and the independent review (dl-020).
+
+**Question for the approver.** The reader needs (a) `oracle.judged_file` in the card schema and the loader's refusals of
+requirements 1.75, and (b) a way to get a stored run's judged file. The proposal: the task builds (a) now, and for (b) the
+reader rebuilds the final tree from the stored patches in a scratch directory (`git apply` of the setup's and each step's
+patch on the seed, then the stripping of REQ-RUN-21's paths), with no change to what a run stores. The next step then builds
+the readers, then the page. Rule on (a) and (b), or choose another way for (b).
