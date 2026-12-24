@@ -172,6 +172,22 @@ export const reviewLoopSchema = z
     }
   });
 
+/** The vendors a judge may be of (REQ-FMT-15): the panel holds one of each. */
+export const JUDGE_VENDORS = ['anthropic', 'openai'] as const;
+
+const judgeModel = z.strictObject({ vendor: z.enum(JUDGE_VENDORS), model: modelId });
+
+/**
+ * REQ-FMT-15 (F4.6): the blind rubric judge a campaign pins: its version, a panel of two models of two vendors, and
+ * the third model that settles a difference. The ids' distinctness and their difference from the runs' models are
+ * {@link campaignConsistency}'s.
+ */
+export const judgeSchema = z.strictObject({
+  version: z.string().regex(/^[a-z0-9][a-z0-9.-]*$/, 'must be a judge version such as j1'),
+  panel: z.tuple([judgeModel, judgeModel]),
+  third: judgeModel,
+});
+
 /** A campaign's review loop as parsed. */
 export type ReviewLoop = z.infer<typeof reviewLoopSchema>;
 
@@ -254,6 +270,8 @@ export const campaignSchema = z.strictObject({
     .optional(),
   // REQ-FMT-01 as amended in 1.58 (F4.9): the review loop every completed run ends with; absent, none.
   review_loop: reviewLoopSchema.optional(),
+  // REQ-FMT-15 (F4.6): the blind rubric judge; absent, the campaign's judged figures are `not judged`.
+  judge: judgeSchema.optional(),
 });
 
 /** A campaign file as parsed. */
@@ -309,12 +327,53 @@ export function campaignConsistency(campaign: CampaignFile): Issue[] {
       if (!arms.has(arm)) issue(['models', 'slices', index, 'arms', i], "is not one of the campaign's arms");
     });
   });
+  issues.push(...judgeIssues(campaign));
   for (const ref of campaign.scenarios) {
     if (campaign.repetitions[ref.id] === undefined) issue(['repetitions', ref.id], 'is required');
   }
   for (const id of Object.keys(campaign.repetitions).sort()) {
     if (!scenarios.has(id)) issue(['repetitions', id], "is not one of the campaign's scenarios");
   }
+  return issues;
+}
+
+/**
+ * REQ-FMT-15: the judge's panel holds one `anthropic` and one `openai` model, the three ids differ from each other and
+ * from every run's model of the campaign (the default and the slices'); each refusal names the field and both ids.
+ */
+function judgeIssues(campaign: CampaignFile): Issue[] {
+  const judge = campaign.judge;
+  if (judge === undefined) return [];
+  const issues: Issue[] = [];
+  const vendors = judge.panel.map((entry) => entry.vendor).sort();
+  if (vendors[0] !== 'anthropic' || vendors[1] !== 'openai') {
+    issues.push({ path: 'judge.panel', message: 'must hold one anthropic model and one openai model' });
+  }
+  const judges = [
+    { at: 'judge.panel[0]', model: judge.panel[0].model },
+    { at: 'judge.panel[1]', model: judge.panel[1].model },
+    { at: 'judge.third', model: judge.third.model },
+  ];
+  const runs = [
+    { at: 'models.default', model: campaign.models.default },
+    ...(campaign.models.slices ?? []).map((slice, i) => ({ at: `models.slices[${i}].model`, model: slice.model })),
+  ];
+  judges.forEach(({ at, model }, index) => {
+    const earlier = judges.slice(0, index).find((other) => other.model === model);
+    if (earlier !== undefined) {
+      issues.push({
+        path: `${at}.model`,
+        message: `is '${model}', the model of ${earlier.at}: the three judges differ`,
+      });
+    }
+    const run = runs.find((candidate) => candidate.model === model);
+    if (run !== undefined) {
+      issues.push({
+        path: `${at}.model`,
+        message: `is '${model}', the model of a run of this campaign (${run.at} '${run.model}')`,
+      });
+    }
+  });
   return issues;
 }
 

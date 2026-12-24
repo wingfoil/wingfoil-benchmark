@@ -327,3 +327,39 @@ Feature: Campaign definition, cost estimate and budget guard
     When the maintainer dry-runs it with the hold-out path
     Then its run's record holds "holdout: full", the two digests and its held-out files
     And every other file of its run is git-ignored there and in the private copy at the run's relative path
+
+  @F4.6
+  Scenario: A judge pin of two vendors and a third model is accepted and is part of the identity
+    Given a campaign whose judge pins a panel of one Anthropic and one OpenAI model and a third model
+    When the maintainer validates the campaign
+    Then validation passes and the campaign's identity differs from that of the same campaign without a judge
+
+  @F4.6
+  Scenario: A campaign with no judge runs and its judged figures are not judged
+    Given a campaign with no judge
+    When the maintainer validates the campaign
+    Then validation passes
+
+  @F4.6 @error
+  Scenario: A panel that is not one Anthropic and one OpenAI model is refused
+    Given a campaign whose judge panel holds two Anthropic models, one model, or a vendor that is neither
+    When the maintainer validates the campaign
+    Then it is refused, naming "judge.panel"
+
+  @F4.6 @error
+  Scenario: A third model equal to a panel model is refused
+    Given a campaign whose third judge has the model id of a panel judge
+    When the maintainer validates the campaign
+    Then it is refused, naming both ids
+
+  @F4.6 @error
+  Scenario: A judge equal to the model of a run is refused, naming both ids
+    Given a campaign whose judge panel holds the model a run of the campaign uses
+    When the maintainer validates the campaign
+    Then it is refused, naming the judge's field and the run's model
+
+  @F4.6 @error
+  Scenario: A judge version that is empty is refused
+    Given a campaign whose judge has an empty version
+    When the maintainer validates the campaign
+    Then it is refused, naming "judge.version"
