@@ -315,7 +315,20 @@ stay the same. {#m-r2}
 
 M-R2 and M-R3 are the mean, over each pair of repetitions, of the shared entries divided by all entries (Jaccard similarity). Only repetitions that reached their final snapshot are compared; the others are listed and left out, and `n` counts the runs compared. With fewer than two, there is no value. The pins each run records for itself (the scenario's content hash, the harness commit, the scoring tools) must match; when one differs there is no value, and the differing pins are named. No threshold for "equivalent" is applied: the first campaign provides reference values. {#m-r-runs-and-pins}
 
-**M-A1 to M-A3, the judged figures of scenario S5:** a blind rubric judge reads one file of a run's output, the file the scenario's prompt asks for, and says for each expected requirement whether it is covered and for each ambiguity whether the run flagged it. It never sees the arm's or the harness's name, the model, a step prompt, the transcript or the other judge's verdicts. The panel is two judges of two vendors, one Anthropic and one OpenAI, called independently; an item on which they differ, or that either left unanswered after one repeat, goes to a **third pass**: a third model, in a fresh call, reading the disputed items only, with neither judge's verdict, whose verdict settles it (an item the third pass fails to settle counts as not covered or not flagged, and its count is shown). M-A1 is the expected requirements settled as covered over all of them, M-A2 the ambiguities flagged over all of them, M-A3 the questions the agent put to the approver. The page shows the settled figures with their counts, the share of disputed items, and each judge's own figures apart with the number of items it left unanswered; the judge of the run's own vendor is marked. A judge version counts only once a calibration against the approver's ratings has passed with the pinned models: at least 10 outputs and 100 rated pairs with 15 on each side, an agreement of at least 0.85 on the settled verdict, a kappa of at least 0.6, and 0.8 for each judge; before that a judged value is shown as `not calibrated`, never as a result. No item's text, reason or verdict by item is published. {#m-a}
+**M-A1 to M-A3, the judged figures of scenario S5:** a blind rubric judge reads one file of a run's output, the file
+the scenario's prompt asks for, and says for each expected requirement whether it is covered and for each ambiguity
+whether the run flagged it. It never sees the arm's or the harness's name, the model, a step prompt, the transcript or
+the other judge's verdicts. The panel is two judges of two vendors, one Anthropic and one OpenAI, called
+independently; an item on which they differ, or that either left unanswered after one repeat, goes to a **third
+pass**: a third model, in a fresh call, reading the disputed items only, with neither judge's verdict, whose verdict
+settles it (an item the third pass fails to settle counts as not covered or not flagged, and its count is shown).
+M-A1 is the expected requirements settled as covered over all of them, M-A2 the ambiguities flagged over all of
+them, M-A3 the questions the agent put to the approver. The page shows the settled figures with their counts, the
+share of disputed items, and each judge's own figures apart with the number of items it left unanswered; the judge
+of the run's own vendor is marked. A judge version counts only once a calibration against the approver's ratings has
+passed with the pinned models: at least 10 outputs and 100 rated pairs with 15 on each side, an agreement of at
+least 0.85 on the settled verdict, a kappa of at least 0.6, and 0.8 for each judge; before that a judged value is
+shown as `not calibrated`, never as a result. No item's text, reason or verdict by item is published. {#m-a}
 
 Harness files written during the steps (for example WingFoil's records under `.wingfoil/memory/`) count in M-R3. Only the setup's files are left out, whatever the harness. {#m-r3-harness-files}
 

@@ -288,19 +288,20 @@ method page's text): `results.feature`, `results.test.ts` and `test/unit/site/me
 
 ## Amendment 1.18 (v0.4, W23 task-213, 2026-12-24)
 
-**REQ-CLI-15** and **REQ-SCO-22**: the held-out calibration files are at `<holdout>/calibration/<id>/<version>/<judge-version>/`
-(requirements 1.79), traced to `test/acceptance/judge-cli.test.ts` and `judge-sample.test.ts` (`scoring.feature`,
-`scenarios.feature`). The gate's `sample.yaml` comparison and `--dry`'s sizes have tests seen failing under a mutation of
-their code (task-213's notes).
+**REQ-CLI-15** and **REQ-SCO-22**: the held-out calibration files are at
+`<holdout>/calibration/<id>/<version>/<judge-version>/` (requirements 1.79), traced to
+`test/acceptance/judge-cli.test.ts` and `judge-sample.test.ts` (`scoring.feature`, `scenarios.feature`). The gate's
+`sample.yaml` comparison and `--dry`'s sizes have tests seen failing under a mutation of their code (task-213's
+notes).
 
 ## Amendment 1.17 (v0.4, W23 task-213, 2026-12-24)
 
 The judge's task traces Q-A1, Q-A2 and T19 to its scenarios. **REQ-FMT-15** (the judge pin): `campaign.feature`,
 `test/acceptance/judge-pin.test.ts`. **REQ-SCO-20** (the input, the third pass, the stored judgment): `scoring.feature`,
-`test/acceptance/judge.test.ts`. **REQ-SCO-21** with **REQ-SCO-22** (`not calibrated` stored by `score`): `scoring.feature`,
-`test/acceptance/s5-scoring.test.ts`. **REQ-SCO-22** (the record, its thresholds, the gate comparing the models):
+`test/acceptance/judge.test.ts`. **REQ-SCO-21** with **REQ-SCO-22** (`not calibrated` stored by `score`):
+`scoring.feature`, `test/acceptance/s5-scoring.test.ts`. **REQ-SCO-22** (the record, its thresholds, the gate comparing the models):
 `scoring.feature`, `campaign.feature`, `test/acceptance/judge-calibration.test.ts`, `judge-gate.test.ts`,
 `judge-sample.test.ts`. **REQ-CLI-15** (`bench judge`, `calibrate`, `sample`; the guards): `scenarios.feature`,
-`test/acceptance/judge-cli.test.ts`, `judge-sample.test.ts`. **REQ-RES-13** (S5's page) is not traced to a test: the page
-and its `results.feature` scenarios are not delivered (task-213's notes). The calibration is committed in
-`calibration/<id>/<version>/<judge-version>/` (requirements 1.78).
+`test/acceptance/judge-cli.test.ts`, `judge-sample.test.ts`. **REQ-RES-13** (S5's page) was not traced to a test in
+1.17: 1.19 above traces it. The calibration is committed in `calibration/<id>/<version>/<judge-version>/`
+(requirements 1.78).
