@@ -110,7 +110,14 @@ export interface Judgment {
   readonly disputed: number;
   readonly unsettled: number;
   readonly leaked: readonly string[];
-  readonly usage: readonly { readonly judge: string; readonly pass: 1 | 2 | 3; readonly usage: JudgeUsage }[];
+  readonly usage: readonly {
+    readonly judge: string;
+    /** 1: a first-pass judge, 3: the third pass (REQ-SCO-20). */
+    readonly pass: 1 | 2 | 3;
+    /** 2 for the repeat of a call that failed or left an item without a verdict. */
+    readonly attempt: 1 | 2;
+    readonly usage: JudgeUsage;
+  }[];
   /** Set when the ceiling stopped the judgment: the items left without a verdict are `unanswered`. */
   readonly stopped?: 'ceiling';
 }
@@ -166,7 +173,7 @@ export function leakedNames(inputs: readonly ItemInput[], names: readonly string
 
 /** The calls made so far in a judgment and what they cost. */
 interface Ledger {
-  readonly usage: { judge: string; pass: 1 | 2 | 3; usage: JudgeUsage }[];
+  readonly usage: { judge: string; pass: 1 | 2 | 3; attempt: 1 | 2; usage: JudgeUsage }[];
   stopped: boolean;
 }
 
@@ -196,7 +203,7 @@ async function answersFrom(
     if (todo.length === 0) break;
     try {
       const response = await client.call({ items: todo });
-      ledger.usage.push({ judge: client.model, pass, usage: response.usage });
+      ledger.usage.push({ judge: client.model, pass, attempt: attempt === 0 ? 1 : 2, usage: response.usage });
       for (const answer of response.answers) {
         const item = todo.find((candidate) => candidate.id === answer.id);
         if (item !== undefined && allowed(item.kind).includes(answer.verdict) && !got.has(answer.id)) {
@@ -244,13 +251,14 @@ export async function judgeRun(run: JudgeRun): Promise<Judgment> {
       disputed: 0,
       unsettled: 0,
       leaked: [],
-      usage: [{ judge: run.panel[0].model, pass: 1, usage: ZERO }],
+      usage: [{ judge: run.panel[0].model, pass: 1, attempt: 1, usage: ZERO }],
     };
   }
   const leaked = leakedNames(given, run.leakNames);
-  const first = await Promise.all(
-    run.panel.map((client) => answersFrom(client, given, 1, ledger, run.ceilingEur)),
-  );
+  // One judge after the other, in the panel's order: each call checks the ceiling against what the one before it spent,
+  // and the usage is stored in an order that does not depend on which call returns first (REQ-SCO-03).
+  const first: Map<string, ItemAnswer>[] = [];
+  for (const client of run.panel) first.push(await answersFrom(client, given, 1, ledger, run.ceilingEur));
   const verdictOf = (judge: 0 | 1, id: string): StoredVerdict =>
     inputs.has(id) ? (first[judge]?.get(id)?.verdict ?? 'unanswered') : 'no input';
   const disputedIds = given

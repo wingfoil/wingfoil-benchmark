@@ -177,13 +177,16 @@ export const JUDGE_VENDORS = ['anthropic', 'openai'] as const;
 
 const judgeModel = z.strictObject({ vendor: z.enum(JUDGE_VENDORS), model: modelId });
 
+/** A judge version's shape (REQ-FMT-15): it names a directory, so a path never fits it. */
+export const JUDGE_VERSION = /^[a-z0-9][a-z0-9.-]*$/;
+
 /**
  * REQ-FMT-15 (F4.6): the blind rubric judge a campaign pins: its version, a panel of two models of two vendors, and
  * the third model that settles a difference. The ids' distinctness and their difference from the runs' models are
  * {@link campaignConsistency}'s.
  */
 export const judgeSchema = z.strictObject({
-  version: z.string().regex(/^[a-z0-9][a-z0-9.-]*$/, 'must be a judge version such as j1'),
+  version: z.string().regex(JUDGE_VERSION, 'must be a judge version such as j1'),
   panel: z.tuple([judgeModel, judgeModel]),
   third: judgeModel,
 });

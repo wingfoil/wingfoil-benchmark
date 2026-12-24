@@ -11,13 +11,16 @@ import type { Result } from '../core/index.js';
  * a rating: the judge's models, the stored runs to judge, the ceiling and the element whose recorded consent the
  * spending gate checks.
  */
-export const sampleSchema = z.strictObject({
+export const RUN_PATH = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/;
+
+export const sampleSchema =z.strictObject({
   judge: judgeSchema.omit({ version: true }),
   runs: z
     .array(
       z.strictObject({
         execution: z.string().regex(/^[0-9a-f]{12}\/[1-9]\d*$/, 'must be <campaign-id>/<n>'),
-        run: z.string().min(1),
+        // A run's path under its scenario's runs, `<arm>/<model>/r<n>`, whose segments name a file: no `..`, no root.
+        run: z.string().regex(RUN_PATH, 'must be a run path such as baseline/model/r1'),
       }),
     )
     .min(1),
@@ -48,9 +51,6 @@ export interface PinnedJudge {
 /** The gate's answer: calibrated, or the reason it is not. */
 export type Gate = { readonly calibrated: true } | { readonly calibrated: false; readonly reason: string };
 
-const same = (a: { vendor: string; model: string }, b: { vendor: string; model: string }): boolean =>
-  a.vendor === b.vendor && a.model === b.model;
-
 /**
  * REQ-SCO-22's gate: a judge is calibrated only when its version has a `passed` `result.json` and its panel and third
  * are the ones of that version's `sample.yaml`: the version's name alone is not enough, since a change of a model id
@@ -73,18 +73,45 @@ export function calibrationGate(scenarioDir: string, judge: PinnedJudge): Gate {
   const sample = readSample(directory);
   if (!sample.ok) return { calibrated: false, reason: `has no readable sample.yaml for '${judge.version}'` };
   const calibrated = sample.value.judge;
-  if (
-    !same(calibrated.panel[0], judge.panel[0]) ||
-    !same(calibrated.panel[1], judge.panel[1]) ||
-    !same(calibrated.third, judge.third)
-  ) {
+  // What the calibration was made with is what `result.json` records (from the judgments themselves), and the
+  // sample.yaml must agree with it: editing the sample and the pin together does not move a calibration to new models.
+  const made = recordedModels(record);
+  const pinned = modelsOf(judge.panel, judge.third);
+  const sampled = modelsOf(calibrated.panel, calibrated.third);
+  if (made === undefined) {
+    return { calibrated: false, reason: `has a result.json for '${judge.version}' that names no models` };
+  }
+  if (made !== idsOf(pinned) || sampled !== pinned) {
+    const named = made === idsOf(pinned) ? idsOf(sampled) : made;
     return {
       calibrated: false,
       reason:
-        `'${judge.version}' was calibrated with other models than the campaign's pin ` +
-        `(${calibrated.panel[0].model}, ${calibrated.panel[1].model}, ${calibrated.third.model}): ` +
+        `'${judge.version}' was calibrated with other models than the campaign's pin (${named.replaceAll('|', ', ')}): ` +
         'a change of a model id is a new judge version',
     };
   }
   return { calibrated: true };
+}
+
+/** A panel's models as one comparable text: the two panel models in any order, then the third. */
+function modelsOf(panel: readonly { vendor: string; model: string }[], third: { vendor: string; model: string }) {
+  const named = panel.map((entry) => `${entry.vendor}:${entry.model}`).sort();
+  return `${named.join('|')}|${third.vendor}:${third.model}`;
+}
+
+/** The model ids of a {@link modelsOf} text, without the vendors. */
+function idsOf(models: string): string {
+  const ids = models.split('|').map((entry) => entry.slice(entry.indexOf(':') + 1));
+  return [...ids.slice(0, 2).sort(), ids[2]].join('|');
+}
+
+/** The models `result.json` records, in the form of {@link idsOf}: a judgment holds the ids, never the vendors. */
+function recordedModels(record: { judges?: unknown; third?: unknown }): string | undefined {
+  const judges = record.judges;
+  const third = record.third as { model?: unknown } | undefined;
+  if (!Array.isArray(judges) || judges.length !== 2 || typeof third?.model !== 'string') return undefined;
+  const models = judges.map((entry: { model?: unknown }) => entry.model);
+  return models.every((model) => typeof model === 'string')
+    ? `${(models as string[]).sort().join('|')}|${third.model}`
+    : undefined;
 }

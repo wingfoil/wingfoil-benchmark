@@ -209,7 +209,7 @@ describe('scoring.feature, the blind judge (REQ-SCO-20)', () => {
     expect(judgment.leaked).toEqual([]);
     // One zero-cost record: the judgment says no call was made, rather than leaving its usage empty
     expect(judgment.usage).toEqual([
-      { judge: 'judge-a', pass: 1, usage: { input_tokens: 0, output_tokens: 0, cost_eur: 0 } },
+      { judge: 'judge-a', pass: 1, attempt: 1, usage: { input_tokens: 0, output_tokens: 0, cost_eur: 0 } },
     ]);
   });
 
@@ -227,6 +227,30 @@ describe('scoring.feature, the blind judge (REQ-SCO-20)', () => {
     expect(writeJudgment(dir, { ...judgment, judge_version: 'j2' })).toBe('judgment-2.json');
     expect(readFileSync(join(dir, 'judgment.json'), 'utf8')).toBe(first);
     expect(readdirSync(dir).sort()).toEqual(['judgment-2.json', 'judgment.json']);
+  });
+
+  it('@F4.6 The ceiling is checked between the two judges, so the second is not called once the first spent it', async () => {
+    const a = scripted('judge-a', [ALL_YES]);
+    const b = scripted('judge-b', [ALL_YES]);
+    const third = scripted('judge-c', []);
+    const judgment = await judgeRun(run({ panel: [a, b], third, ceilingEur: 0.01 }));
+    expect(a.requests).toHaveLength(1);
+    expect(b.requests).toHaveLength(0);
+    expect(judgment.stopped).toBe('ceiling');
+    // What the first judge spent is in the judgment, so that a stopped run's cost is not lost
+    expect(judgment.usage.map((entry) => entry.judge)).toEqual(['judge-a']);
+  });
+
+  it('@F4.6 The usage is in the panel’s order, then the third pass’s, and a repeat is its second attempt', async () => {
+    const a = scripted('judge-a', ['fail', ALL_YES]);
+    const b = scripted('judge-b', [{ ...ALL_YES, R2: 'not covered' }]);
+    const third = scripted('judge-c', [{ R2: 'covered' }]);
+    const judgment = await judgeRun(run({ panel: [a, b], third }));
+    expect(judgment.usage.map((entry) => [entry.judge, entry.pass, entry.attempt])).toEqual([
+      ['judge-a', 1, 2],
+      ['judge-b', 1, 1],
+      ['judge-c', 3, 1],
+    ]);
   });
 
   it('@F4.6 A call stops at the ceiling and leaves what it has not asked unanswered', async () => {

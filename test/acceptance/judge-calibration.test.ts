@@ -36,6 +36,7 @@ function sample(pairs: readonly Pair[]): { ratings: Rating[]; judgments: RatedJu
       judgment: {
         judge_version: VERSION,
         judges: [{ model: 'judge-a' }, { model: 'judge-b' }],
+        third: { model: 'judge-c' },
         items: [
           {
             id: 'X',
@@ -105,6 +106,7 @@ describe('scoring.feature, the judge calibration (REQ-SCO-22)', () => {
       ['judge-a', 1],
       ['judge-b', 1],
     ]);
+    expect(record.third).toEqual({ model: 'judge-c' });
     expect(record.by_kind.requirement.pairs + record.by_kind.ambiguity.pairs).toBe(100);
     expect(JSON.stringify(record)).not.toContain('covered');
     expect(record.thresholds).toEqual(THRESHOLDS);
@@ -219,6 +221,95 @@ describe('scoring.feature, the judge calibration (REQ-SCO-22)', () => {
       ),
     };
     expect(outcome(calibrate(withNoInput)).pairs).toBe(99);
+  });
+
+  it('@F4.6 A sample of fewer than 10 rated outputs fails although it holds 100 pairs', () => {
+    // 100 pairs from 4 runs, 25 items each, every judge and the approver agreeing
+    const kinds = ['requirement', 'ambiguity'] as const;
+    const ratings: Rating[] = [];
+    const judgments: RatedJudgment[] = [];
+    for (let run = 0; run < 4; run += 1) {
+      const items = Array.from({ length: 25 }, (_, index) => {
+        const kind = kinds[index % 2] as 'requirement' | 'ambiguity';
+        const yes = index % 4 < 2;
+        const positive = kind === 'requirement' ? 'covered' : 'flagged';
+        const negative = kind === 'requirement' ? 'not covered' : 'not flagged';
+        ratings.push({ run: `run-${run}`, item: `X${index}`, kind, yes });
+        const verdict = yes ? positive : negative;
+        return { id: `X${index}`, kind, verdicts: [verdict, verdict] as const, settled: verdict };
+      });
+      judgments.push({
+        run: `run-${run}`,
+        judgment: {
+          judge_version: VERSION,
+          judges: [{ model: 'judge-a' }, { model: 'judge-b' }],
+          third: { model: 'judge-c' },
+          items,
+        },
+      });
+    }
+    const text = JSON.stringify(ratings);
+    const record = outcome(
+      calibrate({
+        judgeVersion: VERSION,
+        ratingsText: text,
+        recordedSha256: createHash('sha256').update(text).digest('hex'),
+        judgments,
+      }),
+    );
+    expect(record.pairs).toBe(100);
+    expect(record.failed).toEqual(['outputs']);
+  });
+
+  it('@F4.6 Judgments made with different models are refused, whichever of them comes first', () => {
+    const calibration = input(agreeing(100));
+    const mixed = calibration.judgments.map((rated, index) =>
+      index === 7
+        ? { ...rated, judgment: { ...rated.judgment, third: { model: 'judge-z' } } }
+        : index === 8
+          ? {
+              ...rated,
+              judgment: { ...rated.judgment, judges: [{ model: 'judge-a' }, { model: 'judge-y' }] as const },
+            }
+          : rated,
+    );
+    const result = calibrate({ ...calibration, judgments: mixed });
+    const said = !result.ok ? result.issues.map((issue) => issue.message).join(' ') : '';
+    expect(result.ok).toBe(false);
+    expect(said).toContain('judge-y');
+    expect(said).toContain('judge-z');
+  });
+
+  it('@F4.6 The record names the panel and the third model it was made with', () => {
+    const record = outcome(calibrate(input(agreeing(100))));
+    expect(record.judges.map((judge) => judge.model)).toEqual(['judge-a', 'judge-b']);
+    expect(record.third.model).toBe('judge-c');
+  });
+
+  it('@F4.6 A rating given twice for one item of one run is refused', () => {
+    const calibration = input(agreeing(100));
+    const ratings = JSON.parse(calibration.ratingsText) as Rating[];
+    const text = JSON.stringify([...ratings, ratings[0]]);
+    const result = calibrate({
+      ...calibration,
+      ratingsText: text,
+      recordedSha256: createHash('sha256').update(text).digest('hex'),
+    });
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.issues[0]?.message).toContain('more than once');
+  });
+
+  it('@F4.6 A ratio is compared with its threshold before it is rounded', () => {
+    // 16 999 of 20 000 is 0.84995, which rounds to 0.85 but is below it
+    const record = outcome(calibrate(input(flip(agreeing(20000), range(3001), 'settled'))));
+    expect(record.settled_agreement).toBe(0.85);
+    expect(record.failed).toContain('settled_agreement');
+  });
+
+  it('@F4.6 A kind with no pair at all fails, not passes', () => {
+    const onlyRequirements = agreeing(100).map((pair) => ({ ...pair, kind: 'requirement' as const }));
+    const record = outcome(calibrate(input(onlyRequirements)));
+    expect(record.failed).toContain('settled_agreement_by_kind');
   });
 
   it('@F4.6 A rating of an item no judgment holds is refused', () => {

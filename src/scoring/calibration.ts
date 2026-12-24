@@ -12,6 +12,7 @@ import type { StoredVerdict } from './judge.js';
  * design §4.8), never read from a campaign: a change of any of them is a new judge version.
  */
 export const THRESHOLDS = {
+  min_outputs: 10,
   min_pairs: 100,
   min_each_side: 15,
   settled_agreement: 0.85,
@@ -35,6 +36,7 @@ export type Rating = z.infer<typeof ratingsSchema>[number];
 export interface CalibrationJudgment {
   readonly judge_version: string;
   readonly judges: readonly [{ readonly model: string }, { readonly model: string }];
+  readonly third: { readonly model: string };
   readonly items: readonly {
     readonly id: string;
     readonly kind: 'requirement' | 'ambiguity';
@@ -63,6 +65,8 @@ interface Agreements {
   readonly pairs: number;
   readonly settled_agreement: number;
   readonly judges: readonly [number, number];
+  /** The ratios before rounding, which the thresholds are compared with. */
+  readonly exact: { readonly settled: number; readonly judges: readonly [number, number] };
 }
 
 /** `result.json` (REQ-SCO-22): counts, ratios and ids only, never an item's text, reason or verdict. */
@@ -75,6 +79,8 @@ export interface CalibrationResult {
   readonly settled_agreement: number;
   readonly kappa: number;
   readonly judges: readonly { readonly model: string; readonly agreement: number }[];
+  /** The third pass's model: a calibration holds for the three models it was made with. */
+  readonly third: { readonly model: string };
   readonly by_kind: Readonly<
     Record<
       'requirement' | 'ambiguity',
@@ -110,27 +116,42 @@ interface Pair {
   readonly judgeAgrees: readonly [boolean, boolean];
 }
 
+/** The ratio itself, for a comparison with a threshold: rounding it first could lift 0.84995 to 0.85. */
+function exactRatio(count: number, total: number): number {
+  return total === 0 ? 0 : count / total;
+}
+
 function agreementsOf(pairs: readonly Pair[]): Agreements {
+  const settled = pairs.filter((pair) => pair.settledYes === pair.yes).length;
+  const first = pairs.filter((pair) => pair.judgeAgrees[0]).length;
+  const second = pairs.filter((pair) => pair.judgeAgrees[1]).length;
   return {
     pairs: pairs.length,
-    settled_agreement: ratio(pairs.filter((pair) => pair.settledYes === pair.yes).length, pairs.length),
-    judges: [
-      ratio(pairs.filter((pair) => pair.judgeAgrees[0]).length, pairs.length),
-      ratio(pairs.filter((pair) => pair.judgeAgrees[1]).length, pairs.length),
-    ],
+    settled_agreement: ratio(settled, pairs.length),
+    judges: [ratio(first, pairs.length), ratio(second, pairs.length)],
+    exact: {
+      settled: exactRatio(settled, pairs.length),
+      judges: [exactRatio(first, pairs.length), exactRatio(second, pairs.length)],
+    },
   };
 }
 
+/** The three models of a judgment: the panel's two and the third pass's. */
+function modelsOf(judgment: CalibrationJudgment): readonly [string, string, string] {
+  return [judgment.judges[0].model, judgment.judges[1].model, judgment.third.model];
+}
+
 /** Cohen's kappa of the settled verdict against the approver's rating. */
-function kappaOf(pairs: readonly Pair[]): number {
+function kappaOf(pairs: readonly Pair[]): { readonly exact: number; readonly rounded: number } {
   const n = pairs.length;
-  if (n === 0) return 0;
+  if (n === 0) return { exact: 0, rounded: 0 };
   const observed = pairs.filter((pair) => pair.settledYes === pair.yes).length / n;
   const settledYes = pairs.filter((pair) => pair.settledYes).length / n;
   const approverYes = pairs.filter((pair) => pair.yes).length / n;
   const chance = settledYes * approverYes + (1 - settledYes) * (1 - approverYes);
-  if (chance === 1) return observed === 1 ? 1 : 0;
-  return Math.round(((observed - chance) / (1 - chance)) * 10000) / 10000;
+  if (chance === 1) return observed === 1 ? { exact: 1, rounded: 1 } : { exact: 0, rounded: 0 };
+  const exact = (observed - chance) / (1 - chance);
+  return { exact, rounded: Math.round(exact * 10000) / 10000 };
 }
 
 /**
@@ -160,8 +181,29 @@ export function calibrate(input: CalibrationInput): Result<CalibrationResult> {
   const judgments = new Map(input.judgments.map((rated) => [rated.run, rated.judgment]));
   const pairs: Pair[] = [];
   const issues: { path: string; message: string }[] = [];
-  let models: readonly [string, string] | undefined;
+  // One calibration holds for one set of models: every judgment of the sample is checked against the first one's.
+  const [firstJudgment] = input.judgments;
+  const models = firstJudgment === undefined ? undefined : modelsOf(firstJudgment.judgment);
+  for (const rated of input.judgments) {
+    const found = modelsOf(rated.judgment);
+    if (models !== undefined && found.join('|') !== models.join('|')) {
+      issues.push({
+        path: `judgment of ${rated.run}`,
+        message:
+          `was made with the models ${found.join(', ')}, not ${models.join(', ')}: ` +
+          'a calibration holds for the models of its whole sample',
+      });
+    }
+  }
+  const seen = new Set<string>();
+  const runsRated = new Set<string>();
   for (const rating of ratings.value) {
+    const key = JSON.stringify([rating.run, rating.item]);
+    if (seen.has(key)) {
+      issues.push({ path: 'ratings.json', message: `rates '${rating.item}' of '${rating.run}' more than once` });
+      continue;
+    }
+    seen.add(key);
     const judgment = judgments.get(rating.run);
     if (judgment === undefined) {
       issues.push({
@@ -177,7 +219,6 @@ export function calibrate(input: CalibrationInput): Result<CalibrationResult> {
       });
       continue;
     }
-    models ??= [judgment.judges[0].model, judgment.judges[1].model];
     const item = judgment.items.find((candidate) => candidate.id === rating.item);
     if (item === undefined) {
       issues.push({
@@ -187,6 +228,7 @@ export function calibrate(input: CalibrationInput): Result<CalibrationResult> {
       continue;
     }
     if (item.verdicts[0] === 'no input' || item.verdicts[1] === 'no input') continue;
+    runsRated.add(rating.run);
     pairs.push({
       kind: item.kind,
       yes: rating.yes,
@@ -198,7 +240,7 @@ export function calibrate(input: CalibrationInput): Result<CalibrationResult> {
     });
   }
   if (issues.length > 0) return fail(issues);
-  const names = models ?? ['', ''];
+  const names = models ?? ['', '', ''];
   const all = agreementsOf(pairs);
   const kinds = {
     requirement: agreementsOf(pairs.filter((pair) => pair.kind === 'requirement')),
@@ -212,18 +254,20 @@ export function calibrate(input: CalibrationInput): Result<CalibrationResult> {
   const no = pairs.length - yes;
   const kappa = kappaOf(pairs);
   const failed = [
+    ...(runsRated.size < THRESHOLDS.min_outputs ? ['outputs'] : []),
     ...(pairs.length < THRESHOLDS.min_pairs ? ['pairs'] : []),
     ...(Math.min(yes, no) < THRESHOLDS.min_each_side ? ['sides'] : []),
-    ...(all.settled_agreement < THRESHOLDS.settled_agreement ? ['settled_agreement'] : []),
-    ...(kappa < THRESHOLDS.kappa ? ['kappa'] : []),
-    ...(Math.min(...all.judges) < THRESHOLDS.judge_agreement ? ['judge_agreement'] : []),
+    ...(all.exact.settled < THRESHOLDS.settled_agreement ? ['settled_agreement'] : []),
+    ...(kappa.exact < THRESHOLDS.kappa ? ['kappa'] : []),
+    ...(Math.min(...all.exact.judges) < THRESHOLDS.judge_agreement ? ['judge_agreement'] : []),
+    // A kind with no pair at all is not calibrated: the threshold holds for each kind, so it cannot be met on none.
     ...(Object.values(kinds).some(
-      (kind) => kind.pairs > 0 && kind.settled_agreement < THRESHOLDS.settled_agreement,
+      (kind) => kind.pairs === 0 || kind.exact.settled < THRESHOLDS.settled_agreement,
     )
       ? ['settled_agreement_by_kind']
       : []),
     ...(Object.values(kinds).some(
-      (kind) => kind.pairs > 0 && Math.min(...kind.judges) < THRESHOLDS.judge_agreement,
+      (kind) => kind.pairs === 0 || Math.min(...kind.exact.judges) < THRESHOLDS.judge_agreement,
     )
       ? ['judge_agreement_by_kind']
       : []),
@@ -235,8 +279,9 @@ export function calibrate(input: CalibrationInput): Result<CalibrationResult> {
     approver_yes: yes,
     approver_no: no,
     settled_agreement: all.settled_agreement,
-    kappa,
+    kappa: kappa.rounded,
     judges: withModels(all),
+    third: { model: names[2] as string },
     by_kind: {
       requirement: {
         pairs: kinds.requirement.pairs,

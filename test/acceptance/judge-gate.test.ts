@@ -25,7 +25,12 @@ function scenario(
     mkdirSync(where, { recursive: true });
     writeFileSync(
       join(where, 'result.json'),
-      JSON.stringify({ judge_version: 'j2', result: over.calibration ?? 'passed' }),
+      JSON.stringify({
+        judge_version: 'j2',
+        result: over.calibration ?? 'passed',
+        judges: [{ model: 'judge-a' }, { model: 'judge-b' }],
+        third: { model: over.third ?? 'judge-c' },
+      }),
     );
     writeFileSync(
       join(where, 'sample.yaml'),

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { judgeCommand } from '../../src/cli/judge.js';
 import type { JudgePorts } from '../../src/cli/judge.js';
 import type { SamplePlan, SampleRunPlan } from '../../src/cli/judge-sample.js';
-import { calibrationGate } from '../../src/scoring/sample.js';
+import { calibrationGate, readSample } from '../../src/scoring/sample.js';
 import type { JudgeClient, JudgeRequest } from '../../src/scoring/judge.js';
 import { tempDir } from '../support/scenario-fixture.js';
 
@@ -236,19 +236,33 @@ describe('scoring.feature, the calibration gate compares the models (REQ-SCO-22)
     third: { vendor: 'anthropic', model: 'judge-c' },
   } as const;
 
-  function committed(result: string) {
+  /** A calibrated version's directory: `recorded` are the models `result.json` names, `sampled` those of sample.yaml. */
+  function committed(
+    result: string,
+    over: { recorded?: readonly [string, string, string]; sampled?: readonly [string, string, string] } = {},
+  ) {
     const dir = tempDir('bench-gate-');
     const where = join(dir, 'calibration', 'j2');
+    const recorded = over.recorded ?? ['judge-a', 'judge-b', 'judge-c'];
+    const sampled = over.sampled ?? ['judge-a', 'judge-b', 'judge-c'];
     mkdirSync(where, { recursive: true });
-    writeFileSync(join(where, 'result.json'), JSON.stringify({ judge_version: 'j2', result }));
+    writeFileSync(
+      join(where, 'result.json'),
+      JSON.stringify({
+        judge_version: 'j2',
+        result,
+        judges: [{ model: recorded[0] }, { model: recorded[1] }],
+        third: { model: recorded[2] },
+      }),
+    );
     writeFileSync(
       join(where, 'sample.yaml'),
       [
         'judge:',
         '  panel:',
-        '    - { vendor: anthropic, model: judge-a }',
-        '    - { vendor: openai, model: judge-b }',
-        '  third: { vendor: anthropic, model: judge-c }',
+        `    - { vendor: anthropic, model: ${sampled[0]} }`,
+        `    - { vendor: openai, model: ${sampled[1]} }`,
+        `  third: { vendor: anthropic, model: ${sampled[2]} }`,
         'runs:',
         '  - { execution: abcdef012345/1, run: r1 }',
         'ceiling_eur: 5',
@@ -277,7 +291,80 @@ describe('scoring.feature, the calibration gate compares the models (REQ-SCO-22)
     expect(JSON.stringify(gate)).toContain('new judge version');
   });
 
+  it('@F4.6 A sample.yaml and a pin both edited after the calibration are not calibrated: result.json names the models', () => {
+    const edited = {
+      version: 'j2',
+      panel: [
+        { vendor: 'anthropic', model: 'judge-d' },
+        { vendor: 'openai', model: 'judge-e' },
+      ],
+      third: { vendor: 'anthropic', model: 'judge-f' },
+    } as const;
+    const dir = committed('passed', { sampled: ['judge-d', 'judge-e', 'judge-f'] });
+    const gate = calibrationGate(dir, edited);
+    expect(gate.calibrated).toBe(false);
+    expect(JSON.stringify(gate)).toContain('judge-a');
+  });
+
+  it('@F4.6 A result.json that names no models is not calibrated', () => {
+    const dir = committed('passed');
+    writeFileSync(
+      join(dir, 'calibration', 'j2', 'result.json'),
+      JSON.stringify({ judge_version: 'j2', result: 'passed' }),
+    );
+    expect(calibrationGate(dir, pin).calibrated).toBe(false);
+  });
+
+  it('@F4.6 The same two panel models in the other order are the same panel', () => {
+    const swapped = { ...pin, panel: [pin.panel[1], pin.panel[0]] } as const;
+    expect(calibrationGate(committed('passed'), swapped)).toEqual({ calibrated: true });
+  });
+
   it('@F4.6 A version with no record is not calibrated', () => {
     expect(calibrationGate(tempDir('bench-gate-empty-'), pin).calibrated).toBe(false);
+  });
+});
+
+describe('scenarios.feature, a judge version and a run id name files (REQ-CLI-15)', () => {
+  it('@F4.6 A judge version that is a path is refused by judge sample and by judge calibrate', async () => {
+    const f = fixture();
+    for (const version of ['../../x', 'a/b', '.hidden', 'J1']) {
+      const sampled = await judgeCommand(
+        ['sample', 'S5@1.0', version, '--holdout', join(f.dir, 'holdout'), '--dry'],
+        f.io,
+        f.ports,
+        f.dir,
+      );
+      expect(sampled, version).toBe(2);
+      const calibrated = await judgeCommand(
+        ['calibrate', 'S5@1.0', version, '--holdout', join(f.dir, 'holdout')],
+        f.io,
+        f.ports,
+        f.dir,
+      );
+      expect(calibrated, version).toBe(2);
+    }
+  });
+
+  it('@F4.6 A sample.yaml run that is a path out of the runs is refused when it is read', () => {
+    for (const run of ['../../etc/passwd', '/abs/run', 'a//b', 'a/./b', '']) {
+      const dir = tempDir('bench-sample-run-');
+      writeFileSync(
+        join(dir, 'sample.yaml'),
+        [
+          'judge:',
+          '  panel:',
+          '    - { vendor: anthropic, model: judge-a }',
+          '    - { vendor: openai, model: judge-b }',
+          '  third: { vendor: anthropic, model: judge-c }',
+          'runs:',
+          `  - { execution: abcdef012345/1, run: "${run}" }`,
+          'ceiling_eur: 5',
+          'element: task-900-the-calibration',
+          '',
+        ].join('\n'),
+      );
+      expect(readSample(dir).ok, run).toBe(false);
+    }
   });
 });
