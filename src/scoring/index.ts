@@ -86,3 +86,27 @@ export type {
   ComponentLabels,
   StepCache,
 } from './cost-components.js';
+export { calibrate, THRESHOLDS } from './calibration.js';
+export type {
+  CalibrationInput,
+  CalibrationJudgment,
+  CalibrationResult,
+  RatedJudgment,
+  Rating,
+} from './calibration.js';
+export { inputOf, judgeRun, leakedNames, negativeOf, writeJudgment } from './judge.js';
+export type {
+  AskedQuestion,
+  FileState,
+  ItemAnswer,
+  ItemInput,
+  JudgeClient,
+  JudgedFile,
+  Judgment,
+  JudgeRequest,
+  JudgeResponse,
+  JudgeRun,
+  JudgeUsage,
+  StoredVerdict,
+  Verdict,
+} from './judge.js';

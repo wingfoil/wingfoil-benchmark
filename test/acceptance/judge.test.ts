@@ -214,7 +214,10 @@ describe('scoring.feature, the blind judge (REQ-SCO-20)', () => {
     const dir = tempDir('bench-judgment-');
     mkdirSync(dir, { recursive: true });
     const judgment = await judgeRun(
-      run({ panel: [scripted('judge-a', [ALL_YES]), scripted('judge-b', [ALL_YES])], third: scripted('c', []) }),
+      run({
+        panel: [scripted('judge-a', [ALL_YES]), scripted('judge-b', [ALL_YES])],
+        third: scripted('c', []),
+      }),
     );
     expect(writeJudgment(dir, judgment)).toBe('judgment.json');
     const first = readFileSync(join(dir, 'judgment.json'), 'utf8');

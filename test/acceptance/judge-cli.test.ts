@@ -36,7 +36,10 @@ function recording(model: string): JudgeClient & { requests: JudgeRequest[] } {
 
 function fixture(over: { calibrated?: boolean; runs?: number; ceilingEur?: number } = {}) {
   const dir = tempDir('bench-judge-cli-');
-  const clients = { panel: [recording('judge-a'), recording('judge-b')] as const, third: recording('judge-c') };
+  const clients = {
+    panel: [recording('judge-a'), recording('judge-b')] as const,
+    third: recording('judge-c'),
+  };
   const runs = Array.from({ length: over.runs ?? 2 }, (_, index) => {
     const runDir = join(dir, `run-${index}`);
     mkdirSync(runDir, { recursive: true });
@@ -121,7 +124,12 @@ describe('scenarios.feature, bench judge (REQ-CLI-15)', () => {
 
   it('@F4.6 Without the judge clients the command refuses and calls nothing', async () => {
     const f = fixture();
-    const code = await judgeCommand(['abcdef012345/1', '--allow-spending'], f.io, { plan: f.ports.plan }, f.dir);
+    const code = await judgeCommand(
+      ['abcdef012345/1', '--allow-spending'],
+      f.io,
+      { plan: f.ports.plan },
+      f.dir,
+    );
     expect(code).toBe(1);
     expect(f.err.join('')).toContain('no judge client');
   });
@@ -153,12 +161,7 @@ describe('scoring.feature, bench judge calibrate (REQ-CLI-15, REQ-SCO-22)', () =
 
   it('@F4.6 calibrate computes the record from the stored files and calls no judge', async () => {
     const { f, holdout, root, committed } = calibrationFiles();
-    const code = await judgeCommand(
-      ['calibrate', 'S5@1.0', 'j1', '--holdout', holdout],
-      f.io,
-      f.ports,
-      root,
-    );
+    const code = await judgeCommand(['calibrate', 'S5@1.0', 'j1', '--holdout', holdout], f.io, f.ports, root);
     expect(code).toBe(0);
     expect(f.calls()).toBe(0);
     const record = JSON.parse(readFileSync(join(committed, 'result.json'), 'utf8')) as {

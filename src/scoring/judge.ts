@@ -155,7 +155,11 @@ function mentions(text: string, name: string): boolean {
 /** The leak names found in the inputs (REQ-SCO-20): their names are recorded, never the text around them. */
 export function leakedNames(inputs: readonly ItemInput[], names: readonly string[]): string[] {
   const text = inputs
-    .flatMap((input) => [input.text, input.file ?? '', ...(input.questions ?? []).flatMap((q) => [q.question, q.reply])])
+    .flatMap((input) => [
+      input.text,
+      input.file ?? '',
+      ...(input.questions ?? []).flatMap((q) => [q.question, q.reply]),
+    ])
     .join('\n');
   return names.filter((name) => name.trim() !== '' && mentions(text, name));
 }
@@ -250,7 +254,9 @@ export async function judgeRun(run: JudgeRun): Promise<Judgment> {
   const verdictOf = (judge: 0 | 1, id: string): StoredVerdict =>
     inputs.has(id) ? (first[judge]?.get(id)?.verdict ?? 'unanswered') : 'no input';
   const disputedIds = given
-    .filter((input) => verdictOf(0, input.id) !== verdictOf(1, input.id) || verdictOf(0, input.id) === 'unanswered')
+    .filter(
+      (input) => verdictOf(0, input.id) !== verdictOf(1, input.id) || verdictOf(0, input.id) === 'unanswered',
+    )
     .map((input) => input.id);
   const disputedInputs = disputedIds.map((id) => inputs.get(id) as ItemInput);
   const thirdAnswers = await answersFrom(run.third, disputedInputs, 3, ledger, run.ceilingEur);

@@ -356,7 +356,10 @@ function judgeIssues(campaign: CampaignFile): Issue[] {
   ];
   const runs = [
     { at: 'models.default', model: campaign.models.default },
-    ...(campaign.models.slices ?? []).map((slice, i) => ({ at: `models.slices[${i}].model`, model: slice.model })),
+    ...(campaign.models.slices ?? []).map((slice, i) => ({
+      at: `models.slices[${i}].model`,
+      model: slice.model,
+    })),
   ];
   judges.forEach(({ at, model }, index) => {
     const earlier = judges.slice(0, index).find((other) => other.model === model);

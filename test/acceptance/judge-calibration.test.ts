@@ -169,7 +169,9 @@ describe('scoring.feature, the judge calibration (REQ-SCO-22)', () => {
   it('@F4.6 An item kind below its threshold fails although the whole sample holds', () => {
     // 15 of the 50 ambiguity pairs wrong in the settled verdict: 0.70 for the kind, 0.85 overall
     const pairs = agreeing(100);
-    const ambiguities = pairs.flatMap((pair, index) => (pair.kind === 'ambiguity' ? [index] : [])).slice(0, 15);
+    const ambiguities = pairs
+      .flatMap((pair, index) => (pair.kind === 'ambiguity' ? [index] : []))
+      .slice(0, 15);
     const record = outcome(calibrate(input(flip(pairs, ambiguities, 'settled'))));
     expect(record.settled_agreement).toBe(0.85);
     expect(record.failed).toEqual(['settled_agreement_by_kind']);

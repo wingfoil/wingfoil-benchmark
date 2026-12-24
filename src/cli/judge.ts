@@ -3,10 +3,14 @@ import { join } from 'node:path';
 
 import { canonicalJson } from '../core/index.js';
 import type { Issue, JudgedItem, Result } from '../core/index.js';
-import { calibrate } from '../scoring/calibration.js';
-import type { CalibrationJudgment, RatedJudgment } from '../scoring/calibration.js';
-import { judgeRun, writeJudgment } from '../scoring/judge.js';
-import type { AskedQuestion, JudgeClient, JudgedFile } from '../scoring/judge.js';
+import { calibrate, judgeRun, writeJudgment } from '../scoring/index.js';
+import type {
+  AskedQuestion,
+  CalibrationJudgment,
+  JudgeClient,
+  JudgedFile,
+  RatedJudgment,
+} from '../scoring/index.js';
 
 import { HOLDOUT_OPTION } from './scenario.js';
 import { EXIT, report, SPENDING_FLAG, USAGE } from './shared.js';
@@ -123,9 +127,7 @@ export async function judgeCommand(
   if (args.dry) {
     for (const run of todo) {
       const inputs = [...run.expected, ...run.ambiguities].length;
-      io.stdout(
-        `${run.label}: ${inputs} items, judged file ${run.file.state}, up to ${MOST_CALLS} calls\n`,
-      );
+      io.stdout(`${run.label}: ${inputs} items, judged file ${run.file.state}, up to ${MOST_CALLS} calls\n`);
     }
     io.stdout(`${todo.length} run${todo.length === 1 ? '' : 's'} to judge, no call made\n`);
     return EXIT.ok;
@@ -142,14 +144,20 @@ export async function judgeCommand(
     );
   }
   if (ports.clients === undefined) {
-    return report([{ path: 'judge', message: 'no judge client is configured: the real clients are the approver’s' }], io);
+    return report(
+      [{ path: 'judge', message: 'no judge client is configured: the real clients are the approver’s' }],
+      io,
+    );
   }
   const clients = ports.clients(plan);
   let spent = 0;
   for (const run of todo) {
     const remaining = plan.ceilingEur - spent;
     if (remaining <= 0) {
-      return report([{ path: run.label, message: `not judged: the ceiling of ${plan.ceilingEur} EUR is spent` }], io);
+      return report(
+        [{ path: run.label, message: `not judged: the ceiling of ${plan.ceilingEur} EUR is spent` }],
+        io,
+      );
     }
     const judgment = await judgeRun({
       version: plan.version,
@@ -164,7 +172,10 @@ export async function judgeCommand(
     });
     spent += judgment.usage.reduce((sum, entry) => sum + entry.usage.cost_eur, 0);
     if (judgment.stopped !== undefined) {
-      return report([{ path: run.label, message: `not judged: the ceiling of ${plan.ceilingEur} EUR stopped it` }], io);
+      return report(
+        [{ path: run.label, message: `not judged: the ceiling of ${plan.ceilingEur} EUR stopped it` }],
+        io,
+      );
     }
     const name = writeJudgment(run.runDir, judgment);
     io.stdout(`${run.label}: ${name}\n`);
@@ -201,7 +212,9 @@ function calibrateCommand(argv: readonly string[], io: Io, root: string): number
   const judgments: RatedJudgment[] = [];
   if (!existsSync(judgmentsDir)) issues.push({ path: 'judgments', message: 'is missing' });
   else {
-    for (const name of readdirSync(judgmentsDir).filter((file) => file.endsWith('.json')).sort()) {
+    for (const name of readdirSync(judgmentsDir)
+      .filter((file) => file.endsWith('.json'))
+      .sort()) {
       try {
         const judgment = JSON.parse(readFileSync(join(judgmentsDir, name), 'utf8')) as CalibrationJudgment;
         judgments.push({ run: name.replace(/\.json$/, ''), judgment });

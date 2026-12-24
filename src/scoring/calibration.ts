@@ -164,7 +164,10 @@ export function calibrate(input: CalibrationInput): Result<CalibrationResult> {
   for (const rating of ratings.value) {
     const judgment = judgments.get(rating.run);
     if (judgment === undefined) {
-      issues.push({ path: 'ratings.json', message: `rates the run '${rating.run}', which no judgment of the sample holds` });
+      issues.push({
+        path: 'ratings.json',
+        message: `rates the run '${rating.run}', which no judgment of the sample holds`,
+      });
       continue;
     }
     if (judgment.judge_version !== input.judgeVersion) {
@@ -177,7 +180,10 @@ export function calibrate(input: CalibrationInput): Result<CalibrationResult> {
     models ??= [judgment.judges[0].model, judgment.judges[1].model];
     const item = judgment.items.find((candidate) => candidate.id === rating.item);
     if (item === undefined) {
-      issues.push({ path: 'ratings.json', message: `rates '${rating.item}' of '${rating.run}', which the judgment does not hold` });
+      issues.push({
+        path: 'ratings.json',
+        message: `rates '${rating.item}' of '${rating.run}', which the judgment does not hold`,
+      });
       continue;
     }
     if (item.verdicts[0] === 'no input' || item.verdicts[1] === 'no input') continue;
