@@ -2,7 +2,7 @@
 id: task-217-the-judge-s-real-clients-one-per-vendor-its-prompt-its-priced-usage-and-its-credentials
 type: task
 title: "The judge's real clients: one per vendor, its prompt, its priced usage and its credentials"
-status: draft
+status: pending
 release: v0.4
 wave: W23
 features: [F4.6]
