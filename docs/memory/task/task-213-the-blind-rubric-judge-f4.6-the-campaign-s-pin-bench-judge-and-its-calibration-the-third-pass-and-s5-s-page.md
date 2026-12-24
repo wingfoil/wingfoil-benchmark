@@ -81,5 +81,34 @@ The real clients are not exercised here (dl-022).
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
+Build step 1 (developer, branch of this task). Done and committed in `<worktree>`; `npm run typecheck`, `npm run lint`
+and `npm test` (224 files, 3315 tests passed, 10 skipped) were run after the last commit.
+
+- **Judge pin** (criterion 1): `judge` in the campaign schema and `judgeIssues` in `src/core/campaign.ts`;
+  `test/acceptance/judge-pin.test.ts`, six scenarios in `campaign.feature`. Red first: the test failed on
+  `judge: is not a known field` before the code.
+- **Judge module** (criterion 3): `src/scoring/judge.ts` (input table, leak scan, repeat, third pass, `unsettled`, numbered
+  `judgment.json`, ceiling), `test/acceptance/judge.test.ts`, twelve scenarios in `scoring.feature`. **Deviation: not red
+  first.** The module was drafted before its test, and the test passed on its first run; I could not move the module
+  aside to show it failing (the move was refused), so this step has no red run to quote. The review should read these
+  twelve tests as written after the code. `src/scoring/judged.ts` now accepts `no input` as a verdict (REQ-SCO-20's table).
+- **Calibration** (criterion 4, first half): `src/scoring/calibration.ts`, `test/acceptance/judge-calibration.test.ts`,
+  twelve scenarios in `scoring.feature`; red first (missing module).
+- **CLI** (criterion 2): `src/cli/judge.ts`, wired in `run.ts`; `test/acceptance/judge-cli.test.ts`, eight scenarios in
+  `scenarios.feature` and `scoring.feature`; red first (missing module). The vendors' clients and the reading of a stored
+  execution are ports (`Ports.judge`); with none given the command refuses before any call.
+
+**Not done in this step (the task does not fit one build step in 90 minutes):**
+
+1. The default `JudgePorts.plan`: reading a stored execution (its judge pin, the oracle's items from the hold-out, the
+   judged file from the run's stripped copy, the questions from `run.json`, the leak names) into a `JudgePlan`.
+2. The gate of REQ-SCO-22 outside `bench judge`: `campaign validate` refusing an uncalibrated judge version, `score`
+   storing `not calibrated`, and the scenarios "a campaign with an uncalibrated judge version is refused" and "a new
+   version starts uncalibrated".
+3. S5's page (REQ-RES-13, criterion 4's second half): settled and per-judge figures, each judge's `unanswered` count,
+   `not calibrated`, the vendor-kinship mark, and its `results.feature` scenarios; the method page's text.
+4. The independent review (dl-020), `scripts/pre-review.sh main`, and the doc amendments (requirements, traceability).
+
+**Open question for the approver.** `bench judge` refuses a judge version with no passed calibration, as REQ-SCO-22 says,
+but the calibration's own sample has to be judged first, and nothing yet produces those judgments. The row needs a way
+to judge a calibration sample (a flag, or a command of its own) that the gate does not refuse. I have not chosen one.
