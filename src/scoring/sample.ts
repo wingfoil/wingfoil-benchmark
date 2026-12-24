@@ -43,6 +43,14 @@ export function calibrationDirOf(root: string, id: string, version: string): str
   return join(root, 'calibration', id, version);
 }
 
+/**
+ * Where a scenario version's held-out calibration files are: `<holdout>/calibration/<id>/<version>`, the same path as the
+ * committed ones under the hold-out's root (`ratings.json`, `judgments/`; ruling on N-145).
+ */
+export function heldCalibrationDir(holdout: string, id: string, version: string): string {
+  return join(holdout, 'calibration', id, version);
+}
+
 /** The judge a campaign pins, as the gate compares it. */
 export interface PinnedJudge {
   readonly version: string;

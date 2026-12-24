@@ -50,7 +50,7 @@ function fixture(
   over: { plan?: Partial<SamplePlan>; run?: Partial<SampleRunPlan>; runs?: number; ceilingEur?: number } = {},
 ) {
   const dir = tempDir('bench-judge-sample-');
-  const judgmentsDir = join(dir, 'holdout', 'S5', '1.0', 'calibration', 'j2', 'judgments');
+  const judgmentsDir = join(dir, 'holdout', 'calibration', 'S5', '1.0', 'j2', 'judgments');
   const clients = {
     panel: [recording('judge-a'), recording('judge-b')] as const,
     third: recording('judge-c'),

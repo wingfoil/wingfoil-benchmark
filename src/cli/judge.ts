@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { canonicalJson, JUDGE_VERSION } from '../core/index.js';
 import type { Issue, Result } from '../core/index.js';
-import { calibrate, calibrationDirOf, writeJudgment } from '../scoring/index.js';
+import { calibrate, calibrationDirOf, heldCalibrationDir, writeJudgment } from '../scoring/index.js';
 import type { CalibrationJudgment, PinnedJudge, RatedJudgment } from '../scoring/index.js';
 
 import { gateIssues } from './judge-gate.js';
@@ -151,7 +151,7 @@ function isJudgment(value: unknown): value is CalibrationJudgment {
 
 /**
  * `bench judge calibrate <id>@<version> <judge-version> [--holdout <path>]` (REQ-SCO-22): the record computed from the
- * ratings and the judgments of the sample, held out under `<holdout>/<id>/<version>/calibration/<judge-version>/`, and
+ * ratings and the judgments of the sample, held out under `<holdout>/calibration/<id>/<version>/<judge-version>/`, and
  * the recorded digest in the repository's `calibration/<id>/<version>/<judge-version>/ratings.sha256`; `result.json` is
  * written beside the digest. The hold-out is the option's, or the variable's as for the other commands. No judge is called.
  */
@@ -169,8 +169,7 @@ function calibrateCommand(argv: readonly string[], io: Io, root: string): number
     io.stderr(USAGE);
     return EXIT.usage;
   }
-  const where = join(match[1] as string, match[2] as string, 'calibration', judgeVersion);
-  const held = join(holdout, where);
+  const held = join(heldCalibrationDir(holdout, match[1] as string, match[2] as string), judgeVersion);
   const committed = join(calibrationDirOf(root, match[1] as string, match[2] as string), judgeVersion);
   const issues: Issue[] = [];
   const read = (path: string, name: string) => {

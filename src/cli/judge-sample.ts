@@ -14,8 +14,8 @@ import type { JudgePorts } from './judge.js';
 /**
  * REQ-CLI-15, `bench judge sample <id>@<version> <judge-version> --holdout <path> [--allow-spending] [--dry]` (task-213,
  * the approver's ruling on N-144): the judgments of a calibration's sample, which the gate of `bench judge` cannot make
- * since it refuses an uncalibrated version. They are written only to the hold-out's `calibration/<judge-version>/
- * judgments/`, where `bench judge calibrate` reads them, never beside a run, so `score` never reads one.
+ * since it refuses an uncalibrated version. They are written only to the hold-out's `calibration/<id>/<version>/
+ * <judge-version>/judgments/`, where `bench judge calibrate` reads them, never beside a run, so `score` never reads one.
  */
 
 /** One stored run of the sample, with what its judgment is made from. */
@@ -50,7 +50,7 @@ export interface SamplePlan {
   readonly consent: boolean;
   /** The committed digest of `ratings.json` and the SHA-256 of the file as it is: absent when missing. */
   readonly ratings: { readonly recorded?: string; readonly actual?: string };
-  /** `<holdout>/<id>/<version>/calibration/<judge-version>/judgments`. */
+  /** `<holdout>/calibration/<id>/<version>/<judge-version>/judgments`. */
   readonly judgmentsDir: string;
   readonly runs: readonly SampleRunPlan[];
 }
