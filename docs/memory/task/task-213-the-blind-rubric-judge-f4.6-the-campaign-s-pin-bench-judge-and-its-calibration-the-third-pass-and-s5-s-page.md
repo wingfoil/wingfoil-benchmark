@@ -2,7 +2,7 @@
 id: task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
 type: task
 title: "The blind rubric judge (F4.6): the campaign's pin, bench judge and its calibration, the third pass and S5's page"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F4.6]
@@ -353,3 +353,37 @@ question is approved, with the additions below. The build goes on in this task, 
    tests only, and `blocked` with a list if something is left.
 
 No real model is called by this task (dl-022).
+
+**Build step 5 (developer, 2026-12-24 from 17:06, following the ruling on N-146 and the park of the review).** Committed
+in `<worktree>`. Targeted tests only, as the ruling asks; `npm run typecheck` and `npm run lint` clean; the whole of
+`npm test` was not run (the CI runs it before the review).
+
+- **Point 1, `oracle.judged_file`** (red first: 2 of the 9 tests of `s5-format.test.ts` failed on `is not a known field`
+  and on the missing refusal, then passed): `src/core/scenario.ts` (card and public schema), `src/scenario/judged.ts` (the
+  required-when-judged and reserved-name refusals; a non-full version refuses it); the fixture `judgedHX` declares one.
+- **Point 3, the question's text** (red first: 4 tests of `s5-answers.test.ts`): `Intervention.question` (the agent's message the
+  answers file replied to), redacted in the public `run.json` like `reply`. **A gap the ruling did not name:** the private
+  copy holds no `run.json` (only the files off the committed list are copied), so a redacted `question` would be lost.
+  `sealHeldOut` therefore writes the interventions as they were to `interventions.private.json` (`RUN_FILES`, held out:
+  listed in `held_out` and the `.gitignore`, copied to the private copy), once, before the redaction, and only for a
+  record that still holds an unredacted question. **To be ruled on** (requirements 1.80).
+- **Point 4, the default readers** (red first: the test file failed on the missing module): `src/cli/judge-readers.ts`,
+  wired in `src/cli/run.ts` (a port given replaces a reader; a test injects only the clients); `JudgePorts.plan` and
+  `.sample` may be asynchronous. The judged file comes from `rebuildSnapshots` on the private copy, `setupAddedPaths` and
+  `isStripped`; a symbolic link reads `absent`. `test/acceptance/judge-readers.test.ts` runs the real command on a stored
+  run of the judged HX (real git, the fixture hold-out), only the clients injected.
+  Decisions to be ruled on: (a) a judgment of a held-out run is written **beside the run** and held out through
+  `addHeldOut`, as `score.private.json` is, and not directly in the private copy, because `score` reads the newest
+  judgment from the run's directory and the ruling's "private copy" would hide it from `score`; (b) the consent of a
+  campaign is its element's status past the spending gate (the element whose `campaign_file` resolves to the execution's
+  campaign id), and of a sample's task or bug a status that is not `pending`, `draft`, `rejected` or empty; (c) a
+  sample's run is keyed `<campaign-id>-<n>-<run path with - for />` in `ratings.json` and `judgments/`.
+- **Point 4, S5's page** (red first): `score.json`'s `m_a` holds `disputed` (the third pass's items over all); the
+  aggregate's group carries `m_a` (`MAAggregate`: settled and per-judge figures, the disputed share, `unanswered`, the vendor
+  kinship from the run's model and the pin's panel, runs `not judged` and `not calibrated` named); the site model and
+  `judgedHtml` render it; the method page's paragraph `m-a`; scenarios in `results.feature`. Tests: `s5-scoring.test.ts`,
+  `results.test.ts`, `method-statements.test.ts`.
+- **Documents:** requirements 1.80, traceability 1.19 (the amendments of this branch wrapped to 120 characters).
+- **Not done / not shown:** the new tests of this step were written first (the red runs above) but **not mutation-checked**
+  (the ruling's point 3 of N-144 was for the judge module's twelve tests, done in step 4); the independent review
+  (dl-020) is the reviewer's.
