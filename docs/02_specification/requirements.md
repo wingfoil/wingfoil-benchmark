@@ -1,7 +1,7 @@
 # Requirements (v0.1, v0.2, v0.3, v0.4)
 
-**Version:** 1.76
-**Date:** 2026-12-23
+**Version:** 1.77
+**Date:** 2026-12-24
 **Status:** Approved
 **Traces to:** [acceptance/](acceptance/) (the v0.1 and v0.2 features), [scenarios/](scenarios/) (K1–K5), [09_experiment-design.md](../01_vision/09_experiment-design.md), [07_sequencer.md](../01_vision/07_sequencer.md) v0.1; v0.2: [rel-v0-2](../memory/release/rel-v0-2.md)
 
@@ -1578,3 +1578,27 @@ each (S5's content task writes them). **REQ-SCO-21**: M-A3 is unchanged and coun
 file, one per message, however many entries reply. REQ-RUN-09's text assumes no single entry id.
 
 Source: [task-215](../memory/task/task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order.md).
+
+### Amendment 1.77 (v0.4, W23, task-213, 2026-12-24)
+
+Rows amended, the approver's ruling on N-144 (2026-12-24): the calibration's sample has a command of its own.
+**REQ-CLI-15**: `bench judge sample <id>@<version> <judge-version> --holdout <path> [--allow-spending] [--dry]` judges
+the runs of `scenarios/<id>/<version>/calibration/<judge-version>/sample.yaml` (committed, beside the digest of
+`ratings.json`; ids and figures only: `judge` with its `panel` and `third`, `runs` by execution and run id, `ceiling_eur`
+and the `element` whose recorded consent REQ-CLI-03's gate checks). It refuses, before any call: no `--allow-spending`
+(unless `--dry`); an element without its consent; no recorded digest of `ratings.json`, or one that differs from the
+file's (the ratings are frozen before the judges run); a run that is not stored or is of another scenario version; a
+judge pin that REQ-FMT-15 refuses, a judge equal to the model of a run of the sample included; a run already in the
+sample of another judge version. The ceiling stops it as it stops `bench judge`; `--dry` lists the runs, the inputs'
+sizes and the calls, and calls nothing. It builds the input and settles the items with the code of `bench judge`, and
+writes the judgments only to the hold-out's `calibration/<judge-version>/judgments/` (where `bench judge calibrate`
+reads them), never beside a run, so `score` never reads one; a run already judged there is passed over. `bench judge` is
+unchanged: it refuses an uncalibrated judge version. **REQ-SCO-22**: the gate compares the models too: a judge is
+calibrated only when its version has a `passed` `result.json` and its `panel` and `third` are the ones of that version's
+`sample.yaml`; a same-named version with another model id is not calibrated. This holds in `campaign validate`, `bench
+judge` and `score`. Acceptance: `scenarios.feature` scenarios
+"A sample refuses without allow-spending, before any call" and its siblings (each refusal, `--dry`, where the
+judgments are written, the ceiling), and `scoring.feature` and `campaign.feature` scenarios of the gate with a
+same-named version of another model.
+
+Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).

@@ -36,6 +36,7 @@ import {
 } from './preflight.js';
 import { parseScenarioArguments, validateScenario } from './scenario.js';
 import { judgeCommand } from './judge.js';
+import { judgeGateIssues } from './judge-gate.js';
 import { scoreCommand } from './score.js';
 import { findingCommand } from './finding.js';
 import { imagesCommand } from './images.js';
@@ -214,6 +215,9 @@ function validateCampaign(file: string, io: Io): number {
     }
   }
   const { id, spec } = result.value.campaign;
+  // The judge version must be calibrated, with the pinned models, for each scenario that has items to judge (REQ-SCO-22).
+  const ungated = judgeGateIssues(spec.judge, result.value.scenarios);
+  if (ungated.length > 0) return report(ungated, io);
   io.stdout(
     `campaign ${id} is valid (${count(spec.scenarios.length, 'scenario')}, ${count(spec.arms.length, 'arm')})\n`,
   );

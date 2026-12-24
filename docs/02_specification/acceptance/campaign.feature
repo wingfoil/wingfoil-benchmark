@@ -363,3 +363,34 @@ Feature: Campaign definition, cost estimate and budget guard
     Given a campaign whose judge has an empty version
     When the maintainer validates the campaign
     Then it is refused, naming "judge.version"
+
+  # The calibration gate in `campaign validate` (REQ-SCO-22 as amended in task-213)
+  @F4.6
+  Scenario: A campaign with a calibrated judge version validates
+    Given a campaign that pins a judge and runs a scenario with items to judge, whose judge version passed its calibration with the pinned models
+    When the maintainer validates the campaign
+    Then validation passes
+
+  @F4.6 @error
+  Scenario: A campaign with an uncalibrated judge version is refused, naming the scenario and the version
+    Given a campaign that pins a judge version with no calibration record for a scenario with items to judge
+    When the maintainer validates the campaign
+    Then it is refused naming "judge.version", the scenario and the version
+
+  @F4.6 @error
+  Scenario: A campaign whose judge version failed its calibration is refused
+    Given a campaign that pins a judge version whose calibration failed
+    When the maintainer validates the campaign
+    Then it is refused naming "judge.version"
+
+  @F4.6 @error
+  Scenario: A same-named judge version with another model is refused
+    Given a campaign that pins a judge version that was calibrated with another third model
+    When the maintainer validates the campaign
+    Then it is refused naming the model of the calibration's sample
+
+  @F4.6
+  Scenario: A campaign with no judge, or no scenario that has items to judge, needs no calibration
+    Given a campaign with no judge, or a judge and no scenario with items to judge
+    When the maintainer validates the campaign
+    Then validation passes with no calibration read

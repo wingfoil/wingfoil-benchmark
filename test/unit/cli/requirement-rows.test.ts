@@ -302,6 +302,7 @@ const OUTSIDE: readonly BenchCommand[] = [
   // task-213: `judge` takes the hold-out path as `--holdout` only, and refuses before reading it without consent.
   'judge',
   'judge calibrate',
+  'judge sample',
 ];
 
 describe('the commands REQ-CLI-10 runs without the hold-out path, for a full hold-out version', () => {
