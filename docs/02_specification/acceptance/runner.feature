@@ -345,21 +345,21 @@ Feature: Isolated, multi-step runs of a scenario in an arm
   # answers file, with the scripted fake agent replaying the spike's recorded question
   @F6.5
   Scenario: A question matching an entry gets the entry's reply, recorded with the entry's id
-    Given a run of a full hold-out version with an answers file, whose session ends on a question that two entries match
+    Given a run of a full hold-out version with an answers file, whose session ends on a question that one entry matches
     When the run finishes
-    Then the session is resumed with the first entry's reply, no other model is called, and the intervention records the question's kind, the reply and the entry's id
+    Then the session is resumed with the entry's reply, no other model is called, and the intervention records the question's kind, the reply and the entry's id
 
   @F6.5
   Scenario: A question matching no entry gets the default reply
     Given a run whose session ends on a question that no entry matches
     When the run finishes
-    Then the session is resumed with the default reply and the intervention records the entry as default
+    Then the session is resumed with the default reply and the intervention records the entries as the list default
 
   @F6.5
-  Scenario: Of two entries that match, the first in file order answers
-    Given an answers file whose first entry and whose second entry both match the question
+  Scenario: A message that matches several entries gets their replies in file order, each once
+    Given an answers file whose first entry and whose second entry both match the message, and a third that does not
     When the run finishes
-    Then the first entry's reply is sent and its id is recorded
+    Then the replies of the first and the second entry are sent as separate paragraphs in file order, and both ids are recorded in the one intervention
 
   @F6.5
   Scenario: A session that is not waiting is not answered, and an approval request keeps the policy reply

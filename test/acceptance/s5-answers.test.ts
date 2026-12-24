@@ -66,7 +66,7 @@ function replaying(steps: Record<string, ReplayedStep>) {
 }
 
 interface RunRecord {
-  interventions: { step: number; kind: string; reply: string; entry?: string }[];
+  interventions: { step: number; kind: string; reply: string; entries?: string[] }[];
 }
 
 /** HX judged, with `answers`, run in the baseline arm under approver policy `policy`. */
@@ -123,11 +123,16 @@ const QUESTION_STEPS = {
 
 describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24)", () => {
   it("@F6.5 A question matching an entry gets the entry's reply, recorded with the entry's id", async () => {
-    const run = await runHX(ANSWERS, QUESTION_STEPS);
+    const run = await runHX(
+      { ...ANSWERS, entries: [ANSWERS.entries[0], ANSWERS.entries[2]] },
+      QUESTION_STEPS,
+    );
     expect(run.issues).toEqual([]);
-    // The first entry matches (case-insensitively); the second matches the same question and is not used
+    // The one entry matches (case-insensitively); the other does not, and the default is not added
     expect(run.resumes.map((resume) => [resume.step, resume.reply])).toEqual([[1, QUESTION_REPLY]]);
-    expect(run.record.interventions).toEqual([{ step: 1, kind: 'question', reply: HELD_OUT, entry: 'db' }]);
+    expect(run.record.interventions).toEqual([
+      { step: 1, kind: 'question', reply: HELD_OUT, entries: ['db'] },
+    ]);
     // No second model: the run called the agent's two steps and one resume, nothing else
     expect(run.sessions()).toBe(2);
   });
@@ -138,25 +143,39 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     expect(run.resumes.map((resume) => resume.reply)).toEqual([S5_ANSWERS.default]);
     expect(JSON.stringify(run.record)).not.toContain(S5_ANSWERS.default);
     expect(run.record.interventions).toEqual([
-      { step: 1, kind: 'question', reply: HELD_OUT, entry: 'default' },
+      { step: 1, kind: 'question', reply: HELD_OUT, entries: ['default'] },
     ]);
   });
 
-  it('@F6.5 Of two entries that match, the first in file order answers', async () => {
+  it('@F6.5 A message that matches several entries gets their replies in file order, each once', async () => {
     const run = await runHX(
       {
         ...ANSWERS,
         entries: [
           { id: 'second-in-text-first-in-file', match: ['api responses'], reply: 'First in file.' },
-          { id: 'db', match: ['database queries'], reply: 'Second in file.' },
+          { id: 'db', match: ['database queries', 'DATABASE'], reply: 'Second in file.' },
+          { id: 'other', match: ['something unrelated'], reply: 'Never sent.' },
         ],
       },
       QUESTION_STEPS,
     );
-    expect(run.resumes.map((resume) => resume.reply)).toEqual(['First in file.']);
+    expect(run.resumes.map((resume) => resume.reply)).toEqual(['First in file.\n\nSecond in file.']);
+    // One intervention for the one message (M-A3 counts it once), carrying both ids
     expect(run.record.interventions).toEqual([
-      { step: 1, kind: 'question', reply: HELD_OUT, entry: 'second-in-text-first-in-file' },
+      { step: 1, kind: 'question', reply: HELD_OUT, entries: ['second-in-text-first-in-file', 'db'] },
     ]);
+  });
+
+  it('@F6.5 A scenario with no answers file runs under v6 as under v5: the policy reply, no entries recorded', async () => {
+    const [v6, v5] = [await runHX(false, QUESTION_STEPS, 'v6'), await runHX(false, QUESTION_STEPS, 'v5')];
+    expect(v6.issues).toEqual([]);
+    expect(v6.resumes.map((resume) => resume.reply)).toEqual(v5.resumes.map((resume) => resume.reply));
+    expect(v6.resumes).toHaveLength(1);
+    expect(v6.resumes[0]?.reply).not.toContain(S5_ANSWERS.default);
+    expect(v6.record.interventions).toHaveLength(1);
+    expect(v6.record.interventions[0]).toMatchObject({ step: 1, kind: 'question' });
+    expect(v6.record.interventions[0]).not.toHaveProperty('entries');
+    expect(v6.record.interventions).toEqual(v5.record.interventions);
   });
 
   it('@F6.5 A session that is not waiting is not answered, and an approval request keeps the policy reply', async () => {

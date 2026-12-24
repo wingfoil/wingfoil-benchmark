@@ -45,7 +45,7 @@ export interface MAScore {
   readonly judge_version?: string;
   readonly m_a1: SettledFigure | typeof NOT_JUDGED;
   readonly m_a2: SettledFigure | typeof NOT_JUDGED;
-  /** The questions the agent put to the approver, from the run's interventions that carry an answers-file entry. */
+  /** The questions the agent put to the approver, from the run's interventions that carry answers-file entry ids. */
   readonly m_a3: { readonly questions: number };
   /** Each judge's own figures, in the judgment's order (REQ-RES-13 shows them apart); absent with no judgment. */
   readonly judges?: readonly {
@@ -87,7 +87,10 @@ export function newestJudgmentFile(runDir: string): string | undefined {
   return found[0]?.name;
 }
 
-/** The questions the run put to the approver: its interventions that carry an answers-file entry id (REQ-RUN-24). */
+/**
+ * The questions the run put to the approver: its interventions that carry answers-file entry ids, one per message
+ * however many entries replied (REQ-RUN-24).
+ */
 export function questionsOf(runDir: string): Result<number> {
   const file = join(runDir, RUN_FILES.run);
   let record: unknown;
@@ -108,7 +111,7 @@ export function questionsOf(runDir: string): Result<number> {
       (entry: unknown) =>
         typeof entry === 'object' &&
         entry !== null &&
-        typeof (entry as { entry?: unknown }).entry === 'string',
+        Array.isArray((entry as { entries?: unknown }).entries),
     ).length,
   );
 }

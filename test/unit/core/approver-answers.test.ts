@@ -12,24 +12,47 @@ const ANSWERS = {
   default: 'Nothing more is known.',
 };
 
-describe('the answers file rule (task-211, REQ-RUN-24)', () => {
-  it('answers with the first entry in file order that one of whose phrases the question contains', () => {
-    expect(answerFromFile('How many SERVINGS may there be?', ANSWERS)).toEqual({
-      reply: 'One or more.',
-      entry: 'first',
+describe('the answers file rule (task-211, task-215, REQ-RUN-24)', () => {
+  it('answers with the reply of every matching entry, in file order, each once, as separate paragraphs', () => {
+    // "first" and "second" both match "servings", "third" matches "title": file order, not the message's order
+    expect(answerFromFile('And the title? How many SERVINGS may there be?', ANSWERS)).toEqual({
+      reply: 'One or more.\n\nNever reached for a servings question.\n\nThe table is named.',
+      entries: ['first', 'second', 'third'],
     });
-    expect(answerFromFile('And the title?', ANSWERS)).toEqual({
-      reply: 'The table is named.',
-      entry: 'third',
+    // An entry with two phrases that both match replies once
+    expect(answerFromFile('portions or servings?', ANSWERS)).toEqual({
+      reply: 'One or more.\n\nNever reached for a servings question.',
+      entries: ['first', 'second'],
     });
   });
 
-  it('answers with the default when no phrase is in the question, whatever the question', () => {
-    expect(answerFromFile('Which colour?', ANSWERS)).toEqual({ reply: ANSWERS.default, entry: 'default' });
-    expect(answerFromFile('', ANSWERS)).toEqual({ reply: ANSWERS.default, entry: 'default' });
+  it('joins the replies with one blank line, whatever newlines a block reply ends with', () => {
+    const block = {
+      entries: [
+        { id: 'a', match: ['one'], reply: '  First.\n' },
+        { id: 'b', match: ['two'], reply: 'Second.\n\n' },
+      ],
+      default: 'd',
+    };
+    expect(answerFromFile('one and two', block).reply).toBe('  First.\n\nSecond.');
+  });
+
+  it('answers with the one reply of the one entry that matches, without the default', () => {
+    expect(answerFromFile('And the title?', ANSWERS)).toEqual({
+      reply: 'The table is named.',
+      entries: ['third'],
+    });
+  });
+
+  it('answers with the default alone when no phrase is in the question, whatever the question', () => {
+    expect(answerFromFile('Which colour?', ANSWERS)).toEqual({
+      reply: ANSWERS.default,
+      entries: ['default'],
+    });
+    expect(answerFromFile('', ANSWERS)).toEqual({ reply: ANSWERS.default, entries: ['default'] });
     expect(answerFromFile('anything', { entries: [], default: 'Only this.' })).toEqual({
       reply: 'Only this.',
-      entry: 'default',
+      entries: ['default'],
     });
   });
 
