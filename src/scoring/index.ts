@@ -95,6 +95,8 @@ export type {
   Rating,
 } from './calibration.js';
 export { inputOf, judgeRun, leakedNames, negativeOf, writeJudgment } from './judge.js';
+export { calibrationGate, readSample, sampleSchema } from './sample.js';
+export type { Gate, PinnedJudge, Sample } from './sample.js';
 export type {
   AskedQuestion,
   FileState,

@@ -400,3 +400,88 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given an execution and no judge client configured
     When the maintainer runs "bench judge" with "--allow-spending"
     Then it is refused saying that no judge client is configured
+
+  # bench judge sample (REQ-CLI-15 as amended in task-213): the calibration's sample has a command of its own
+  @F4.6 @error
+  Scenario: A sample refuses without allow-spending, before any call
+    Given a calibration sample of stored runs and judges that record their calls
+    When the maintainer runs "bench judge sample" without "--allow-spending"
+    Then it is refused naming "--allow-spending" and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample whose element has no recorded consent is refused before any call
+    Given a calibration sample whose element is not past its spending gate
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the element and the consent, and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample with no recorded digest of the ratings is refused before any call
+    Given a calibration sample whose scenario version records no digest of "ratings.json"
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the ratings and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample whose ratings differ from the recorded digest is refused before any call
+    Given a calibration sample whose "ratings.json" differs from its recorded SHA-256
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the digests and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample run that is not stored is refused before any call
+    Given a calibration sample that names a run which is not stored
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the run and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample run of another scenario version is refused before any call
+    Given a calibration sample that names a run of another scenario version
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming both versions and no judge is called
+
+  @F4.6 @error
+  Scenario: A judge equal to the model of a run of the sample is refused, naming both ids
+    Given a calibration sample whose judge has the model of one of its runs
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the judge's model as the model of a run and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample judge panel of one vendor is refused before any call
+    Given a calibration sample whose panel holds two models of one vendor
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming "judge.panel" and no judge is called
+
+  @F4.6 @error
+  Scenario: A run already in the sample of another judge version is refused before any call
+    Given a calibration sample that names a run already in the sample of another judge version
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming that judge version and no judge is called
+
+  @F4.6
+  Scenario: The dry option lists the runs, the inputs and the calls and calls nothing
+    Given a calibration sample of stored runs and judges that record their calls
+    When the maintainer runs "bench judge sample" with "--dry"
+    Then it lists each run, its items, the inputs' size and the most calls it would make, and no judge is called nor a file written
+
+  @F4.6
+  Scenario: The judgments are written only to the hold-out calibration directory, never beside a run
+    Given a calibration sample of stored runs and judges that record their calls
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then each judgment is in the hold-out's "calibration/<judge-version>/judgments/" and no run's directory holds one
+
+  @F4.6
+  Scenario: A run already judged in the sample is passed over
+    Given a calibration sample of which one run already has its judgment
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then that judgment is unchanged and no judge is called for the run
+
+  @F4.6 @error
+  Scenario: The ceiling stops a sample
+    Given a calibration sample whose judgments cost more than its ceiling allows
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it stops, names the ceiling and writes no judgment for the run it did not reach
+
+  @F4.6 @error
+  Scenario: bench judge still refuses an uncalibrated judge version
+    Given an execution whose judge version has no passed calibration
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused naming the calibration and no judge is called

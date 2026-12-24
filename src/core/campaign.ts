@@ -342,8 +342,30 @@ export function campaignConsistency(campaign: CampaignFile): Issue[] {
  * from every run's model of the campaign (the default and the slices'); each refusal names the field and both ids.
  */
 function judgeIssues(campaign: CampaignFile): Issue[] {
-  const judge = campaign.judge;
-  if (judge === undefined) return [];
+  if (campaign.judge === undefined) return [];
+  return judgePinIssues(campaign.judge, [
+    { at: 'models.default', model: campaign.models.default },
+    ...(campaign.models.slices ?? []).map((slice, i) => ({
+      at: `models.slices[${i}].model`,
+      model: slice.model,
+    })),
+  ]);
+}
+
+/**
+ * REQ-FMT-15's refusals for a panel and a third model against the models of the runs they judge: the campaign's
+ * (above) and a calibration sample's (REQ-CLI-15, `bench judge sample`).
+ */
+export function judgePinIssues(
+  judge: Readonly<{
+    panel: readonly [
+      { readonly vendor: string; readonly model: string },
+      { readonly vendor: string; readonly model: string },
+    ];
+    third: { readonly model: string };
+  }>,
+  runs: readonly { readonly at: string; readonly model: string }[],
+): Issue[] {
   const issues: Issue[] = [];
   const vendors = judge.panel.map((entry) => entry.vendor).sort();
   if (vendors[0] !== 'anthropic' || vendors[1] !== 'openai') {
@@ -353,13 +375,6 @@ function judgeIssues(campaign: CampaignFile): Issue[] {
     { at: 'judge.panel[0]', model: judge.panel[0].model },
     { at: 'judge.panel[1]', model: judge.panel[1].model },
     { at: 'judge.third', model: judge.third.model },
-  ];
-  const runs = [
-    { at: 'models.default', model: campaign.models.default },
-    ...(campaign.models.slices ?? []).map((slice, i) => ({
-      at: `models.slices[${i}].model`,
-      model: slice.model,
-    })),
   ];
   judges.forEach(({ at, model }, index) => {
     const earlier = judges.slice(0, index).find((other) => other.model === model);

@@ -12,6 +12,8 @@ import type {
   RatedJudgment,
 } from '../scoring/index.js';
 
+import { sampleCommand } from './judge-sample.js';
+import type { SampleClients, SamplePlan } from './judge-sample.js';
 import { HOLDOUT_OPTION } from './scenario.js';
 import { EXIT, report, SPENDING_FLAG, USAGE } from './shared.js';
 import type { Io } from './shared.js';
@@ -52,6 +54,9 @@ export interface JudgePorts {
     readonly panel: readonly [JudgeClient, JudgeClient];
     readonly third: JudgeClient;
   };
+  /** `bench judge sample`: the plan of a calibration's sample, and the clients that judge it. */
+  readonly sample?: (scenario: string, judgeVersion: string, holdout: string) => Result<SamplePlan>;
+  readonly sampleClients?: (plan: SamplePlan) => SampleClients;
 }
 
 const TARGET = /^[0-9a-f]{12}\/[1-9]\d*$/;
@@ -100,6 +105,7 @@ export async function judgeCommand(
   root: string,
 ): Promise<number> {
   if (argv[0] === 'calibrate') return calibrateCommand(argv.slice(1), io, root);
+  if (argv[0] === 'sample') return sampleCommand(argv.slice(1), io, ports);
   const args = parse(argv);
   if (args === undefined) {
     io.stderr(USAGE);

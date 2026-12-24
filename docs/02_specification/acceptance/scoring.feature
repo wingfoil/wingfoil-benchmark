@@ -510,3 +510,28 @@ Feature: Scoring runs with defined, reproducible metrics
     Given ratings whose SHA-256 differs from the recorded one
     When the maintainer runs "bench judge calibrate"
     Then it is refused naming the digests and no "result.json" is written
+
+  # The gate compares the models too (REQ-SCO-22 as amended in task-213)
+  @F4.6
+  Scenario: A version with a passed result and the sample’s models is calibrated
+    Given a judge version with a passed "result.json" and a "sample.yaml" holding the campaign's models
+    When the calibration gate is read
+    Then the judge is calibrated
+
+  @F4.6 @error
+  Scenario: A version whose result failed is not calibrated
+    Given a judge version whose "result.json" failed
+    When the calibration gate is read
+    Then the judge is not calibrated
+
+  @F4.6 @error
+  Scenario: A same-named version with another model is not calibrated, naming the sample’s models
+    Given a judge version that passed with other models than the campaign's pin
+    When the calibration gate is read
+    Then the judge is not calibrated, the reason names the sample's models and says a change of a model id is a new judge version
+
+  @F4.6 @error
+  Scenario: A version with no record is not calibrated
+    Given a judge version with no "result.json"
+    When the calibration gate is read
+    Then the judge is not calibrated
