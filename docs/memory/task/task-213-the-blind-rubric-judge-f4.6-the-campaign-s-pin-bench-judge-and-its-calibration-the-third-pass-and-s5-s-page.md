@@ -223,3 +223,40 @@ No real model is called by this task (dl-022): the vendors' clients stay injecte
    `unanswered` count, `not calibrated`, the vendor-kinship mark, no item text), and the method page's text.
 3. Experiment design §4.8's amendment (the sample's command and the calibration's location), `scripts/pre-review.sh
    main`, the mutation runs of the process point above, and the independent review (dl-020).
+
+**The approver's ruling on N-145 (2026-12-24).** Given in chat to the approver's session, which wrote it here. Both
+rejections stand. The build goes on in this task, on this branch; what is delivered is kept.
+
+1. **Where the calibration lives.** The deviation of build step 3 is accepted: this replaces the location in point 2 of
+   the ruling on N-144. The committed files (`sample.yaml`, `ratings.sha256`, `result.json`) are in the repository's
+   `calibration/<id>/<version>/<judge-version>/`. The held-out ones (`ratings.json`, `judgments/`) are at the same path
+   under the hold-out's root, `<holdout>/calibration/<id>/<version>/<judge-version>/`: `calibrateCommand`
+   (`src/cli/judge.ts`) reads `<holdout>/<id>/<version>/calibration/<judge-version>/` today, which is neither this path
+   nor the hold-out's layout (`scenarios/<id>/<version>/`), and is corrected, red first, with the comments and the
+   documents that name the old path.
+2. **What is left, in this order,** one commit per part:
+   1. **The default readers** (`JudgePorts.plan` and `JudgePorts.sample`), wired in `src/cli/run.ts`, red first, and
+      tested through the real command on a fixture execution and a fixture hold-out, with only the clients injected.
+      For a version held out in full they read the run's private copy (`privateRunDir`), since the public `run.json`
+      has its replies redacted, and `bench judge` writes `judgment.json` there, never in the public run directory
+      (REQ-SCO-20). The ceiling is what is left of it after what is already spent: for a campaign, its `ceiling_eur`
+      less its executions and its stored judgments; for a sample, `ceiling_eur` less its stored judgments; the
+      `.stopped` files count in both.
+   2. **S5's page** (REQ-RES-13), the method page's text and the `results.feature` scenarios, red first.
+   3. **The documents:** experiment design §4.8 (the sample's command, the calibration's two locations), and the
+      requirements and traceability amendments for points 1 and 2.1, with their version entries.
+   4. **The tests not seen failing:** the four `calibrationGate` tests of `judge-sample.test.ts`, the five of
+      `judge-gate.test.ts`, the `sample.yaml` run-path test and the CLI tests of review round 1. Each is shown failing
+      as the ruling on N-144 asks in its point 3, and listed in these notes.
+   5. `scripts/pre-review.sh main`.
+3. **How the step runs and ends.** Build step 3 ran for about 38 of its 90 minutes, about 25 of them in three commands
+   that ran the whole of `npm test`. The step runs only the tests its change touches (AGENTS.md, "Before a commit"),
+   never the whole suite: the CI runs it before the review. If something of point 2 is left when the step ends, the
+   step commits what is green, lists what is left here and ends as `blocked`, not as `completed`: a review starts only
+   on a branch with nothing left.
+4. **The vendors' real clients are not part of this task.** None exists, and no task builds them yet: they need a task of
+   their own, built in the approver's session, since they use credentials. Until then "no judge client is configured"
+   is the right answer of the real commands once the plan is read and its guards have passed, and a review does not hold
+   it against this task.
+
+No real model is called by this task (dl-022).
