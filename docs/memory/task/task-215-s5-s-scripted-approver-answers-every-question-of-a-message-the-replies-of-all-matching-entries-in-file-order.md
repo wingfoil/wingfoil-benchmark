@@ -2,7 +2,7 @@
 id: task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order
 type: task
 title: "S5's scripted approver answers every question of a message: the replies of all matching entries, in file order"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5]
@@ -92,3 +92,11 @@ Built on branch `task/task-215-…` (<worktree>), four commits: red tests, code,
 - **Checks:** `npm run pre-review -- main` green (markdown, prettier, doc-versions, tests, related tests: 179 files,
   2867 passed, 10 skipped). The full suites and the independent review (dl-020) are the next steps' work.
 - **Commands:** `npx --no-install wingfoil workflow next` behaved as declared.
+- **Review round 1 (park), addressed:** (1) the experiment design's `Traces to` header now names task-215 (1.20), and
+  the class is closed structurally: `scripts/doc-versions.mjs` asserts, for a bumped document whose header lists
+  sources, that the header names every source of the newest version's amendment entry (unit-tested). (2) Criterion 5
+  now has a characterization test (`s5-answers`): a v6 run on a scenario without answers file replies as v5 does and
+  records no `entries` key. Nits: singular wording made plural (run.ts, scoring/judged.ts, REQ-RUN-24, runner.feature);
+  the repeat-id check trims like the default check (so `' default '` after `'default'` is now also reported as a
+  repeat, in the existing test); each reply is trimmed before the join (unit-tested). `npm run pre-review -- main`
+  green again (180 files, 2877 passed, 10 skipped).
