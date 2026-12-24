@@ -1,7 +1,7 @@
 # Experiment Design (GQM) — WingFoil Benchmark
 
-**Version:** 1.20
-**Date:** 2026-12-23
+**Version:** 1.21
+**Date:** 2026-12-24
 **Status:** Approved
 **Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)); [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md) (1.17); [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md) (1.18: a run's hold-out inputs include the answers file); [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md) (1.19: task-207's follow-ups and what the judge reads); [task-215](../memory/task/task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order.md) (1.20: the scripted approver answers with every matching entry)
 
@@ -606,7 +606,14 @@ the held-out text never is.
   earlier sample), and the version is recorded on every judgment. REQ-SCO-22 fixes what the calibration commits and
   what it holds out. In a judge's own M-A figures an `unanswered` item counts as not covered or not flagged, with
   its count beside (REQ-SCO-21); a run has no approver rating, so condition 3's disagreement is for the calibration
-  only.
+  only. **How the calibration is made** (the approver's rulings on N-144 and N-145, 2026-12-24): `bench judge sample
+  <id>@<version> <judge-version> --holdout <path>` judges the sample's runs, which `bench judge` cannot since it refuses
+  an uncalibrated judge version, and `bench judge calibrate` computes `result.json` from the ratings and those
+  judgments, calling no judge. The sample is `sample.yaml` (the judge's models, the stored runs, the ceiling and the
+  element whose consent the spending gate checks: ids and figures only), committed with the ratings' digest and
+  `result.json` in the repository's `calibration/<id>/<version>/<judge-version>/`; the ratings and the sample's
+  judgments are held out at the same path under the hold-out's root. A judge is calibrated only when its version has a
+  `passed` `result.json` made with the models the campaign pins.
 - **Cost.** A judgment is one call per judge, with all the items that have an input in the call (none when no item
   has one), plus the third pass on the disputed items only. Its cost is counted by M-K1's rule **apart from the arm's
   step cost**, as M-V3 and M-K3 are, so that a harness is never charged for the instrument that measures it; the
@@ -953,3 +960,9 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     Source:
     [task-215](../memory/task/task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order.md)
     (requirements 1.76).
+
+25. **Amendment 1.21 (v0.4, W23, 2026-12-24).** §4.8: the calibration's command (`bench judge sample`) and its two
+    locations, the committed files in `calibration/<id>/<version>/<judge-version>/` and the held-out ones at the same
+    path under the hold-out's root (the approver's rulings on N-144 and N-145). Source:
+    [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md)
+    (requirements 1.79).

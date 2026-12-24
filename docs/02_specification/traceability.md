@@ -1,6 +1,6 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.17
+**Version:** 1.18
 **Date:** 2026-12-24
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
@@ -277,6 +277,13 @@ gains two rows, T19 (the judge's bias) and T20 (the invented interview's ambigui
 judge (experiment design 1.17 §5). The tags "(v0.4; traceability 1.16)" on the Q-A1, Q-A2, T19 and T20 rows name this
 amendment. Source (1.17 follows below):
 [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md).
+
+## Amendment 1.18 (v0.4, W23 task-213, 2026-12-24)
+
+**REQ-CLI-15** and **REQ-SCO-22**: the held-out calibration files are at `<holdout>/calibration/<id>/<version>/<judge-version>/`
+(requirements 1.79), traced to `test/acceptance/judge-cli.test.ts` and `judge-sample.test.ts` (`scoring.feature`,
+`scenarios.feature`). The gate's `sample.yaml` comparison and `--dry`'s sizes have tests seen failing under a mutation of
+their code (task-213's notes).
 
 ## Amendment 1.17 (v0.4, W23 task-213, 2026-12-24)
 

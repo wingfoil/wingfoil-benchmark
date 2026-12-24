@@ -1,6 +1,6 @@
 # Requirements (v0.1, v0.2, v0.3, v0.4)
 
-**Version:** 1.78
+**Version:** 1.79
 **Date:** 2026-12-24
 **Status:** Approved
 **Traces to:** [acceptance/](acceptance/) (the v0.1 and v0.2 features), [scenarios/](scenarios/) (K1–K5), [09_experiment-design.md](../01_vision/09_experiment-design.md), [07_sequencer.md](../01_vision/07_sequencer.md) v0.1; v0.2: [rel-v0-2](../memory/release/rel-v0-2.md)
@@ -1623,5 +1623,18 @@ file beside where it would have been (never read as a judgment), the most calls 
 inputs' size and `no call` for a run with no input. `bench judge calibrate` takes the hold-out from `--holdout` or the
 hold-out variable. **REQ-SCO-20**: each usage record of a judgment carries its `attempt` (2 for a repeat), in the panel's
 order.
+
+Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).
+
+### Amendment 1.79 (v0.4, W23, task-213, 2026-12-24, review round 2)
+
+The approver's ruling on N-145 (2026-12-24). **REQ-CLI-15, REQ-SCO-22**: where the calibration's files live. The committed
+ones (`sample.yaml`, `ratings.sha256`, `result.json`) are in the repository's `calibration/<id>/<version>/<judge-version>/`
+(1.78); the held-out ones (`ratings.json`, `judgments/`) are at the same path under the hold-out's root,
+`<holdout>/calibration/<id>/<version>/<judge-version>/`. This replaces the hold-out's `<id>/<version>/calibration/
+<judge-version>/judgments/` of 1.77: `bench judge sample` writes its judgments, and `bench judge calibrate` reads the
+ratings and the judgments, there. Acceptance, on that layout: the `scoring.feature` scenarios of `bench judge calibrate`
+(its record computed from the stored files, ratings edited after the digest refused) and the `scenarios.feature` scenario
+of where `bench judge sample` writes the judgments.
 
 Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).

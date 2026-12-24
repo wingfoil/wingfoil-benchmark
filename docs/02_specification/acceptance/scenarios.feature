@@ -466,7 +466,7 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
   Scenario: The judgments are written only to the hold-out calibration directory, never beside a run
     Given a calibration sample of stored runs and judges that record their calls
     When the maintainer runs "bench judge sample" with "--allow-spending"
-    Then each judgment is in the hold-out's "calibration/<judge-version>/judgments/" and no run's directory holds one
+    Then each judgment is in the hold-out's "calibration/<id>/<version>/<judge-version>/judgments/" and no run's directory holds one
 
   @F4.6
   Scenario: A run already judged in the sample is passed over
