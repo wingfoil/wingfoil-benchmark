@@ -335,10 +335,17 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
     const scenarios = new Map<string, Result<Scenario>>();
     const runs: SampleRunPlan[] = [];
     const issues: Issue[] = [];
+    const keys = new Set<string>();
     for (const entry of spec.runs) {
       const runDir = join(root, 'results', entry.execution, 'runs', `${id}@${version}`, entry.run);
       const label = `${entry.execution} ${id}@${version} ${entry.run}`;
-      const key = `${entry.execution.replace('/', '-')}-${entry.run.replaceAll('/', '-')}`;
+      // `~` is in no segment of a run path (RUN_PATH) nor of an execution: two runs never share a key (N-147, point 3)
+      const key = `${entry.execution.replace('/', '~')}~${entry.run.replaceAll('/', '~')}`;
+      if (keys.has(key)) {
+        issues.push({ path: label, message: 'is listed twice in the sample' });
+        continue;
+      }
+      keys.add(key);
       const otherSample = elsewhere.get(`${entry.execution} ${entry.run}`);
       const base = {
         key,

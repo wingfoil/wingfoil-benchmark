@@ -297,9 +297,52 @@ describe('scenarios.feature, bench judge sample reads its sample (REQ-CLI-15, RE
     expect(code).toBe(0);
     const files = readdirSync(join(f.held, 'judgments'));
     expect(files).toHaveLength(1);
-    expect(files[0]).toMatch(/^[0-9a-f]{12}-1-baseline-fake-model-r1\.json$/);
+    expect(files[0]).toMatch(/^[0-9a-f]{12}~1~baseline~fake-model~r1\.json$/);
     expect(readdirSync(f.run.runDir).filter((name) => name.startsWith('judgment'))).toEqual([]);
     expect(JSON.stringify(f.clients.panel[0].requests)).toContain('keeps every ingredient');
+  });
+
+  it('@F4.6 Two runs whose paths differ where a - and a / swap have two keys, and each is judged', async () => {
+    const f = await sampled();
+    const steps = [{ [ANSWER]: ANSWER_TEXT }, HX_STEP_2.recorded];
+    const into = { root: f.repo.root, execution: f.execution };
+    await storedRun({
+      scenario: HX.id,
+      holdout: f.judged.holdout,
+      steps,
+      into: { ...into, arm: 'spec-kit', model: 'm' },
+    });
+    await storedRun({
+      scenario: HX.id,
+      holdout: f.judged.holdout,
+      steps,
+      into: { ...into, arm: 'spec', model: 'kit-m' },
+    });
+    const where = join(f.repo.root, 'calibration', HX.id, '1.0', 'j2');
+    writeFileSync(
+      join(where, 'sample.yaml'),
+      `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: ${f.execution}, run: spec-kit/m/r1 }\n  - { execution: ${f.execution}, run: spec/kit-m/r1 }\nceiling_eur: 5\nelement: task-900-the-calibration\n`,
+    );
+    const code = await f.judge('sample', `${HX.id}@1.0`, 'j2', '--holdout', f.judged.holdout, '--allow-spending');
+    expect(f.err.join('')).toBe('');
+    expect(code).toBe(0);
+    const files = readdirSync(join(f.held, 'judgments'));
+    expect(files).toHaveLength(2);
+    expect(files.some((name) => name.endsWith('~spec-kit~m~r1.json'))).toBe(true);
+    expect(files.some((name) => name.endsWith('~spec~kit-m~r1.json'))).toBe(true);
+  });
+
+  it('@F4.6 A sample that lists a run twice is refused before any call', async () => {
+    const f = await sampled();
+    const where = join(f.repo.root, 'calibration', HX.id, '1.0', 'j2');
+    writeFileSync(
+      join(where, 'sample.yaml'),
+      `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: ${f.execution}, run: baseline/fake-model/r1 }\n  - { execution: ${f.execution}, run: baseline/fake-model/r1 }\nceiling_eur: 5\nelement: task-900-the-calibration\n`,
+    );
+    const code = await f.judge('sample', `${HX.id}@1.0`, 'j2', '--holdout', f.judged.holdout, '--allow-spending');
+    expect(code).toBe(1);
+    expect(f.err.join('')).toContain('twice');
+    expect(f.calls()).toBe(0);
   });
 
   it('@F4.6 A sample whose ratings changed, or whose element has no consent, is refused before any call', async () => {
