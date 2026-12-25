@@ -1394,8 +1394,10 @@ describe("results.feature, S5's page and the judge's figures (task-213, requirem
     const page = await pageWith();
     expect(page).toContain('not calibrated');
     expect(page).toMatch(/baseline[^<]*: M-A1 and M-A2 not calibrated/);
+    // The runs are named, whichever figure the arm has (a group's runs are r1 of the fixture)
+    expect(page).toMatch(/baseline[^<]*not calibrated \(judge version j1[^<]*; not calibrated: [^<]*r1/);
     const unjudged = await pageWith({ notJudged: true });
-    expect(unjudged).toMatch(/baseline[^<]*: M-A1 and M-A2 not judged/);
+    expect(unjudged).toMatch(/baseline[^<]*: M-A1 and M-A2 not judged; not judged: [^<]*r1/);
   });
 
   it("@F6.5 @F4.6 The method page states the judge's panel, its blindness, its third-pass rule and the thresholds", () => {

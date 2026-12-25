@@ -754,13 +754,10 @@ function judgedHtml(model: SiteModel, scenario: ScenarioRow): string {
         : a.not_calibrated.length > 0
           ? `M-A1 and M-A2 not calibrated (${version}: no passed calibration with the pinned models)`
           : 'M-A1 and M-A2 not judged';
+    // The runs whose figures are not valued are named, whichever figure the arm has otherwise
     const more = [
-      a.m_a1 !== undefined && a.not_calibrated.length > 0
-        ? `not calibrated${named(a.not_calibrated)}`
-        : a.m_a1 === undefined && a.not_calibrated.length > 0
-          ? ''
-          : '',
-      a.not_judged.length > 0 && a.m_a1 !== undefined ? `not judged${named(a.not_judged)}` : '',
+      a.not_calibrated.length > 0 ? `not calibrated${named(a.not_calibrated)}` : '',
+      a.not_judged.length > 0 ? `not judged${named(a.not_judged)}` : '',
     ].filter((part) => part !== '');
     html += `<li>${armHtml(model, group.arm)}: ${e(text)}${more.length === 0 ? '' : e(`; ${more.join('; ')}`)}</li>\n`;
   }
