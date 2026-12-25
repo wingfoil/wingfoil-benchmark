@@ -1,0 +1,10 @@
+{
+  "inputTokens": 20,
+  "outputTokens": 11312,
+  "cacheCreationInputTokens": 25963,
+  "cacheReadInputTokens": 273530,
+  "costUsd": 0.20542049999999998,
+  "costEur": 0.18317345985,
+  "turns": 10,
+  "durationMs": 104915
+}
