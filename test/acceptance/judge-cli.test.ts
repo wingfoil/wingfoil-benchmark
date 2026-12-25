@@ -88,6 +88,8 @@ function fixture(
     runs?: number;
     ceilingEur?: number;
     file?: { state: 'read' | 'absent'; content?: string };
+    /** The model of the runs; `m` by default. */
+    runModel?: string;
   } = {},
 ) {
   const dir = tempDir('bench-judge-cli-');
@@ -101,6 +103,7 @@ function fixture(
     return {
       label: `S5@1.0 baseline m r${index + 1}`,
       runDir,
+      model: over.runModel ?? 'm',
       expected: [{ id: 'R1', kind: 'requirement' as const, text: 'A requirement.' }],
       ambiguities: [{ id: 'A1', kind: 'ambiguity' as const, questionCounts: false, text: 'An ambiguity.' }],
       file: over.file ?? { state: 'read' as const, content: 'the output' },
@@ -166,6 +169,26 @@ describe('scenarios.feature, bench judge (REQ-CLI-15)', () => {
     expect(code).toBe(1);
     expect(f.err.join('')).toContain('campaign abcdef012345');
     expect(f.err.join('')).toContain('consent');
+    expect(f.calls()).toBe(0);
+  });
+
+  it('@F4.6 A judge equal to the model of a stored run is refused before any call, naming both', async () => {
+    const f = fixture({ runModel: 'judge-b' });
+    const code = await judgeCommand(['abcdef012345/1', '--allow-spending'], f.io, f.ports, f.dir);
+    expect(code).toBe(1);
+    expect(f.err.join('')).toContain('judge-b');
+    expect(f.err.join('')).toContain('the model of a run');
+    expect(f.calls()).toBe(0);
+    // `--dry` passes the same guards: only the clients are not asked for
+    const dry = fixture({ runModel: 'judge-b' });
+    expect(await judgeCommand(['abcdef012345/1', '--dry'], dry.io, dry.ports, dry.dir)).toBe(1);
+  });
+
+  it('@F4.6 The dry option passes the calibration gate too', async () => {
+    const f = fixture({ calibrated: 'none' });
+    const code = await judgeCommand(['abcdef012345/1', '--dry'], f.io, f.ports, f.dir);
+    expect(code).toBe(1);
+    expect(f.err.join('')).toContain('REQ-SCO-22');
     expect(f.calls()).toBe(0);
   });
 

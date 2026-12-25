@@ -271,6 +271,7 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
         runs.push({
           label,
           runDir,
+          model: read.value.model,
           ...(privateDir === undefined ? {} : { privateDir }),
           expected,
           ambiguities,

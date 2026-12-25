@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { canonicalJson, JUDGE_VERSION } from '../core/index.js';
+import { canonicalJson, JUDGE_VERSION, judgePinIssues } from '../core/index.js';
 import type { Issue, Result } from '../core/index.js';
 import { calibrate, calibrationDirOf, heldCalibrationDir, writeJudgment } from '../scoring/index.js';
 import type { CalibrationJudgment, PinnedJudge, RatedJudgment } from '../scoring/index.js';
@@ -26,6 +26,8 @@ import type { Io } from './shared.js';
 /** One run to judge, with what its judgment is made from. */
 export interface JudgeRunPlan extends JudgedRun {
   readonly runDir: string;
+  /** The model the run was made with: no judge of the pin may equal it (REQ-FMT-15, REQ-SCO-20). */
+  readonly model: string;
   /**
    * The run's private copy, for a run held out in full: its judgments and stopped files are read from there and never
    * from `runDir`, which a fresh clone does not hold (REQ-RES-06). A judgment is written to both places.
@@ -131,6 +133,12 @@ export async function judgeCommand(
   const plan = planned.value;
   const unconsented = spendingIssues('judge', args, plan);
   if (unconsented.length > 0) return report(unconsented, io);
+  // REQ-FMT-15's refusals against the stored runs' models, as `bench judge sample` applies them: one check for both
+  const pinned = judgePinIssues(
+    plan.judge,
+    plan.runs.map((run) => ({ at: `run ${run.label}`, model: run.model })),
+  );
+  if (pinned.length > 0) return report(pinned, io);
   const todo = plan.runs.filter((run) => !hasJudgment(run));
   // REQ-SCO-22's gate, from the calibration's own files: the version's name alone is not enough (the models are
   // compared). `--dry` passes the same guards as a judging does: only the clients are not asked for.
