@@ -1,0 +1,17 @@
+# The dry-run profile of S5's spike (task-210, criterion 2): one dry run of S5's draft on one arm, read before S5's
+# content task (task-212). The wingfoil arm on WingFoil v0.3.2 as the tree has it, Claude Code 2.1.300 on Sonnet 5.5 at
+# effort medium (the pins of v0.3's dry runs), approver policy v6, the first that reads an answers file (REQ-RUN-24);
+# no review loop and no judge. The other two arms are pinned so that a later dry run would measure the same arms.
+# Spending: run_cost_eur is a cap, not a consent; the approver's consent and ceiling are recorded in task-210's notes
+# before the run (dl-022).
+harnesses:
+  wingfoil: { tool: wingfoil, version: v0.3.2 }
+agent:
+  name: claude-code
+  version: 2.1.300
+  effort: { claude-sonnet-5-5: medium }
+models: { default: claude-sonnet-5-5 }
+approver_policy: v6
+caps: { step_time_s: 1800, step_tokens: 10000000, run_cost_eur: 3 }
+currency: { usd_to_eur: 0.8917 } # the rate of v0.3's dry runs, so that costs compare
+arm_digests: { baseline: 964b1354526c, baseline-docs: 64e37c838830, wingfoil: 122061a7ffb2 }
