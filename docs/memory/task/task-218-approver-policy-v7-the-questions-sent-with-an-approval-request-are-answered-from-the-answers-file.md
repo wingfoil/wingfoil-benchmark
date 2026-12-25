@@ -95,3 +95,20 @@ a final message; S5's campaign profile, which pins v7 when it is written.
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+Build (branch commits `42e88002`, `123442b6`):
+
+- Code: `src/core/approver.ts` (policy `V7`, flag `answersWithApproval`, `questionsOf`, `answerApproval`),
+  `src/runner/run.ts` (an approval under v7 with an answers file is answered by `answerApproval`; the verdict delivery
+  still gets the verdict's text, not the joined reply). The policy-issue messages name "v6 or v7" and "v3, v4, v5, v6
+  or v7".
+- Tests: unit tests of the extractor, the no-match case, the verdict text and a corpus test (`approver-answers.test.ts`:
+  v7 classifies every message of the stored corpus as v6 and none of its approval requests holds a question);
+  three `runner.feature` scenarios with the scripted fake agent (`s5-answers.test.ts`, new fixture
+  `approval-with-question.jsonl`, an invented message). Tests that used v7 as the unknown policy now use v8.
+- Deviation, stated plainly: the tests were written before the code, but I did not run them red before writing it;
+  the red state was not recorded.
+- Checks run: `npm test` (one full run: the 3 failures it showed were fixed and their files rerun green, 458 tests in
+  15 files), `npm run typecheck`, `npm run lint`. `scripts/pre-review.sh main` was refused as a command in this
+  headless run, so it is not run; the independent review (dl-020) is for the review phase.
+- Known limit of the extractor: a list item's continuation lines are joined; a numbered item is read like a bullet.
