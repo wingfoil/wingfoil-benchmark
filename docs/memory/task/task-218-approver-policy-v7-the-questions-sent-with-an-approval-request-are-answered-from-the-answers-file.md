@@ -2,7 +2,7 @@
 id: task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file
 type: task
 title: "Approver policy v7: the questions sent with an approval request are answered from the answers file"
-status: draft
+status: pending
 release: v0.4
 wave: W23
 features: [F6.5]
