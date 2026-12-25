@@ -56,6 +56,8 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     calibration?: 'passed' | 'none' | 'other models' | 'no pin';
     /** The run's model; `fake-model` by default. */
     model?: string;
+    /** The agent the campaign pins (`agent.name`); none by default. */
+    agent?: 'claude-code' | 'codex';
   }) {
     const judged = options.judged === false ? undefined : judgedHX();
     const holdout = judged?.holdout ?? hxHoldout();
@@ -78,6 +80,13 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       ...(entry === null ? {} : { entries: Array.isArray(entry) ? entry : [entry] }),
     }));
     writeFileSync(recordFile, JSON.stringify(record, undefined, 2));
+    if (options.agent !== undefined) {
+      const campaignFile = join(root, 'results', EXECUTION, 'campaign.yaml');
+      writeFileSync(
+        campaignFile,
+        `${readFileSync(campaignFile, 'utf8')}agent:\n  name: ${options.agent}\n  version: 1.0.0\n`,
+      );
+    }
     // The campaign's pin, and the calibration of the judge version beside the scenario (REQ-SCO-22's gate in score)
     const calibration = options.calibration ?? 'passed';
     if (calibration !== 'no pin') {
@@ -214,6 +223,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       },
       interventions: ['zero'],
       model: 'claude-sonnet-5',
+      agent: 'claude-code',
     });
     const aggregate = JSON.parse(readFileSync(join(run.fixture.executionDir, 'aggregate.json'), 'utf8')) as {
       slices: { metrics: { m_a?: MAGroup } }[];
@@ -253,6 +263,26 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       groups: { metrics: { m_a?: MAGroup } }[];
     };
     expect(none.groups[0]?.metrics.m_a?.not_judged).toHaveLength(1);
+  });
+
+  it("@F4.6 The vendor of a run is its agent's, not a guess from its model id (REQ-RES-13)", async () => {
+    const sharing = async (agent: 'claude-code' | 'codex' | undefined) => {
+      const run = await scored({
+        judgment: { ...judgmentOf(ALL_SETTLED), judges: [{ model: 'judge-a' }, { model: 'judge-b' }] },
+        interventions: [],
+        // A model id that starts like Anthropic's, whatever agent ran it
+        model: 'claude-sonnet-5',
+        ...(agent === undefined ? {} : { agent }),
+      });
+      const aggregate = JSON.parse(
+        readFileSync(join(run.fixture.executionDir, 'aggregate.json'), 'utf8'),
+      ) as { slices: { metrics: { m_a?: MAGroup } }[] };
+      return aggregate.slices[0]?.metrics.m_a?.judges.map((judge) => judge.shares_vendor);
+    };
+    expect(await sharing('claude-code')).toEqual([true, false]);
+    expect(await sharing('codex')).toEqual([false, true]);
+    // An agent the campaign does not record, or one with no vendor, shares none
+    expect(await sharing(undefined)).toEqual([false, false]);
   });
 
   it('@F4.6 A judgment whose judge version has no passed calibration is stored as not calibrated (REQ-SCO-22)', async () => {

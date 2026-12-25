@@ -803,6 +803,8 @@ interface ScoredRun {
   readonly loop?: StoredLoop;
   /** The vendor of each judge of its execution's pin, by model (REQ-FMT-15): what marks the judge of the run's vendor. */
   readonly judgeVendors?: ReadonlyMap<string, string>;
+  /** The vendor of the agent its execution's campaign pins (`agent.name`), when it has one: the run's own vendor. */
+  readonly agentVendor?: string;
 }
 
 /**
@@ -1068,19 +1070,32 @@ function readScored(
     ...(run.value.heldOut === undefined ? {} : { heldOut: true as const }),
     ...(privateScore === undefined ? {} : { privateScore }),
     ...(loop.value === undefined ? {} : { loop: loop.value }),
-    ...(parsed.value.m_a === undefined ? {} : { judgeVendors: judgeVendorsOf(executionDir) }),
+    ...(parsed.value.m_a === undefined ? {} : vendorsOf(executionDir)),
   });
 }
 
-/** The vendor of each judge of the execution's own `campaign.yaml` pin, by model; empty when it pins none. */
-function judgeVendorsOf(executionDir: string): ReadonlyMap<string, string> {
+/** The vendor of the agent a campaign pins, as the judge pin names the vendors (REQ-FMT-15); none for the fake agent. */
+const AGENT_VENDORS: Readonly<Record<string, string>> = { 'claude-code': 'anthropic', codex: 'openai' };
+
+/**
+ * What marks a judge of the run's own vendor (REQ-RES-13): the vendor of each judge of the execution's own
+ * `campaign.yaml` pin, by model, and the vendor of the agent the same file pins, which is what the run records of
+ * who made it. Empty when the file pins none.
+ */
+function vendorsOf(executionDir: string): Pick<ScoredRun, 'judgeVendors' | 'agentVendor'> {
   const file = readYamlFile(join(executionDir, 'campaign.yaml'));
-  const pin = file.ok ? judgeSchema.safeParse((file.value as { judge?: unknown } | null)?.judge) : undefined;
-  return new Map(
-    pin?.success === true
-      ? [...pin.data.panel, pin.data.third].map((judge) => [judge.model, judge.vendor] as const)
-      : [],
-  );
+  const pinned = file.ok ? (file.value as { judge?: unknown; agent?: { name?: unknown } } | null) : undefined;
+  const pin = judgeSchema.safeParse(pinned?.judge);
+  const agent = pinned?.agent?.name;
+  const agentVendor = typeof agent === 'string' ? AGENT_VENDORS[agent] : undefined;
+  return {
+    judgeVendors: new Map(
+      pin.success
+        ? [...pin.data.panel, pin.data.third].map((judge) => [judge.model, judge.vendor] as const)
+        : [],
+    ),
+    ...(agentVendor === undefined ? {} : { agentVendor }),
+  };
 }
 
 /**
@@ -1149,7 +1164,7 @@ function aggregateGroup(runs: readonly ScoredRun[]): Group {
       ...passKOf(runs),
       ...continuityOf(runs),
       ...defectsOf(runs),
-      ...judgedOf(runs, first.model),
+      ...judgedOf(runs),
       m_r: mROf(runs),
       ...mVOf(runs),
     },
@@ -1501,15 +1516,8 @@ function defectsOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_d1' | 
   };
 }
 
-/** The vendor of a model id, as the judge pin names the vendors (REQ-FMT-15); none for a model of neither. */
-function vendorOfModel(model: string): string | undefined {
-  if (/^claude/.test(model)) return 'anthropic';
-  if (/^(gpt|codex|o\d)/.test(model)) return 'openai';
-  return undefined;
-}
-
 /** S5's figures of a group (REQ-RES-13), only when some run of it was scored with `m_a`. */
-function judgedOf(runs: readonly ScoredRun[], model: string): Pick<Group['metrics'], 'm_a'> {
+function judgedOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_a'> {
   const scored = runs.flatMap((run) => (run.score.m_a === undefined ? [] : [{ run, m: run.score.m_a }]));
   if (scored.length === 0) return {};
   const figure = (value: unknown) => (typeof value === 'object' && value !== null ? value : undefined);
@@ -1561,7 +1569,9 @@ function judgedOf(runs: readonly ScoredRun[], model: string): Pick<Group['metric
         const vendor = own.map(({ run }) => run.judgeVendors?.get(judge)).find((v) => v !== undefined);
         return {
           model: judge,
-          shares_vendor: vendor !== undefined && vendor === vendorOfModel(model),
+          shares_vendor:
+            vendor !== undefined &&
+            own.some(({ run }) => run.agentVendor !== undefined && run.agentVendor === vendor),
           m_a1: valueOf(
             own.map(({ run, found }) => ({
               run: run.name,
