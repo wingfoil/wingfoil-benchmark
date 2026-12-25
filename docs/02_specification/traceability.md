@@ -1,7 +1,7 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.19
-**Date:** 2026-12-24
+**Version:** 1.20
+**Date:** 2026-12-25
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
 
@@ -277,6 +277,21 @@ gains two rows, T19 (the judge's bias) and T20 (the invented interview's ambigui
 judge (experiment design 1.17 §5). The tags "(v0.4; traceability 1.16)" on the Q-A1, Q-A2, T19 and T20 rows name this
 amendment. Source (1.17 follows below):
 [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md).
+
+## Amendment 1.20 (v0.4, W23 task-213, 2026-12-25)
+
+Requirements 1.81, each traced to scenarios that exist. **REQ-SCO-22** (the gate reads the repository's calibration of
+a held-out version): `campaign.feature`, `test/acceptance/judge-gate.test.ts`. **REQ-RES-06, REQ-SCO-20, REQ-CLI-15**
+(a held-out run judged and scored from its private copy; numbers free in both places): `scenarios.feature`,
+`scoring.feature`, `judge-readers.test.ts`, `s5-scoring.test.ts`. **REQ-CLI-15** (the sample's key, a run listed
+twice, the readers' refusals, the sample's ceiling, the pin against the stored runs, `--dry` and the gate):
+`scenarios.feature`, `judge-readers.test.ts`, `judge-cli.test.ts`. **REQ-FMT-15** (the join key; `judged_file`):
+`test/unit/results/repetitions.test.ts`, `scenarios.feature`, `s5-format.test.ts`. **REQ-RES-13** (the run's vendor,
+no item text from a scored fixture, the runs named): `scoring.feature`, `results.feature`, `s5-scoring.test.ts`,
+`results.test.ts`. **REQ-CLI-10** (the judge's commands read the hold-out): `test/unit/cli/requirement-rows.test.ts`.
+The recorded question of 1.19 is traced to the `runner.feature` scenario "The question the answers file replied to is
+recorded, and the private copy keeps it with the reply", and the disputed count, `not calibrated` in `score`, a run
+with no judgment and the aggregate's `m_a` to the `scoring.feature` scenarios added with 1.81.
 
 ## Amendment 1.19 (v0.4, W23 task-213, 2026-12-24)
 
