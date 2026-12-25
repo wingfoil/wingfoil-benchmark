@@ -725,9 +725,11 @@ function pinsOf(run: ScoredRun, spec: z.output<typeof joinSchema>): Result<JoinP
     judge:
       spec.judge === undefined
         ? ''
-        : [spec.judge.version, ...spec.judge.panel.map((entry) => entry.model).sort(), spec.judge.third.model].join(
-            '\u0001',
-          ),
+        : [
+            spec.judge.version,
+            ...spec.judge.panel.map((entry) => entry.model).sort(),
+            spec.judge.third.model,
+          ].join('\u0001'),
   });
 }
 

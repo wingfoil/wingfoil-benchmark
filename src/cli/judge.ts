@@ -156,7 +156,11 @@ export async function judgeCommand(
     { version: plan.judge.version, ceilingEur: plan.ceilingEur, clients: ports.clients(plan) },
     {
       write: (run, judgment) => {
-        const name = writeJudgment(run.runDir, judgment, run.privateDir === undefined ? [] : [run.privateDir]);
+        const name = writeJudgment(
+          run.runDir,
+          judgment,
+          run.privateDir === undefined ? [] : [run.privateDir],
+        );
         run.written?.(name);
         return name;
       },

@@ -266,8 +266,16 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
           })),
         );
       } else if (read.value !== undefined) {
-        const { scenario, label, expected, ambiguities, file, questions, leakNames: names, privateDir } =
-          read.value;
+        const {
+          scenario,
+          label,
+          expected,
+          ambiguities,
+          file,
+          questions,
+          leakNames: names,
+          privateDir,
+        } = read.value;
         runs.push({
           label,
           runDir,
