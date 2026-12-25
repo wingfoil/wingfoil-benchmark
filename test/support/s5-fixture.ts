@@ -90,6 +90,7 @@ export function judgedHX(options: S5Options = {}): { root: string; holdout: stri
       { id: 'A1', kind: 'ambiguity', question_counts: true },
       { id: 'A2', kind: 'ambiguity', question_counts: false },
     ];
+    card.oracle.judged_file = 'out/answer.md';
     if (answers !== false) card.answers = { file: 'answers.yaml' };
     options.card?.(card);
     if (options.keepDigests !== true) card.holdout_digest = heldOutDigests(versionDir);

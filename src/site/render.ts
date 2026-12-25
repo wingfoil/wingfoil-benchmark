@@ -734,6 +734,84 @@ function passKHtml(model: SiteModel, scenario: ScenarioRow): string {
 }
 
 /**
+ * S5's page (REQ-RES-13, task-213), for a scenario that declares judged items and for no other: per arm, the judge version
+ * and whether its calibration stands, M-A1 and M-A2 with their counts and the unsettled items counted beside, M-A3, the
+ * share of disputed items, and each judge's own figures apart with its count of `unanswered` items, the judge of the
+ * run's vendor marked (T19). A judged value whose judge version has no passed calibration is `not calibrated`, a run with
+ * no judgment `not judged`, never a result. Counts and ids only: no item's text, no reason, no verdict by item.
+ */
+function judgedHtml(model: SiteModel, scenario: ScenarioRow): string {
+  const groups = scenario.groups.filter((group) => group.metrics.m_a !== undefined);
+  if (groups.length === 0) return '';
+  const named = (runs: readonly string[]) => (runs.length === 0 ? '' : `: ${runNames(runs)}`);
+  let html = "<h3>S5: the judge's figures</h3>\n<ul>\n";
+  for (const group of groups) {
+    const a = group.metrics.m_a as NonNullable<Group['metrics']['m_a']>;
+    const version = a.judge_version === undefined ? '' : `judge version ${a.judge_version}`;
+    const text =
+      a.m_a1 !== undefined
+        ? `${version}, calibrated`
+        : a.not_calibrated.length > 0
+          ? `M-A1 and M-A2 not calibrated (${version}: no passed calibration with the pinned models)`
+          : 'M-A1 and M-A2 not judged';
+    // The runs whose figures are not valued are named, whichever figure the arm has otherwise
+    const more = [
+      a.not_calibrated.length > 0 ? `not calibrated${named(a.not_calibrated)}` : '',
+      a.not_judged.length > 0 ? `not judged${named(a.not_judged)}` : '',
+    ].filter((part) => part !== '');
+    html += `<li>${armHtml(model, group.arm)}: ${e(text)}${more.length === 0 ? '' : e(`; ${more.join('; ')}`)}</li>\n`;
+  }
+  html += '</ul>\n';
+  const settled = [
+    ['m_a1', 'M-A1: the expected requirements covered', 'not covered'],
+    ['m_a2', 'M-A2: the ambiguities flagged', 'not flagged'],
+  ] as const;
+  for (const [key, label, otherwise] of settled) {
+    const measured = groups.filter((group) => group.metrics.m_a?.[key] !== undefined);
+    if (measured.length === 0) continue;
+    html += `<h3>${label} (higher is better)</h3>\n<ul>\n`;
+    for (const group of measured) {
+      const figure = group.metrics.m_a?.[key] as NonNullable<NonNullable<Group['metrics']['m_a']>['m_a1']>;
+      html +=
+        `<li>${armHtml(model, group.arm)}: ${e(tallies(figure.share.values))} (n = ${figure.share.n}), ` +
+        `${figure.unsettled} unsettled counted as ${otherwise}</li>\n`;
+    }
+    html += '</ul>\n';
+  }
+  html += '<h3>M-A3: the questions put to the approver</h3>\n<ul>\n';
+  for (const group of groups) {
+    const m = (group.metrics.m_a as NonNullable<Group['metrics']['m_a']>).m_a3;
+    html += `<li>${armHtml(model, group.arm)}: ${e(m.values.join(', '))} (n = ${m.n})</li>\n`;
+  }
+  html += '</ul>\n';
+  const disputed = groups.filter((group) => group.metrics.m_a?.disputed !== undefined);
+  if (disputed.length > 0) {
+    html += '<h3>Disputed items (the share sent to the third pass)</h3>\n<ul>\n';
+    for (const group of disputed) {
+      const share = group.metrics.m_a?.disputed as NonNullable<
+        NonNullable<Group['metrics']['m_a']>['disputed']
+      >;
+      html += `<li>${armHtml(model, group.arm)}: ${e(tallies(share.values))} (n = ${share.n})</li>\n`;
+    }
+    html += '</ul>\n';
+  }
+  const judged = groups.filter((group) => (group.metrics.m_a?.judges.length ?? 0) > 0);
+  if (judged.length > 0) {
+    html += "<h3>Each judge apart (the judge of the run's vendor is marked)</h3>\n<ul>\n";
+    for (const group of judged) {
+      for (const judge of group.metrics.m_a?.judges ?? []) {
+        const mark = judge.shares_vendor ? " (shares the run's vendor)" : '';
+        html +=
+          `<li>${armHtml(model, group.arm)}, ${e(judge.model + mark)}: ` +
+          `${e(`M-A1 ${tallies(judge.m_a1.values)} (n = ${judge.m_a1.n}), M-A2 ${tallies(judge.m_a2.values)} (n = ${judge.m_a2.n}), ${judge.unanswered} unanswered`)}</li>\n`;
+      }
+    }
+    html += '</ul>\n';
+  }
+  return html;
+}
+
+/**
  * S7's metrics (REQ-RES-03 as amended in 1.70, task-198), for a scenario that declares them and for no other: M-D1 and
  * M-D2 per arm, each run's share with n; the regression rate per step, the hidden and the shipped tests apart, each a
  * mean of the runs that have a rate, with n, and the runs for which the step is not comparable; and beside them the
@@ -866,7 +944,7 @@ function scenarioSection(model: SiteModel, scenario: ScenarioRow, suffix = ''): 
       .join('; ');
     html += `<li>${armHtml(model, group.arm)}: ${e(suites)}</li>\n`;
   }
-  html += '</ul>\n' + passKHtml(model, scenario) + defectsHtml(model, scenario);
+  html += '</ul>\n' + passKHtml(model, scenario) + defectsHtml(model, scenario) + judgedHtml(model, scenario);
   html += '<h3>Hold-out</h3>\n<ul>\n';
   for (const group of scenario.groups)
     html += `<li>${armHtml(model, group.arm)}: ${holdoutHtml(group)}</li>\n`;

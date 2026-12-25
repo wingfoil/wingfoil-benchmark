@@ -243,6 +243,10 @@ export interface ScoreRequest {
   readonly containerPrefix: string;
   /** By default, none given: `not configured`. */
   readonly holdout?: HoldoutInput;
+  /** Whether the run's judge version has a passed calibration with the campaign's models (REQ-SCO-22); default: yes. */
+  readonly judgeCalibrated?: boolean;
+  /** Where the run's judgments are read from: its private copy for a run held out in full (REQ-RES-06); default: `runDir`. */
+  readonly judgmentDir?: string;
   /** What measures M-Q2; by default the scoring image's quality.mjs in a container (task-041). */
   readonly quality?: QualityRunner;
   /** What reads M-R2's interface; by default the scoring image's interface.mjs in a container (task-042). */
@@ -316,7 +320,13 @@ export async function scoreRun(request: ScoreRequest): Promise<Result<ScoreFile>
     const judged =
       scenario.oracle.expected.length + scenario.oracle.ambiguities.length === 0
         ? ok(undefined)
-        : scoreJudged(request.runDir, scenario.oracle.expected, scenario.oracle.ambiguities);
+        : scoreJudged(
+            request.runDir,
+            scenario.oracle.expected,
+            scenario.oracle.ambiguities,
+            request.judgeCalibrated,
+            request.judgmentDir,
+          );
     if (!judged.ok) return judged;
     const seed = publicScore.value.seed as SeedScore;
     const quality = await staticQuality(request, final, snapshots.value);

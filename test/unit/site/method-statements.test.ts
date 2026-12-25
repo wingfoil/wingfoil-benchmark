@@ -229,6 +229,10 @@ const STATEMENTS: readonly (readonly [string, string])[] = [
     'REQ-SCO-07 (runs compared, pins compared, Jaccard pairs and mean, no threshold); experiment design §4.5 (no threshold in v0.1, first campaign gives reference values); task-042 Design decision 3; rel-v0-1 W10 Due before',
   ],
   [
+    'm-a',
+    'REQ-RES-13 (the method page states the judge’s panel, its blindness, its third-pass rule and the thresholds); REQ-SCO-20 (blind input, third pass); REQ-SCO-21 (M-A1 to M-A3); REQ-SCO-22 and experiment design 1.17 §4.8 (the thresholds); task-213',
+  ],
+  [
     'm-r3-harness-files',
     'rel-v0-1 W10 Due before (calibration item and W11 item); task-042 independent review finding 5 (approver’s choice 2026-09-29)',
   ],

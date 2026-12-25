@@ -2,7 +2,16 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { z } from 'zod';
 
-import { canonicalJson, fail, ok, parseWith, privatePath, readYamlFile, RUN_FILES } from '../core/index.js';
+import {
+  canonicalJson,
+  fail,
+  judgeSchema,
+  ok,
+  parseWith,
+  privatePath,
+  readYamlFile,
+  RUN_FILES,
+} from '../core/index.js';
 import type { Issue, Result } from '../core/index.js';
 
 import { CATEGORY_MAP, compare, readMetric, reported, REVIEW_METRICS } from './compare.js';
@@ -128,6 +137,8 @@ export interface Group {
     readonly regression?: RegressionAggregate;
     /** M-Q2 (REQ-SCO-04, task-041), when the group's runs were scored with it. */
     readonly m_q2?: MQ2Aggregate;
+    /** S5's judged figures (REQ-RES-13, task-213), when the group's scenario declares judged items. */
+    readonly m_a?: MAAggregate;
     /** M-R1–M-R3 (REQ-SCO-07 as amended in 1.17, task-042): a value only from two runs sharing their pins. */
     readonly m_r: MRAggregate;
     /** M-V1–M-V3 (REQ-SCO-16, task-150), when a run of the group recorded a review loop; absent otherwise. */
@@ -283,6 +294,35 @@ export interface MD3Aggregate {
 export interface MDAggregate {
   readonly share: Value<Tally>;
   readonly not_reached: readonly string[];
+}
+
+/** A judged ratio across a group's runs: each run's count over its total, the unsettled items counted apart. */
+export interface MAShare {
+  readonly share: Value<Tally>;
+  readonly unsettled: number;
+}
+
+/**
+ * S5's figures across a group (REQ-RES-13, task-213), from `score.json`'s `m_a`: M-A1 and M-A2 over the runs whose judged
+ * values stand, M-A3 over every run, the share of disputed items, and each judge's own figures with the count of its
+ * `unanswered` items and whether it shares the run's vendor (T19). A run with no judgment, and one whose judge version
+ * has no passed calibration (REQ-SCO-22), are named and never valued. Counts and ratios only: no item, no reason.
+ */
+export interface MAAggregate {
+  readonly judge_version?: string;
+  readonly not_judged: readonly string[];
+  readonly not_calibrated: readonly string[];
+  readonly m_a1?: MAShare;
+  readonly m_a2?: MAShare;
+  readonly m_a3: Value<number>;
+  readonly disputed?: Value<Tally>;
+  readonly judges: readonly {
+    readonly model: string;
+    readonly shares_vendor: boolean;
+    readonly m_a1: Value<Tally>;
+    readonly m_a2: Value<Tally>;
+    readonly unanswered: number;
+  }[];
 }
 
 /**
@@ -485,6 +525,15 @@ const mDScore = z.union([
     items: z.array(z.object({ id: z.string(), passed: z.boolean() })),
   }),
 ]);
+/** A settled or per-judge M-A figure as a score stores it (REQ-SCO-21): the positive count, the total, the rest. */
+const maFigure = z.object({
+  covered: z.number().int().optional(),
+  flagged: z.number().int().optional(),
+  total: z.number().int(),
+  unsettled: z.number().int().optional(),
+  unanswered: z.number().int().optional(),
+  ratio: z.union([z.number(), z.string()]),
+});
 /** One kind of test at one step of the regression rate (REQ-SCO-17). */
 const stepRegression = z.object({
   regressed: z.number().int(),
@@ -556,6 +605,17 @@ const scoreSchema = z.object({
       shipped_changed: z.number().int(),
     })
     .optional(),
+  // Optional: S5's figures (REQ-SCO-21, task-211, task-213): counts and ratios, a judged value or `not judged`.
+  m_a: z
+    .object({
+      judge_version: z.string().optional(),
+      m_a1: z.union([maFigure, z.literal('not judged'), z.literal('not calibrated')]),
+      m_a2: z.union([maFigure, z.literal('not judged'), z.literal('not calibrated')]),
+      m_a3: z.object({ questions: z.number().int() }),
+      disputed: z.object({ count: z.number().int(), total: z.number().int() }).optional(),
+      judges: z.array(z.object({ model: z.string(), m_a1: maFigure, m_a2: maFigure })).optional(),
+    })
+    .optional(),
   // Optional: M-Q2 (task-041); a score.json written before it has none.
   m_q2: z
     .union([
@@ -615,6 +675,8 @@ const joinSchema = pinsSchema.extend({
   agent: z.object({ effort: z.record(z.string(), z.string()).optional() }).optional(),
   arm_digests: z.record(z.string(), z.string()).optional(),
   harnesses: z.record(z.string(), z.unknown()).optional(),
+  // The judge is part of the campaign's identity (REQ-FMT-15): its version and models key the group
+  judge: judgeSchema.optional(),
 });
 
 /**
@@ -630,6 +692,8 @@ export interface JoinPins {
   readonly armDigest: string;
   readonly harness: string;
   readonly effort: string;
+  /** The judge the campaign pins (REQ-FMT-15): version, the panel's models sorted, third model; empty for none. */
+  readonly judge: string;
 }
 
 /**
@@ -658,14 +722,29 @@ function pinsOf(run: ScoredRun, spec: z.output<typeof joinSchema>): Result<JoinP
     armDigest,
     harness,
     effort,
+    judge:
+      spec.judge === undefined
+        ? ''
+        : [
+            spec.judge.version,
+            ...spec.judge.panel.map((entry) => entry.model).sort(),
+            spec.judge.third.model,
+          ].join('\u0001'),
   });
 }
 
 /** A pin record's key: its fields in order, joined by NUL, which sorts below every character of a name. */
 const pinKey = (pins: JoinPins): string =>
-  [pins.scenario, pins.version, pins.arm, pins.model, pins.armDigest, pins.harness, pins.effort].join(
-    '\u0000',
-  );
+  [
+    pins.scenario,
+    pins.version,
+    pins.arm,
+    pins.model,
+    pins.armDigest,
+    pins.harness,
+    pins.effort,
+    pins.judge,
+  ].join('\u0000');
 
 /** Every run of `executionDirs`, scored and carrying its pin record; every issue of every run that lacks either. */
 function pinnedRunsOf(executionDirs: readonly string[], holdoutRoot?: string): Result<ScoredRun[]> {
@@ -722,6 +801,10 @@ interface ScoredRun {
   readonly privateScore?: MRRun['score'] | 'missing';
   /** The run's review loop (task-150), when it recorded one. */
   readonly loop?: StoredLoop;
+  /** The vendor of each judge of its execution's pin, by model (REQ-FMT-15): what marks the judge of the run's vendor. */
+  readonly judgeVendors?: ReadonlyMap<string, string>;
+  /** The vendor of the agent its execution's campaign pins (`agent.name`), when it has one: the run's own vendor. */
+  readonly agentVendor?: string;
 }
 
 /**
@@ -987,7 +1070,32 @@ function readScored(
     ...(run.value.heldOut === undefined ? {} : { heldOut: true as const }),
     ...(privateScore === undefined ? {} : { privateScore }),
     ...(loop.value === undefined ? {} : { loop: loop.value }),
+    ...(parsed.value.m_a === undefined ? {} : vendorsOf(executionDir)),
   });
+}
+
+/** The vendor of the agent a campaign pins, as the judge pin names the vendors (REQ-FMT-15); none for the fake agent. */
+const AGENT_VENDORS: Readonly<Record<string, string>> = { 'claude-code': 'anthropic', codex: 'openai' };
+
+/**
+ * What marks a judge of the run's own vendor (REQ-RES-13): the vendor of each judge of the execution's own
+ * `campaign.yaml` pin, by model, and the vendor of the agent the same file pins, which is what the run records of
+ * who made it. Empty when the file pins none.
+ */
+function vendorsOf(executionDir: string): Pick<ScoredRun, 'judgeVendors' | 'agentVendor'> {
+  const file = readYamlFile(join(executionDir, 'campaign.yaml'));
+  const pinned = file.ok ? (file.value as { judge?: unknown; agent?: { name?: unknown } } | null) : undefined;
+  const pin = judgeSchema.safeParse(pinned?.judge);
+  const agent = pinned?.agent?.name;
+  const agentVendor = typeof agent === 'string' ? AGENT_VENDORS[agent] : undefined;
+  return {
+    judgeVendors: new Map(
+      pin.success
+        ? [...pin.data.panel, pin.data.third].map((judge) => [judge.model, judge.vendor] as const)
+        : [],
+    ),
+    ...(agentVendor === undefined ? {} : { agentVendor }),
+  };
 }
 
 /**
@@ -1056,6 +1164,7 @@ function aggregateGroup(runs: readonly ScoredRun[]): Group {
       ...passKOf(runs),
       ...continuityOf(runs),
       ...defectsOf(runs),
+      ...judgedOf(runs),
       m_r: mROf(runs),
       ...mVOf(runs),
     },
@@ -1404,6 +1513,86 @@ function defectsOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_d1' | 
     ...(m_d1 === undefined ? {} : { m_d1 }),
     ...(m_d2 === undefined ? {} : { m_d2 }),
     ...(regression === undefined ? {} : { regression }),
+  };
+}
+
+/** S5's figures of a group (REQ-RES-13), only when some run of it was scored with `m_a`. */
+function judgedOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_a'> {
+  const scored = runs.flatMap((run) => (run.score.m_a === undefined ? [] : [{ run, m: run.score.m_a }]));
+  if (scored.length === 0) return {};
+  const figure = (value: unknown) => (typeof value === 'object' && value !== null ? value : undefined);
+  const count = (f: { covered?: number | undefined; flagged?: number | undefined }) =>
+    f.covered ?? f.flagged ?? 0;
+  const standing = (key: 'm_a1' | 'm_a2') =>
+    scored.flatMap(({ run, m }) => {
+      const f = figure(m[key]) as z.infer<typeof maFigure> | undefined;
+      return f === undefined ? [] : [{ run: run.name, f }];
+    });
+  const share = (key: 'm_a1' | 'm_a2'): MAShare | undefined => {
+    const found = standing(key);
+    if (found.length === 0) return undefined;
+    return {
+      share: valueOf(
+        found.map(({ run, f }) => ({ run, value: { passed: count(f), total: f.total } })),
+        byRatio,
+      ),
+      unsettled: found.reduce((sum, { f }) => sum + (f.unsettled ?? 0), 0),
+    };
+  };
+  const withJudgment = scored.filter(({ m }) => m.judges !== undefined);
+  const disputed = scored.flatMap(({ run, m }) =>
+    m.disputed === undefined
+      ? []
+      : [{ run: run.name, value: { passed: m.disputed.count, total: m.disputed.total } }],
+  );
+  const models = [...new Set(withJudgment.flatMap(({ m }) => (m.judges ?? []).map((judge) => judge.model)))];
+  const m_a1 = share('m_a1');
+  const m_a2 = share('m_a2');
+  const version = scored.find(({ m }) => m.judge_version !== undefined)?.m.judge_version;
+  return {
+    m_a: {
+      ...(version === undefined ? {} : { judge_version: version }),
+      not_judged: scored.filter(({ m }) => m.m_a1 === 'not judged').map(({ run }) => run.name),
+      not_calibrated: scored.filter(({ m }) => m.m_a1 === 'not calibrated').map(({ run }) => run.name),
+      ...(m_a1 === undefined ? {} : { m_a1 }),
+      ...(m_a2 === undefined ? {} : { m_a2 }),
+      m_a3: valueOf(
+        scored.map(({ run, m }) => ({ run: run.name, value: m.m_a3.questions })),
+        (a, b) => a - b,
+      ),
+      ...(disputed.length === 0 ? {} : { disputed: valueOf(disputed, byRatio) }),
+      judges: models.map((judge) => {
+        const own = withJudgment.flatMap(({ run, m }) => {
+          const found = m.judges?.find((candidate) => candidate.model === judge);
+          return found === undefined ? [] : [{ run, found }];
+        });
+        const vendor = own.map(({ run }) => run.judgeVendors?.get(judge)).find((v) => v !== undefined);
+        return {
+          model: judge,
+          shares_vendor:
+            vendor !== undefined &&
+            own.some(({ run }) => run.agentVendor !== undefined && run.agentVendor === vendor),
+          m_a1: valueOf(
+            own.map(({ run, found }) => ({
+              run: run.name,
+              value: { passed: count(found.m_a1), total: found.m_a1.total },
+            })),
+            byRatio,
+          ),
+          m_a2: valueOf(
+            own.map(({ run, found }) => ({
+              run: run.name,
+              value: { passed: count(found.m_a2), total: found.m_a2.total },
+            })),
+            byRatio,
+          ),
+          unanswered: own.reduce(
+            (sum, { found }) => sum + (found.m_a1.unanswered ?? 0) + (found.m_a2.unanswered ?? 0),
+            0,
+          ),
+        };
+      }),
+    },
   };
 }
 

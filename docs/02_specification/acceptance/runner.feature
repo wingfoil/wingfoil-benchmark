@@ -372,3 +372,9 @@ Feature: Isolated, multi-step runs of a scenario in an arm
     Given a campaign that pins approver policy v5 and a scenario with an answers file
     When the campaign is checked
     Then it is refused, naming the scenario, the policy and the one to pin
+
+  @F6.5
+  Scenario: The question the answers file replied to is recorded, and the private copy keeps it with the reply
+    Given a scenario with an answers file and an agent that asks a question the file answers
+    When the run ends
+    Then the run records the agent's message beside the reply, redacted in the public record and kept in the private copy

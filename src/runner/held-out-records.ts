@@ -389,7 +389,10 @@ type JsonRecord = Record<string, unknown>;
  * The names of {@link RUN_FILES} that are records of the committed list: every one but the held-out score and the two
  * directories. A name added to `RUN_FILES` is one of them until it is excluded here, so it cannot be committed unread.
  */
-type CommittedRecord = Exclude<keyof typeof RUN_FILES, 'scorePrivate' | 'reviewDir' | 'attempts'>;
+type CommittedRecord = Exclude<
+  keyof typeof RUN_FILES,
+  'scorePrivate' | 'interventionsPrivate' | 'reviewDir' | 'attempts'
+>;
 
 /**
  * What each record on the committed list keeps of its text (REQ-RES-06 as amended in 1.70), by its name: every name
@@ -408,7 +411,11 @@ const REDACTIONS: Readonly<Record<CommittedRecord, ((record: JsonRecord) => Json
       ? {
           interventions: run.interventions.map((intervention: unknown) =>
             typeof intervention === 'object' && intervention !== null && 'reply' in intervention
-              ? { ...intervention, reply: HELD_OUT }
+              ? {
+                  ...intervention,
+                  reply: HELD_OUT,
+                  ...('question' in intervention ? { question: HELD_OUT } : {}),
+                }
               : intervention,
           ),
         }
@@ -433,8 +440,29 @@ function redactCommitted(outputDir: string): void {
       (key) => RUN_FILES[key] === basename(path),
     );
     const change = name === undefined ? null : REDACTIONS[name];
+    if (name === 'run') keepInterventions(join(outputDir, path));
     if (change !== null) redact(join(outputDir, path), change);
   }
+}
+
+/**
+ * Writes a `run.json`'s interventions as they were beside it, held out, before they are redacted (the questions and
+ * replies of the answers file: the judge reads them from the private copy, REQ-SCO-20). Only a record that still holds
+ * a question as the agent asked it writes one, so that sealing a record already redacted keeps the file it wrote.
+ */
+function keepInterventions(runFile: string): void {
+  const record = JSON.parse(readFileSync(runFile, 'utf8')) as JsonRecord;
+  const interventions: unknown = record.interventions;
+  if (!Array.isArray(interventions)) return;
+  const unredacted = interventions.some(
+    (item: unknown) =>
+      typeof item === 'object' && item !== null && 'question' in item && item.question !== HELD_OUT,
+  );
+  if (!unredacted) return;
+  writeFileSync(
+    join(dirname(runFile), RUN_FILES.interventionsPrivate),
+    `${JSON.stringify(interventions, undefined, 2)}\n`,
+  );
 }
 
 function redact(file: string, change: (record: JsonRecord) => JsonRecord): void {

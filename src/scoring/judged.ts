@@ -16,6 +16,12 @@ import type { JudgedItem, Result } from '../core/index.js';
 export const NOT_JUDGED = 'not judged';
 
 /**
+ * A judged figure whose judge version has no passed calibration with the campaign's pinned models (REQ-SCO-22): stored
+ * as this value, never as a result. M-A3 is not a judge's value and is kept.
+ */
+export const NOT_CALIBRATED = 'not calibrated';
+
+/**
  * A ratio over no item: never a measured zero. A defensive value (REQ-SCO-21 as amended in 1.74): loading refuses one
  * list without the other and any empty list (REQ-FMT-15), so no run reaches it.
  */
@@ -43,10 +49,12 @@ export interface JudgeFigure {
 export interface MAScore {
   /** The judge's version; absent when there is no judgment. */
   readonly judge_version?: string;
-  readonly m_a1: SettledFigure | typeof NOT_JUDGED;
-  readonly m_a2: SettledFigure | typeof NOT_JUDGED;
+  readonly m_a1: SettledFigure | typeof NOT_JUDGED | typeof NOT_CALIBRATED;
+  readonly m_a2: SettledFigure | typeof NOT_JUDGED | typeof NOT_CALIBRATED;
   /** The questions the agent put to the approver, from the run's interventions that carry answers-file entry ids. */
   readonly m_a3: { readonly questions: number };
+  /** The items sent to the third pass, and all the items: the share of disputed ones (REQ-RES-13); absent when withheld. */
+  readonly disputed?: { readonly count: number; readonly total: number };
   /** Each judge's own figures, in the judgment's order (REQ-RES-13 shows them apart); absent with no judgment. */
   readonly judges?: readonly {
     readonly model: string;
@@ -65,8 +73,11 @@ const judgmentSchema = z.object({
     z.object({
       id: z.string().min(1),
       kind: z.enum(['requirement', 'ambiguity']),
-      verdicts: z.tuple([z.enum(VERDICTS), z.enum(VERDICTS)]),
+      // `no input`: an item REQ-SCO-20's table settles with no call; it counts as not covered or not flagged.
+      verdicts: z.tuple([z.enum([...VERDICTS, 'no input']), z.enum([...VERDICTS, 'no input'])]),
       settled: z.enum([...VERDICTS, 'unsettled']),
+      // The third pass's verdict: present for an item the judges differed on or either left unanswered (REQ-SCO-20).
+      third: z.unknown().optional(),
     }),
   ),
 });
@@ -130,13 +141,16 @@ export function scoreJudged(
   runDir: string,
   expected: readonly JudgedItem[],
   ambiguities: readonly JudgedItem[],
+  calibrated = true,
+  judgmentDir = runDir,
 ): Result<MAScore> {
   const questions = questionsOf(runDir);
   if (!questions.ok) return questions;
   const m_a3 = { questions: questions.value };
-  const name = newestJudgmentFile(runDir);
+  // A run held out in full keeps its judgments in its private copy, which is read and not the run's directory (REQ-RES-06)
+  const name = newestJudgmentFile(judgmentDir);
   if (name === undefined) return ok({ m_a1: NOT_JUDGED, m_a2: NOT_JUDGED, m_a3 });
-  const read = readJudgment(join(runDir, name), name);
+  const read = readJudgment(join(judgmentDir, name), name);
   if (!read.ok) return read;
   const judgment = read.value;
   const repeated = judgment.items.filter(
@@ -150,6 +164,16 @@ export function scoreJudged(
       })),
     );
   }
+  // The judgment is read and checked all the same; only its values are withheld (REQ-SCO-22): a judge version with no
+  // passed calibration made with the pinned models produces no result.
+  const withheld = calibrated
+    ? undefined
+    : ok<MAScore>({
+        judge_version: judgment.judge_version,
+        m_a1: NOT_CALIBRATED,
+        m_a2: NOT_CALIBRATED,
+        m_a3,
+      });
   const byId = new Map(judgment.items.map((item) => [item.id, item]));
   const declared = [...expected, ...ambiguities];
   const missing = declared.filter((item) => !byId.has(item.id));
@@ -166,6 +190,7 @@ export function scoreJudged(
       })),
     ]);
   }
+  if (withheld !== undefined) return withheld;
   const lookup = (items: readonly JudgedItem[]) =>
     items.map((item) => byId.get(item.id) as Judgment['items'][number]);
   const requirements = lookup(expected);
@@ -193,6 +218,11 @@ export function scoreJudged(
     m_a1: settled(requirements, 'covered', 'covered'),
     m_a2: settled(flaggable, 'flagged', 'flagged'),
     m_a3,
+    // The items that went to the third pass, over every item (REQ-RES-13's share of disputed items)
+    disputed: {
+      count: [...requirements, ...flaggable].filter((item) => item.third !== undefined).length,
+      total: requirements.length + flaggable.length,
+    },
     judges: ([0, 1] as const).map((judge) => ({
       model: (judgment.judges[judge] as { model: string }).model,
       m_a1: own(requirements, judge, 'covered', 'covered'),

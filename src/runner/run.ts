@@ -165,6 +165,12 @@ export interface Intervention {
    * absent for every other intervention, which keeps REQ-RUN-09's shape.
    */
   readonly entries?: readonly string[];
+  /**
+   * The agent's message the answers file replied to (REQ-RUN-24 as amended in 1.80, the approver's ruling on N-146):
+   * recorded beside `reply` for a reply that comes from the answers file only, so that the judge reads the question
+   * with the reply (REQ-SCO-20). Held out as the reply is.
+   */
+  readonly question?: string;
 }
 
 /**
@@ -1994,7 +2000,7 @@ export async function executeStep(
       step: step.n,
       kind,
       reply,
-      ...(scripted === undefined ? {} : { entries: scripted.entries }),
+      ...(scripted === undefined ? {} : { entries: scripted.entries, question: last?.finalMessage ?? '' }),
     });
     options.log?.(
       // A held-out file's reply never reaches the log (REQ-RES-06): the ids of its entries do.

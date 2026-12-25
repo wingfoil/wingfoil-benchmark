@@ -10,6 +10,11 @@ export const RUN_FILES = {
   score: 'score.json',
   /** The full score of a held-out run, held out (REQ-SCO-07 as amended in 1.70). */
   scorePrivate: 'score.private.json',
+  /**
+   * The interventions of a held-out run with their questions and replies as they were, held out: the committed
+   * `run.json` redacts them, and the judge reads the questions the agent asked from here (REQ-SCO-20, 1.80).
+   */
+  interventionsPrivate: 'interventions.private.json',
   /** A step's usage, `steps/<NN>/usage.json`. */
   usage: 'usage.json',
   /** The review loop's directory, `review/`. */

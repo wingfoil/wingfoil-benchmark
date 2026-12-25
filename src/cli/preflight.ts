@@ -155,7 +155,10 @@ export type BenchCommand =
   | 'site publish'
   | 'transcripts pack'
   | 'cost-components'
-  | 'images prune';
+  | 'images prune'
+  | 'judge'
+  | 'judge calibrate'
+  | 'judge sample';
 
 /**
  * One row of what a machine provides through a variable (bug-014): the variable, what it names (`kind`, as `validate`
@@ -253,7 +256,18 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     // REQ-CLI-10 as amended in 1.70: a run and a dry run read the hold-out's inputs there (REQ-FMT-04), validate and
     // scoring the whole hold-out, and `campaign validate` refuses a campaign that runs the version without it.
     // `campaign estimate` reads the card alone (task-201), so it runs without the path and is not in this row.
-    commands: ['campaign validate', 'scenario validate', 'campaign run', 'scenario dry-run', 'score'],
+    // task-213 (requirements 1.81): `judge`, `judge calibrate` and `judge sample` read the hold-out's items, the stored
+    // runs' private copies, the ratings and the calibration's judgments, from `--holdout` or the variable.
+    commands: [
+      'campaign validate',
+      'scenario validate',
+      'campaign run',
+      'scenario dry-run',
+      'score',
+      'judge',
+      'judge calibrate',
+      'judge sample',
+    ],
     without: 'refused',
     neededBy: 'run',
     when: 'a scenario held out in full (`holdout: full`)',

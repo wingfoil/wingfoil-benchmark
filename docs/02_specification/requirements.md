@@ -1,7 +1,7 @@
 # Requirements (v0.1, v0.2, v0.3, v0.4)
 
-**Version:** 1.76
-**Date:** 2026-12-23
+**Version:** 1.81
+**Date:** 2026-12-25
 **Status:** Approved
 **Traces to:** [acceptance/](acceptance/) (the v0.1 and v0.2 features), [scenarios/](scenarios/) (K1–K5), [09_experiment-design.md](../01_vision/09_experiment-design.md), [07_sequencer.md](../01_vision/07_sequencer.md) v0.1; v0.2: [rel-v0-2](../memory/release/rel-v0-2.md)
 
@@ -1578,3 +1578,154 @@ each (S5's content task writes them). **REQ-SCO-21**: M-A3 is unchanged and coun
 file, one per message, however many entries reply. REQ-RUN-09's text assumes no single entry id.
 
 Source: [task-215](../memory/task/task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order.md).
+
+### Amendment 1.77 (v0.4, W23, task-213, 2026-12-24)
+
+Rows amended, the approver's ruling on N-144 (2026-12-24): the calibration's sample has a command of its own.
+**REQ-CLI-15**: `bench judge sample <id>@<version> <judge-version> --holdout <path> [--allow-spending] [--dry]` judges
+the runs of `scenarios/<id>/<version>/calibration/<judge-version>/sample.yaml` (committed, beside the digest of
+`ratings.json`; ids and figures only: `judge` with its `panel` and `third`, `runs` by execution and run id,
+`ceiling_eur` and the `element` whose recorded consent REQ-CLI-03's gate checks). It refuses, before any call: no
+`--allow-spending` (unless `--dry`); an element without its consent; no recorded digest of `ratings.json`, or one
+that differs from the file's (the ratings are frozen before the judges run); a run that is not stored or is of
+another scenario version; a judge pin that REQ-FMT-15 refuses, a judge equal to the model of a run of the sample
+included; a run already in the sample of another judge version. The ceiling stops it as it stops `bench judge`;
+`--dry` lists the runs, the inputs' sizes and the calls, and calls nothing. It builds the input and settles the
+items with the code of `bench judge`, and writes the judgments only to the hold-out's
+`calibration/<judge-version>/judgments/` (where `bench judge calibrate` reads them), never beside a run, so `score`
+never reads one; a run already judged there is passed over. `bench judge` is unchanged: it refuses an uncalibrated
+judge version. **REQ-SCO-22**: the gate compares the models too: a judge is calibrated only when its version has a
+`passed` `result.json` and its `panel` and `third` are the ones of that version's `sample.yaml`; a same-named
+version with another model id is not calibrated. This holds in `campaign validate`, `bench judge` and `score`.
+Acceptance: `scenarios.feature` scenarios "A sample refuses without allow-spending, before any call" and its
+siblings (each refusal, `--dry`, where the judgments are written, the ceiling), and `scoring.feature` and
+`campaign.feature` scenarios of the gate with a same-named version of another model.
+
+Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).
+
+### Amendment 1.78 (v0.4, W23, task-213, 2026-12-24, review round 1)
+
+Rows amended after the review's first round. **REQ-SCO-22**: the calibration is committed in the repository's
+`calibration/<id>/<version>/<judge-version>/` (`sample.yaml`, `ratings.sha256`, `result.json`), not in the scenario's
+directory as 1.77 said: the public tree of a version held out in full holds its card alone (REQ-ARC-03 as amended in
+1.70), and a file added to it would change the scenario's hash after the runs recorded it. `result.json` records the
+three models (the two judges and the third pass), `bench judge calibrate` refuses a sample whose judgments were made
+with different models, and the gate compares the campaign's pin with the models `result.json` records, as well as with
+`sample.yaml`'s, the two judges in either order. `passed` also needs at least 10 rated outputs (the threshold
+`min_outputs`); the thresholds are compared unrounded; a kind with no pair fails its thresholds; a rating given twice
+for one item of one run is refused. `score` stores a judgment's M-A1 and M-A2 as `not calibrated`, and drops its
+per-judge figures, when the execution's `campaign.yaml` pins no judge or the pinned version has no passed calibration
+with those models; M-A3 is kept. **REQ-CLI-15**: `bench judge` computes the gate itself, from the calibration's files,
+and checks the recorded consent of the plan's element as `bench judge sample` does (one guard function); a judge version
+and a run path of `sample.yaml` are validated at the parse boundary (no path); the two judges of a run are called one
+after the other, so the ceiling is checked between them, a judgment the ceiling stopped keeps its usage in a `.stopped`
+file beside where it would have been (never read as a judgment), the most calls of a run is six, and `--dry` prints the
+inputs' size and `no call` for a run with no input. `bench judge calibrate` takes the hold-out from `--holdout` or the
+hold-out variable. **REQ-SCO-20**: each usage record of a judgment carries its `attempt` (2 for a repeat), in the
+panel's order.
+
+Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).
+
+### Amendment 1.79 (v0.4, W23, task-213, 2026-12-24, review round 2)
+
+The approver's ruling on N-145 (2026-12-24). **REQ-CLI-15, REQ-SCO-22**: where the calibration's files live. The
+committed ones (`sample.yaml`, `ratings.sha256`, `result.json`) are in the repository's
+`calibration/<id>/<version>/<judge-version>/` (1.78); the held-out ones (`ratings.json`, `judgments/`) are at the
+same path under the hold-out's root, `<holdout>/calibration/<id>/<version>/<judge-version>/`. This replaces the
+hold-out's `<id>/<version>/calibration/<judge-version>/judgments/` of 1.77: `bench judge sample` writes its
+judgments, and `bench judge calibrate` reads the ratings and the judgments, there. Acceptance, on that layout: the
+`scoring.feature` scenarios of `bench judge calibrate` (its record computed from the stored files, ratings edited
+after the digest refused) and the `scenarios.feature` scenario of where `bench judge sample` writes the judgments.
+
+Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).
+
+### Amendment 1.80 (v0.4, W23, task-213, 2026-12-24, review round 2)
+
+The approver's rulings on N-145 and N-146 (2026-12-24): `oracle.judged_file`, the rebuild of the judged file from the
+stored patches and the recorded question. The choices that build step 5 made beyond them (the held-out record of the
+interventions, where a held-out judgment is written, the consents and the sample's key) are stated as ruled on N-147
+in 1.81, which also corrects the points below that it names. The rows' own text is not edited.
+
+- **REQ-FMT-15**: the card schema takes `oracle.judged_file` (1.75) with its refusals, in `scenarios.feature`: a judged
+  card without it, an absolute path, one that leaves the workspace and a reserved name in the path (anywhere, or at
+  the root for the names reserved there) are each refused, naming `oracle.judged_file`; a version not held out in
+  full may not declare it. A loaded scenario holds it as `oracle.judgedFile`.
+- **REQ-RUN-24, REQ-RUN-09**: for a reply that comes from the answers file the run records the message it answered,
+  `question`, beside `reply` and `entries`; an intervention of any other kind has none, and the field is optional when a
+  `run.json` is read (the stored runs have none). **REQ-RES-06**: the committed `run.json` redacts `question` as it
+  redacts `reply`; the private copy keeps both in the held-out `interventions.private.json` (the run's interventions
+  as they were before the redaction, written once, listed in `held_out` and the run's `.gitignore`), since the private
+  copy holds no `run.json`. Acceptance: `runner.feature` scenarios of the answers file (`s5-answers.test.ts`).
+- **REQ-CLI-15, REQ-SCO-20**: `bench judge` and `bench judge sample` read their plans themselves (the default
+  readers; only the vendors' clients are a port). The judged file is rebuilt from the run's stored patches (the seed,
+  the setup's patch and each step's patch, each tree checked against the recorded one) in a scratch directory and
+  read from the final step's snapshot: `stripped` when REQ-RUN-21 strips its path, `read` for a regular file,
+  `absent` otherwise; a symbolic link, as the file or as a folder on its path, is never followed and reads `absent`.
+  The run is read from its private copy for a version held out in full. The questions are read from
+  `interventions.private.json`; the leak names are the leak scan's harness names with the arm and the model. A
+  judgment of a held-out run is written beside the run and held out as `score.private.json` is (listed in `held_out`
+  and the `.gitignore`, copied to the private copy), a stopped one the same (read as 1.81 says). The consent is the
+  campaign element's spending gate for `bench judge` (the element whose `campaign_file` resolves to the execution's
+  campaign), and for `bench judge sample` the named element's status as 1.81 lists. The ceiling is what is left of the
+  campaign's `ceiling_eur` after its executions and every judgment and stopped judgment of its runs, and for a sample
+  its `ceiling_eur` less the judgments already in its directory. A sample's run is named in `ratings.json` and stored
+  as 1.81 says. Acceptance: `scenarios.feature` scenarios of the readers (`judge-readers.test.ts`).
+- **REQ-SCO-21**: `score.json`'s `m_a` also holds `disputed: {count, total}`, the items sent to the third pass over
+  all the items (absent when the values are withheld), which REQ-RES-13 shows. Acceptance: `scoring.feature`.
+- **REQ-RES-13**: the aggregate's group carries `m_a` (the settled and per-judge figures with their counts, the disputed
+  share, each judge's `unanswered` count and whether it shares the run's vendor, and the runs `not judged` or `not
+  calibrated` named, never valued), and the page shows them per arm; the method page states the judge. Acceptance:
+  `results.feature` scenarios (`results.test.ts`) and `scoring.feature` (the aggregate, `s5-scoring.test.ts`).
+
+Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).
+
+### Amendment 1.81 (v0.4, W23, task-213, 2026-12-25, review round 3)
+
+The approver's ruling on N-147 (2026-12-25), on the rejection of review 4. It corrects the points of 1.80 it names. The
+rows' own text is not edited.
+
+- **REQ-SCO-22, REQ-CLI-15**: the gate of `campaign validate` takes the repository's root from its caller and computes
+  the calibration's directory with `calibrationDirOf`, as `bench judge` and `score` do; the directory of a loaded
+  scenario is never used for it, since a version held out in full loads from the hold-out. A calibration committed in
+  the repository passes; the same `result.json` placed only in the hold-out is refused. Acceptance: `campaign.feature`,
+  three scenarios through `campaign validate` on a held-out fixture.
+- **REQ-RES-06, REQ-SCO-20, REQ-CLI-15**: for a run held out in full, its judgments and stopped files are read from the
+  private copy only: the check that a run is already judged, what is already spent against the ceiling (stopped files
+  included), and `score`. A judgment is still written beside the run and copied to the private copy (1.80), and its
+  number, as a stopped file's, is free in both places, so that a file of the private copy is never overwritten. For
+  any other run nothing changes. Acceptance: `scenarios.feature` (a judgment only in the private copy),
+  `scoring.feature` (`score` reads the private copy only).
+- **REQ-CLI-15 (the sample's key)**: this replaces 1.80's key. A run of a sample is named in `ratings.json` and stored
+  in `judgments/` as `<campaign-id>~<n>~<run path with ~ for />`: `RUN_PATH` admits no `~`, so two runs never share a
+  key (`spec-kit/m/r1` and `spec/kit-m/r1` are two). A sample that lists a run twice is refused.
+- **REQ-FMT-15, REQ-CLI-15**: `bench judge` applies the pin's refusals (two vendors, a third model, no judge equal to
+  the model of a stored run) against the stored runs' models before any call, with the one check `bench judge sample`
+  uses. `--dry` passes the same guards as a judging, the calibration gate included; only the clients are not asked
+  for. A leak-scan declarations file that is missing or unreadable, an unreadable `interventions.private.json`, a
+  stored run with no setup tree and another judge version's `sample.yaml` that cannot be read are refused naming them,
+  never read as empty or ignored. `bench judge calibrate` hashes `ratings.json` as bytes, as `bench judge sample` does.
+- **REQ-FMT-15 (`oracle.judged_file`)**: besides 1.80's refusals, a path that names no file (`.`), one that ends in a
+  separator and one under `.git` are refused, and the schema's message for a path that leaves the workspace names the
+  workspace, not the scenario directory.
+- **REQ-RES-03, REQ-FMT-15**: the join key (`--join`) takes the judge's version, its panel (in either order) and its
+  third model when the campaign pins a judge, since the judge is part of the campaign's identity; a campaign that pins
+  none keeps its key. A campaign that pins a judge is not one group with a campaign that pins none.
+- **REQ-RES-13**: a judge shares the run's vendor when its vendor is the vendor of the agent the run's campaign pins
+  (`claude-code` is Anthropic, `codex` is OpenAI, the fake agent none), not a guess from the model id; the page names
+  the runs `not judged` or `not calibrated` whichever figure the arm has otherwise. The method page adds §4.8's fourth
+  condition (each kind by itself). Acceptance: `scoring.feature`, `results.feature`.
+- **REQ-CLI-10**: the closed list is amended: `bench judge`, `bench judge calibrate` and `bench judge sample` read the
+  hold-out (the oracle's items, the stored runs' private copies, the ratings and the calibration's judgments) from
+  `--holdout` or `BENCH_HOLDOUT_PATH`, and are refused without it naming the variable. They are in README's table
+  and in the requirement rows with `score`, `campaign validate`, `scenario validate`, `campaign run` and `scenario
+  dry-run`.
+- **The choices of build step 5, ruled on N-147** (not on N-145 and N-146): the held-out `interventions.private.json`
+  is accepted as built; a held-out run's judgment is written beside the run, listed as held out and copied to the
+  private copy, since REQ-RES-06 asks for both places; a campaign's consent is its element past the spending gate; a
+  sample's consent is an allow list, its task in `backlog`, `in-progress` or `in-review`, or its bug `approved`, and a
+  `done`, `approved` (task), `deprecated`, `fixed` or unknown status records none; the sample's key is the one above.
+- **REQ-CLI-08**: checked against the redacted fields, as the ruling on N-146 asked: `bench run show` prints each
+  intervention's `reply` (redacted as before for a run held out in full) and never its `question`, so its text is
+  unchanged.
+
+Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).

@@ -1,10 +1,11 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { fakeAgent, loadFakeScript } from '../../src/agents/index.js';
 import type { AgentPort, ResumeRequest } from '../../src/agents/index.js';
 import { checkCampaign, runCampaign } from '../../src/runner/index.js';
+import { privateRunDir } from '../../src/scenario/index.js';
 import { completeCampaignYaml, writeRepo } from '../support/campaign-fixture.js';
 import { doubles } from '../support/runner-doubles.js';
 import { repoPath } from '../support/paths.js';
@@ -66,7 +67,7 @@ function replaying(steps: Record<string, ReplayedStep>) {
 }
 
 interface RunRecord {
-  interventions: { step: number; kind: string; reply: string; entries?: string[] }[];
+  interventions: { step: number; kind: string; question?: string; reply: string; entries?: string[] }[];
 }
 
 /** HX judged, with `answers`, run in the baseline arm under approver policy `policy`. */
@@ -81,6 +82,8 @@ async function runHX(
   sessions: () => number;
   issues: readonly { path: string; message: string }[];
   outputDir: string;
+  root: string;
+  holdout: string;
 }> {
   const yaml = completeCampaignYaml();
   yaml.harnesses = {};
@@ -99,13 +102,20 @@ async function runHX(
   const checked = checkCampaign(repo.file, { holdout: judged.holdout, read });
   const double = replaying(steps);
   if (!checked.ok) {
-    return { ...double, record: { interventions: [] }, issues: checked.issues, outputDir: '' };
+    return {
+      ...double,
+      record: { interventions: [] },
+      issues: checked.issues,
+      outputDir: '',
+      root: repo.root,
+      holdout: judged.holdout,
+    };
   }
   const { docker, git } = doubles();
   const summary = await runCampaign(checked.value, { docker, git, agent: double.agent });
   const outputDir = summary.runs[0]?.outputDir ?? '';
   const record = JSON.parse(readFileSync(join(outputDir, 'run.json'), 'utf8')) as RunRecord;
-  return { ...double, record, issues: [], outputDir };
+  return { ...double, record, issues: [], outputDir, root: repo.root, holdout: judged.holdout };
 }
 
 const ANSWERS = {
@@ -131,10 +141,45 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     // The one entry matches (case-insensitively); the other does not, and the default is not added
     expect(run.resumes.map((resume) => [resume.step, resume.reply])).toEqual([[1, QUESTION_REPLY]]);
     expect(run.record.interventions).toEqual([
-      { step: 1, kind: 'question', reply: HELD_OUT, entries: ['db'] },
+      { step: 1, kind: 'question', question: HELD_OUT, reply: HELD_OUT, entries: ['db'] },
     ]);
     // No second model: the run called the agent's two steps and one resume, nothing else
     expect(run.sessions()).toBe(2);
+  });
+
+  it('@F6.5 The question the answers file replied to is recorded, and the private copy keeps it with the reply', async () => {
+    const run = await runHX(
+      { ...ANSWERS, entries: [ANSWERS.entries[0], ANSWERS.entries[2]] },
+      QUESTION_STEPS,
+    );
+    expect(run.issues).toEqual([]);
+    // The public record holds neither the agent's message nor the reply
+    expect(JSON.stringify(run.record)).not.toContain('database queries');
+    expect(JSON.stringify(run.record)).not.toContain(QUESTION_REPLY);
+    // The private copy, where the hold-out keeps the run's held-out files, holds both, unredacted
+    const copy = privateRunDir(run.holdout, relative(run.root, run.outputDir));
+    const kept = JSON.parse(
+      readFileSync(join(copy, 'interventions.private.json'), 'utf8'),
+    ) as RunRecord['interventions'];
+    expect(kept).toHaveLength(1);
+    expect(kept[0]).toMatchObject({ step: 1, kind: 'question', reply: QUESTION_REPLY, entries: ['db'] });
+    expect(kept[0]?.question).toContain('database queries');
+    // The file is held out: the run's `.gitignore` names it
+    expect(readFileSync(join(run.outputDir, '.gitignore'), 'utf8')).toContain('interventions.private.json');
+    // An approval request has no question to keep
+    const approval = await runHX(ANSWERS, {
+      '1': { events: 'approval.jsonl', resumes: ['completed.jsonl'] },
+      '2': { events: 'completed.jsonl' },
+    });
+    expect(approval.record.interventions[0]).not.toHaveProperty('question');
+    expect(
+      existsSync(
+        join(
+          privateRunDir(approval.holdout, relative(approval.root, approval.outputDir)),
+          'interventions.private.json',
+        ),
+      ),
+    ).toBe(false);
   });
 
   it('@F6.5 A question matching no entry gets the default reply', async () => {
@@ -143,7 +188,7 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     expect(run.resumes.map((resume) => resume.reply)).toEqual([S5_ANSWERS.default]);
     expect(JSON.stringify(run.record)).not.toContain(S5_ANSWERS.default);
     expect(run.record.interventions).toEqual([
-      { step: 1, kind: 'question', reply: HELD_OUT, entries: ['default'] },
+      { step: 1, kind: 'question', question: HELD_OUT, reply: HELD_OUT, entries: ['default'] },
     ]);
   });
 
@@ -162,7 +207,13 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     expect(run.resumes.map((resume) => resume.reply)).toEqual(['First in file.\n\nSecond in file.']);
     // One intervention for the one message (M-A3 counts it once), carrying both ids
     expect(run.record.interventions).toEqual([
-      { step: 1, kind: 'question', reply: HELD_OUT, entries: ['second-in-text-first-in-file', 'db'] },
+      {
+        step: 1,
+        kind: 'question',
+        question: HELD_OUT,
+        reply: HELD_OUT,
+        entries: ['second-in-text-first-in-file', 'db'],
+      },
     ]);
   });
 

@@ -220,6 +220,27 @@ const groupShape = z.object({
       })
       .optional(),
     m_f1: z.object({ share: tally }).optional(),
+    // S5's judged figures (REQ-RES-13, task-213): absent for a scenario that declares no judged item.
+    m_a: z
+      .object({
+        judge_version: z.string().optional(),
+        not_judged: z.array(z.string()),
+        not_calibrated: z.array(z.string()),
+        m_a1: z.object({ share: tally, unsettled: z.number() }).optional(),
+        m_a2: z.object({ share: tally, unsettled: z.number() }).optional(),
+        m_a3: number,
+        disputed: tally.optional(),
+        judges: z.array(
+          z.object({
+            model: z.string(),
+            shares_vendor: z.boolean(),
+            m_a1: tally,
+            m_a2: tally,
+            unanswered: z.number(),
+          }),
+        ),
+      })
+      .optional(),
     // Absent in an aggregate written before dl-040, or when no run was scored with checks: no pass^k then.
     pass_k: z
       .object({

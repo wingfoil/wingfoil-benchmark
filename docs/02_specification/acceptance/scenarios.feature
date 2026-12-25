@@ -348,6 +348,19 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Then validation fails, naming each field
 
   @F6.5 @error
+  Scenario: A judged card names the one file the judge reads, and every unusable path is refused naming the field
+    Given full hold-out versions whose card declares items and no judged_file, or a judged_file that is absolute, leaves the workspace or has a reserved name in its path
+    When the maintainer validates each with the hold-out path
+    Then validation fails, naming oracle.judged_file
+    And a name reserved at the root only is accepted below the root
+
+  @F6.5 @error
+  Scenario: A version not held out in full may not declare a judged file
+    Given a scenario that is not held out in full and declares oracle.judged_file
+    When the maintainer validates it
+    Then validation fails, naming oracle.judged_file
+
+  @F6.5 @error
   Scenario: The oracle's items have unique ids, are not an empty list and have their text in the hold-out
     Given full hold-out versions whose items repeat an id across the two lists, declare an empty list, or lack the text of one item
     When the maintainer validates each with the hold-out path
@@ -364,3 +377,220 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given the full hold-out version HX as it was before the items and the answers file
     When the maintainer validates it with the hold-out path
     Then validation passes with the same digests
+
+  @F4.6 @error
+  Scenario: No allow-spending refuses before any call
+    Given an execution with runs to judge and judges that record their calls
+    When the maintainer runs "bench judge" without "--allow-spending"
+    Then it is refused naming "--allow-spending", no judge is called and no judgment is written
+
+  @F4.6
+  Scenario: The dry option lists the calls it would make and calls nothing
+    Given an execution with runs to judge and judges that record their calls
+    When the maintainer runs "bench judge" with "--dry"
+    Then it lists each run, its items and the most calls it would make, and no judge is called
+
+  @F4.6
+  Scenario: A judgment is written for each run that has none and a run that has one is left
+    Given an execution of which one run already has a judgment
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the other run gets "judgment.json" and the first run's judgment is unchanged
+
+  @F4.6 @error
+  Scenario: A ceiling stops the judgment
+    Given an execution whose judgments cost more than the ceiling allows
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the judgment stops, names the ceiling and writes no judgment for the run it did not reach
+
+  @F4.6 @error
+  Scenario: A judge version with no passed calibration is refused before any call, naming it
+    Given an execution whose judge version has no passed calibration
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused naming the version and no judge is called
+
+  @F4.6 @error
+  Scenario: Without the judge clients the command refuses and calls nothing
+    Given an execution and no judge client configured
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused saying that no judge client is configured
+
+  # bench judge sample (REQ-CLI-15 as amended in task-213): the calibration's sample has a command of its own
+  @F4.6 @error
+  Scenario: A sample refuses without allow-spending, before any call
+    Given a calibration sample of stored runs and judges that record their calls
+    When the maintainer runs "bench judge sample" without "--allow-spending"
+    Then it is refused naming "--allow-spending" and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample whose element has no recorded consent is refused before any call
+    Given a calibration sample whose element is not past its spending gate
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the element and the consent, and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample with no recorded digest of the ratings is refused before any call
+    Given a calibration sample whose scenario version records no digest of "ratings.json"
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the ratings and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample whose ratings differ from the recorded digest is refused before any call
+    Given a calibration sample whose "ratings.json" differs from its recorded SHA-256
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the digests and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample run that is not stored is refused before any call
+    Given a calibration sample that names a run which is not stored
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the run and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample run of another scenario version is refused before any call
+    Given a calibration sample that names a run of another scenario version
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming both versions and no judge is called
+
+  @F4.6 @error
+  Scenario: A judge equal to the model of a run of the sample is refused, naming both ids
+    Given a calibration sample whose judge has the model of one of its runs
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the judge's model as the model of a run and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample judge panel of one vendor is refused before any call
+    Given a calibration sample whose panel holds two models of one vendor
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming "judge.panel" and no judge is called
+
+  @F4.6 @error
+  Scenario: A run already in the sample of another judge version is refused before any call
+    Given a calibration sample that names a run already in the sample of another judge version
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming that judge version and no judge is called
+
+  @F4.6
+  Scenario: The dry option lists the runs, the inputs and the calls and calls nothing
+    Given a calibration sample of stored runs and judges that record their calls
+    When the maintainer runs "bench judge sample" with "--dry"
+    Then it lists each run, its items, the inputs' size and the most calls it would make, and no judge is called nor a file written
+
+  @F4.6
+  Scenario: The judgments are written only to the hold-out calibration directory, never beside a run
+    Given a calibration sample of stored runs and judges that record their calls
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then each judgment is in the hold-out's "calibration/<id>/<version>/<judge-version>/judgments/" and no run's directory holds one
+
+  @F4.6
+  Scenario: A run already judged in the sample is passed over
+    Given a calibration sample of which one run already has its judgment
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then that judgment is unchanged and no judge is called for the run
+
+  @F4.6 @error
+  Scenario: The ceiling stops a sample
+    Given a calibration sample whose judgments cost more than its ceiling allows
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it stops, names the ceiling and writes no judgment for the run it did not reach
+
+  @F4.6 @error
+  Scenario: bench judge still refuses an uncalibrated judge version
+    Given an execution whose judge version has no passed calibration
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused naming the calibration and no judge is called
+
+  @F4.6
+  Scenario: bench judge reads the judged file from the stored patches and the question from the run's held-out record
+    Given a stored run of a scenario held out in full, whose judged file the agent wrote
+    When the maintainer runs "bench judge" with "--dry"
+    Then the run is listed with its judged file as read, the input's size and the calls, and no judge is called
+
+  @F4.6
+  Scenario: A judged file the agent did not write is absent, and one the setup added is stripped
+    Given stored runs whose judged file is missing, or was added by the setup
+    When the maintainer runs "bench judge" with "--dry"
+    Then each run is listed with its judged file as absent or stripped
+
+  @F4.6
+  Scenario: A judgment of a held-out run is held out as the private score is
+    Given a stored run of a scenario held out in full
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the judgment is listed in the run's held_out and its .gitignore and copied to the private copy
+
+  @F4.6 @error
+  Scenario: An element with no consent and a campaign with no judge pin are refused before any call
+    Given an execution whose campaign element is pending, or whose campaign pins no judge
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused and no judge is called
+
+  @F4.6
+  Scenario: The ceiling is what is left after the campaign's spending and its stored judgments
+    Given an execution with a stopped judgment that spent the campaign's ceiling
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused naming the ceiling and no judge is called
+
+  @F4.6
+  Scenario: bench judge sample reads sample.yaml, the ratings' digest and the stored runs, and writes only to the hold-out
+    Given a calibration's sample.yaml, a recorded digest of ratings.json and a stored run
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then the judgment is written under the hold-out's calibration judgments and none beside the run
+
+  @F4.6 @error
+  Scenario: A sample whose ratings changed, or whose element has no consent, is refused before any call
+    Given a sample whose ratings.json differs from the recorded digest, or whose element is pending
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused and no judge is called
+
+  @F4.6 @error
+  Scenario: A judge equal to the model of a stored run is refused before any call, naming both
+    Given an execution whose runs were made with a model that the pin names as a judge
+    When the maintainer runs "bench judge" with "--allow-spending" or "--dry"
+    Then it is refused naming both and no judge is called
+
+  @F4.6 @error
+  Scenario: The dry option passes the calibration gate too
+    Given an execution whose judge version has no passed calibration
+    When the maintainer runs "bench judge" with "--dry"
+    Then it is refused naming the calibration and no judge is called
+
+  @F4.6
+  Scenario: A run whose judgment is only in its private copy is not judged again, and its cost stays against the ceiling
+    Given a run of a scenario held out in full whose judgment is in its private copy and not in its directory
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the run is not judged again and the judgment's cost is still taken from the ceiling
+
+  @F4.6
+  Scenario: The next judgment and stopped numbers are free in the run and in its private copy
+    Given a run whose directory and private copy hold different judgment and stopped files
+    When the next judgment is written
+    Then its number is free in both places
+
+  @F4.6 @error
+  Scenario: A file the reader cannot read is refused naming it, never read as empty
+    Given a repository without its leak-scan declarations, a held-out record of questions that is not JSON, or a stored run with no setup tree
+    When the maintainer runs "bench judge" with "--dry"
+    Then it is refused naming the file and no judge is called
+
+  @F4.6
+  Scenario: Two runs whose paths differ where a - and a / swap have two keys, and each is judged
+    Given a sample that lists spec-kit/m/r1 and spec/kit-m/r1
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then each run has its own judgment file
+
+  @F4.6 @error
+  Scenario: A sample that lists a run twice is refused before any call
+    Given a sample.yaml that lists one run twice
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample.yaml of another judge version that cannot be read is refused, not ignored
+    Given a calibration folder of another judge version whose sample.yaml is malformed
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming that version and no judge is called
+
+  @F4.6 @error
+  Scenario: The sample's ceiling is what is left after its stored judgments and stopped files
+    Given a sample whose stored judgments and stopped files already spent its ceiling
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the ceiling and no judge is called

@@ -327,3 +327,88 @@ Feature: Campaign definition, cost estimate and budget guard
     When the maintainer dry-runs it with the hold-out path
     Then its run's record holds "holdout: full", the two digests and its held-out files
     And every other file of its run is git-ignored there and in the private copy at the run's relative path
+
+  @F4.6
+  Scenario: A judge pin of two vendors and a third model is accepted and is part of the identity
+    Given a campaign whose judge pins a panel of one Anthropic and one OpenAI model and a third model
+    When the maintainer validates the campaign
+    Then validation passes and the campaign's identity differs from that of the same campaign without a judge
+
+  @F4.6
+  Scenario: A campaign with no judge runs and its judged figures are not judged
+    Given a campaign with no judge
+    When the maintainer validates the campaign
+    Then validation passes
+
+  @F4.6 @error
+  Scenario: A panel that is not one Anthropic and one OpenAI model is refused
+    Given a campaign whose judge panel holds two Anthropic models, one model, or a vendor that is neither
+    When the maintainer validates the campaign
+    Then it is refused, naming "judge.panel"
+
+  @F4.6 @error
+  Scenario: A third model equal to a panel model is refused
+    Given a campaign whose third judge has the model id of a panel judge
+    When the maintainer validates the campaign
+    Then it is refused, naming both ids
+
+  @F4.6 @error
+  Scenario: A judge equal to the model of a run is refused, naming both ids
+    Given a campaign whose judge panel holds the model a run of the campaign uses
+    When the maintainer validates the campaign
+    Then it is refused, naming the judge's field and the run's model
+
+  @F4.6 @error
+  Scenario: A judge version that is empty is refused
+    Given a campaign whose judge has an empty version
+    When the maintainer validates the campaign
+    Then it is refused, naming "judge.version"
+
+  # The calibration gate in `campaign validate` (REQ-SCO-22 as amended in task-213)
+  @F4.6
+  Scenario: A campaign with a calibrated judge version validates
+    Given a campaign that pins a judge and runs a scenario with items to judge, whose judge version passed its calibration with the pinned models
+    When the maintainer validates the campaign
+    Then validation passes
+
+  @F4.6 @error
+  Scenario: A campaign with an uncalibrated judge version is refused, naming the scenario and the version
+    Given a campaign that pins a judge version with no calibration record for a scenario with items to judge
+    When the maintainer validates the campaign
+    Then it is refused naming "judge.version", the scenario and the version
+
+  @F4.6 @error
+  Scenario: A campaign whose judge version failed its calibration is refused
+    Given a campaign that pins a judge version whose calibration failed
+    When the maintainer validates the campaign
+    Then it is refused naming "judge.version"
+
+  @F4.6 @error
+  Scenario: A same-named judge version with another model is refused
+    Given a campaign that pins a judge version that was calibrated with another third model
+    When the maintainer validates the campaign
+    Then it is refused naming the model of the calibration's sample
+
+  @F4.6
+  Scenario: A campaign with no judge, or no scenario that has items to judge, needs no calibration
+    Given a campaign with no judge, or a judge and no scenario with items to judge
+    When the maintainer validates the campaign
+    Then validation passes with no calibration read
+
+  @F4.6
+  Scenario: A held-out judged version calibrated in the repository validates
+    Given a campaign that runs a scenario held out in full and pins a judge, calibrated in the repository's calibration folder
+    When the maintainer validates the campaign with the hold-out path
+    Then validation passes
+
+  @F4.6 @error
+  Scenario: A calibration found only in the hold-out does not satisfy the gate
+    Given the same campaign whose calibration is only under the hold-out
+    When the maintainer validates the campaign
+    Then it is refused, naming the scenario and the judge version
+
+  @F4.6 @error
+  Scenario: A held-out judged version with no calibration is refused
+    Given a campaign that runs a scenario held out in full and pins a judge with no calibration
+    When the maintainer validates the campaign
+    Then it is refused

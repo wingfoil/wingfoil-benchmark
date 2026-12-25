@@ -1,10 +1,15 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { main } from '../../../src/cli/index.js';
-import { appendLedgerLines, campaignGate, ledgerIdentity } from '../../../src/cli/campaign-gates.js';
+import {
+  appendLedgerLines,
+  campaignGate,
+  ledgerIdentity,
+  workElementConsent,
+} from '../../../src/cli/campaign-gates.js';
 import type { CampaignElement } from '../../../src/cli/campaign-gates.js';
 import { doubles } from '../../support/runner-doubles.js';
 import { writeCampaignElement, writeRepo } from '../../support/campaign-fixture.js';
@@ -137,4 +142,35 @@ describe('the gates of bench campaign run (task-166)', () => {
     expect(refused.code).toBe(1);
     expect(refused.stderr).toContain('not started:');
   });
+});
+
+describe('workElementConsent, an allow list of statuses (requirements 1.81, N-147 point 8)', () => {
+  const write = (type: string, status: string): string => {
+    const root = tempDir('bench-consent-');
+    mkdirSync(join(root, 'docs', 'memory', type), { recursive: true });
+    writeFileSync(join(root, 'docs', 'memory', type, 'x-1.md'), `---\nstatus: ${status}\n---\nbody\n`);
+    return root;
+  };
+  const cases: readonly (readonly [string, string, boolean])[] = [
+    ['task', 'backlog', true],
+    ['task', 'in-progress', true],
+    ['task', 'in-review', true],
+    ['task', 'done', false],
+    ['task', 'approved', false],
+    ['task', 'pending', false],
+    ['task', 'deprecated', false],
+    ['task', 'bogus', false],
+    ['task', '""', false],
+    ['bug', 'approved', true],
+    ['bug', 'fixed', false],
+    ['bug', 'deprecated', false],
+    ['bug', 'pending', false],
+    ['bug', 'bogus', false],
+    ['bug', '""', false],
+  ];
+  for (const [type, status, consent] of cases) {
+    it(`a ${type} with status ${status} records ${consent ? 'consent' : 'none'}`, () => {
+      expect(workElementConsent(write(type, status), 'x-1')?.consent).toBe(consent);
+    });
+  }
 });
