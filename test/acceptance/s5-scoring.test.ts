@@ -1,10 +1,10 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { AgentPort } from '../../src/agents/index.js';
 import { main } from '../../src/cli/index.js';
-import { gitCli, systemProcess } from '../../src/core/index.js';
+import { gitCli, privateRunDir, systemProcess } from '../../src/core/index.js';
 import { HX, HX_STEP_1, HX_STEP_2, hxHoldout, judgeHX } from '../support/held-out-fixture.js';
 import { tempDir } from '../support/scenario-fixture.js';
 import { EXECUTION, scoringDocker, storedRun } from '../support/score-fixture.js';
@@ -44,6 +44,8 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
   /** A run of the judged HX with `interventions` in its record and `judgment` (a file's content) in its directory. */
   async function scored(options: {
     judgment?: unknown;
+    /** A judgment in the run's public directory only, which a run held out in full never reads. */
+    publicJudgment?: unknown;
     /** More files of the run's directory, by name: a second judgment, a malformed one. */
     files?: Record<string, string>;
     /** The answers-file entries of the run's interventions (REQ-RUN-24); `null` for an approval. */
@@ -103,11 +105,17 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
         `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: ${third} }\nruns:\n  - { execution: abcdef012345/1, run: baseline/m/r1 }\nceiling_eur: 5\nelement: task-900-the-calibration\n`,
       );
     }
+    // A judgment of a run held out in full is read from the run's private copy only (REQ-RES-06, REQ-SCO-20)
+    const copy = privateRunDir(holdout, relative(root, fixture.runDir));
+    mkdirSync(copy, { recursive: true });
     if (options.judgment !== undefined) {
-      writeFileSync(join(fixture.runDir, 'judgment.json'), JSON.stringify(options.judgment, undefined, 2));
+      writeFileSync(join(copy, 'judgment.json'), JSON.stringify(options.judgment, undefined, 2));
     }
     for (const [name, content] of Object.entries(options.files ?? {})) {
-      writeFileSync(join(fixture.runDir, name), content);
+      writeFileSync(join(copy, name), content);
+    }
+    if (options.publicJudgment !== undefined) {
+      writeFileSync(join(fixture.runDir, 'judgment.json'), JSON.stringify(options.publicJudgment));
     }
     const { docker } = scoringDocker((snapshot) => judgeHX(snapshot));
     const run = async () => {
@@ -123,7 +131,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     };
     const first = await run();
     const second = options.twice === true ? await run() : undefined;
-    return { first, second, fixture };
+    return { first, second, fixture, copy };
   }
 
   const maOf = (text: string) => (JSON.parse(text) as { m_a?: MA }).m_a;
@@ -344,7 +352,13 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       files: { 'judgment-2.json': JSON.stringify(newer) },
     });
     expect(maOf(run.first.text)?.m_a1).toEqual({ covered: 0, total: 2, unsettled: 0, ratio: 0 });
-    expect(existsSync(join(run.fixture.runDir, 'judgment.json'))).toBe(true);
+    // The first judgment stays in the private copy it was read from
+    expect(existsSync(join(run.copy, 'judgment.json'))).toBe(true);
+  });
+
+  it('@F6.5 A run held out in full reads its judgment from the private copy, never from its directory', async () => {
+    const run = await scored({ publicJudgment: judgmentOf(ALL_SETTLED) });
+    expect(maOf(run.first.text)?.m_a1).toBe('not judged');
   });
 
   it('@F6.5 judgment-10 is newer than judgment-9, by number and not by name', async () => {

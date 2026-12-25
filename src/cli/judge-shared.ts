@@ -87,14 +87,16 @@ function costOf(judgment: Judgment): number {
 }
 
 /** Where a stopped judgment's spent usage is kept: beside the judgment it would have been, never read as one. */
-export function stoppedPath(directory: string, name: string): string {
+export function stoppedPath(directory: string, name: string, also: readonly string[] = []): string {
+  // The number is free in `directory` and in each directory of `also` (a held-out run's private copy)
+  const taken = (file: string) => [directory, ...also].some((where) => existsSync(join(where, file)));
   let attempt = 1;
-  let path = join(directory, `${name}.stopped`);
-  while (existsSync(path)) {
+  let file = `${name}.stopped`;
+  while (taken(file)) {
     attempt += 1;
-    path = join(directory, `${name}-${attempt}.stopped`);
+    file = `${name}-${attempt}.stopped`;
   }
-  return path;
+  return join(directory, file);
 }
 
 /**
@@ -151,8 +153,13 @@ export async function judgeRuns<R extends JudgedRun>(
 }
 
 /** Writes `judgment` as a `.stopped` record of its usage: canonical JSON, never overwritten. */
-export function keepStopped(directory: string, name: string, judgment: Judgment): string {
-  const path = stoppedPath(directory, name);
+export function keepStopped(
+  directory: string,
+  name: string,
+  judgment: Judgment,
+  also: readonly string[] = [],
+): string {
+  const path = stoppedPath(directory, name, also);
   writeFileSync(path, `${canonicalJson(judgment)}\n`, { flag: 'wx' });
   return basename(path);
 }

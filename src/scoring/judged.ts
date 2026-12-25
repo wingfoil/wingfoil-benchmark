@@ -142,13 +142,15 @@ export function scoreJudged(
   expected: readonly JudgedItem[],
   ambiguities: readonly JudgedItem[],
   calibrated = true,
+  judgmentDir = runDir,
 ): Result<MAScore> {
   const questions = questionsOf(runDir);
   if (!questions.ok) return questions;
   const m_a3 = { questions: questions.value };
-  const name = newestJudgmentFile(runDir);
+  // A run held out in full keeps its judgments in its private copy, which is read and not the run's directory (REQ-RES-06)
+  const name = newestJudgmentFile(judgmentDir);
   if (name === undefined) return ok({ m_a1: NOT_JUDGED, m_a2: NOT_JUDGED, m_a3 });
-  const read = readJudgment(join(runDir, name), name);
+  const read = readJudgment(join(judgmentDir, name), name);
   if (!read.ok) return read;
   const judgment = read.value;
   const repeated = judgment.items.filter(

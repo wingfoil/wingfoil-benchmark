@@ -68,6 +68,8 @@ interface RunReading {
   readonly file: JudgedFile;
   readonly questions: readonly AskedQuestion[];
   readonly leakNames: readonly string[];
+  /** The run's private copy, when its scenario is held out in full. */
+  readonly privateDir?: string;
 }
 
 /** The questions the answers file replied to, from the run's held-out record of its interventions. */
@@ -119,6 +121,31 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
     return declarations.ok ? [...declarations.value.harness_names] : [];
   };
 
+  /** A stored run's scenario, loaded once per version (the hold-out given for a version held out in full). */
+  function scenarioOf(
+    run: { readonly scenario: string; readonly version: string },
+    holdout: string | undefined,
+    scenarios: Map<string, Result<Scenario>>,
+  ): Result<Scenario> {
+    const name = `${run.scenario}@${run.version}`;
+    let loaded = scenarios.get(name);
+    if (loaded === undefined) {
+      loaded = loadScenario(join(root, 'scenarios'), run.scenario, run.version, {
+        ...(holdout === undefined ? {} : { holdout }),
+        read: 'all',
+      });
+      scenarios.set(name, loaded);
+    }
+    return loaded;
+  }
+
+  /** The private copy of a run of a scenario held out in full (REQ-RES-06, REQ-SCO-20); `undefined` for any other. */
+  function privateDirOf(scenario: Scenario, runDir: string): string | undefined {
+    return scenario.heldOut === undefined
+      ? undefined
+      : privateRunDir(heldOutPaths(scenario.heldOut).root, relative(root, runDir));
+  }
+
   /** One stored run, read: `undefined` when its scenario has no item to judge. */
   async function readRun(
     runDir: string,
@@ -129,14 +156,7 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
     if (!stored.ok) return stored;
     const run = stored.value;
     const name = `${run.scenario}@${run.version}`;
-    let loaded = scenarios.get(name);
-    if (loaded === undefined) {
-      loaded = loadScenario(join(root, 'scenarios'), run.scenario, run.version, {
-        ...(holdout === undefined ? {} : { holdout }),
-        read: 'all',
-      });
-      scenarios.set(name, loaded);
-    }
+    const loaded = scenarioOf(run, holdout, scenarios);
     if (!loaded.ok) return loaded;
     const scenario = loaded.value;
     const { expected, ambiguities, judgedFile } = scenario.oracle;
@@ -145,10 +165,8 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
       return fail([{ path: name, message: 'declares judged items and no oracle.judged_file' }]);
     }
     // A scenario held out in full: the run is read from its private copy (REQ-RES-06, REQ-SCO-20)
-    const source =
-      scenario.heldOut === undefined
-        ? runDir
-        : privateRunDir(heldOutPaths(scenario.heldOut).root, relative(root, runDir));
+    const privateDir = privateDirOf(scenario, runDir);
+    const source = privateDir ?? runDir;
     const scratch = mkdtempSync(join(tmpdir(), 'bench-judge-'));
     try {
       let file: JudgedFile = { state: 'absent' };
@@ -177,6 +195,7 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
         file,
         questions: questionsOf(source),
         leakNames: [...leakNames(), run.arm, run.model],
+        ...(privateDir === undefined ? {} : { privateDir }),
       });
     } finally {
       rmSync(scratch, { recursive: true, force: true });
@@ -218,18 +237,23 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
     const [element] = elements as [(typeof elements)[number]];
     const rate = executionRate(executionDir);
     if (!rate.ok) return rate;
-    // What is left of the campaign's ceiling: its executions and every judgment of its runs, stopped ones included
+    const holdout = holdoutOption ?? variableValue(HOLDOUT_VARIABLE);
+    const scenarios = new Map<string, Result<Scenario>>();
+    // What is left of the campaign's ceiling: its executions and every judgment of its runs, stopped ones included; a
+    // run held out in full is read from its private copy, where its judgments are (REQ-RES-06)
     const campaignDir = join(root, 'results', id);
     let spent = campaignSpendingEur(join(root, 'results'), id, rate.value);
     for (const name of readdirSync(campaignDir).filter((entry) => /^[1-9]\d*$/.test(entry))) {
       for (const runDir of executionRuns(join(campaignDir, name))) {
-        const cost = judgedCost(runDir, JUDGMENT_FILES);
+        const stored = readStoredRun(runDir);
+        if (!stored.ok) return stored;
+        const loaded = scenarioOf(stored.value, holdout, scenarios);
+        if (!loaded.ok) return loaded;
+        const cost = judgedCost(privateDirOf(loaded.value, runDir) ?? runDir, JUDGMENT_FILES);
         if (!cost.ok) return cost;
         spent += cost.value;
       }
     }
-    const holdout = holdoutOption ?? variableValue(HOLDOUT_VARIABLE);
-    const scenarios = new Map<string, Result<Scenario>>();
     const runs: JudgeRunPlan[] = [];
     const issues: Issue[] = [];
     for (const runDir of executionRuns(executionDir)) {
@@ -242,10 +266,12 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
           })),
         );
       } else if (read.value !== undefined) {
-        const { scenario, label, expected, ambiguities, file, questions, leakNames: names } = read.value;
+        const { scenario, label, expected, ambiguities, file, questions, leakNames: names, privateDir } =
+          read.value;
         runs.push({
           label,
           runDir,
+          ...(privateDir === undefined ? {} : { privateDir }),
           expected,
           ambiguities,
           file,

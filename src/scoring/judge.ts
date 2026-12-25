@@ -301,15 +301,18 @@ const JUDGMENT_NAME = /^judgment(?:-([2-9]|[1-9]\d+))?\.json$/;
 
 /**
  * Writes `judgment` as the run's next judgment file and returns its name: `judgment.json` first, then
- * `judgment-<n>.json`; an earlier one is never overwritten (REQ-SCO-20).
+ * `judgment-<n>.json`; an earlier one is never overwritten (REQ-SCO-20). The number is free in `runDir` and in each
+ * directory of `also` (a held-out run's private copy, which may hold a judgment the run's directory does not).
  */
-export function writeJudgment(runDir: string, judgment: Judgment): string {
-  const numbers = existsSync(runDir)
-    ? readdirSync(runDir).flatMap((name) => {
-        const match = JUDGMENT_NAME.exec(name);
-        return match === null ? [] : [match[1] === undefined ? 1 : Number(match[1])];
-      })
-    : [];
+export function writeJudgment(runDir: string, judgment: Judgment, also: readonly string[] = []): string {
+  const numbers = [runDir, ...also].flatMap((directory) =>
+    existsSync(directory)
+      ? readdirSync(directory).flatMap((name) => {
+          const match = JUDGMENT_NAME.exec(name);
+          return match === null ? [] : [match[1] === undefined ? 1 : Number(match[1])];
+        })
+      : [],
+  );
   const next = numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
   const name = next === 1 ? 'judgment.json' : `judgment-${next}.json`;
   writeFileSync(join(runDir, name), `${canonicalJson(judgment)}\n`, { flag: 'wx' });

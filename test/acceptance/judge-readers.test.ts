@@ -5,6 +5,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -13,12 +14,14 @@ import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 
 import { loadCampaign } from '../../src/campaign/index.js';
-import { readJudgedFile } from '../../src/cli/judge-readers.js';
+import { judgeReaders, readJudgedFile } from '../../src/cli/judge-readers.js';
+import { stoppedPath } from '../../src/cli/judge-shared.js';
 import { main } from '../../src/cli/index.js';
 import { gitCli, systemProcess } from '../../src/core/index.js';
 import type { AgentPort } from '../../src/agents/index.js';
 import { addHeldOut } from '../../src/runner/index.js';
 import { privateRunDir } from '../../src/scenario/index.js';
+import { writeJudgment } from '../../src/scoring/judge.js';
 import type { JudgeClient, JudgeRequest } from '../../src/scoring/judge.js';
 import { completeCampaignYaml, writeCampaignElement, writeRepo } from '../support/campaign-fixture.js';
 import { HX, HX_STEP_2 } from '../support/held-out-fixture.js';
@@ -208,10 +211,49 @@ describe('scenarios.feature, bench judge reads a stored execution (REQ-CLI-15, R
     ).toBe(0);
     const spent = await fixture({ ceilingEur: 100 });
     const stopped = { usage: [{ judge: 'judge-a', pass: 1, attempt: 1, usage: { cost_eur: 100 } }] };
-    writeFileSync(join(spent.run.runDir, 'judgment.stopped'), JSON.stringify(stopped));
+    // A run held out in full keeps it in its private copy, which is what is read
+    const copy = privateRunDir(spent.judged.holdout, relative(spent.repo.root, spent.run.runDir));
+    mkdirSync(copy, { recursive: true });
+    writeFileSync(join(copy, 'judgment.stopped'), JSON.stringify(stopped));
     expect(await spent.judge(spent.execution, '--holdout', spent.judged.holdout, '--allow-spending')).toBe(1);
     expect(spent.err.join('')).toContain('ceiling');
     expect(spent.calls()).toBe(0);
+  });
+});
+
+describe('scenarios.feature, a run held out in full is judged from its private copy (REQ-RES-06, REQ-SCO-20)', () => {
+  it('@F4.6 A run whose judgment is only in its private copy is not judged again, and its cost stays against the ceiling', async () => {
+    const f = await fixture({ ceilingEur: 100 });
+    const holdout = f.judged.holdout;
+    expect(await f.judge(f.execution, '--holdout', holdout, '--allow-spending')).toBe(0);
+    const calls = f.calls();
+    const copy = privateRunDir(holdout, relative(f.repo.root, f.run.runDir));
+    expect(existsSync(join(copy, 'judgment.json'))).toBe(true);
+    const left = async () => {
+      const planned = await judgeReaders(f.repo.root, gitCli(systemProcess)).plan(f.execution, holdout);
+      if (!planned.ok) throw new Error(JSON.stringify(planned.issues));
+      return planned.value.ceilingEur;
+    };
+    const before = await left();
+    expect(before).toBeLessThan(100);
+    // A fresh clone: the run's directory holds none of its held-out files
+    rmSync(join(f.run.runDir, 'judgment.json'));
+    expect(await left()).toBe(before);
+    expect(await f.judge(f.execution, '--holdout', holdout, '--allow-spending')).toBe(0);
+    expect(f.calls()).toBe(calls);
+    expect(readdirSync(f.run.runDir).filter((name) => name.startsWith('judgment'))).toEqual([]);
+  });
+
+  it('@F4.6 The next judgment and stopped numbers are free in the run and in its private copy', () => {
+    const run = tempDir('bench-number-run-');
+    const copy = tempDir('bench-number-copy-');
+    writeFileSync(join(copy, 'judgment.json'), '{}');
+    writeFileSync(join(copy, 'judgment.stopped'), '{}');
+    writeFileSync(join(run, 'judgment-2.json'), '{}');
+    expect(writeJudgment(run, {} as never, [copy])).toBe('judgment-3.json');
+    expect(stoppedPath(run, 'judgment', [copy])).toBe(join(run, 'judgment-2.stopped'));
+    // Without the copy given, a number is free in the run's directory only
+    expect(writeJudgment(tempDir('bench-number-alone-'), {} as never)).toBe('judgment.json');
   });
 });
 

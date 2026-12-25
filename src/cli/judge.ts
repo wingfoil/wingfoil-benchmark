@@ -27,6 +27,11 @@ import type { Io } from './shared.js';
 export interface JudgeRunPlan extends JudgedRun {
   readonly runDir: string;
   /**
+   * The run's private copy, for a run held out in full: its judgments and stopped files are read from there and never
+   * from `runDir`, which a fresh clone does not hold (REQ-RES-06). A judgment is written to both places.
+   */
+  readonly privateDir?: string;
+  /**
    * Called with the name of each file written beside the run (a judgment, a stopped one): the default reader lists it
    * as held out and copies it to the private copy, as `score` does the private score (REQ-RES-06, REQ-SCO-20).
    */
@@ -69,8 +74,10 @@ const SCENARIO_TARGET = /^([A-Za-z0-9]+)@(\d+\.\d+)$/;
 
 const JUDGMENT = /^judgment(?:-\d+)?\.json$/;
 
-function hasJudgment(runDir: string): boolean {
-  return existsSync(runDir) && readdirSync(runDir).some((name) => JUDGMENT.test(name));
+/** Whether the run has a judgment: in its private copy when it is held out in full, in its directory otherwise. */
+function hasJudgment(run: JudgeRunPlan): boolean {
+  const where = run.privateDir ?? run.runDir;
+  return existsSync(where) && readdirSync(where).some((name) => JUDGMENT.test(name));
 }
 
 /** `judge`'s command line: undefined for anything it does not take. */
@@ -124,11 +131,12 @@ export async function judgeCommand(
   const plan = planned.value;
   const unconsented = spendingIssues('judge', args, plan);
   if (unconsented.length > 0) return report(unconsented, io);
-  const todo = plan.runs.filter((run) => !hasJudgment(run.runDir));
-  if (args.dry) return listDry(todo, io);
-  // REQ-SCO-22's gate, from the calibration's own files: the version's name alone is not enough (the models are compared).
+  const todo = plan.runs.filter((run) => !hasJudgment(run));
+  // REQ-SCO-22's gate, from the calibration's own files: the version's name alone is not enough (the models are
+  // compared). `--dry` passes the same guards as a judging does: only the clients are not asked for.
   const ungated = gateIssues(plan.judge, plan.scenarios);
   if (ungated.length > 0) return report(ungated, io);
+  if (args.dry) return listDry(todo, io);
   if (ports.clients === undefined) {
     return report(
       [{ path: 'judge', message: 'no judge client is configured: the real clients are the approver’s' }],
@@ -140,12 +148,17 @@ export async function judgeCommand(
     { version: plan.judge.version, ceilingEur: plan.ceilingEur, clients: ports.clients(plan) },
     {
       write: (run, judgment) => {
-        const name = writeJudgment(run.runDir, judgment);
+        const name = writeJudgment(run.runDir, judgment, run.privateDir === undefined ? [] : [run.privateDir]);
         run.written?.(name);
         return name;
       },
       keep: (run, judgment) => {
-        const name = keepStopped(run.runDir, 'judgment', judgment);
+        const name = keepStopped(
+          run.runDir,
+          'judgment',
+          judgment,
+          run.privateDir === undefined ? [] : [run.privateDir],
+        );
         run.written?.(name);
       },
     },
