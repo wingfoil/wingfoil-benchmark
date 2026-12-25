@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -8,7 +8,8 @@ import { gitCli, privateRunDir, systemProcess } from '../../src/core/index.js';
 import { HX, HX_STEP_1, HX_STEP_2, hxHoldout, judgeHX } from '../support/held-out-fixture.js';
 import { tempDir } from '../support/scenario-fixture.js';
 import { EXECUTION, scoringDocker, storedRun } from '../support/score-fixture.js';
-import { judgedHX, judgmentOf, REASON } from '../support/s5-fixture.js';
+import { judgedHX, judgmentOf, REASON, S5_ITEMS } from '../support/s5-fixture.js';
+import { benchSite, completeExecution } from '../support/site-fixture.js';
 import type { JudgmentItem } from '../support/s5-fixture.js';
 
 const NO_AGENT: AgentPort = {
@@ -263,6 +264,35 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       groups: { metrics: { m_a?: MAGroup } }[];
     };
     expect(none.groups[0]?.metrics.m_a?.not_judged).toHaveLength(1);
+  });
+
+  it("@F4.6 A scored run's items never reach what is committed or the site's pages, whose text the fixture holds (REQ-SCO-21, REQ-RES-13)", async () => {
+    const run = await scored({
+      judgment: {
+        ...judgmentOf(ALL_SETTLED),
+        judges: [{ model: 'judge-a' }, { model: 'judge-b' }],
+      },
+      interventions: ['zero'],
+      model: 'claude-sonnet-5',
+      agent: 'claude-code',
+    });
+    // The fixture's items have text (the hold-out's items file); the committed score and aggregate hold none of it
+    const texts = Object.values(S5_ITEMS);
+    expect(texts.length).toBeGreaterThan(0);
+    const files = [join(run.fixture.runDir, 'score.json'), join(run.fixture.executionDir, 'aggregate.json')];
+    for (const file of files) {
+      const content = readFileSync(file, 'utf8');
+      for (const text of texts) expect(content).not.toContain(text);
+    }
+    // And the site built from that aggregate shows the figures and none of the text
+    completeExecution(run.fixture.root, run.fixture.executionDir, [HX.id]);
+    const built = await benchSite(run.fixture.root, 'site', 'build', EXECUTION);
+    expect(built.code, built.stderr).toBe(0);
+    const pages = readdirSync(join(run.fixture.root, 'site', 'abcdef012345', '1'))
+      .filter((name) => name.endsWith('.html'))
+      .map((name) => readFileSync(join(run.fixture.root, 'site', 'abcdef012345', '1', name), 'utf8'));
+    expect(pages.some((page) => page.includes('M-A1'))).toBe(true);
+    for (const page of pages) for (const text of texts) expect(page).not.toContain(text);
   });
 
   it("@F4.6 The vendor of a run is its agent's, not a guess from its model id (REQ-RES-13)", async () => {
