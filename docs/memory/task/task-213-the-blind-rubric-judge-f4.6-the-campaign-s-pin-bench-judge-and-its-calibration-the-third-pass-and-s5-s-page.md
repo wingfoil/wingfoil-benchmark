@@ -387,3 +387,56 @@ in `<worktree>`. Targeted tests only, as the ruling asks; `npm run typecheck` an
 - **Not done / not shown:** the new tests of this step were written first (the red runs above) but **not mutation-checked**
   (the ruling's point 3 of N-144 was for the judge module's twelve tests, done in step 4); the independent review
   (dl-020) is the reviewer's.
+
+**The approver's ruling on N-147 (2026-12-25).** Given in chat to the approver's session, which wrote it here. The
+rejection of review 4 stands: its blocker and its should-fix findings are founded. The build goes on in this task, on this
+branch; what is delivered is kept. Each correction is red first, one commit per point.
+
+1. **The blocker: the calibration's place.** `judgeGateIssues` (`src/cli/judge-gate.ts`) takes the repository's root from its
+   caller and computes the directory with `calibrationDirOf(root, id, version)`, as `bench judge` and `score` do; the
+   directory of a loaded scenario is never used for it. Tested through `campaign validate` on a real held-out fixture: a
+   calibration committed in the repository passes; the same `result.json` placed only in the hold-out is refused.
+2. **Held-out judgments are read from the private copy only** (REQ-RES-06: written to both places, read from the private
+   copy, never from the run's directory). For a run held out in full this covers more than the finding names:
+   - the "already judged" check and what is already spent, `.stopped` files included (the finding);
+   - `score`: `scoreJudged` takes the newest judgment from the run's public directory today;
+   - the numbers: `writeJudgment` and `stoppedPath` number a file from the public directory only, so on a fresh clone the
+     copy can overwrite an earlier judgment in the private copy. The next number is free in both places, and a file of
+     the private copy is never overwritten.
+
+   For any other run nothing changes. Tested on a run whose public directory has no judgment and whose private copy has
+   one: it is not judged again, its cost counts against the ceiling, `score` reads it, and the next file has the next
+   number.
+3. **The sample's key** is `<campaign-id>~<n>~<run path with ~ for />`: `RUN_PATH` admits no `~`, so two runs never share a
+   key. The same key is used in `ratings.json` and `judgments/`. Tested with `spec-kit/m/r1` and `spec/kit-m/r1`.
+4. **The pin against the runs.** `bench judge` applies `judgePinIssues` to the execution's pin and the stored runs' models,
+   before any call, as `bench judge sample` does.
+5. **The join key** takes the judge's version, panel (in either order) and third model when the campaign pins a judge, so
+   that `--join` never puts runs of different judges in one group. A campaign with no judge keeps today's key.
+6. **The hold-out's readers.** `judge`, `judge sample` and `judge calibrate` read the hold-out: they leave `OUTSIDE` in
+   `test/unit/cli/requirement-rows.test.ts`, enter `REQUIREMENT_ROWS` as refused without the path, and REQ-CLI-10's closed
+   list is amended to state what each reads.
+7. **Traceability and tests.** `runner.feature` gains the scenario of the recorded question; `scoring.feature` gains those of
+   the disputed count, `not calibrated` in `score`, a run with no judgment, and the aggregate's `m_a`; the citations name
+   scenarios that exist. The page's tests start from a scored fixture whose items have text, through the real aggregate:
+   the test that no item text is published and the one of the vendor mark are each seen failing under a mutation of the
+   code, listed in these notes.
+8. **The choices build step 5 left to be ruled on:**
+   - `interventions.private.json`: accepted as built.
+   - A held-out run's judgment is written beside the run, listed as held out, and copied to the private copy: accepted,
+     since REQ-RES-06 asks for both places. It replaces "never in the public run directory" in point 2.1 of the ruling on
+     N-145. What is read is point 2 above.
+   - A campaign's consent is its element past the spending gate: accepted.
+   - A sample's consent is **not** any status past the approval: it is an allow list, a task in `backlog`, `in-progress` or
+     `in-review`, or a bug `approved`. A `done`, `approved` (task), `deprecated`, `fixed` or unknown status records none.
+   - The sample's key with `-`: replaced by point 3.
+
+   Requirements 1.80 states these five as ruled here, on N-147, and no longer as rulings on N-145 and N-146.
+9. **The nits** of review 4 (the park's reason) are fixed in this step and listed here. Two are settled: `--dry` passes the
+   same guards as a real judging, the calibration gate included, and only the clients are not asked for; a missing or
+   unreadable `leak-scan.yaml` is refused, never read as an empty list. The run's vendor comes from what the run records
+   of its agent, not from the prefix of its model id.
+10. **How the step runs and ends.** Point 5 of the ruling on N-146 (the clock) and point 3 of the ruling on N-145 (targeted
+    tests only; `blocked` with a list if something is left) hold. `scripts/pre-review.sh main` is the last command.
+
+No real model is called by this task (dl-022).
