@@ -2,7 +2,7 @@
 id: task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
 type: task
 title: "The blind rubric judge (F4.6): the campaign's pin, bench judge and its calibration, the third pass and S5's page"
-status: in-progress
+status: in-review
 release: v0.4
 wave: W23
 features: [F4.6]
@@ -486,3 +486,22 @@ level, not by the CLI), and the other new tests have no mutation check except th
   that campaign.yaml; an execution pins one agent, so the run's own record cannot differ. The ruling's wording
   ("what the run records of its agent") is read as 1.81 reads it; no code change.
 - Checks: campaign-gates and judge-readers tests green (39), `lint` and `typecheck` clean. Full suite not re-run.
+
+### Review round 5 (re-review of round 4's fix, reviewer, 2026-12-25)
+
+A fresh, read-only session reviewed only the fix's diff (`c5b98708`), against N-147 point 8 and requirements 1.81.
+
+- **Blocker 1, closed.** `CONSENTED` in `src/cli/campaign-gates.ts` is an allow list per type (task: `backlog`,
+  `in-progress`, `in-review`; bug: `approved`), with nothing else consenting, which matches requirements 1.81
+  (requirements.md, the sample's consent). The lookup is keyed only by the loop's own `task` and `bug`, so an
+  unexpected type cannot reach a prototype key. `workElementConsent`'s only caller is the sample reader
+  (`src/cli/judge-readers.ts`); a campaign's consent still goes through `pastSpendingGate`, as ruled. No code or
+  scenario still states the old rule ("past its approval"). The 15 cases of `campaign-gates.test.ts` cover every status
+  the ruling names, plus `pending`, unknown and empty.
+- **Nit 2, accepted as kept.** `vendorsOf` (`src/results/aggregate.ts`) takes the vendor from the agent the
+  execution's `campaign.yaml` pins (`AGENT_VENDORS`), not from the prefix of a model id, as the ruling asks.
+- **Findings:** none (no blocker, should-fix or nit). The review closes.
+- **Checks:** `npm run test` on campaign-gates, judge-sample and judge-readers (3 files, 63 tests) green, with 2
+  workers; `typecheck` and `lint` clean; the runner's full suites passed. The run was not under `nice`/`ionice`,
+  because the sandbox refuses `ionice`. Traceability: the diff changes no feature, scenario or requirement row (1.81
+  already states the rule). It runs no `wingfoil` command, so it needs no declared-vs-observed note.
