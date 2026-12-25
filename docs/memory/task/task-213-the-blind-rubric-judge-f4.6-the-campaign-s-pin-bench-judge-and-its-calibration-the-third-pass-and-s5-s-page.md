@@ -2,7 +2,7 @@
 id: task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
 type: task
 title: "The blind rubric judge (F4.6): the campaign's pin, bench judge and its calibration, the third pass and S5's page"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F4.6]
@@ -440,3 +440,37 @@ branch; what is delivered is kept. Each correction is red first, one commit per 
     tests only; `blocked` with a list if something is left) hold. `scripts/pre-review.sh main` is the last command.
 
 No real model is called by this task (dl-022).
+
+### Build step 6 (review round 3, ruling N-147)
+
+Clock: started 07:58 CET; `date` 08:24, 08:34, and 08:43 after the last `pre-review` (green): 45 minutes. Nothing of the
+park's list is left, so the step stops before 75 minutes, as N-146 point 5 allows when nothing is left.
+
+Each point was fixed for its class, one commit each, in `<worktree>`:
+
+- **Blocker 1** (gate root): `judgeGateIssues` takes the repository root and uses `calibrationDirOf`; `run.ts` passes the
+  campaign's `repoRoot`. Tests through `campaign validate` on a held-out fixture (`judge-gate.test.ts`): two of the
+  three new ones seen red before the fix.
+- **SF2** (private copy): `hasJudgment`, the spent loop, `score` (`judgmentDir`), and the numbering of judgments and
+  stopped files read both places; a held-out run's judgment is read from the private copy only. Tests first.
+- **SF3** (sample key): injective with `~`; a run listed twice is refused. **SF4**: `bench judge` applies
+  `judgePinIssues` against the stored runs' models. **SF5**: the join key holds the judge version, panel and third.
+  **SF6**: the three judge commands left OUTSIDE and are REQUIREMENT_ROWS rows (hold-out row, README).
+- **SF7**: scenarios added to `runner.feature`, `scoring.feature`, `scenarios.feature`, `campaign.feature`; traceability
+  1.20 points at them; the page tests run from a scored fixture holding item text. Mutation: item text added to `m_a`
+  in `src/scoring/score.ts` made the no-item-text test fail (reverted); the vendor test was seen red before the fix.
+- **SF8**: requirements 1.81 states the rulings as ruled on N-147; 1.80 points to it.
+- **Nits**: `--dry` passes the gate; leak scan, `questionsOf`, a missing `setupTree`, an unreadable other `sample.yaml`
+  and a malformed JSON are refused; calibrate hashes bytes as the sample does; the symlink test title; ceiling tests
+  (executions' spending, sample's ceiling); vendor from the run's agent; run names on the page; `judged_file` refuses
+  `.`, a trailing separator and `.git`, and its message no longer names the scenario directory; method.md states
+  condition 4 per kind; the s5-scoring comment states only what is asserted; REQ-CLI-08 checked against the rows that
+  list the redacted fields.
+
+Checks (targeted, `npm run test`): judge-gate, s5-scoring, judge-readers, judge-cli, judge-sample, judge,
+judge-calibration, s5-format, results, repetitions, test/unit/cli, test/unit/docs, traceability: green; `lint` and
+`typecheck` clean; `scripts/pre-review.sh main` green (last command). The whole `npm test` was not run (N-147 point 10).
+
+Not red first / not mutated: the `--dry` gate test (the code was changed before the test), the calibrate bytes test
+(a BOM or invalid UTF-8 file cannot reach `calibrate` through the strict ratings schema, so it is covered at the unit
+level, not by the CLI), and the other new tests have no mutation check except the two above.
