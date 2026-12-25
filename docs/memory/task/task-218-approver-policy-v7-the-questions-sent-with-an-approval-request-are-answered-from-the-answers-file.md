@@ -3,27 +3,66 @@ id: task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-
 type: task
 title: "Approver policy v7: the questions sent with an approval request are answered from the answers file"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+release: v0.4
+wave: W23
+features: [F6.5]
+acceptance: [runner.feature]
+requirements: [REQ-RUN-24, REQ-RUN-06, REQ-SCO-20, REQ-SCO-21]
+fixes: []             # no bug: a decision of 2026-12-25 on the rule, not a defect of behaviour
 tags: ["s5","runner","spec","v0.4"]
+depends_on:
+  - task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
+  - task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+W23, found on 2026-12-25 by [task-210](task-210-s5-s-spike-the-judge-s-cost-per-judgment-and-s5-s-input-on-one-dry-run-measured-before-s5-is-built.md)'s dry run of the draft S5 (`results/dry-runs/266`, on that task's branch). The
+session's final message asked its questions and then the approval of its task. The classifier reads an approval first
+(REQ-RUN-06), so the reply was "Approved. Proceed.", no entry of the answers file was used and M-A3 counted no question.
+
+An arm whose process ends on an approval is hit more than the others: in the stored corpus of 1,048 final messages
+(`test/fixtures/approver/`), 90 of the 293 of the `wingfoil` arm are approval requests, 2 of the 350 of `baseline`.
+S5-b compares the questions these arms ask, so the rule would decide its outcome.
+
+**The approver's decision (2026-12-25, in chat):** a message that asks an approval and puts questions gets both
+replies, in one intervention, and counts as a question.
+
+**Done** means: policy v7 is stated in the requirements and implemented, v1 to v6 are unchanged, and S5's campaigns
+can pin it.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+1. Red first, in `runner.feature` with the scripted fake agent, a scenario with an answers file under v7: a message
+   that asks an approval and holds questions gets the replies of every matching entry, in file order, then the approval
+   reply, as separate paragraphs in one intervention; the intervention is an `approval`, records the entries' ids and
+   counts once in M-A3 and once towards the cap.
+2. The questions are the paragraphs and list items, outside code, that hold a sentence ending in `?` and are not
+   themselves an approval request. The phrases are searched in them only, not in the rest of the message.
+3. No question, or questions that match no entry: the approval reply alone, no entry recorded, nothing counted in M-A3;
+   the `default` is never added to an approval.
+4. The question recorded for the judge (REQ-SCO-20) is the text of those paragraphs and items only: the rest of such a
+   message can name the harness or its process.
+5. A step with a scripted verdict gets the verdict's text in place of the approval reply. A message that is only a
+   question is answered as under v6.
+6. Characterization: v1 to v6 answer as before, and so does v7 with no answers file; over the stored corpus v7
+   classifies every message as v6. Dry run 266 pins v6, so v6 is not amended in place.
+7. REQ-RUN-24, REQ-RUN-06, REQ-SCO-20, REQ-SCO-21 and experiment design §4.8 say so, with their version entries;
+   the messages that name the policies to pin name v7 too.
+8. Checks: `scripts/pre-review.sh main`, the docs, traceability and unit tests, the CI's suites; an independent review
+   (dl-020).
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+To be written by the start step. Already tried by the approver's session, with no model call: on dry run 266's message
+the rule of criterion 2 finds 7 questions and 4 entries (Q1, Q2, Q5, Q6), the ones its questions are about; in the
+corpus, none of the 95 approval requests holds a question, so no other scenario's reading changes.
+
+**Known limit:** a question that matches no entry, sent with an approval request, is not counted (criterion 3): counting
+it would also count "Shall I go ahead?". A test's message must not use S5's held-out texts.
+
+**Not in this task:** the `wingfoil-runner` arm, whose requests are answered at its gates (`gate-wrapper.mjs`), not from
+a final message; S5's campaign profile, which pins v7 when it is written.
 
 ## Execution notes
 
