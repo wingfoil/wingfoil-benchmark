@@ -17,7 +17,7 @@ const REJECT: StepVerdict = {
 
 describe('approver policy v3: scripted verdicts on classifier v2 (task-117, dl-029)', () => {
   it('is implemented beside a frozen v1 and v2', () => {
-    expect(approverPolicyVersions()).toEqual(['v1', 'v2', 'v3', 'v4', 'v5', 'v6']);
+    expect(approverPolicyVersions()).toEqual(['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7']);
   });
 
   it("keeps v2's classifier, replies and cap; only v3 reads a scenario's verdicts", () => {

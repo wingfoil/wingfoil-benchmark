@@ -28,6 +28,11 @@ export interface ApproverPolicy {
    * before v6.
    */
   readonly scriptedAnswers?: boolean;
+  /**
+   * Whether an approval request that puts questions is answered by the answers file too (REQ-RUN-24, task-218, v7):
+   * the replies of the entries its questions match, then the approval reply, in one intervention. Absent before v7.
+   */
+  readonly answersWithApproval?: boolean;
 }
 
 /**
@@ -308,6 +313,13 @@ const V5: ApproverPolicy = { ...V3, version: 'v5', approverWaits: 'broad' };
  */
 const V6: ApproverPolicy = { ...V5, version: 'v6', scriptedAnswers: true };
 
+/**
+ * Policy v7 (task-218, REQ-RUN-24, the approver's decision of 2026-12-25): v6, and a message that asks an approval
+ * and puts questions gets both replies in one intervention, by {@link answerApproval}: the replies of the entries
+ * the questions match, then the approval reply. v6 stays what it was: dry run 266 pins it.
+ */
+const V7: ApproverPolicy = { ...V6, version: 'v7', answersWithApproval: true };
+
 /** Every policy this runner implements, by the version a campaign pins. */
 const POLICIES: ReadonlyMap<string, ApproverPolicy> = new Map([
   [V1.version, V1],
@@ -316,7 +328,67 @@ const POLICIES: ReadonlyMap<string, ApproverPolicy> = new Map([
   [V4.version, V4],
   [V5.version, V5],
   [V6.version, V6],
+  [V7.version, V7],
 ]);
+
+/** A list item's marker: a bullet, or a number followed by `.` or `)`. */
+const ITEM_MARKER = /^[^\S\n]*(?:[-*+]|\d{1,9}[.)])[^\S\n]+/;
+
+/** A sentence ending in `?`: followed by a space or the end of the text. */
+const ASKS = /\?(?=\s|$)/;
+
+/**
+ * The questions of a message (REQ-RUN-24, v7): outside code, the paragraphs and list items that hold a sentence
+ * ending in `?` and are not themselves an approval request by `classifier`, in the message's order, joined as
+ * paragraphs; empty when there is none.
+ */
+export function questionsOf(
+  message: string,
+  classifier: (text: string) => InterventionKind | undefined = classifyV2,
+): string {
+  const blocks: string[] = [];
+  for (const paragraph of withoutCode(message).split(/\n[^\S\n]*\n/)) {
+    let item: string[] = [];
+    const flush = () => {
+      if (item.length > 0) blocks.push(item.join(' '));
+      item = [];
+    };
+    for (const line of paragraph.split('\n')) {
+      if (ITEM_MARKER.test(line)) flush();
+      const text = line.replace(ITEM_MARKER, '').trim();
+      if (text !== '') item.push(text);
+    }
+    flush();
+  }
+  return blocks
+    .filter((block) => ASKS.test(block) && classifier(block) !== 'approval')
+    .join('\n\n');
+}
+
+/** What v7 sends to a message that asks an approval: the reply, and, when an entry matched, its ids and the questions. */
+export interface ApprovalAnswer {
+  readonly reply: string;
+  readonly entries?: readonly string[];
+  readonly question?: string;
+}
+
+/**
+ * v7's reply to an approval request (REQ-RUN-24): the replies of every entry the message's questions match
+ * ({@link answerFromFile} over {@link questionsOf} only), in file order, then `approvalReply` (the policy's reply or a
+ * step's verdict text), as separate paragraphs. The default is never added to an approval: with no question, or none
+ * matching, the approval reply stands alone and no entry is recorded.
+ */
+export function answerApproval(
+  message: string,
+  approvalReply: string,
+  answers: Parameters<typeof answerFromFile>[1],
+): ApprovalAnswer {
+  const question = questionsOf(message);
+  if (question === '') return { reply: approvalReply };
+  const found = answerFromFile(question, answers);
+  if (found.entries.length === 1 && found.entries[0] === 'default') return { reply: approvalReply };
+  return { reply: `${found.reply}\n\n${approvalReply}`, entries: found.entries, question };
+}
 
 /** What an answers file gives for a message: the reply, and the ids of the entries used, or `['default']` (REQ-RUN-24). */
 export interface AnswerFromFile {
@@ -367,7 +439,7 @@ export function answersPolicyIssue(
 ): string | undefined {
   if (scenario.answers === undefined && scenario.answersFile === undefined) return undefined;
   if (approverPolicy(version)?.scriptedAnswers === true) return undefined;
-  return `${scenario.id}@${scenario.version}: declares an answers file, which approver policy ${version} does not read; pin v6`;
+  return `${scenario.id}@${scenario.version}: declares an answers file, which approver policy ${version} does not read; pin v6 or v7`;
 }
 
 /**
@@ -404,7 +476,7 @@ export function verdictPolicyIssue(
 ): string | undefined {
   if (!scenario.steps.some((step) => step.verdict !== undefined)) return undefined;
   if (approverPolicy(version)?.scriptedVerdicts === true) return undefined;
-  return `${scenario.id}@${scenario.version}: declares scripted verdicts, which approver policy ${version} does not read; pin v3, v4, v5 or v6`;
+  return `${scenario.id}@${scenario.version}: declares scripted verdicts, which approver policy ${version} does not read; pin v3, v4, v5, v6 or v7`;
 }
 
 /**
