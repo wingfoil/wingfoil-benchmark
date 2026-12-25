@@ -199,7 +199,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     expect(maOf(run.first.text)).toMatchObject({ disputed: { count: 2, total: 4 } });
     const none = await scored({ judgment: judgmentOf(ALL_SETTLED), interventions: [] });
     expect(maOf(none.first.text)).toMatchObject({ disputed: { count: 0, total: 4 } });
-    // Not stored for a run with no judgment, nor for one whose judge version is not calibrated
+    // Not stored for a run with no judgment (a version not calibrated is asserted in the aggregate's test below)
     const unjudged = await scored({ interventions: [] });
     expect(maOf(unjudged.first.text)).not.toHaveProperty('disputed');
   });
