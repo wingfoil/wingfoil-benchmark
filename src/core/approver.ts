@@ -334,13 +334,11 @@ const POLICIES: ReadonlyMap<string, ApproverPolicy> = new Map([
 /** A list item's marker: a bullet, or a number followed by `.` or `)`. */
 const ITEM_MARKER = /^[^\S\n]*(?:[-*+]|\d{1,9}[.)])[^\S\n]+/;
 
-/** A sentence ending in `?`: followed by a space or the end of the text. */
-const ASKS = /\?(?=\s|$)/;
-
 /**
  * The questions of a message (REQ-RUN-24, v7): outside code, the paragraphs and list items that hold a sentence
  * ending in `?` and are not themselves an approval request by `classifier`, in the message's order, joined as
- * paragraphs; empty when there is none.
+ * paragraphs; empty when there is none. A sentence ends in `?` as classifier v2 reads it
+ * (`CLASSIFIER_V2.questionEnd`, the one definition): closing emphasis, quotes and brackets may follow.
  */
 export function questionsOf(
   message: string,
@@ -360,7 +358,7 @@ export function questionsOf(
     }
     flush();
   }
-  return blocks.filter((block) => ASKS.test(block) && classifier(block) !== 'approval').join('\n\n');
+  return blocks.filter((block) => QUESTION_END.test(block) && classifier(block) !== 'approval').join('\n\n');
 }
 
 /** What v7 sends to a message that asks an approval: the reply, and, when an entry matched, its ids and the questions. */
@@ -380,8 +378,9 @@ export function answerApproval(
   message: string,
   approvalReply: string,
   answers: Parameters<typeof answerFromFile>[1],
+  classifier: (text: string) => InterventionKind | undefined = classifyV2,
 ): ApprovalAnswer {
-  const question = questionsOf(message);
+  const question = questionsOf(message, classifier);
   if (question === '') return { reply: approvalReply };
   const found = answerFromFile(question, answers);
   if (found.entries.length === 1 && found.entries[0] === 'default') return { reply: approvalReply };

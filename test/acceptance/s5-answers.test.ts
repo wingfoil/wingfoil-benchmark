@@ -82,6 +82,7 @@ async function runHX(
   steps: Record<string, ReplayedStep>,
   policy = 'v6',
   read: 'inputs' | 'card' = 'inputs',
+  edit?: (card: Record<string, unknown>) => void,
 ): Promise<{
   record: RunRecord;
   resumes: ResumeRequest[];
@@ -100,7 +101,7 @@ async function runHX(
   yaml.models = { default: 'fake-model' };
   yaml.approver_policy = policy;
   const repo = writeRepo(yaml, []);
-  const judged = judgedHX({ answers });
+  const judged = judgedHX({ answers, ...(edit === undefined ? {} : { card: edit }) });
   const dir = join(repo.root, 'scenarios', 'HX', '1.0');
   mkdirSync(dir, { recursive: true });
   copyFileSync(join(judged.root, 'scenarios', 'HX', '1.0', 'scenario.yaml'), join(dir, 'scenario.yaml'));
@@ -289,6 +290,39 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     );
     expect(run.resumes.map((resume) => resume.reply)).toEqual(['Approved. Proceed.']);
     expect(run.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
+  });
+
+  it("@F6.5 Under policy v7 a step's scripted verdict takes the approval reply's place after the entries' replies, and the delivery gets the verdict's text alone", async () => {
+    const verdictText = 'Approved by Dana: yes.';
+    const withVerdict = (card: Record<string, unknown>) => {
+      card.approver = { name: 'Dana Okafor', email: 'dana@example.org' };
+      const steps = card.steps as Record<string, unknown>[];
+      steps[0] = { ...steps[0], verdict: { kind: 'approve', text: verdictText } };
+    };
+    const run = await runHX(
+      ANSWERS,
+      {
+        '1': { events: 'approval-with-question.jsonl', resumes: ['completed.jsonl'] },
+        '2': { events: 'completed.jsonl' },
+      },
+      'v7',
+      'inputs',
+      withVerdict,
+    );
+    expect(run.issues).toEqual([]);
+    // The resume gets the entries' replies, then the verdict's text: not the policy's "Approved. Proceed."
+    expect(run.resumes.map((resume) => [resume.step, resume.reply])).toEqual([
+      [1, `${QUESTION_REPLY}\n\n${verdictText}`],
+    ]);
+    expect(run.record.interventions).toEqual([
+      { step: 1, kind: 'approval', question: HELD_OUT, reply: HELD_OUT, entries: ['db'] },
+    ]);
+    // The verdict's delivery (the ledger) holds the verdict's text alone, none of the entries' replies
+    const ledger = JSON.parse(readFileSync(join(run.outputDir, 'steps', '01', 'verdicts.json'), 'utf8')) as {
+      deliveries: { reply: string; verdict: string }[];
+    };
+    expect(ledger.deliveries).toHaveLength(1);
+    expect(ledger.deliveries[0]).toMatchObject({ verdict: 'approve', reply: verdictText });
   });
 
   it("@F6.5 Policy v7 answers a message that is only a question as v6 does, and v6 does not answer an approval's questions", async () => {

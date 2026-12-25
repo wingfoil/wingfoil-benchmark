@@ -1982,10 +1982,10 @@ export async function executeStep(
       const message = last?.finalMessage ?? '';
       if (kind === 'question') return { ...answerFromFile(message, scenario.answers), question: message };
       if (kind !== 'approval' || policy.answersWithApproval !== true) return undefined;
-      const answered = answerApproval(message, policyReply, scenario.answers);
-      return answered.entries === undefined || answered.question === undefined
+      const withQuestions = answerApproval(message, policyReply, scenario.answers, policy.classify);
+      return withQuestions.entries === undefined || withQuestions.question === undefined
         ? undefined
-        : { reply: answered.reply, entries: answered.entries, question: answered.question };
+        : { reply: withQuestions.reply, entries: withQuestions.entries, question: withQuestions.question };
     })();
     const reply = scripted?.reply ?? policyReply;
     if (

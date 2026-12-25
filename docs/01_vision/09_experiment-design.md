@@ -514,8 +514,8 @@ section and of the judge, never an edit made after a sample has been seen.
   the hold-out: the neutral approver (F2.4) answers a question from it by a scripted rule, with no second model in a
   run (REQ-RUN-24); a message is answered with the replies of every entry it matches, in file order, and one that
   matches no entry gets the file's one default answer alone. A message that asks an approval and puts questions gets
-  both replies in one intervention and counts as a question (policy v7, 1.22): the replies of the entries its
-  questions match, then the approval reply, never the default. Every arm meets the same
+  both replies in one intervention and, when an entry matched, counts as a question (policy v7, 1.22): the replies
+  of the entries its questions match, then the approval reply, never the default. Every arm meets the same
   transcript and the same file. A simulated stakeholder is not used: its answers would differ by arm and by run.
 - **S5 is a fully held-out scenario** (§4.1, 1.16): the public tree holds its card, never the transcript, the answers
   file or the expected list.
@@ -970,9 +970,10 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     (requirements 1.79).
 
 26. **Amendment 1.22 (v0.4, W23, 2026-12-25).** §4.8: a message that asks an approval and puts questions gets both
-    replies, in one intervention, and counts as a question (the approver's decision of 2026-12-25, found by task-210's
-    dry run 266): approver policy v7 sends the replies of the entries the questions match, then the approval reply;
-    the questions are the paragraphs and items that hold a sentence ending in `?` and are not themselves an approval
-    request, and the recorded question for the judge is their text only. S5's campaigns pin v7. Source:
+    replies, in one intervention, and, when an entry matched, counts as a question (the approver's decision of
+    2026-12-25, found by task-210's dry run 266): approver policy v7 sends the replies of the entries the questions
+    match, then the approval reply; the questions are the paragraphs and items that hold a sentence ending in `?` (as
+    classifier v2 reads it, closing emphasis and quotes allowed) and are not themselves an approval request, and the
+    recorded question for the judge is their text only. S5's campaigns pin v7. Source:
     [task-218](../memory/task/task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file.md)
     (requirements 1.82).

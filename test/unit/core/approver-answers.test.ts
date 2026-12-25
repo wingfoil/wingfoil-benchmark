@@ -116,6 +116,22 @@ describe('policy v7: the questions of an approval request (task-218)', () => {
     expect(questionsOf('')).toBe('');
   });
 
+  it('reads a question ending as classifier v2 does: closing emphasis, quotes and brackets may follow the ?', () => {
+    expect(questionsOf('Needs your approval.\n\n**Should the cache hold database queries?**')).toBe(
+      '**Should the cache hold database queries?**',
+    );
+    expect(questionsOf('Needs your approval.\n\nHe asked "Which colour?" twice.')).toBe(
+      'He asked "Which colour?" twice.',
+    );
+    expect(questionsOf('Needs your approval.\n\n- (Is the title kept?)')).toBe('(Is the title kept?)');
+    expect(questionsOf('Needs your approval.\n\nWhat is the cache?!')).toBe('');
+    // so a formatted question is answered, not lost to the approval reply alone
+    expect(
+      answerApproval('Needs your approval.\n\n**How many servings may there be?**', approval, ANSWERS)
+        .entries,
+    ).toEqual(['first', 'second']);
+  });
+
   it('answers with the replies of every matching entry, then the approval reply, as paragraphs, recording the entries', () => {
     expect(answerApproval(message, approval, ANSWERS)).toEqual({
       reply:
