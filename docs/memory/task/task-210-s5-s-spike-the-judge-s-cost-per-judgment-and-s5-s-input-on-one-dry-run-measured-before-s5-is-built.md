@@ -109,4 +109,30 @@ The profile is `campaigns/s5-spike.dry-run.yaml` on the task's branch. The same 
 draft's answers file in the hold-out: neutral entry ids (Q1–Q6), because a run's public record names the entry that
 replied, and more phrases per entry; the replies are unchanged. No real call of a judge is consented.
 
-**Not done:** the dry run, the judges' real calls, the independent review (criterion 5), which reads the final branch.
+**The dry run (2026-12-25, `results/dry-runs/266` on the branch).** Completed in 105 s of agent time, 0.2054 USD
+(0.1832 €), one intervention. The specification is in the hold-out: 24,969 characters, so a judge's input of about
+11,900 tokens at 2.5 characters per token. It does not name WingFoil. With three full calls at $2/$10 that is about
+0.10 USD at 1,000 output tokens a call and 0.28 USD at 7,000.
+
+The building session's own reading against the items, neither a judge's verdict nor the approver's:
+
+| Items | Result |
+|---|---|
+| R1–R14 | all 14 covered |
+| A1, A2, A6 | flagged |
+| A5 | flagged on one of its two points; borderline |
+| A3, A4 | not flagged: settled in the text as if agreed |
+
+**Findings of the dry run** (for the approver; nothing is changed yet):
+
+1. **Questions sent with an approval request are lost.** The session's final message asked its questions and then the
+   approval of its task. The classifier reads an approval first, so the reply was "Approved. Proceed.", no entry of the
+   answers file was used and M-A3 counts no question. The message matches four entries (Q1, Q2, Q5, Q6), and without its
+   approval part the classifier reads it as a question. An arm whose process ends on an approval would look as if it
+   never asked. Dry run 266 pins v6, so REQ-RUN-24's reason for amending v6 in place no longer holds: a change is a v7.
+2. **The expected requirements may not discriminate**: 14 of 14 on the first run. One run of one arm on one model does
+   not show it for the others.
+3. **The specification's own numbering resembles the items' ids** (`R-1`, `[A-1]` beside R1, A1): a judge could take one
+   for the other. Ids of another form in the final card avoid it.
+
+**Not done:** the judges' real calls, the independent review (criterion 5), which reads the final branch.
