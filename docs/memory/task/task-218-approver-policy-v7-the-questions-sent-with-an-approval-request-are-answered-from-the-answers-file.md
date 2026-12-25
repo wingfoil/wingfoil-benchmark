@@ -126,3 +126,20 @@ Review round 1 (branch commit "fix(approver): v7 reads a question's end as class
   same-paragraph limit is in Known limit; experiment design §4.8 and amendment 26 say "when an entry matched".
 - Process: the new tests were written with the code in the same step, so they were not run red either.
 - Checks: `npm test` 3424 passed, `npm run typecheck`, `npm run lint` (after `npm run format`) clean.
+
+Review round 2 (re-review of the fix's diff `126a2527` only, by an independent read-only agent; reviewer session):
+
+- No blocker, no should-fix. Should-fix 1: `questionsOf` tests `QUESTION_END` (no `g`/`y` flag, so `.test()` keeps no
+  state); `ASKS` has no reference left; the corpus's added `?` endings are inside code or in a question message, so the
+  corpus test holds. Should-fix 2: the run-level case fails if `deliver` got `reply` or the resume got the approval
+  reply. Nits 3 to 6 done; `policy.classify` is set for v1 to v7.
+- Nits, fixed on the branch (commit "docs(task-218): the question's end as classifier v2 reads it"), docs only, so no
+  diff check: REQ-RUN-24 (1.82) now says how a question's `?` is read; amendment 1.22 names brackets, as
+  `QUESTION_END` allows them. Noted, not changed: the `?"` unit case has its `?` in the middle of a sentence, which
+  classifier v2 also counts as a question.
+- Checks: `npm run typecheck` and `npm run lint` clean. The touched tests (`approver-answers`, `s5-answers`,
+  `approver`, `approver-v2`, `approver-v3`: 171) and `traceability` and `requirement-rows` (56) pass. A targeted
+  run exits 1 only on the global coverage threshold. The runner's full suites passed. The `nice -n 19 ionice -c3`
+  prefix was refused in this headless run, so the checks ran at normal priority.
+- `wingfoil workflow next plan-006-release-v0.4`: declared, the next step and the ready ones; observed, the same, with
+  this review step under "also ready" and evidence `state` missing.
