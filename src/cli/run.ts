@@ -221,7 +221,7 @@ function validateCampaign(file: string, io: Io): number {
   }
   const { id, spec } = result.value.campaign;
   // The judge version must be calibrated, with the pinned models, for each scenario that has items to judge (REQ-SCO-22).
-  const ungated = judgeGateIssues(spec.judge, result.value.scenarios);
+  const ungated = judgeGateIssues(spec.judge, result.value.scenarios, result.value.campaign.repoRoot);
   if (ungated.length > 0) return report(ungated, io);
   io.stdout(
     `campaign ${id} is valid (${count(spec.scenarios.length, 'scenario')}, ${count(spec.arms.length, 'arm')})\n`,

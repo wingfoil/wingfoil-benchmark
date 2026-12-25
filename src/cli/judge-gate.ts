@@ -5,11 +5,10 @@ import type { Issue } from '../core/index.js';
 import { calibrationDirOf, calibrationGate } from '../scoring/index.js';
 import type { PinnedJudge } from '../scoring/index.js';
 
-/** What the gate needs of a loaded scenario: its id, version, directory and whether it has items to judge. */
+/** What the gate needs of a loaded scenario: its id, version and whether it has items to judge. */
 export interface GatedScenario {
   readonly id: string;
   readonly version: string;
-  readonly dir: string;
   readonly oracle: { readonly expected: readonly unknown[]; readonly ambiguities: readonly unknown[] };
 }
 
@@ -21,17 +20,19 @@ export interface GatedScenario {
 export function judgeGateIssues(
   judge: PinnedJudge | undefined,
   scenarios: readonly GatedScenario[],
+  root: string,
 ): Issue[] {
   if (judge === undefined) return [];
   return gateIssues(
     judge,
     scenarios
       .filter((scenario) => scenario.oracle.expected.length + scenario.oracle.ambiguities.length > 0)
-      // `scenarios/<id>/<version>` → the repository's `calibration/<id>/<version>`
+      // The repository's `calibration/<id>/<version>`, from the root the caller gives: a loaded scenario's directory is
+      // the hold-out's for a version held out in full, so it never says where the calibration is.
       .map((scenario) => ({
         id: scenario.id,
         version: scenario.version,
-        dir: calibrationDirOf(join(scenario.dir, '..', '..', '..'), scenario.id, scenario.version),
+        dir: calibrationDirOf(root, scenario.id, scenario.version),
       })),
   );
 }
