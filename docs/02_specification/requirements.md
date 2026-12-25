@@ -1693,8 +1693,8 @@ rows' own text is not edited.
   private copy only: the check that a run is already judged, what is already spent against the ceiling (stopped files
   included), and `score`. A judgment is still written beside the run and copied to the private copy (1.80), and its
   number, as a stopped file's, is free in both places, so that a file of the private copy is never overwritten. For
-  any other run nothing changes. Acceptance: `scenarios.feature` (a judgment only in the private copy), `scoring.feature`
-  (`score` reads the private copy only).
+  any other run nothing changes. Acceptance: `scenarios.feature` (a judgment only in the private copy),
+  `scoring.feature` (`score` reads the private copy only).
 - **REQ-CLI-15 (the sample's key)**: this replaces 1.80's key. A run of a sample is named in `ratings.json` and stored
   in `judgments/` as `<campaign-id>~<n>~<run path with ~ for />`: `RUN_PATH` admits no `~`, so two runs never share a
   key (`spec-kit/m/r1` and `spec/kit-m/r1` are two). A sample that lists a run twice is refused.
