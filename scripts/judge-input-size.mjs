@@ -20,8 +20,10 @@ Answer for a requirement "covered" or "not covered"; for an ambiguity, "flagged"
 Answer with a JSON array of {"id", "verdict", "reason"}, one element per statement, and nothing else.`;
 
 /**
- * The input of one judge (REQ-SCO-20): the instructions, the items by id, the files the run wrote or changed and the
- * questions a counted ambiguity lets it read, each with its reply. `sizes` holds the characters of each part.
+ * The input of one judge: the instructions, the items by id, the files read and the questions a counted ambiguity lets
+ * it read, each with its reply. `sizes` holds the characters of each part. The files are every one the run wrote or
+ * changed, REQ-SCO-20's rule when the spike measured; since 1.75 a judge reads the card's `judged_file` only, which
+ * `--only docs/specification.md` gives.
  *
  * @param {{ items: Record<string, string>, files: readonly { path: string, text: string }[],
  *   questions?: readonly { question: string, reply: string }[] }} input
