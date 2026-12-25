@@ -1738,8 +1738,8 @@ entry of the answers file was used and M-A3 counted no question. The rows' own t
 
 - **REQ-RUN-24, REQ-RUN-06 (approver policy v7)**: v7 is v6 and, for a message classified as an approval request in a
   scenario with an answers file, also answers its questions. The questions are the paragraphs and list items, outside
-  code, that hold a sentence ending in `?` and are not themselves an approval request (the classifier's own test, on
-  that paragraph). The replies of every entry one of whose phrases the questions contain (the phrases are searched in
+  code, that hold a sentence ending in `?` (as classifier v2 reads it, closing emphasis, quotes and brackets allowed)
+  and are not themselves an approval request (the classifier's own test, on that paragraph). The replies of every entry one of whose phrases the questions contain (the phrases are searched in
   them only, not in the rest of the message), in file order, then the approval reply (a step's scripted verdict text
   when it has one), are sent as separate paragraphs in one intervention. The intervention is an `approval`; it records
   the entries' ids and the questions' text only when an entry matched. No question, or questions that match no entry:

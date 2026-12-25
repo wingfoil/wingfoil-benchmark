@@ -973,7 +973,7 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     replies, in one intervention, and, when an entry matched, counts as a question (the approver's decision of
     2026-12-25, found by task-210's dry run 266): approver policy v7 sends the replies of the entries the questions
     match, then the approval reply; the questions are the paragraphs and items that hold a sentence ending in `?` (as
-    classifier v2 reads it, closing emphasis and quotes allowed) and are not themselves an approval request, and the
-    recorded question for the judge is their text only. S5's campaigns pin v7. Source:
+    classifier v2 reads it, closing emphasis, quotes and brackets allowed) and are not themselves an approval request,
+    and the recorded question for the judge is their text only. S5's campaigns pin v7. Source:
     [task-218](../memory/task/task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file.md)
     (requirements 1.82).
