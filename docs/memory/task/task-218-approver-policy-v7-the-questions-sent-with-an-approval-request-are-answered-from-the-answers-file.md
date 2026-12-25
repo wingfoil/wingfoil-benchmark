@@ -2,7 +2,7 @@
 id: task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file
 type: task
 title: "Approver policy v7: the questions sent with an approval request are answered from the answers file"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5]
@@ -54,7 +54,34 @@ can pin it.
 
 ## Design
 
-To be written by the start step. Already tried by the approver's session, with no model call: on dry run 266's message
+**Classification of the criteria.** Red first: 1 (the scenario of `runner.feature`, which fails under v6 with the
+approval reply alone), 2 (a unit test of the question extractor), 3 (no question, or none matching: approval reply
+alone, nothing recorded), 4 (the recorded question is the paragraphs' text only), 5 (a scripted verdict replaces the
+approval reply; a message that is only a question stays under v6). Characterization: 6 (v1 to v6, v7 with no answers
+file, and the stored corpus classify as v6; they pass before the change and must pass after it). 7 and 8 are
+documents and checks, not behaviour.
+
+**Code.**
+- `src/core/approver.ts`: a policy `V7 = { ...V6, version: 'v7', answersWithApproval: true }`, registered in
+  `POLICIES`; `ApproverPolicy` gets the flag, documented as v6's. `questionsOf(message)`: the paragraphs and list items
+  outside code (`withoutCode`) that hold a sentence ending in `?` and are not an approval request (the classifier's
+  own approval test on that paragraph). `answerFromFile` is unchanged; it is called on the questions' text only, so
+  phrases are searched there only. The default is dropped when the message is an approval (criterion 3).
+- `src/runner/run.ts` (about line 1976): for `kind === 'approval'` under a policy with the flag and a scenario with an
+  answers file, the matching entries' replies and then the approval reply (or the scripted verdict's text, criterion 5)
+  are joined as separate paragraphs; the intervention stays an `approval` and records `entries` and `question` (the
+  questions' text, criterion 4) only when an entry matched, so M-A3 and the cap count it once. The verdict delivery
+  (`deliver`) is unchanged.
+- `answersPolicyIssue` and `verdictPolicyIssue` name v7 in their messages (criterion 7), and read the flag, not the
+  version string.
+- Docs: REQ-RUN-24, REQ-RUN-06, REQ-SCO-20, REQ-SCO-21 and experiment design §4.8 with their version entries;
+  `runner.feature` and traceability.
+
+**Tests.** A fake-agent scenario in `test/acceptance`; unit tests in `test/unit/core/approver-answers.test.ts`
+(extractor, no match, verdict) and a corpus test over `test/fixtures/approver/` pinning that v7 equals v6. v6 is not
+amended: dry run 266 pins it.
+
+Already tried by the approver's session, with no model call: on dry run 266's message
 the rule of criterion 2 finds 7 questions and 4 entries (Q1, Q2, Q5, Q6), the ones its questions are about; in the
 corpus, none of the 95 approval requests holds a question, so no other scenario's reading changes.
 
