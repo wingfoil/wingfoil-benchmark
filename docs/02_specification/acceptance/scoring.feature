@@ -535,3 +535,63 @@ Feature: Scoring runs with defined, reproducible metrics
     Given a judge version with no "result.json"
     When the calibration gate is read
     Then the judge is not calibrated
+
+  @F4.6
+  Scenario: The items sent to the third pass are counted as the disputed ones, beside the settled figures (REQ-RES-13)
+    Given a stored judgment where one item went to the third pass
+    When the maintainer scores the run
+    Then its score holds the disputed count over all the items, beside the settled figures
+
+  @F4.6
+  Scenario: The group's aggregate carries the settled and per-judge figures, the disputed share and the vendor kinship (REQ-RES-13)
+    Given scored runs of a judged scenario and a campaign that pins a judge
+    When the execution is aggregated
+    Then each group holds the settled figures, each judge's own with its unanswered count, the disputed share and the judge of the run's vendor marked, with no item's text
+
+  @F4.6
+  Scenario: A scored run's items never reach what is committed or the site's pages, whose text the fixture holds (REQ-SCO-21, REQ-RES-13)
+    Given a scored run of a judged scenario whose items have text
+    When the aggregate is written and the site is built
+    Then no item's text is in the score, the aggregate or any page
+
+  @F4.6
+  Scenario: The vendor of a run is its agent's, not a guess from its model id (REQ-RES-13)
+    Given runs of a model whose id starts like Anthropic's, made by Claude Code, by Codex, or by an agent the campaign does not record
+    When the execution is aggregated
+    Then a judge shares the run's vendor only when it is the vendor of the agent the campaign pins
+
+  @F4.6 @error
+  Scenario: A judgment whose judge version has no passed calibration is stored as not calibrated (REQ-SCO-22)
+    Given a stored judgment whose judge version has no passed calibration with the pinned models, or whose campaign pins no judge
+    When the maintainer scores the run
+    Then its judged figures are stored as not calibrated, never as values
+
+  @F4.6
+  Scenario: A run with no judgment stays not judged whatever the calibration
+    Given a run with no judgment, in a campaign whose judge version is not calibrated
+    When the maintainer scores the run
+    Then its judged figures are not judged
+
+  @F6.5
+  Scenario: A run held out in full reads its judgment from the private copy, never from its directory
+    Given a run of a scenario held out in full with a judgment in its directory only
+    When the maintainer scores the run
+    Then its judged figures are not judged, since only the private copy is read
+
+  @F6.5
+  Scenario: judgment-10 is newer than judgment-9, by number and not by name
+    Given a run with judgment-9 and judgment-10
+    When the maintainer scores the run
+    Then judgment-10 is read
+
+  @F6.5 @error
+  Scenario: A judgment item of the other list's kind, or repeated, is refused naming the item
+    Given a judgment that holds an item of the other list's kind, or one item twice
+    When the maintainer scores the run
+    Then scoring is refused naming the item and the file
+
+  @F4.6
+  Scenario: The ratings' digest is of the file's bytes, whether they are given as bytes or as a text
+    Given a ratings file whose recorded digest is of its bytes, given as bytes or as a text
+    When the calibration is computed
+    Then the digest is checked against the bytes, never against a decoded text

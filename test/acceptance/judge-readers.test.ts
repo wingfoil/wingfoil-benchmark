@@ -42,7 +42,7 @@ describe('scenarios.feature, bench judge reads a stored execution (REQ-CLI-15, R
     expect(readdirSync(f.run.runDir).filter((name) => name.startsWith('judgment'))).toEqual([]);
   });
 
-  it('@F4.6 A judged file the agent did not write is absent, one the setup added is stripped, and a symbolic link is absent', async () => {
+  it('@F4.6 A judged file the agent did not write is absent, and one the setup added is stripped', async () => {
     const absent = await fixture({ steps: [HX_STEP_2.recorded, {}] });
     await absent.judge(absent.execution, '--holdout', absent.judged.holdout, '--dry');
     expect(absent.out.join('')).toContain('judged file absent');
@@ -259,6 +259,24 @@ describe('scenarios.feature, bench judge sample reads its sample (REQ-CLI-15, RE
     );
     expect(code).toBe(1);
     expect(f.err.join('')).toContain('j3');
+    expect(f.calls()).toBe(0);
+  });
+
+  it("@F4.6 The sample's ceiling is what is left after its stored judgments and stopped files", async () => {
+    const f = await sampled();
+    mkdirSync(join(f.held, 'judgments'), { recursive: true });
+    const stopped = { usage: [{ judge: 'judge-a', pass: 1, attempt: 1, usage: { cost_eur: 5 } }] };
+    writeFileSync(join(f.held, 'judgments', 'earlier.stopped'), JSON.stringify(stopped));
+    const code = await f.judge(
+      'sample',
+      `${HX.id}@1.0`,
+      'j2',
+      '--holdout',
+      f.judged.holdout,
+      '--allow-spending',
+    );
+    expect(code).toBe(1);
+    expect(f.err.join('')).toContain('ceiling');
     expect(f.calls()).toBe(0);
   });
 

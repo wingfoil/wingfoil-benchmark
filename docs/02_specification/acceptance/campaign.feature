@@ -394,3 +394,21 @@ Feature: Campaign definition, cost estimate and budget guard
     Given a campaign with no judge, or a judge and no scenario with items to judge
     When the maintainer validates the campaign
     Then validation passes with no calibration read
+
+  @F4.6
+  Scenario: A held-out judged version calibrated in the repository validates
+    Given a campaign that runs a scenario held out in full and pins a judge, calibrated in the repository's calibration folder
+    When the maintainer validates the campaign with the hold-out path
+    Then validation passes
+
+  @F4.6 @error
+  Scenario: A calibration found only in the hold-out does not satisfy the gate
+    Given the same campaign whose calibration is only under the hold-out
+    When the maintainer validates the campaign
+    Then it is refused, naming the scenario and the judge version
+
+  @F4.6 @error
+  Scenario: A held-out judged version with no calibration is refused
+    Given a campaign that runs a scenario held out in full and pins a judge with no calibration
+    When the maintainer validates the campaign
+    Then it is refused

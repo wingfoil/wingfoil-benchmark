@@ -506,10 +506,10 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Then the run is listed with its judged file as read, the input's size and the calls, and no judge is called
 
   @F4.6
-  Scenario: A judged file the agent did not write is absent, one the setup added is stripped, and a symbolic link is absent
-    Given stored runs whose judged file is missing, was added by the setup, or is a symbolic link
+  Scenario: A judged file the agent did not write is absent, and one the setup added is stripped
+    Given stored runs whose judged file is missing, or was added by the setup
     When the maintainer runs "bench judge" with "--dry"
-    Then each run is listed with its judged file as absent, stripped or absent
+    Then each run is listed with its judged file as absent or stripped
 
   @F4.6
   Scenario: A judgment of a held-out run is held out as the private score is
@@ -540,3 +540,57 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given a sample whose ratings.json differs from the recorded digest, or whose element is pending
     When the maintainer runs "bench judge sample" with "--allow-spending"
     Then it is refused and no judge is called
+
+  @F4.6 @error
+  Scenario: A judge equal to the model of a stored run is refused before any call, naming both
+    Given an execution whose runs were made with a model that the pin names as a judge
+    When the maintainer runs "bench judge" with "--allow-spending" or "--dry"
+    Then it is refused naming both and no judge is called
+
+  @F4.6 @error
+  Scenario: The dry option passes the calibration gate too
+    Given an execution whose judge version has no passed calibration
+    When the maintainer runs "bench judge" with "--dry"
+    Then it is refused naming the calibration and no judge is called
+
+  @F4.6
+  Scenario: A run whose judgment is only in its private copy is not judged again, and its cost stays against the ceiling
+    Given a run of a scenario held out in full whose judgment is in its private copy and not in its directory
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the run is not judged again and the judgment's cost is still taken from the ceiling
+
+  @F4.6
+  Scenario: The next judgment and stopped numbers are free in the run and in its private copy
+    Given a run whose directory and private copy hold different judgment and stopped files
+    When the next judgment is written
+    Then its number is free in both places
+
+  @F4.6 @error
+  Scenario: A file the reader cannot read is refused naming it, never read as empty
+    Given a repository without its leak-scan declarations, a held-out record of questions that is not JSON, or a stored run with no setup tree
+    When the maintainer runs "bench judge" with "--dry"
+    Then it is refused naming the file and no judge is called
+
+  @F4.6
+  Scenario: Two runs whose paths differ where a - and a / swap have two keys, and each is judged
+    Given a sample that lists spec-kit/m/r1 and spec/kit-m/r1
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then each run has its own judgment file
+
+  @F4.6 @error
+  Scenario: A sample that lists a run twice is refused before any call
+    Given a sample.yaml that lists one run twice
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused and no judge is called
+
+  @F4.6 @error
+  Scenario: A sample.yaml of another judge version that cannot be read is refused, not ignored
+    Given a calibration folder of another judge version whose sample.yaml is malformed
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming that version and no judge is called
+
+  @F4.6 @error
+  Scenario: The sample's ceiling is what is left after its stored judgments and stopped files
+    Given a sample whose stored judgments and stopped files already spent its ceiling
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused naming the ceiling and no judge is called

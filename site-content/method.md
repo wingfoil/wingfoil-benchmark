@@ -327,8 +327,9 @@ them, M-A3 the questions the agent put to the approver. The page shows the settl
 share of disputed items, and each judge's own figures apart with the number of items it left unanswered; the judge
 of the run's own vendor is marked. A judge version counts only once a calibration against the approver's ratings has
 passed with the pinned models: at least 10 outputs and 100 rated pairs with 15 on each side, an agreement of at
-least 0.85 on the settled verdict, a kappa of at least 0.6, and 0.8 for each judge; before that a judged value is
-shown as `not calibrated`, never as a result. No item's text, reason or verdict by item is published. {#m-a}
+least 0.85 on the settled verdict, a kappa of at least 0.6, and 0.8 for each judge, and the agreements must hold for
+the ambiguity items and for the requirement items, each kind by itself; before that a judged value is shown as
+`not calibrated`, never as a result. No item's text, reason or verdict by item is published. {#m-a}
 
 Harness files written during the steps (for example WingFoil's records under `.wingfoil/memory/`) count in M-R3. Only the setup's files are left out, whatever the harness. {#m-r3-harness-files}
 
