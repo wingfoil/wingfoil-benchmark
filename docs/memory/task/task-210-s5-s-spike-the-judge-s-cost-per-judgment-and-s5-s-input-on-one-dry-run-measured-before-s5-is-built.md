@@ -102,4 +102,11 @@ The output, not the input, makes the cost; only a real call measures it. §6 is 
 names S5's runner task or the judge's task as the author of its acceptance. The spike adds no behaviour of `bench`, so
 none is written; its scripts have unit tests. For the approver to confirm.
 
+**Consent to one dry run (2026-12-25, the approver in chat, criterion 2, dl-022).** One dry run of the draft S5@1.0 on
+one arm, `wingfoil` (WingFoil v0.3.2), Claude Code 2.1.300 on claude-sonnet-5-5 at effort medium, approver policy v6, no
+judge; **ceiling 3 €**, on the subscription. The cap is checked between sessions, so the last one can pass it slightly.
+The profile is `campaigns/s5-spike.dry-run.yaml` on the task's branch. The same answer approved a correction of the
+draft's answers file in the hold-out: neutral entry ids (Q1–Q6), because a run's public record names the entry that
+replied, and more phrases per entry; the replies are unchanged. No real call of a judge is consented.
+
 **Not done:** the dry run, the judges' real calls, the independent review (criterion 5), which reads the final branch.
