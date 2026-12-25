@@ -378,3 +378,23 @@ Feature: Isolated, multi-step runs of a scenario in an arm
     Given a scenario with an answers file and an agent that asks a question the file answers
     When the run ends
     Then the run records the agent's message beside the reply, redacted in the public record and kept in the private copy
+
+  # task-218 (requirements 1.82, REQ-RUN-24): approver policy v7, with the scripted fake agent replaying a session
+  # that ends on an approval request holding a question
+  @F6.5
+  Scenario: Under policy v7 a message that asks an approval and puts questions gets the entries' replies and then the approval reply
+    Given a scenario with an answers file, a campaign that pins approver policy v7 and an agent whose message asks an approval and holds a question that one entry matches
+    When the run ends
+    Then the session is resumed once, with the entry's reply and then the approval reply as separate paragraphs, and the intervention is an approval that records the entry's id and the question's paragraph only
+
+  @F6.5
+  Scenario: Under policy v7 an approval request whose questions match no entry gets the approval reply alone
+    Given a scenario with an answers file, a campaign that pins approver policy v7 and an agent whose message asks an approval and holds a question that no entry matches
+    When the run ends
+    Then the session is resumed with the approval reply alone, no entry is recorded and the default is not sent
+
+  @F6.5
+  Scenario: Policy v7 answers a message that is only a question as v6 does, and v6 does not answer an approval's questions
+    Given a scenario with an answers file and an agent that ends on a question, then one that asks an approval and holds a question
+    When the run ends under v7 and under v6
+    Then the question is answered alike by both, and the approval request gets the approval reply alone under v6

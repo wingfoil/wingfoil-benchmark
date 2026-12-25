@@ -1,6 +1,6 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.20
+**Version:** 1.21
 **Date:** 2026-12-25
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
@@ -320,3 +320,8 @@ comparing the models): `scoring.feature`, `campaign.feature`, `test/acceptance/j
 `scenarios.feature`, `test/acceptance/judge-cli.test.ts`, `judge-sample.test.ts`. **REQ-RES-13** (S5's page) was
 not traced to a test in 1.17: 1.19 above traces it. The calibration is committed in
 `calibration/<id>/<version>/<judge-version>/` (requirements 1.78).
+
+## Amendment 1.21 (v0.4, W23 task-218, 2026-12-25)
+
+Requirements 1.82. **REQ-RUN-24, REQ-RUN-06, REQ-SCO-20, REQ-SCO-21** (approver policy v7, the questions sent with an
+approval request): `runner.feature`, `test/acceptance/s5-answers.test.ts`, `test/unit/core/approver-answers.test.ts`.

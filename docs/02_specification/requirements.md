@@ -1,6 +1,6 @@
 # Requirements (v0.1, v0.2, v0.3, v0.4)
 
-**Version:** 1.81
+**Version:** 1.82
 **Date:** 2026-12-25
 **Status:** Approved
 **Traces to:** [acceptance/](acceptance/) (the v0.1 and v0.2 features), [scenarios/](scenarios/) (K1–K5), [09_experiment-design.md](../01_vision/09_experiment-design.md), [07_sequencer.md](../01_vision/07_sequencer.md) v0.1; v0.2: [rel-v0-2](../memory/release/rel-v0-2.md)
@@ -1729,3 +1729,31 @@ rows' own text is not edited.
   unchanged.
 
 Source: [task-213](../memory/task/task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page.md).
+
+### Amendment 1.82 (v0.4, W23, task-218, 2026-12-25)
+
+The approver's decision (2026-12-25, in chat), found by task-210's dry run of the draft S5: a session's final message
+that asked its questions and then the approval of its task was read as an approval request only (REQ-RUN-06), so no
+entry of the answers file was used and M-A3 counted no question. The rows' own text is not edited.
+
+- **REQ-RUN-24, REQ-RUN-06 (approver policy v7)**: v7 is v6 and, for a message classified as an approval request in a
+  scenario with an answers file, also answers its questions. The questions are the paragraphs and list items, outside
+  code, that hold a sentence ending in `?` and are not themselves an approval request (the classifier's own test, on
+  that paragraph). The replies of every entry one of whose phrases the questions contain (the phrases are searched in
+  them only, not in the rest of the message), in file order, then the approval reply (a step's scripted verdict text
+  when it has one), are sent as separate paragraphs in one intervention. The intervention is an `approval`; it records
+  the entries' ids and the questions' text only when an entry matched. No question, or questions that match no entry:
+  the approval reply alone, nothing recorded, the default never added to an approval. A message that is only a
+  question is answered as under v6; v1 to v6 are unchanged (dry run 266 pins v6), and v7 with no answers file reads as
+  v6. In the stored corpus no approval request holds a question, so v7 classifies and answers it as v6.
+- **REQ-SCO-20, REQ-SCO-21**: the question recorded for the judge is, for such an approval request, the text of the
+  questions' paragraphs and items only, since the rest of the message can name the harness or its process; the
+  intervention counts once in M-A3 and once towards the cap. Known limit: a question sent with an approval request
+  that matches no entry is not counted, as counting it would also count "Shall I go ahead?".
+- **Messages that name the policies to pin**: an answers file asks for "v6 or v7", scripted verdicts for "v3, v4, v5,
+  v6 or v7". The `wingfoil-runner` arm, whose requests are answered at its gates, is not changed.
+
+Acceptance: `runner.feature` (three scenarios, `test/acceptance/s5-answers.test.ts`),
+`test/unit/core/approver-answers.test.ts`.
+
+Source: [task-218](../memory/task/task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file.md).

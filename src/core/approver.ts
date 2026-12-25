@@ -360,9 +360,7 @@ export function questionsOf(
     }
     flush();
   }
-  return blocks
-    .filter((block) => ASKS.test(block) && classifier(block) !== 'approval')
-    .join('\n\n');
+  return blocks.filter((block) => ASKS.test(block) && classifier(block) !== 'approval').join('\n\n');
 }
 
 /** What v7 sends to a message that asks an approval: the reply, and, when an entry matched, its ids and the questions. */

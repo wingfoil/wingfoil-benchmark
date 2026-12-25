@@ -118,7 +118,8 @@ describe('policy v7: the questions of an approval request (task-218)', () => {
 
   it('answers with the replies of every matching entry, then the approval reply, as paragraphs, recording the entries', () => {
     expect(answerApproval(message, approval, ANSWERS)).toEqual({
-      reply: 'One or more.\n\nNever reached for a servings question.\n\nThe table is named.\n\nApproved. Proceed.',
+      reply:
+        'One or more.\n\nNever reached for a servings question.\n\nThe table is named.\n\nApproved. Proceed.',
       entries: ['first', 'second', 'third'],
       question: 'How many servings may there be?\n\nIs the title kept? Or dropped?',
     });
@@ -132,13 +133,15 @@ describe('policy v7: the questions of an approval request (task-218)', () => {
 
   it('gives the approval reply alone, no entry, no default, when there is no question or none matches', () => {
     expect(answerApproval('May I go ahead?', approval, ANSWERS)).toEqual({ reply: approval });
-    expect(answerApproval('Please confirm.\n\nWhich colour?', approval, ANSWERS)).toEqual({ reply: approval });
+    expect(answerApproval('Please confirm.\n\nWhich colour?', approval, ANSWERS)).toEqual({
+      reply: approval,
+    });
   });
 
   it('classifies every message of the stored corpus as v6 does, and none of its approval requests holds a question', () => {
-    const corpus = JSON.parse(
-      readFileSync(repoPath('test/fixtures/approver/corpus.json'), 'utf8'),
-    ) as { text: string }[];
+    const corpus = JSON.parse(readFileSync(repoPath('test/fixtures/approver/corpus.json'), 'utf8')) as {
+      text: string;
+    }[];
     const [v6, v7] = [approverPolicy('v6'), approverPolicy('v7')];
     expect(corpus.length).toBeGreaterThan(1000);
     for (const { text } of corpus) {
@@ -146,10 +149,15 @@ describe('policy v7: the questions of an approval request (task-218)', () => {
       if (v7?.classify(text) === 'approval') expect(questionsOf(text)).toBe('');
     }
     // v7 differs from v6 by its flag and version only
-    expect({ ...v7, version: 'v6', answersWithApproval: undefined }).toEqual({ ...v6, answersWithApproval: undefined });
+    expect({ ...v7, version: 'v6', answersWithApproval: undefined }).toEqual({
+      ...v6,
+      answersWithApproval: undefined,
+    });
   });
 
   it("puts a scripted verdict's text in place of the approval reply, whatever the caller passes as it", () => {
-    expect(answerApproval(message, 'Rejected. Redo.', ANSWERS).reply.endsWith('\n\nRejected. Redo.')).toBe(true);
+    expect(answerApproval(message, 'Rejected. Redo.', ANSWERS).reply.endsWith('\n\nRejected. Redo.')).toBe(
+      true,
+    );
   });
 });

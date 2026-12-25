@@ -29,7 +29,13 @@ interface ReplayedStep {
 /** The fake agent of HX, replaying recorded sessions per step; it counts the sessions it was asked for. */
 function replaying(steps: Record<string, ReplayedStep>) {
   const dir = tempDir('bench-answers-');
-  for (const name of ['approval.jsonl', 'approval-with-question.jsonl', 'question.jsonl', 'completed.jsonl', 'resumed.jsonl']) {
+  for (const name of [
+    'approval.jsonl',
+    'approval-with-question.jsonl',
+    'question.jsonl',
+    'completed.jsonl',
+    'resumed.jsonl',
+  ]) {
     copyFileSync(repoPath(join('test/fixtures/sessions', name)), join(dir, name));
   }
   const script = join(dir, 'script.json');
@@ -244,7 +250,7 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     expect(approval.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
   });
 
-  it('@F6.5 Under v7 a message that asks an approval and puts questions gets the entries replies, then the approval reply, in one intervention', async () => {
+  it("@F6.5 Under policy v7 a message that asks an approval and puts questions gets the entries' replies and then the approval reply", async () => {
     const steps = {
       '1': { events: 'approval-with-question.jsonl', resumes: ['completed.jsonl'] },
       '2': { events: 'completed.jsonl' },
@@ -272,23 +278,31 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     expect(v6.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
   });
 
-  it('@F6.5 Under v7 an approval request whose questions match no entry gets the approval reply alone, nothing recorded', async () => {
-    const run = await runHX({ ...ANSWERS, entries: [ANSWERS.entries[2]] }, {
-      '1': { events: 'approval-with-question.jsonl', resumes: ['completed.jsonl'] },
-      '2': { events: 'completed.jsonl' },
-    }, 'v7');
+  it('@F6.5 Under policy v7 an approval request whose questions match no entry gets the approval reply alone', async () => {
+    const run = await runHX(
+      { ...ANSWERS, entries: [ANSWERS.entries[2]] },
+      {
+        '1': { events: 'approval-with-question.jsonl', resumes: ['completed.jsonl'] },
+        '2': { events: 'completed.jsonl' },
+      },
+      'v7',
+    );
     expect(run.resumes.map((resume) => resume.reply)).toEqual(['Approved. Proceed.']);
     expect(run.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
   });
 
-  it('@F6.5 Under v7 a question that ends a session is answered as under v6, and with no answers file v7 reads as v6', async () => {
+  it("@F6.5 Policy v7 answers a message that is only a question as v6 does, and v6 does not answer an approval's questions", async () => {
     const [v7, v6] = [await runHX(ANSWERS, QUESTION_STEPS, 'v7'), await runHX(ANSWERS, QUESTION_STEPS, 'v6')];
     expect(v7.resumes.map((resume) => resume.reply)).toEqual(v6.resumes.map((resume) => resume.reply));
     expect(v7.record.interventions).toEqual(v6.record.interventions);
-    const none = await runHX(false, {
-      '1': { events: 'approval-with-question.jsonl', resumes: ['completed.jsonl'] },
-      '2': { events: 'completed.jsonl' },
-    }, 'v7');
+    const none = await runHX(
+      false,
+      {
+        '1': { events: 'approval-with-question.jsonl', resumes: ['completed.jsonl'] },
+        '2': { events: 'completed.jsonl' },
+      },
+      'v7',
+    );
     expect(none.resumes.map((resume) => resume.reply)).toEqual(['Approved. Proceed.']);
     expect(none.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
   });
