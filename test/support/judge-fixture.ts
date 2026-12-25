@@ -10,6 +10,7 @@ import type { JudgeClient, JudgeRequest } from '../../src/scoring/judge.js';
 
 import { completeCampaignYaml, writeCampaignElement, writeRepo } from './campaign-fixture.js';
 import { HX, HX_STEP_2 } from './held-out-fixture.js';
+import { repoPath } from './paths.js';
 import { judgedHX } from './s5-fixture.js';
 import { scoringDocker, storedRun } from './score-fixture.js';
 import type { Files } from './score-fixture.js';
@@ -73,6 +74,8 @@ export async function judgeFixture(options: JudgeFixtureOptions = {}) {
   const execution = `${loaded.value.id}/1`;
   const judged = judgedHX();
   cpSync(join(judged.root, 'scenarios', HX.id), join(repo.root, 'scenarios', HX.id), { recursive: true });
+  // The names a judge's input is scanned for (REQ-SCO-20): the repository's own declarations
+  cpSync(repoPath('scenarios/leak-scan.yaml'), join(repo.root, 'scenarios', 'leak-scan.yaml'));
   const run = await storedRun({
     scenario: HX.id,
     holdout: judged.holdout,

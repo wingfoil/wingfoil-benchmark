@@ -127,6 +127,28 @@ describe('scenarios.feature, a run held out in full is judged from its private c
     expect(readdirSync(f.run.runDir).filter((name) => name.startsWith('judgment'))).toEqual([]);
   });
 
+  it('@F4.6 A file the reader cannot read is refused naming it, never read as empty', async () => {
+    const noScan = await judgeFixture();
+    rmSync(join(noScan.repo.root, 'scenarios', 'leak-scan.yaml'));
+    expect(await noScan.judge(noScan.execution, '--holdout', noScan.judged.holdout, '--dry')).toBe(1);
+    expect(noScan.err.join('')).toContain('leak-scan');
+
+    const notJson = await judgeFixture();
+    const copy = privateRunDir(notJson.judged.holdout, relative(notJson.repo.root, notJson.run.runDir));
+    writeFileSync(join(copy, 'interventions.private.json'), 'not json');
+    expect(await notJson.judge(notJson.execution, '--holdout', notJson.judged.holdout, '--dry')).toBe(1);
+    expect(notJson.err.join('')).toContain('interventions.private.json');
+
+    const noTree = await judgeFixture();
+    const record = join(noTree.run.runDir, 'run.json');
+    const stored = JSON.parse(readFileSync(record, 'utf8')) as { setup?: { tree?: string } };
+    delete stored.setup?.tree;
+    writeFileSync(record, JSON.stringify(stored));
+    expect(await noTree.judge(noTree.execution, '--holdout', noTree.judged.holdout, '--dry')).toBe(1);
+    expect(noTree.err.join('')).toContain('setup');
+    for (const refused of [noScan, notJson, noTree]) expect(refused.calls()).toBe(0);
+  });
+
   it('@F4.6 The next judgment and stopped numbers are free in the run and in its private copy', () => {
     const run = tempDir('bench-number-run-');
     const copy = tempDir('bench-number-copy-');
@@ -220,6 +242,24 @@ describe('scenarios.feature, bench judge sample reads its sample (REQ-CLI-15, RE
     expect(files).toHaveLength(2);
     expect(files.some((name) => name.endsWith('~spec-kit~m~r1.json'))).toBe(true);
     expect(files.some((name) => name.endsWith('~spec~kit-m~r1.json'))).toBe(true);
+  });
+
+  it('@F4.6 A sample.yaml of another judge version that cannot be read is refused, not ignored', async () => {
+    const f = await sampled();
+    const other = join(f.repo.root, 'calibration', HX.id, '1.0', 'j3');
+    mkdirSync(other, { recursive: true });
+    writeFileSync(join(other, 'sample.yaml'), 'runs: not a list\n');
+    const code = await f.judge(
+      'sample',
+      `${HX.id}@1.0`,
+      'j2',
+      '--holdout',
+      f.judged.holdout,
+      '--allow-spending',
+    );
+    expect(code).toBe(1);
+    expect(f.err.join('')).toContain('j3');
+    expect(f.calls()).toBe(0);
   });
 
   it('@F4.6 A sample that lists a run twice is refused before any call', async () => {

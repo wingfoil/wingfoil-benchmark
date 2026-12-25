@@ -73,15 +73,24 @@ interface RunReading {
 }
 
 /** The questions the answers file replied to, from the run's held-out record of its interventions. */
-function questionsOf(source: string): AskedQuestion[] {
+function questionsOf(source: string): Result<AskedQuestion[]> {
   const file = join(source, INTERVENTIONS_FILE);
-  if (!existsSync(file)) return [];
-  const value: unknown = JSON.parse(readFileSync(file, 'utf8'));
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry: unknown) => {
-    const { question, reply } = (entry ?? {}) as { question?: unknown; reply?: unknown };
-    return typeof question === 'string' && typeof reply === 'string' ? [{ question, reply }] : [];
-  });
+  if (!existsSync(file)) return ok([]);
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return fail([{ path: INTERVENTIONS_FILE, message: 'is not a JSON file: the questions cannot be read' }]);
+  }
+  if (!Array.isArray(value)) {
+    return fail([{ path: INTERVENTIONS_FILE, message: 'must be a list of interventions' }]);
+  }
+  return ok(
+    value.flatMap((entry: unknown) => {
+      const { question, reply } = (entry ?? {}) as { question?: unknown; reply?: unknown };
+      return typeof question === 'string' && typeof reply === 'string' ? [{ question, reply }] : [];
+    }),
+  );
 }
 
 /** The cost, in euros, a judgment file or a stopped one recorded; a file that cannot be read is refused, never counted as 0. */
@@ -116,9 +125,10 @@ function judgedCost(directory: string, pattern: RegExp): Result<number> {
 
 /** The readers, over the repository at `root` and `git`. */
 export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan' | 'sample'> {
-  const leakNames = (): string[] => {
+  /** The harness names a judge's input is scanned for; a declarations file that cannot be read is refused, never empty. */
+  const leakNames = (): Result<string[]> => {
     const declarations = loadLeakScanDeclarations(join(root, 'scenarios', 'leak-scan.yaml'));
-    return declarations.ok ? [...declarations.value.harness_names] : [];
+    return declarations.ok ? ok([...declarations.value.harness_names]) : declarations;
   };
 
   /** A stored run's scenario, loaded once per version (the hold-out given for a version held out in full). */
@@ -167,10 +177,19 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
     // A scenario held out in full: the run is read from its private copy (REQ-RES-06, REQ-SCO-20)
     const privateDir = privateDirOf(scenario, runDir);
     const source = privateDir ?? runDir;
+    const names = leakNames();
+    if (!names.ok) return names;
+    const questions = questionsOf(source);
+    if (!questions.ok) return questions;
     const scratch = mkdtempSync(join(tmpdir(), 'bench-judge-'));
     try {
       let file: JudgedFile = { state: 'absent' };
       if (run.steps.length > 0) {
+        if (typeof run.setupTree !== 'string') {
+          return fail([
+            { path: `${name} run.json`, message: 'records no setup tree: the judged file cannot be rebuilt' },
+          ]);
+        }
         const rebuilt = await rebuildSnapshots({ scenario, run, runDir: source, git, workDir: scratch });
         if (!rebuilt.ok)
           return fail(rebuilt.issues.map((issue) => ({ ...issue, path: `${name} ${issue.path}` })));
@@ -180,7 +199,7 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
         const added = await setupAddedPaths(
           join(scratch, 'repository'),
           await git.tree(seed, 'HEAD'),
-          run.setupTree as string,
+          run.setupTree,
           git,
         );
         file = final === undefined ? { state: 'absent' } : readJudgedFile(final, judgedFile, added);
@@ -193,8 +212,8 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
         expected,
         ambiguities,
         file,
-        questions: questionsOf(source),
-        leakNames: [...leakNames(), run.arm, run.model],
+        questions: questions.value,
+        leakNames: [...names.value, run.arm, run.model],
         ...(privateDir === undefined ? {} : { privateDir }),
       });
     } finally {
@@ -335,8 +354,14 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
     const versionDir = calibrationDirOf(root, id, version);
     for (const other of existsSync(versionDir) ? readdirSync(versionDir).sort() : []) {
       if (other === judgeVersion) continue;
+      // A version whose calibration has no sample.yaml yet has no run to hold; one that cannot be read is refused,
+      // since a run in it would be judged for a second sample unseen
+      if (!existsSync(join(versionDir, other, 'sample.yaml'))) continue;
       const otherSample = readSample(join(versionDir, other));
-      for (const run of otherSample.ok ? otherSample.value.runs : []) {
+      if (!otherSample.ok) {
+        return fail(otherSample.issues.map((issue) => ({ ...issue, path: `${other}/${issue.path}` })));
+      }
+      for (const run of otherSample.value.runs) {
         if (!elsewhere.has(`${run.execution} ${run.run}`))
           elsewhere.set(`${run.execution} ${run.run}`, other);
       }

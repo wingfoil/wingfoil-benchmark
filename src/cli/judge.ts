@@ -215,12 +215,13 @@ function calibrateCommand(argv: readonly string[], io: Io, root: string): number
   const committed = join(calibrationDirOf(root, match[1] as string, match[2] as string), judgeVersion);
   const issues: Issue[] = [];
   const read = (path: string, name: string) => {
-    if (existsSync(path)) return readFileSync(path, 'utf8');
+    if (existsSync(path)) return readFileSync(path);
     issues.push({ path: name, message: 'is missing' });
-    return '';
+    return Buffer.alloc(0);
   };
+  // The ratings are hashed as bytes, as `bench judge sample` hashes them: never as a decoded text
   const ratingsText = read(join(held, 'ratings.json'), 'ratings.json');
-  const recordedSha256 = read(join(committed, 'ratings.sha256'), 'ratings.sha256').trim();
+  const recordedSha256 = read(join(committed, 'ratings.sha256'), 'ratings.sha256').toString('utf8').trim();
   const judgmentsDir = join(held, 'judgments');
   const judgments: RatedJudgment[] = [];
   if (!existsSync(judgmentsDir)) issues.push({ path: 'judgments', message: 'is missing' });

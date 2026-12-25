@@ -119,6 +119,19 @@ describe('scoring.feature, the judge calibration (REQ-SCO-22)', () => {
     expect(!result.ok && result.issues[0]?.message).toContain('differs from the recorded SHA-256');
   });
 
+  it("@F4.6 The ratings' digest is of the file's bytes, whether they are given as bytes or as a text", () => {
+    const calibration = input(agreeing(100));
+    const bytes = calibrate({ ...calibration, ratingsText: Buffer.from(String(calibration.ratingsText)) });
+    expect(bytes.ok).toBe(true);
+    // Bytes that are not UTF-8 are hashed as they are: a decoded text would hash otherwise
+    const other = calibrate({ ...calibration, ratingsText: Buffer.from([0x5b, 0xff, 0x5d]) });
+    expect(!other.ok && other.issues[0]?.message).toContain(
+      createHash('sha256')
+        .update(Buffer.from([0x5b, 0xff, 0x5d]))
+        .digest('hex'),
+    );
+  });
+
   it('@F4.6 A sample below 100 pairs fails', () => {
     const record = outcome(calibrate(input(agreeing(98))));
     expect(record.result).toBe('failed');
@@ -288,7 +301,7 @@ describe('scoring.feature, the judge calibration (REQ-SCO-22)', () => {
 
   it('@F4.6 A rating given twice for one item of one run is refused', () => {
     const calibration = input(agreeing(100));
-    const ratings = JSON.parse(calibration.ratingsText) as Rating[];
+    const ratings = JSON.parse(String(calibration.ratingsText)) as Rating[];
     const text = JSON.stringify([...ratings, ratings[0]]);
     const result = calibrate({
       ...calibration,

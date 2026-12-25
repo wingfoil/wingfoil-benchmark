@@ -54,8 +54,8 @@ export interface RatedJudgment {
 /** What `calibrate` is given. */
 export interface CalibrationInput {
   readonly judgeVersion: string;
-  /** The text of `ratings.json`, as read, so that its SHA-256 is checked against the recorded one. */
-  readonly ratingsText: string;
+  /** `ratings.json` as read (its bytes, from a file), so that its SHA-256 is checked against the recorded one. */
+  readonly ratingsText: string | Uint8Array;
   readonly recordedSha256: string;
   readonly judgments: readonly RatedJudgment[];
 }
@@ -104,8 +104,8 @@ function ratio(count: number, total: number): number {
   return total === 0 ? 0 : Math.round((count / total) * 10000) / 10000;
 }
 
-function sha256(text: string): string {
-  return createHash('sha256').update(text).digest('hex');
+function sha256(content: string | Uint8Array): string {
+  return createHash('sha256').update(content).digest('hex');
 }
 
 interface Pair {
@@ -172,7 +172,11 @@ export function calibrate(input: CalibrationInput): Result<CalibrationResult> {
   }
   let parsedJson: unknown;
   try {
-    parsedJson = JSON.parse(input.ratingsText);
+    parsedJson = JSON.parse(
+      typeof input.ratingsText === 'string'
+        ? input.ratingsText
+        : Buffer.from(input.ratingsText).toString('utf8'),
+    );
   } catch {
     return fail([{ path: 'ratings.json', message: 'is not a JSON file' }]);
   }
