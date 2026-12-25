@@ -675,6 +675,8 @@ const joinSchema = pinsSchema.extend({
   agent: z.object({ effort: z.record(z.string(), z.string()).optional() }).optional(),
   arm_digests: z.record(z.string(), z.string()).optional(),
   harnesses: z.record(z.string(), z.unknown()).optional(),
+  // The judge is part of the campaign's identity (REQ-FMT-15): its version and models key the group
+  judge: judgeSchema.optional(),
 });
 
 /**
@@ -690,6 +692,8 @@ export interface JoinPins {
   readonly armDigest: string;
   readonly harness: string;
   readonly effort: string;
+  /** The judge the campaign pins (REQ-FMT-15): version, the panel's models sorted, third model; empty for none. */
+  readonly judge: string;
 }
 
 /**
@@ -718,14 +722,27 @@ function pinsOf(run: ScoredRun, spec: z.output<typeof joinSchema>): Result<JoinP
     armDigest,
     harness,
     effort,
+    judge:
+      spec.judge === undefined
+        ? ''
+        : [spec.judge.version, ...spec.judge.panel.map((entry) => entry.model).sort(), spec.judge.third.model].join(
+            '\u0001',
+          ),
   });
 }
 
 /** A pin record's key: its fields in order, joined by NUL, which sorts below every character of a name. */
 const pinKey = (pins: JoinPins): string =>
-  [pins.scenario, pins.version, pins.arm, pins.model, pins.armDigest, pins.harness, pins.effort].join(
-    '\u0000',
-  );
+  [
+    pins.scenario,
+    pins.version,
+    pins.arm,
+    pins.model,
+    pins.armDigest,
+    pins.harness,
+    pins.effort,
+    pins.judge,
+  ].join('\u0000');
 
 /** Every run of `executionDirs`, scored and carrying its pin record; every issue of every run that lacks either. */
 function pinnedRunsOf(executionDirs: readonly string[], holdoutRoot?: string): Result<ScoredRun[]> {
