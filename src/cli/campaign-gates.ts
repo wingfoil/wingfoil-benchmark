@@ -88,13 +88,19 @@ export function pastSpendingGate(element: Pick<CampaignElement, 'status'>): bool
   return PAST_SPENDING_GATE.includes(element.status);
 }
 
-/** The statuses of a task or a bug that record no consent to spend: it is not past its `pending → backlog` approval. */
-const NOT_CONSENTED = ['', 'pending', 'draft', 'rejected'];
+/**
+ * The statuses that record the approver's consent to spend (requirements 1.81): a task in backlog, in-progress or
+ * in-review, a bug approved. Any other status (done, approved task, deprecated, fixed, unknown, empty) records none.
+ */
+const CONSENTED: Readonly<Record<string, readonly string[]>> = {
+  task: ['backlog', 'in-progress', 'in-review'],
+  bug: ['approved'],
+};
 
 /**
  * The task or bug `id` (`docs/memory/task/<id>.md` or `docs/memory/bug/<id>.md`) and whether it records the approver's
- * consent to spend (dl-022): its file exists and it is past its `pending → backlog` approval. `undefined` when no such
- * element exists. An id that is not a file name is none.
+ * consent to spend (dl-022): its file exists and its status is one that records consent (an allow list per type).
+ * `undefined` when no such element exists. An id that is not a file name is none.
  */
 export function workElementConsent(
   repoRoot: string,
@@ -106,7 +112,7 @@ export function workElementConsent(
     if (!existsSync(file)) continue;
     const status = frontmatter(readFileSync(file, 'utf8'))?.['status'];
     const text = typeof status === 'string' ? status : '';
-    return { status: text, consent: !NOT_CONSENTED.includes(text) };
+    return { status: text, consent: CONSENTED[type]?.includes(text) ?? false };
   }
   return undefined;
 }
