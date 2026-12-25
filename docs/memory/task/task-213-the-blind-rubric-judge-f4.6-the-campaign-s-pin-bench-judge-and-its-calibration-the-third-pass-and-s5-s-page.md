@@ -2,7 +2,7 @@
 id: task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
 type: task
 title: "The blind rubric judge (F4.6): the campaign's pin, bench judge and its calibration, the third pass and S5's page"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F4.6]
@@ -474,3 +474,15 @@ judge-calibration, s5-format, results, repetitions, test/unit/cli, test/unit/doc
 Not red first / not mutated: the `--dry` gate test (the code was changed before the test), the calibrate bytes test
 (a BOM or invalid UTF-8 file cannot reach `calibrate` through the strict ratings schema, so it is covered at the unit
 level, not by the CLI), and the other new tests have no mutation check except the two above.
+
+### Review round 4 (fix of build step 6)
+
+- **Blocker 1** (N-147 point 8, a sample's consent): `workElementConsent` decides by an allow list per type (task:
+  backlog, in-progress, in-review; bug: approved); done, approved task, deprecated, fixed, unknown and empty record
+  none. Red first: `test/unit/cli/campaign-gates.test.ts` has one test per status and type (7 failed before the
+  fix, all 24 pass after). The doc comment states the new rule. The other points of ruling 8 were checked by the
+  reviewer as built (interventions.private.json, the judgment beside the run, the campaign's consent, the sample key).
+- **Nit 2** (`vendorsOf`): kept as is. Requirements 1.81 says the agent the run's campaign pins, and the code reads
+  that campaign.yaml; an execution pins one agent, so the run's own record cannot differ. The ruling's wording
+  ("what the run records of its agent") is read as 1.81 reads it; no code change.
+- Checks: campaign-gates and judge-readers tests green (39), `lint` and `typecheck` clean. Full suite not re-run.
