@@ -38,6 +38,7 @@ import {
   hxHoldout,
   hxRepository,
 } from '../../support/held-out-fixture.js';
+import { judgeFixture } from '../../support/judge-fixture.js';
 import { repoPath } from '../../support/paths.js';
 import { doubles } from '../../support/runner-doubles.js';
 import { CANCEL, EXECUTION, scoringDocker, storedRun } from '../../support/score-fixture.js';
@@ -249,6 +250,26 @@ async function invocationOf(row: RequirementRow, command: BenchCommand): Promise
     }
     if (command === 'scenario dry-run') return hxDryRun();
     if (command === 'score') return score(true);
+    // REQ-CLI-10 as amended in 1.81: the judge's commands read the hold-out (the items, the stored runs' private copies,
+    // the ratings and the calibration's judgments) and are refused without its path, naming the variable
+    if (command === 'judge') {
+      const fixture = await judgeFixture();
+      return {
+        root: fixture.repo.root,
+        argv: ['judge', fixture.execution, '--allow-spending'],
+        ports: fixture.ports,
+      };
+    }
+    if (command === 'judge calibrate')
+      return {
+        root: tempDir('bench-rows-judge-'),
+        argv: ['judge', 'calibrate', `${HX.id}@${HX.version}`, 'j1'],
+      };
+    if (command === 'judge sample')
+      return {
+        root: tempDir('bench-rows-judge-'),
+        argv: ['judge', 'sample', `${HX.id}@${HX.version}`, 'j1', '--allow-spending'],
+      };
   }
   throw new Error(`no invocation of '${command}' without ${row.variable} (${row.when}): write one here`);
 }
@@ -295,15 +316,7 @@ const WITHOUT_THE_PATH: readonly BenchCommand[] = [
 ];
 
 /** The commands that read no scenario's hold-out at all, or refuse a full hold-out version whatever the path. */
-const OUTSIDE: readonly BenchCommand[] = [
-  'campaign presets',
-  'scenario configure',
-  'images prune',
-  // task-213: `judge` takes the hold-out path as `--holdout` only, and refuses before reading it without consent.
-  'judge',
-  'judge calibrate',
-  'judge sample',
-];
+const OUTSIDE: readonly BenchCommand[] = ['campaign presets', 'scenario configure', 'images prune'];
 
 describe('the commands REQ-CLI-10 runs without the hold-out path, for a full hold-out version', () => {
   it('campaign estimate reads the card alone: it is not refused for the missing path (round 1, nit a)', async () => {

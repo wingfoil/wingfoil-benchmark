@@ -4,9 +4,10 @@ import { join } from 'node:path';
 import { canonicalJson, JUDGE_VERSION, judgePinIssues } from '../core/index.js';
 import type { Issue } from '../core/index.js';
 
-import { judgeRuns, keepStopped, listDry, spendingIssues } from './judge-shared.js';
+import { holdoutIssue, judgeRuns, keepStopped, listDry, spendingIssues } from './judge-shared.js';
 import type { JudgeClients, JudgedRun } from './judge-shared.js';
-import { HOLDOUT_OPTION } from './scenario.js';
+import { variableValue } from './preflight.js';
+import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
 import { EXIT, report, SPENDING_FLAG, USAGE } from './shared.js';
 import type { Io } from './shared.js';
 import type { JudgePorts } from './judge.js';
@@ -126,10 +127,13 @@ export async function sampleCommand(
       index += 1;
     } else bad = true;
   }
-  if (bad || holdout === undefined || scenario === undefined || judgeVersion === undefined) {
+  if (bad || scenario === undefined || judgeVersion === undefined) {
     io.stderr(USAGE);
     return EXIT.usage;
   }
+  // The hold-out is the option's, or the variable's as for the other commands that read it (REQ-CLI-10)
+  holdout ??= variableValue(HOLDOUT_VARIABLE);
+  if (holdout === undefined) return report([holdoutIssue('judge sample')], io);
   const unflagged = spendingIssues('judge sample', { allowSpending, dry });
   if (unflagged.length > 0) return report(unflagged, io);
   if (ports.sample === undefined) {

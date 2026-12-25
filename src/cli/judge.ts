@@ -7,7 +7,7 @@ import { calibrate, calibrationDirOf, heldCalibrationDir, writeJudgment } from '
 import type { CalibrationJudgment, PinnedJudge, RatedJudgment } from '../scoring/index.js';
 
 import { gateIssues } from './judge-gate.js';
-import { judgeRuns, keepStopped, listDry, spendingIssues } from './judge-shared.js';
+import { holdoutIssue, judgeRuns, keepStopped, listDry, spendingIssues } from './judge-shared.js';
 import type { JudgeClients, JudgedRun } from './judge-shared.js';
 import { sampleCommand } from './judge-sample.js';
 import type { SampleClients, SamplePlan } from './judge-sample.js';
@@ -205,14 +205,12 @@ function calibrateCommand(argv: readonly string[], io: Io, root: string): number
   const option = rest[0] === HOLDOUT_OPTION && rest.length === 2 ? rest[1] : undefined;
   const holdout = rest.length === 0 ? variableValue(HOLDOUT_VARIABLE) : option;
   // The version names a directory: a path never fits it.
-  if (match === null || judgeVersion === undefined || !JUDGE_VERSION.test(judgeVersion)) {
+  const malformed = rest.length !== 0 && option === undefined;
+  if (match === null || judgeVersion === undefined || !JUDGE_VERSION.test(judgeVersion) || malformed) {
     io.stderr(USAGE);
     return EXIT.usage;
   }
-  if (holdout === undefined) {
-    io.stderr(USAGE);
-    return EXIT.usage;
-  }
+  if (holdout === undefined) return report([holdoutIssue('judge calibrate')], io);
   const held = join(heldCalibrationDir(holdout, match[1] as string, match[2] as string), judgeVersion);
   const committed = join(calibrationDirOf(root, match[1] as string, match[2] as string), judgeVersion);
   const issues: Issue[] = [];

@@ -6,6 +6,7 @@ import type { Issue, JudgedItem } from '../core/index.js';
 import { inputOf, judgeRun } from '../scoring/index.js';
 import type { AskedQuestion, Judgment, JudgeClient, JudgedFile } from '../scoring/index.js';
 
+import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
 import { EXIT, report, SPENDING_FLAG } from './shared.js';
 import type { Io } from './shared.js';
 
@@ -63,6 +64,14 @@ export function spendingIssues(
           message: `${plan.element} records no spending consent: its spending gate (pending → approved) must pass first`,
         },
       ];
+}
+
+/** The refusal of a judge command that reads the hold-out when neither its option nor the variable gives the path. */
+export function holdoutIssue(command: string): Issue {
+  return {
+    path: HOLDOUT_VARIABLE,
+    message: `is not set, and no ${HOLDOUT_OPTION} is given: ${command} reads the hold-out (REQ-CLI-10)`,
+  };
 }
 
 /** `--dry`: what each run to judge would be sent and the most calls it makes; nothing is called. */
