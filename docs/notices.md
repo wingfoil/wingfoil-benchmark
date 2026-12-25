@@ -12,6 +12,75 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:closed -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page -->
+### N-149 · 2026-12-25 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+
+- **Status:** closed 2026-12-25T12:22:17Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2026-12-25T10:24:24Z
+- **Line:** trunk
+- **Element:** trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+- **Reason:** work-item.approve@task:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page waits for the approver
+- **Ready:** yes
+- **Head:** 9904123f
+- **Evidence:** run task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/review/6 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-149 --reason 'Approved work-item.approve@task:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page at 9904123f: run task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/review/6 completed'`
+
+<!-- key:budget-trunk-2026-W52 -->
+### N-148 · 2026-12-25 · trunk:runner
+
+- **Status:** closed 2026-12-25T09:49:03Z — the budget allows the line again
+- **Kind:** budget
+- **Opened:** 2026-12-25T07:43:57Z
+- **Line:** trunk
+- **Element:** trunk:runner
+- **Reason:** the weekly token budget is spent (32201532 of 30000000 weighted tokens, 2026-W52)
+- **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget: for this machine only in the runner home's config/runner.local.yaml (it overrides config/runner.yaml, no governance-evolution, read at the next run), or for every machine in config/runner.yaml (governance-evolution, on the trunk)`
+
+<!-- key:halt-trunk-rejected-task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page -->
+### N-147 · 2026-12-24 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+
+- **Status:** closed 2026-12-25T06:57:23Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-24T17:15:13Z
+- **Line:** trunk
+- **Element:** trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+- **Reason:** trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page rejected 2 times in review: rule it first (npx wingfoil memory history task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:decision-trunk-task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/start/3 -->
+### N-146 · 2026-12-24 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+
+- **Status:** closed 2026-12-24T15:56:32Z — approved by the approver: Approved, as ruled in the notes of task-213 (commit 3c3ca883): oracle.judged_file is added now with the refusals of requirements 1.75; the judged file is rebuilt from the stored patches with rebuildSnapshots, setupAddedPaths and isStripped, a symbolic link reads as absent; the run also records the text of the question the answers file replied to, redacted in the public copy; then the default readers, the S5 page and pre-review, in this task.
+- **Kind:** decision
+- **Opened:** 2026-12-24T11:52:15Z
+- **Line:** trunk
+- **Element:** trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+- **Reason:** decision (run task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/start/3): Should this task add `oracle.judged_file` to the card schema (with requirements 1.75's refusals) and have the default readers rebuild a stored run's judged file from its stored patches in a scratch directory (REQ-RUN-21's stripping), with no change to what a run stores, or should the judged file come another way (for example stored when a run ends)?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-146 --reason "<ruling>" [--reject]`
+
+<!-- key:halt-trunk-rejected-task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page -->
+### N-145 · 2026-12-24 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+
+- **Status:** closed 2026-12-24T11:41:13Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2026-12-24T10:51:24Z
+- **Line:** trunk
+- **Element:** trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+- **Reason:** trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page rejected 2 times in review: rule it first (npx wingfoil memory history task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:decision-trunk-task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/build/1 -->
+### N-144 · 2026-12-24 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+
+- **Status:** closed 2026-12-24T08:56:01Z — rejected by the approver: No split: the delivered part stands and the build goes on in this task, on this branch; the first step used about 10 of its 90 minutes. The calibration sample is judged by a command of its own, bench judge sample; bench judge still refuses an uncalibrated version. Follow the ruling on N-144 in the task notes (commit 66c5959e), its three points as written.
+- **Kind:** decision
+- **Opened:** 2026-12-24T08:08:34Z
+- **Line:** trunk
+- **Element:** trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
+- **Reason:** decision (run task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page/build/1): Approve closing this build step on the delivered part (judge pin, judge module, calibration record, `bench judge` and `bench judge calibrate` with injected clients), with the default stored-run reader, the calibration gate in `campaign validate` and `score`, S5's page, the doc amendments and the checks filed as a follow-up task, and rule how a calibration sample is judged given that the gate refuses an uncalibrated version?
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-144 --reason "<ruling>" [--reject]`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order -->
 ### N-143 · 2026-12-24 · trunk:task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order
 
