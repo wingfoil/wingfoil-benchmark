@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:budget-trunk-2026-W52 -->
 ### N-148 · 2026-12-25 · trunk:runner
 
-- **Status:** open
+- **Status:** closed 2026-12-25T09:49:03Z — the budget allows the line again
 - **Kind:** budget
 - **Opened:** 2026-12-25T07:43:57Z
 - **Line:** trunk
 - **Element:** trunk:runner
 - **Reason:** the weekly token budget is spent (32201532 of 30000000 weighted tokens, 2026-W52)
 - **Unblock:** `wait for the next week, or raise lines.trunk.weekly_token_budget: for this machine only in the runner home's config/runner.local.yaml (it overrides config/runner.yaml, no governance-evolution, read at the next run), or for every machine in config/runner.yaml (governance-evolution, on the trunk)`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page -->
 ### N-147 · 2026-12-24 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
