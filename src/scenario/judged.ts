@@ -75,6 +75,12 @@ function judgedFileIssues(card: CardFile): Issue[] {
       : [];
   }
   const segments = file.split(/[\\/]/).filter((segment) => segment !== '' && segment !== '.');
+  const refused = (message: string): Issue[] => [{ path: 'oracle.judged_file', message }];
+  if (segments.length === 0) return refused('must name a file of the workspace, not the workspace itself');
+  if (/[\\/]$/.test(file)) return refused('must name a file, not a folder: it does not end in a separator');
+  if (segments.includes('.git')) {
+    return refused("is inside '.git', which is the repository's own and never the agent's answer");
+  }
   const reserved =
     segments.find((segment) => RESERVED_ANYWHERE.includes(segment)) ??
     (RESERVED_AT_ROOT.includes(segments[0] ?? '') ? segments[0] : undefined);

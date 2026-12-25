@@ -179,9 +179,14 @@ describe('scenarios.feature, the oracle items and the answers file (task-211, RE
       'oracle.judged_file: is not declared: a judged card names the one file the scenario asks for',
     ]);
     const bad: [string, string][] = [
-      ['/etc/answer.md', 'must be a relative path inside the scenario directory'],
-      ['../answer.md', 'must be a relative path inside the scenario directory'],
-      ['out/../../answer.md', 'must be a relative path inside the scenario directory'],
+      ['/etc/answer.md', 'must be a relative path inside the workspace'],
+      ['../answer.md', 'must be a relative path inside the workspace'],
+      ['out/../../answer.md', 'must be a relative path inside the workspace'],
+      // A file, not the workspace itself, a folder or the repository's own records
+      ['.', 'must name a file of the workspace, not the workspace itself'],
+      ['./', 'must name a file of the workspace, not the workspace itself'],
+      ['out/', 'must name a file, not a folder: it does not end in a separator'],
+      ['.git/config', "is inside '.git', which is the repository's own and never the agent's answer"],
       ['out/CLAUDE.md', "has the reserved name 'CLAUDE.md', which a run's setup reserves"],
       ['.claude/answer.md', "has the reserved name '.claude', which a run's setup reserves"],
       ['PROJECT_RULES.md', "has the reserved name 'PROJECT_RULES.md', which a run's setup reserves"],

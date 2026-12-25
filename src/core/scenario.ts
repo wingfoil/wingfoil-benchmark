@@ -30,6 +30,14 @@ const relativePath = z
     message: 'must be a relative path inside the scenario directory',
   });
 
+/** A path relative to the agent's workspace that cannot leave it (`oracle.judged_file`, REQ-FMT-15 as amended in 1.75). */
+const workspacePath = z
+  .string()
+  .min(1)
+  .refine((path) => !isAbsolute(path) && !path.split(/[\\/]/).includes('..'), {
+    message: 'must be a relative path inside the workspace',
+  });
+
 /** A list whose entries are all different. */
 function uniqueList<T extends z.ZodType>(item: T) {
   return z.array(item).refine((list) => new Set(list).size === list.length, 'must not contain duplicates');
@@ -463,7 +471,7 @@ export const scenarioSchema = z.strictObject({
     // Declared only by a full hold-out version (REQ-FMT-15): read here so that the loader names the field it refuses.
     expected: z.array(expectedItem).optional(),
     ambiguities: z.array(ambiguityItem).optional(),
-    judged_file: relativePath.optional(),
+    judged_file: workspacePath.optional(),
   }),
   answers: answersRef.optional(),
   // A `scenario.yaml` with `holdout: full` is a card ({@link cardSchema}), which the loader reads instead of this.
@@ -531,7 +539,7 @@ export const cardSchema = z.strictObject({
     expected: z.array(expectedItem).optional(),
     ambiguities: z.array(ambiguityItem).optional(),
     // REQ-FMT-15 as amended in 1.75: the one file of a run's workspace the judge reads, the same for every arm.
-    judged_file: relativePath.optional(),
+    judged_file: workspacePath.optional(),
   }),
   answers: answersRef.optional(),
   holdout: z.literal('full'),
