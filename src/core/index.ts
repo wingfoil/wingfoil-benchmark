@@ -5,6 +5,7 @@ export type { HeldOutMark } from './private-copy.js';
 export type { TestCall } from './js-source.js';
 export type { Issue, Result } from './result.js';
 export {
+  answersFileSchema,
   CATEGORIES,
   cardSchema,
   checkFileSchema,
@@ -22,6 +23,8 @@ export {
   testsDecision,
 } from './scenario.js';
 export type {
+  Answers,
+  JudgedItem,
   AstCheck,
   Configuration,
   AstRule,
@@ -70,6 +73,9 @@ export {
   EFFORT_LEVELS,
   effortRefusal,
   harnessCoverage,
+  JUDGE_VERSION,
+  judgePinIssues,
+  judgeSchema,
   REGISTRY_PACKAGES,
   registryPinIssues,
   RELEASED_VERSION,
@@ -119,6 +125,8 @@ export {
 } from './ports/process.js';
 export type { ProcessPort, ProcessResult } from './ports/process.js';
 export {
+  answerFromFile,
+  answersPolicyIssue,
   approverPolicy,
   approverPolicyVersions,
   awaitsApprover,
@@ -127,7 +135,7 @@ export {
   replyFor,
   verdictPolicyIssue,
 } from './approver.js';
-export type { ApproverPolicy, InterventionKind } from './approver.js';
+export type { AnswerFromFile, ApproverPolicy, InterventionKind } from './approver.js';
 export { configuringProfileSchema } from './configuring.js';
 export type { ConfiguringProfile } from './configuring.js';
 export { CONFIGURED_OUTCOMES, configuredRecordSchema, configuredRecordsSchema } from './configured.js';

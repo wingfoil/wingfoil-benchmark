@@ -309,3 +309,289 @@ Feature: Scoring runs with defined, reproducible metrics
     Given held-out runs and the hold-out path
     When the cost by component is written
     Then the file holds no workspace path
+
+  # task-211 (requirements 1.73, REQ-SCO-21): M-A1 to M-A3 from a stored judgment, on the fixture HX with an invented
+  # items file and judgments; scoring reads judgment.json and calls no judge
+  @F6.5
+  Scenario: The same judgment scores to the same score.json, with the settled figures and M-A3
+    Given a run of a full hold-out version with two expected requirements and two ambiguities, a stored judgment settling one of each, and interventions two of which carry answers-file entry ids
+    When the run is scored twice
+    Then M-A1 is one of two and M-A2 is one of two, each with its count of unsettled items, M-A3 is two, the two scores are the same bytes, and no verdict by item, no reason and no item's text is in them
+
+  @F6.5
+  Scenario: An unsettled item counts as not covered and shows its count beside the ratio
+    Given a stored judgment that leaves one requirement and one ambiguity unsettled
+    When the run is scored
+    Then those items count as not covered and not flagged, and the unsettled count is stored beside each ratio
+
+  @F6.5
+  Scenario: Each judge's own figures are stored apart, and an unanswered item lowers that judge's only
+    Given a stored judgment in which one judge gave no verdict for a requirement and the judges differ on an ambiguity, both settled by the third pass
+    When the run is scored
+    Then the settled figures follow the third pass, and each judge has its own M-A1 and M-A2 counts and ratios, the unanswered item lowering that judge's figures only and shown with its count
+
+  @F6.5
+  Scenario: A run without a judgment is not judged, never zero, and still counts its questions
+    Given a run of a full hold-out version with items and no judgment
+    When the run is scored
+    Then M-A1 and M-A2 are "not judged" and M-A3 counts the questions put to the approver
+
+  @F6.5
+  Scenario: The newest judgment is the one read, and the first stays
+    Given a run with a judgment and a second one with the next number
+    When the run is scored
+    Then the figures are the second judgment's and the first file is kept
+
+  @F6.5 @error
+  Scenario: A malformed judgment is refused, naming the file, and writes no score
+    Given a run whose newest judgment is not a judgment
+    When the run is scored
+    Then scoring fails naming the file and no score.json is written
+
+  @F6.5
+  Scenario: A scenario that declares no item scores as before, with no M-A key
+    Given the full hold-out version HX as it was before the items
+    When a run of it is scored
+    Then its score.json holds no M-A figure
+
+  @F4.6
+  Scenario: Two judges that agree settle every item with no third pass
+    Given two scripted fake judges that give every item the same verdict
+    When the judgment of a run is made
+    Then every item is settled on that verdict, no item is disputed and the third model is not called
+
+  @F4.6
+  Scenario: A disagreement goes to the third pass, which sees neither verdict
+    Given two scripted fake judges that differ on one item
+    When the judgment of a run is made
+    Then the third model is called once, for that item only, with neither judge's verdict or reason
+    And the item is settled on the third model's verdict
+
+  @F4.6
+  Scenario: A failing third pass leaves the item unsettled and not covered
+    Given two scripted fake judges that differ on one item and a third model whose call fails twice
+    When the judgment of a run is made
+    Then the item is "unsettled" and counted in the unsettled count
+
+  @F4.6
+  Scenario: A judge call that fails twice leaves its items unanswered and sends them to the third pass
+    Given a scripted fake judge whose call fails twice
+    When the judgment of a run is made
+    Then each of its items is "unanswered" and goes to the third pass
+
+  @F4.6
+  Scenario: One failed call that succeeds on the repeat leaves no item unanswered
+    Given a scripted fake judge whose first call fails and whose repeat succeeds
+    When the judgment of a run is made
+    Then no item is "unanswered" and the third model is not called
+
+  @F4.6
+  Scenario: An item a judge returns no verdict for is asked again, then recorded unanswered
+    Given a scripted fake judge that leaves one item without a verdict twice
+    When the judgment of a run is made
+    Then the repeat asks for that item only and the item is "unanswered" for that judge
+
+  @F4.6
+  Scenario: A leaked name is marked, not dropped
+    Given a judged file that names a harness of the leak scan
+    When the judgment of a run is made
+    Then the judgment records the name as leaked and the verdicts still count
+
+  @F4.6
+  Scenario: Of a run the judge reads only the judged file and the counted questions
+    Given a run with a judged file and a question the agent asked
+    When the judgment of a run is made
+    Then a request holds the items, the judged file and, for a counting ambiguity, the question and its reply, and nothing else
+
+  @F4.6
+  Scenario: An item with no input is settled not covered or not flagged with no call to a judge for it
+    Given a run whose judged file is absent and a question the agent asked
+    When the judgment of a run is made
+    Then the judges are asked about the counting ambiguity alone, and every other item is settled with no call and no refusal
+
+  @F4.6
+  Scenario: A run with no item that has an input makes no call, and the judgment is stored all the same
+    Given a run whose judged file is stripped and no question asked
+    When the judgment of a run is made
+    Then no judge is called and the judgment holds the file's state, the judges' models, a usage of zero and no leaked mark
+
+  @F4.6
+  Scenario: A second judgment keeps the first
+    Given a run that has a judgment
+    When a second judgment is stored
+    Then it is a new numbered file and the first one is unchanged
+
+  @F4.6
+  Scenario: A call stops at the ceiling and leaves what it has not asked unanswered
+    Given a judgment whose ceiling is already spent
+    When the judgment of a run is made
+    Then no judge is called, the judgment says it stopped at the ceiling and its items are "unanswered"
+
+  @F4.6
+  Scenario: A sample at or above every threshold passes and records counts, ratios and ids only
+    Given the approver's ratings of 100 pairs and the sample's judgments that agree with them
+    When the calibration is computed
+    Then its result is "passed" and holds counts, ratios and ids, with no item text, reason or verdict by item
+
+  @F4.6 @error
+  Scenario: A ratings file edited after its digest was recorded is refused
+    Given a ratings file whose SHA-256 differs from the recorded one
+    When the calibration is computed
+    Then it is refused, naming both digests
+
+  @F4.6
+  Scenario: A sample below 100 pairs fails
+    Given a sample of 98 pairs
+    When the calibration is computed
+    Then its result is "failed" on "pairs"
+
+  @F4.6
+  Scenario: A sample with fewer than 15 pairs on a side fails
+    Given a sample whose approver rated yes on 10 pairs of 100
+    When the calibration is computed
+    Then its result is "failed" on "sides"
+
+  @F4.6
+  Scenario: A settled agreement below 0.85 fails, alone
+    Given a sample whose settled verdict differs from the approver on 16 pairs of 100
+    When the calibration is computed
+    Then its result is "failed" on "settled_agreement" and not on "judge_agreement"
+
+  @F4.6
+  Scenario: A kappa below 0.60 fails even when the agreement holds
+    Given a sample whose settled verdict is yes on every pair, 85 of them rated yes
+    When the calibration is computed
+    Then its result is "failed" on "kappa" and not on "settled_agreement"
+
+  @F4.6
+  Scenario: A judge whose own agreement is below 0.80 fails
+    Given a sample on which one judge differs from the approver on 21 pairs of 100
+    When the calibration is computed
+    Then its result is "failed" on "judge_agreement" and not on "settled_agreement"
+
+  @F4.6
+  Scenario: An item kind below its threshold fails although the whole sample holds
+    Given a sample whose settled agreement is 0.85 overall and 0.70 on the ambiguities
+    When the calibration is computed
+    Then its result is "failed" on "settled_agreement_by_kind"
+
+  @F4.6
+  Scenario: A pair a judge left unanswered is a disagreement in its agreement and stays in the denominator
+    Given a sample in which one judge left 10 pairs unanswered
+    When the calibration is computed
+    Then that judge's agreement is 0.9, the other's is 1 and the pairs are 100
+
+  @F4.6
+  Scenario: An unsettled item takes the not covered or not flagged value and stays in the pairs
+    Given a sample with two unsettled items rated yes
+    When the calibration is computed
+    Then the pairs are 100 and the settled agreement is below 1
+
+  @F4.6
+  Scenario: An item with no input is not rated and is in no pair
+    Given a sample in which one item had no input
+    When the calibration is computed
+    Then the pairs are 99
+
+  @F4.6 @error
+  Scenario: A rating of an item no judgment holds is refused
+    Given ratings of a run the sample's judgments do not hold
+    When the calibration is computed
+    Then it is refused, naming the run
+
+  @F4.6
+  Scenario: calibrate computes the record from the stored files and calls no judge
+    Given the held-out ratings and judgments of a sample and the recorded digest of the ratings
+    When the maintainer runs "bench judge calibrate"
+    Then "result.json" is written beside the digest, holding counts and ratios only, and no judge is called
+
+  @F4.6 @error
+  Scenario: calibrate refuses ratings edited after the digest was recorded and writes nothing
+    Given ratings whose SHA-256 differs from the recorded one
+    When the maintainer runs "bench judge calibrate"
+    Then it is refused naming the digests and no "result.json" is written
+
+  # The gate compares the models too (REQ-SCO-22 as amended in task-213)
+  @F4.6
+  Scenario: A version with a passed result and the sample’s models is calibrated
+    Given a judge version with a passed "result.json" and a "sample.yaml" holding the campaign's models
+    When the calibration gate is read
+    Then the judge is calibrated
+
+  @F4.6 @error
+  Scenario: A version whose result failed is not calibrated
+    Given a judge version whose "result.json" failed
+    When the calibration gate is read
+    Then the judge is not calibrated
+
+  @F4.6 @error
+  Scenario: A same-named version with another model is not calibrated, naming the sample’s models
+    Given a judge version that passed with other models than the campaign's pin
+    When the calibration gate is read
+    Then the judge is not calibrated, the reason names the sample's models and says a change of a model id is a new judge version
+
+  @F4.6 @error
+  Scenario: A version with no record is not calibrated
+    Given a judge version with no "result.json"
+    When the calibration gate is read
+    Then the judge is not calibrated
+
+  @F4.6
+  Scenario: The items sent to the third pass are counted as the disputed ones, beside the settled figures (REQ-RES-13)
+    Given a stored judgment where one item went to the third pass
+    When the maintainer scores the run
+    Then its score holds the disputed count over all the items, beside the settled figures
+
+  @F4.6
+  Scenario: The group's aggregate carries the settled and per-judge figures, the disputed share and the vendor kinship (REQ-RES-13)
+    Given scored runs of a judged scenario and a campaign that pins a judge
+    When the execution is aggregated
+    Then each group holds the settled figures, each judge's own with its unanswered count, the disputed share and the judge of the run's vendor marked, with no item's text
+
+  @F4.6
+  Scenario: A scored run's items never reach what is committed or the site's pages, whose text the fixture holds (REQ-SCO-21, REQ-RES-13)
+    Given a scored run of a judged scenario whose items have text
+    When the aggregate is written and the site is built
+    Then no item's text is in the score, the aggregate or any page
+
+  @F4.6
+  Scenario: The vendor of a run is its agent's, not a guess from its model id (REQ-RES-13)
+    Given runs of a model whose id starts like Anthropic's, made by Claude Code, by Codex, or by an agent the campaign does not record
+    When the execution is aggregated
+    Then a judge shares the run's vendor only when it is the vendor of the agent the campaign pins
+
+  @F4.6 @error
+  Scenario: A judgment whose judge version has no passed calibration is stored as not calibrated (REQ-SCO-22)
+    Given a stored judgment whose judge version has no passed calibration with the pinned models, or whose campaign pins no judge
+    When the maintainer scores the run
+    Then its judged figures are stored as not calibrated, never as values
+
+  @F4.6
+  Scenario: A run with no judgment stays not judged whatever the calibration
+    Given a run with no judgment, in a campaign whose judge version is not calibrated
+    When the maintainer scores the run
+    Then its judged figures are not judged
+
+  @F6.5
+  Scenario: A run held out in full reads its judgment from the private copy, never from its directory
+    Given a run of a scenario held out in full with a judgment in its directory only
+    When the maintainer scores the run
+    Then its judged figures are not judged, since only the private copy is read
+
+  @F6.5
+  Scenario: judgment-10 is newer than judgment-9, by number and not by name
+    Given a run with judgment-9 and judgment-10
+    When the maintainer scores the run
+    Then judgment-10 is read
+
+  @F6.5 @error
+  Scenario: A judgment item of the other list's kind, or repeated, is refused naming the item
+    Given a judgment that holds an item of the other list's kind, or one item twice
+    When the maintainer scores the run
+    Then scoring is refused naming the item and the file
+
+  @F4.6
+  Scenario: The ratings' digest is of the file's bytes, whether they are given as bytes or as a text
+    Given a ratings file whose recorded digest is of its bytes, given as bytes or as a text
+    When the calibration is computed
+    Then the digest is checked against the bytes, never against a decoded text

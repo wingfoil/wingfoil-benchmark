@@ -23,6 +23,8 @@ import type {
 } from '../core/index.js';
 import type { MachineProbes, RunnerOptions, RunPins } from '../runner/index.js';
 
+import type { JudgePorts } from './judge.js';
+
 import {
   CODEX_AUTH_VARIABLE,
   codexAuthFile,
@@ -61,6 +63,8 @@ export interface Ports {
   readonly machineProbes?: MachineProbes;
   /** Tells the approver of a campaign's events (dl-037 F); `notify-send`, else the log, when not given. */
   readonly notify?: (text: string) => void;
+  /** `bench judge`'s ports (REQ-CLI-15, task-213): the reading of an execution and the judge clients; none when not given. */
+  readonly judge?: Partial<JudgePorts>;
 }
 
 /** The command line's usage, printed on `--help` and on a usage error. */
@@ -74,6 +78,9 @@ export const USAGE =
   '       bench scenario dry-run <id>@<version> --arm <arm> [--model <id>] [--profile <file>] [--holdout <path>] [--allow-spending]\n' +
   '       bench scenario configure <id>@<version> --arm <harness> [--allow-spending] [--replace]\n' +
   '       bench score <campaign-id>/<n>|dry-runs/<n> [--final] [--holdout <path>] [--join <campaign-id>/<n>]…\n' +
+  '       bench judge <campaign-id>/<n> [--holdout <path>] [--allow-spending] [--dry]\n' +
+  '       bench judge calibrate <id>@<version> <judge-version> --holdout <path>\n' +
+  '       bench judge sample <id>@<version> <judge-version> --holdout <path> [--allow-spending] [--dry]\n' +
   '       bench run show <run> [--full]\n' +
   '       bench run compare <run> <run>\n' +
   '       bench finding <campaign-id>/<n> --scenario <id>@<version> --metric <metric> --arms <arm>,… --as bug|decision-log\n' +

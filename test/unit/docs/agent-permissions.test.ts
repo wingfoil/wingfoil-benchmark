@@ -1,10 +1,15 @@
 // task-206 — the agents' shared permissions (dl-048, C). The tracked .claude/settings.json holds the common base for
 // the software projects (the approver's coordination keeps it; 100 rules on 2026-12-21) and this repository's extras;
-// .claude/settings.local.json holds only this machine's paths. The headless launches of the runner load the file too,
-// where an `ask` is a refusal.
+// .claude/settings.local.json holds only this machine's paths. The file is the sessions': since runner-1.2.31 a launch
+// passes --setting-sources user and reads none of it (task-216, dl-049), so what it denies is denied again, where the
+// runner's own lists leave it open, by permissions.deny in config/runner.yaml or, for the verbs of USER_LEVEL, by the
+// approver's user settings.
 import { existsSync, readFileSync } from 'node:fs';
 
+import { pathToFileURL } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 
 import { repoPath } from '../../support/paths.js';
 
@@ -115,5 +120,118 @@ describe("the agents' shared permissions (task-206, dl-048)", () => {
     // Paths of this machine (the hold-out, the home) go into the git-ignored .claude/settings.local.json.
     expect(readFileSync(file, 'utf8')).not.toMatch(/\/home\/|~\/|\/Users\//);
     expect(settings.env ?? {}, 'env').toEqual({});
+  });
+});
+
+type LaunchArgs = (access: {
+  command: string;
+  role: string;
+  cli: string[];
+  scripts: Record<string, string[]>;
+  extra: string[];
+  deny: string[];
+}) => string[];
+
+/** The settings' denials that only the approver's user settings hold for a launch, until the runner denies them. */
+const USER_LEVEL = CLI.filter((form) => form.startsWith('npm run')).flatMap((form) =>
+  ['memory deprecate', 'memory amend', 'workflow rekey'].map((verb) => `Bash(${form} ${verb} *)`),
+);
+
+/** Whether a Bash rule of Claude Code matches a command: `<words>:*` a prefix, `*` a wildcard, else the exact text. */
+function matchesBash(rule: string, command: string): boolean {
+  const text = /^Bash\((.*)\)$/s.exec(rule)?.[1];
+  if (text === undefined) return false;
+  if (text.endsWith(':*')) {
+    const words = text.slice(0, -2);
+    return command === words || command.startsWith(words.endsWith('/') ? words : `${words} `);
+  }
+  const pattern = text.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+  return new RegExp(`^${pattern}$`, 's').test(command);
+}
+
+/** The words of a Bash rule, with a trailing `:*` written as ` *`, or `/*` after a folder. */
+const wordsOf = (rule: string) =>
+  (/^Bash\((.*)\)$/s.exec(rule)?.[1] ?? '').replace(/\/:\*$/, '/*').replace(/:\*$/, ' *');
+
+/** Whether some command may match both rules: the text before the first wildcard of one starts the other's. */
+function mayOverlap(rule: string, other: string): boolean {
+  const [a, b] = [rule, other].map((r) => `${wordsOf(r)} `.replace(/\*.*$/s, '')) as [string, string];
+  return a.startsWith(b) || b.startsWith(a);
+}
+
+/** Commands a Bash rule matches: its last wildcard as nothing, as more letters and as more words. */
+function examples(rule: string): string[] {
+  const text = wordsOf(rule);
+  const body = text.replace(/\*$/, '');
+  const ends = body === text ? [''] : ['', 'x', ' x'];
+  return ends.map((end) => (body.replaceAll('*', 'x') + end).replace(/ +/g, ' ').trim());
+}
+
+/** Whether a denial of the settings may leave a launch something open; in doubt, it does. */
+function leavesOpen(rule: string, allowed: string[], denied: string[]): boolean {
+  if (!rule.startsWith('Bash(')) {
+    // A file rule: the runner allows Edit, Write and Read everywhere, so it needs its own denial, by absolute path too
+    // (a rule without a leading slash is read from the folder of the launch).
+    const [, tool, path] = /^(\w+)\((?:\*\*\/)?(.*)\)$/.exec(rule) ?? [];
+    return !denied.includes(`${tool}(//**/${path})`);
+  }
+  if (!allowed.some((other) => other.startsWith('Bash(') && mayOverlap(rule, other))) return false;
+  return examples(rule).some((command) => !denied.some((other) => matchesBash(other, command)));
+}
+
+describe('what the settings deny a session is denied to a launched agent too (task-216, dl-049)', async () => {
+  const runner = parse(readFileSync(repoPath('config', 'runner.yaml'), 'utf8')) as {
+    permissions?: { extra?: string[]; extra_by_role?: Record<string, string[]>; deny?: string[] };
+  };
+  const pkg = JSON.parse(readFileSync(repoPath('package.json'), 'utf8')) as {
+    scripts: Record<string, string>;
+  };
+  const lib = (await import(pathToFileURL(repoPath('scripts', 'runner', 'lib.mjs')).href)) as {
+    permissionArgs: LaunchArgs;
+    cliScripts: (pkg: { scripts: Record<string, string> }) => Record<string, string[]>;
+  };
+
+  it.each(['developer', 'reviewer'])('leaves a %s nothing open but the listed user-level denials', (role) => {
+    const args = lib.permissionArgs({
+      command: 'claude',
+      role,
+      cli: ['npx', '--no-install', 'wingfoil'],
+      scripts: lib.cliScripts(pkg), // as run.mjs does: the scripts that run the CLI, by their words
+      extra: [...(runner.permissions?.extra ?? []), ...(runner.permissions?.extra_by_role?.[role] ?? [])],
+      deny: runner.permissions?.deny ?? [],
+    });
+    const at = args.indexOf('--disallowedTools');
+    const [allowed, denied] = [args.slice(1, at), args.slice(at + 1)];
+    const open = deny.filter((rule) => leavesOpen(rule, allowed, denied));
+    expect(open.filter((rule) => !USER_LEVEL.includes(rule))).toEqual([]);
+  });
+
+  it('tells a rule that matches a command from one that does not', () => {
+    expect(matchesBash('Bash(npm run:*)', 'npm run publish')).toBe(true);
+    expect(matchesBash('Bash(npm run:*)', 'npm runner')).toBe(false);
+    expect(matchesBash('Bash(git diff * --no-index*)', 'git diff --stat --no-index a b')).toBe(true);
+    expect(matchesBash('Bash(git diff --no-index*)', 'git diff --stat')).toBe(false);
+  });
+
+  it.each([
+    ['Bash(git commit:*)', true],
+    ['Bash(git c*)', true],
+    ['Bash(git commit --no-verify*)', true],
+    ['Bash(git * --no-verify*)', true],
+    ['Bash(*--no-verify*)', true],
+    ['Bash(node scripts/checks/governance-valid.mjs*)', true],
+    ['Bash(git push *)', false], // the runner denies it
+    ['Bash(gh release create *)', false], // no allow reaches it
+    ['WebFetch', true],
+    ['Edit(docs/memory/**)', true],
+  ])('judges %s: open %s', (rule, open) => {
+    const allowed = [
+      'Bash(git commit:*)',
+      'Bash(npm run:*)',
+      'Bash(node scripts/checks/:*)',
+      'Edit',
+      'WebFetch',
+    ];
+    expect(leavesOpen(rule, allowed, ['Bash(git push:*)'])).toBe(open);
   });
 });

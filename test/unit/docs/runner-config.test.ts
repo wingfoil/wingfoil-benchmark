@@ -54,6 +54,8 @@ type RunnerConfig = {
   permissions?: {
     extra?: string[];
     extra_by_role?: Record<string, string[]>;
+    deny?: string[];
+    deny_by_role?: unknown;
     sources_read_only?: unknown;
     read_deny?: unknown;
   };
@@ -61,6 +63,8 @@ type RunnerConfig = {
     stop_on?: string;
     on_halt?: string;
     on_failure?: string;
+    on_approver?: string;
+    on_line_notice?: string;
     ignore_notices?: string[];
     max_parallel?: unknown;
     max_hours?: unknown;
@@ -96,8 +100,8 @@ const workflows = new Map(
 
 /** The workflows the runner must never launch: those that spend (campaign-cycle) or that the release owns. */
 const OWNED = new Set(['campaign-cycle', 'release']);
-/** runner-1.2.30's manifest digest, as dl-048 approved it and its tag publishes it. */
-const RUNNER_DIGEST = 'sha256:771c425b95483dabce44bb4d8d86c7268219d91366d97623cfeb339120dcd18a';
+/** runner-1.2.31's manifest digest, as dl-049 approved it and its tag publishes it. */
+const RUNNER_DIGEST = 'sha256:b4a4edcb73c8699b827356abf7c1b18ff65f07dbbbc46ce53f6ba8ed8143a727';
 /** The CI the review and the integration wait for (task-205, dl-047 C): the workflow of .github/workflows/ci.yml. */
 const CI_WAIT = { workflows: ['ci'], timeout_minutes: 40 };
 
@@ -200,6 +204,12 @@ describe('the runner launches only what spends nothing and the release does not 
       'Bash(node --test:*)',
       'Bash(node scripts/checks/:*)',
       'Bash(bash scripts/pre-review.sh:*)', // bug-071, task-208
+      // What a launched agent took from .claude/settings.json until 1.2.31 (task-216, dl-049).
+      'Bash(npx --no-install prettier:*)',
+      'Bash(npx --no-install tsc:*)',
+      'Bash(nice -n 19 npx --no-install vitest run:*)',
+      'Bash(gh run view:*)',
+      'Bash(gh run list:*)',
     ]);
     expect(config.permissions?.extra_by_role, 'permissions.extra_by_role').toEqual({
       developer: ['Bash(chmod +x:*)', 'WebFetch'],
@@ -207,15 +217,45 @@ describe('the runner launches only what spends nothing and the release does not 
     });
   });
 
+  it("denies a launched agent what the project's settings no longer deny it (task-216, dl-049)", () => {
+    // runner-1.2.31 launches Claude Code with --setting-sources user: .claude/settings.json no longer reaches the
+    // agent. agent-permissions.test.ts checks that each of its denials is covered; this pins the list itself.
+    expect(config.permissions?.deny, 'permissions.deny').toEqual([
+      'Edit(/scripts/runner/**)',
+      'Write(/scripts/runner/**)',
+      'Edit(//**/scripts/runner/**)',
+      'Write(//**/scripts/runner/**)',
+      'Read(**/runner.local.yaml)',
+      'Read(//**/runner.local.yaml)',
+      'Bash(npm run -s publish*)',
+      'Bash(npm run publish*)',
+      'Bash(git diff --no-index*)',
+      'Bash(git diff * --no-index*)',
+      'Bash(git grep --no-index*)',
+      'Bash(git grep * --no-index*)',
+      'Bash(git commit --amend*)',
+      'Bash(git rebase*)',
+      'Bash(npm run -s test:docker*)',
+      'Bash(npm run test:docker*)',
+      'Bash(nice -n 19 npx --no-install vitest run *docker*)',
+    ]);
+    // The resume after an interrupted run asks the agent for git stash show -p and git stash pop.
+    expect(config.permissions?.deny?.filter((rule) => rule.includes('stash'))).toEqual([]);
+    expect(config.permissions?.deny_by_role, 'permissions.deny_by_role').toBeUndefined();
+  });
+
   it("runs the runner's own loop past the gates, and launches nothing that 1.2.9-1.2.11 add (task-183)", () => {
     // --watch (1.2.10) never stops on a gate. With stop_on: line and on_halt: wait (1.2.30, dl-048, task-206) a halt
     // pauses the line and --watch stays on: the line goes again after --resume from another shell. on_failure: wait
     // makes a runner failure sleep one round instead of ending the loop. A failure- notice holds no line, so no
-    // ignore_notices is needed. A notice that holds the whole line (budget, uncommitted, lock, origin…) still ends it.
-    // max_hours 8, as the other projects on 1.2.30 (the approver, 2026-12-21): the approver starts it again.
+    // ignore_notices is needed. on_line_notice: wait and on_approver: wait (1.2.31, dl-049, task-216) make it sleep too
+    // on a notice that holds the whole line (budget, uncommitted, lock, origin…) and on a round that leaves only the
+    // approver's steps. max_hours 8, as the other projects on 1.2.30 (the approver, 2026-12-21): the approver starts it again.
     expect(config.loop?.stop_on, 'loop.stop_on').toBe('line');
     expect(config.loop?.on_halt, 'loop.on_halt').toBe('wait');
     expect(config.loop?.on_failure, 'loop.on_failure').toBe('wait');
+    expect(config.loop?.on_approver, 'loop.on_approver').toBe('wait');
+    expect(config.loop?.on_line_notice, 'loop.on_line_notice').toBe('wait');
     expect(config.loop?.ignore_notices, 'loop.ignore_notices').toBeUndefined();
     expect(config.loop?.max_parallel, 'loop.max_parallel: one line').toBeUndefined();
     expect(config.loop?.max_hours, 'loop.max_hours').toBe(8);
@@ -287,13 +327,13 @@ describe('the runner launches only what spends nothing and the release does not 
     expect(config.lines?.trunk?.weekly_token_budget, 'lines.trunk.weekly_token_budget').toBe(30000000);
   });
 
-  it("runs runner-1.2.30, whose common files match dl-048's digest (task-206)", () => {
+  it("runs runner-1.2.31, whose common files match dl-049's digest (task-216)", () => {
     // The runner's tag and patch are checked once, at the update; this pins what was checked, so that a file changed
     // under scripts/runner/ without a new update is a red test. A later version goes through governance-evolution.
     expect(
       readFileSync(repoPath('scripts', 'runner', 'VERSION'), 'utf8').trim(),
       'scripts/runner/VERSION',
-    ).toBe('1.2.30');
+    ).toBe('1.2.31');
     const check = execFileSync(
       process.execPath,
       [repoPath('scripts', 'runner', 'manifest.mjs'), '--check', '--digest', RUNNER_DIGEST],

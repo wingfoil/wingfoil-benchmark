@@ -118,7 +118,7 @@ It then lists what the campaign's runs need from the machine, one `requires` lin
 | `BENCH_WINGFOIL_REPO` | the local WingFoil clone the harness is built from | `campaign run`, `scenario dry-run`, `scenario configure` | a `wingfoil` harness |
 | `BENCH_SPECKIT_REPO` | the local Spec Kit clone (`github/spec-kit`) the harness is built from | `campaign run`, `scenario dry-run`, `scenario configure` | a `speckit` harness |
 | `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `score` | a scenario that declares hold-out additions, which are not scored without it |
-| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `campaign validate`, `scenario validate`, `campaign run`, `scenario dry-run`, `score` | a scenario held out in full (`holdout: full`) |
+| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `campaign validate`, `scenario validate`, `campaign run`, `scenario dry-run`, `score`, `judge`, `judge calibrate`, `judge sample` | a scenario held out in full (`holdout: full`) |
 
 `run` refuses, before its estimate and naming every one, when a variable it needs is not set, or names the wrong
 kind of path.
@@ -160,9 +160,9 @@ relative to the working directory: the two agree when `bench` runs from the root
 `run.json` and never counted as a campaign's result. Before it starts, it prints what the latest
 completed dry run of the same version, arm and model cost; when it ends, it prints what this one cost
 per step and in total. A version held out in full (`holdout: full`, requirements 1.70) needs the hold-out
-(`--holdout` or `BENCH_HOLDOUT_PATH`): its seed and prompts are read there, never its oracle, and every record outside
-REQ-RES-06's closed list is git-ignored and copied to the hold-out at the run's path. `scenario configure` refuses such
-a version.
+(`--holdout` or `BENCH_HOLDOUT_PATH`): its inputs (the seed, the step prompts and the answers file; REQ-FMT-04) are
+read there, never its oracle, and every record outside REQ-RES-06's closed list is git-ignored and copied to the
+hold-out at the run's path. `scenario configure` refuses such a version.
 
 ```bash
 npx bench scenario configure <id>@<version> --arm <harness> [--allow-spending] [--replace]

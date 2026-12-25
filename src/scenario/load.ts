@@ -39,6 +39,7 @@ import type {
 
 import { CONFIGURED_DIR, CONFIGURED_SUFFIX, loadConfigurations } from './configurations.js';
 import { scenarioHash } from './hash.js';
+import { cardJudgedIssues, judgedItemsOf, loadAnswers, loadItemTexts, publicJudgedIssues } from './judged.js';
 import {
   HELD_OUT_LAYOUT,
   heldOutCheckFile,
@@ -93,6 +94,8 @@ export function loadScenario(
   const parsed = parseWith(scenarioSchema, read.value, SCENARIO_FILE);
   if (!parsed.ok) return parsed;
   const spec = parsed.value;
+  const judged = publicJudgedIssues(spec);
+  if (judged.length > 0) return fail(judged);
   return assemble(spec, dir, {
     hash: scenarioHash(dir),
     checkDecisions: true,
@@ -107,8 +110,8 @@ export function loadScenario(
 
 /**
  * What the loader reads of a full hold-out version (REQ-CLI-10 as amended in 1.70): the hold-out's root, and whether
- * it reads the seed and prompts only (`inputs`: `campaign run` and `scenario dry-run`, which never open the oracle) or
- * the whole of it (`all`, the default: `scenario validate` and scoring). A public version reads neither.
+ * it reads the hold-out's inputs only (REQ-FMT-04; `inputs`: `campaign run` and `scenario dry-run`, which never open
+ * the oracle) or the whole of it (`all`, the default: `scenario validate` and scoring). A public version reads neither.
  */
 export interface LoadOptions {
   readonly holdout?: string;
@@ -123,7 +126,7 @@ function isCard(value: unknown): boolean {
 
 /**
  * A full hold-out version (REQ-FMT-04 as amended in 1.70): its card, checked on its own (its public tree holds the card
- * alone, its decisions name declared steps and content checks), then its seed, prompts and oracle read from the
+ * alone, its decisions name declared steps and content checks), then its inputs (REQ-FMT-04) and oracle read from the
  * hold-out at {@link HELD_OUT_LAYOUT}, as a public version's are, with the card's digests. Without the hold-out path it
  * is refused, naming the version. With `read: 'inputs'` no file of the oracle is opened: the suites are the card's,
  * unread, and the checks none. The digests are not compared here: each command compares those it reads.
@@ -144,6 +147,7 @@ function loadHeldOut(
     ...everyStepIssues(card, card.oracle.shipped === true),
     ...publicTreeIssues(dir),
     ...cardDecisionIssues(card),
+    ...cardJudgedIssues(card),
   ];
   if (issues.length > 0) return fail(issues);
   // The card-only commands (REQ-CLI-10 as amended in 1.70) need no hold-out path: the card alone is loaded, and the
@@ -183,6 +187,11 @@ function loadHeldOut(
   if (heldLinks.length > 0)
     return fail(heldLinks.map((link) => ({ path: 'holdout', message: `'${link}' is a symbolic link` })));
   const all = read === 'all';
+  // The items' text is the oracle's (validation and scoring read it); the answers file is a run's input (REQ-RUN-24).
+  const texts = all ? loadItemTexts(card, heldDir) : ok(undefined);
+  const answers = loadAnswers(card, heldDir);
+  const judgedIssues = [...(texts.ok ? [] : texts.issues), ...(answers.ok ? [] : answers.issues)];
+  if (judgedIssues.length > 0) return fail(judgedIssues);
   const shipped = all ? heldOutShippedDir(card, heldDir, id, version) : ok(undefined);
   if (!shipped.ok) return shipped;
   const spec: ScenarioFile = {
@@ -226,22 +235,28 @@ function loadHeldOut(
   const kinds = all ? checkKindIssues(card, loaded.value.oracle.checks) : [];
   if (kinds.length > 0) return fail(kinds);
   const scenario = loaded.value;
+  const items = judgedItemsOf(card, texts.ok ? texts.value : undefined);
   return ok({
     ...scenario,
     steps: scenario.steps.map((step, index) => ({
       ...step,
       description: card.steps[index]?.description ?? '',
     })),
-    oracle: all
-      ? scenario.oracle
-      : {
-          ...scenario.oracle,
-          suites: card.oracle.suites.map((suite) => ({
-            id: suite.id,
-            dir: resolve(heldDir, heldOutSuiteDir(suite.id)),
-            afterSteps: [...suite.after_steps].sort((a, b) => a - b),
-          })),
-        },
+    oracle: {
+      ...(all
+        ? scenario.oracle
+        : {
+            ...scenario.oracle,
+            suites: card.oracle.suites.map((suite) => ({
+              id: suite.id,
+              dir: resolve(heldDir, heldOutSuiteDir(suite.id)),
+              afterSteps: [...suite.after_steps].sort((a, b) => a - b),
+            })),
+          }),
+      ...items,
+    },
+    ...(answers.ok && answers.value !== undefined ? { answers: answers.value } : {}),
+    ...(card.answers === undefined ? {} : { answersFile: card.answers.file }),
     heldOut,
   });
 }
@@ -312,9 +327,11 @@ function cardScenario(card: CardFile, dir: string, heldOut: HeldOut): Scenario {
       })),
       defects: card.oracle.defects.map(({ id }) => ({ id })),
       nonDefects: card.oracle.non_defects.map(({ id }) => ({ id })),
+      ...judgedItemsOf(card, undefined),
     },
     holdout: 'full',
     heldOut,
+    ...(card.answers === undefined ? {} : { answersFile: card.answers.file }),
     ...(card.approver === undefined ? {} : { approver: card.approver }),
     armDirs: {},
     configurations: {},
@@ -1127,6 +1144,8 @@ function toScenario(
       decisions,
       defects: spec.oracle.defects.map(({ id }) => ({ id })),
       nonDefects: spec.oracle.non_defects.map(({ id }) => ({ id })),
+      expected: [],
+      ambiguities: [],
       ...(spec.oracle.shipped === undefined
         ? {}
         : { shipped: { dir: resolve(dir, spec.seed, spec.oracle.shipped.dir) } }),

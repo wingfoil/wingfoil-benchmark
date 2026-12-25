@@ -2,7 +2,7 @@
 id: task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment
 type: task
 title: "S5's runner task: the oracle's expected and ambiguity items, the answers file's scripted approver and M-A1 to M-A3 from a stored judgment"
-status: backlog
+status: done
 release: v0.4
 wave: W23
 features: [F6.5]
@@ -154,8 +154,25 @@ and `scoring.feature`; the fixture is `test/support/s5-fixture.ts`.
   (`answers`, `oracle.expected`, `oracle.ambiguities`), not as unknown keys.
 
 **Not done, by the task's scope:** the judge, the judge pin, `bench judge`, the page and the real S5 content. No
-requirement or traceability row changed: the rows already name the three feature files; the requirements text is
-unchanged, so no document version was bumped.
+traceability row changed: the rows already name the three feature files. One requirement row changed, found in the
+review (round 1, SF3): `inputsDigest` covers `answers/`, so REQ-FMT-04 now says `inputs` is over the seed, the step
+prompts and the answers file; requirements are at 1.74 (amendment 1.74), the version bumped once, as doc-versioning asks.
+
+**Review round 1 (parked), each point answered** (commit `fix(task-211): review round 1 …` on the branch):
+
+- **SF1 (a validation skipped on the card-only load):** the card-only `Scenario` now carries `answersFile`, the card's
+  declaration, set in the card-only and the full load alike, and `answersPolicyIssue` reads it; `campaign validate` and
+  `estimate` refuse an answers scenario under v1 to v5 as a run does (test in `s5-answers.test.ts` with `read: 'card'`,
+  and in `approver-answers.test.ts`). `verdictPolicyIssue` reads the card's steps and needed no change.
+- **SF2 (a ratio over an empty denominator):** two layers. The card declares both lists or neither (`validate` refuses
+  one list without the other, `cardJudgedIssues`); and `ratioOf` gives `not measured`, never 0, whenever a total is 0,
+  for the settled figures and for each judge's own (`own()`).
+- **SF3 (spec and comment drift):** REQ-FMT-04 amended (requirements 1.74) and the comment in `held-out.ts`; no other
+  text in Design, notes or README says "seed and the step prompts" of this digest.
+- **N1:** a judgment item whose kind is not the card's, or an id that repeats, is refused naming the file and the item.
+  **N2:** an answers entry with an empty id, the id `default` or an empty reply is refused by `validate`. **N3:**
+  `verdictPolicyIssue`'s message names v6. **N4:** tests for `judgment-10` against `judgment-9`, the bytes of a score with
+  no judged item scored twice, and the issue a missing `items.yaml` gives.
 
 **Checks.** `npm run -s typecheck` and `npm run lint` were clean after the last code change. The full suite was run with
 `npm test` and the pre-review with `npm run pre-review -- main`. Outcomes, as the commands printed them: `npm test`
@@ -166,3 +183,104 @@ the touched tests, and 179 related test files, all passed; `test:bin` skipped by
 
 **Follow-ups for the judge's task** (not filed here, they are its scope): write `judgment.json` /
 `judgment-<n>.json` in the shape above; put the judge's cost apart from M-K1; show `m_a` on the page (REQ-RES-13).
+
+**The approver's ruling after review rounds 1 and 2 (N-136, 2026-12-23).** Given in chat to the approver's session,
+which wrote it here. It holds for round 3 and after.
+
+- **The should-fix stays.** REQ-FMT-04 defines **the hold-out's inputs** once: the seed, the step prompts and the
+  answers file (when the card names one). Every place below refers to that term instead of listing its parts.
+- **The closed list** (the reviewer's places, and those the approver's session found on the branch at `26778db3`):
+  - requirements: REQ-ARC-03; REQ-FMT-04 (what `full` keeps in the hold-out, and what `campaign run` recomputes
+    `inputs` from); REQ-CLI-05's dry run; REQ-CLI-10 (its exception, and the group that reads the hold-out's inputs);
+  - `docs/01_vision/09_experiment-design.md` §4.1, "for such a scenario's seed and prompts and for nothing else";
+  - `docs/01_vision/06_features.md`, F3.5; `README.md`, the dry run's paragraph on a version held out in full;
+  - comments: `src/core/scenario.ts` (at 347, 495, 724 and 811), `src/scenario/load.ts` (113 and 129),
+    `src/runner/campaign.ts` (191), `src/runner/dry-run.ts` (46), `src/cli/preflight.ts` (253 and 323).
+- **Left as they are:** the past versions' amendment entries, REQ-FMT-08's leak scan and REQ-FMT-09, the acceptance
+  scenarios' and tests' names, and the descriptions of S4, S7 and HX, which name no answers file.
+- **Versions:** requirements stay at 1.74, which is not on `main` yet, and its entry names every row it amends; the
+  experiment design and the features document each take their next version with an entry.
+- **The four nits of round 2 are fixed:** REQ-FMT-15 says both lists or neither and the entry rules (an id not empty and
+  not `default`, a reply not empty); `not measured` is explained as a defensive value where it is written; the two
+  scoring tests also assert the file's name; an entry's id is trimmed before both checks.
+- **Review scope.** Round 3 reviews the fix diff of these points only. A place outside the closed list is a nit; a new
+  finding of another class goes to a follow-up element, not to a should-fix of this task.
+
+**The approver's ruling after review round 3 (N-137, 2026-12-23).** Given in chat to the approver's session, which
+wrote it here. The findings of round 3 stand; the approver's session found the fourth edit below on the branch at
+`04708725`. The fix applies these edits **as written**, re-wrapped to the file's width, and touches nothing else.
+
+1. **`docs/02_specification/requirements.md`, REQ-ARC-03's row** (the table, not an amendment entry). Replace "holds the
+   version's seed, step prompts and oracle, at the paths a public version would hold them" with "holds the version's
+   inputs (the hold-out's inputs, REQ-FMT-04) and oracle, at the paths a public version would hold them".
+2. **The same file, the entry of Amendment 1.70:** restore its bullets REQ-ARC-03 and REQ-CLI-10 to their text at
+   `26778db3` ("a full-hold-out version's seed, prompts and oracle"; "a `holdout: full` scenario's seed and prompts, and").
+3. **The same file, REQ-FMT-04's row, 1.70 (a).** Replace "for `full` the seed, the step prompts and the oracle are in
+   the hold-out" with "for `full` the hold-out's inputs (defined below in this row) and the oracle are in the hold-out".
+4. **`docs/01_vision/09_experiment-design.md`:** version 1.18 has no entry. Add, after entry 21:
+   "22. **Amendment 1.18 (v0.4, W23, 2026-12-23).** §4.1: what a run reads of a version held out in full is now the
+   hold-out's inputs (REQ-FMT-04, which defines them once: the seed, the step prompts and the answers file), since a run
+   of S5 also reads the answers file (REQ-RUN-24). No design choice changes. Source:" followed by the link to task-211,
+   as entry 21 links task-207, and "(requirements 1.74)."
+5. **`src/scenario/load.ts`, the comment at line 129.** Replace "then its seed, prompts and oracle read from the
+   hold-out" with "then its inputs (REQ-FMT-04) and oracle read from the hold-out".
+6. **`docs/01_vision/06_features.md`, entry 13 (Amendment 1.8):** remove "(the record of 1.8, kept as it was; 1.10
+   amends the wording)", so that the entry is again the text at `26778db3`.
+7. **Width:** re-wrap to 120 columns the lines that round 3's fix made longer: `src/cli/preflight.ts` (253),
+   `src/core/scenario.ts` (347, 495, 724), `src/scenario/load.ts` (113), the experiment design's line 230 and the
+   README's paragraph on a version held out in full. Lines that were already longer stay as they are.
+
+- **Before submitting,** the fix answers the seven edits one by one in these notes, each with the file and the line where
+  the new text stands, read again after the commit.
+- **Review scope.** Round 4 checks that the seven edits are in place as written, and that the checks are green. Any other
+  finding, of any class, is listed as a follow-up and does not reject this task, unless a check is red or the diff
+  changes the behaviour of the code.
+
+**Round 3 fix: the seven edits of N-137, read again after the commit** (branch commits `docs(task-211): round 3 fix` and
+`wrap the entry 22 line`):
+
+1. `docs/02_specification/requirements.md`, REQ-ARC-03's row, 1.70 part: "holds the version's inputs (the hold-out's
+   inputs, REQ-FMT-04) and oracle, at the paths a public version would hold them".
+2. The same file, Amendment 1.70's entry, bullets REQ-ARC-03 (line 1410) and REQ-CLI-10 (line 1412): back to their text
+   at `26778db3`.
+3. REQ-FMT-04's row, 1.70 (a): "for `full` the hold-out's inputs (defined below in this row) and the oracle are in the
+   hold-out".
+4. `docs/01_vision/09_experiment-design.md`, entry 22 (Amendment 1.18) after entry 21 (line 895), linking task-211 and
+   "(requirements 1.74)".
+5. `src/scenario/load.ts`, the doc comment of the full hold-out loader (line 129): "then its inputs (REQ-FMT-04) and oracle
+   read from the hold-out".
+6. `docs/01_vision/06_features.md`, entry 13 (line 213): the parenthesis removed; the entry reads as at `26778db3`.
+7. Width: `src/cli/preflight.ts` (253), `src/core/scenario.ts` (347, 495, 724), `src/scenario/load.ts` (113), the
+   experiment design's §4.1 paragraph (230) and the README's paragraph (163) re-wrapped to 120 columns; the 1.74
+   entry's paragraph also re-wrapped.
+
+The class search for 'seed and prompts' (and the variants) over the closed list's files, outside the amendment entries
+and the left-as-is list, leaves only: REQ-ARC-03's row and REQ-CLI-05 and REQ-CLI-10's acceptance parentheticals that
+repeat the names of acceptance scenarios ("reads its seed and prompts and not the oracle"), which the ruling leaves as
+they are. A follow-up may reword those parentheticals together with the scenarios' names.
+`npm run pre-review -- main`: markdown, prettier, eslint, tsc, doc-versions, exec-bits and the touched tests green.
+
+**Review round 4 (reviewer, a fresh headless session, read-only on the branch at `3a2931cc`), scope of N-137.**
+
+- **The seven edits, each checked against the ruling's text.** 1: REQ-ARC-03's row (line 29) holds "holds the
+  version's inputs (the hold-out's inputs, REQ-FMT-04) and oracle, at the paths a public version would hold them". 2:
+  `git diff 26778db3 HEAD` on `requirements.md` has no hunk in Amendment 1.70's entry; lines 1410 and 1412 read "a
+  full-hold-out version's seed, prompts and oracle" and "a `holdout: full` scenario's seed and prompts, and". 3:
+  REQ-FMT-04's row (line 42) holds "for `full` the hold-out's inputs (defined below in this row) and the oracle are in
+  the hold-out". 4: entry 22 of `09_experiment-design.md` stands after entry 21 with the ruling's words, the link to
+  task-211 and "(requirements 1.74)". 5: `src/scenario/load.ts` 129 reads "then its inputs (REQ-FMT-04) and oracle read
+  from the hold-out". 6: `git diff 26778db3 HEAD` on `06_features.md` leaves entry 13 untouched (only F3.5's row, the
+  header and entry 15 differ). 7: every line the round 3 fix wrote is within 120 columns; `git diff --stat 04708725
+  HEAD` touches only the seven files of the list, and in code only comments. All seven are in place.
+- **Checks** (this session, on the branch): `npm run -s typecheck` clean; `npm run -s lint` clean; `npm run test --
+  test/acceptance/traceability.test.ts test/unit/scripts/doc-versions.test.ts test/unit/cli/requirement-rows.test.ts
+  test/acceptance/s5-format.test.ts test/acceptance/s5-answers.test.ts test/acceptance/s5-scoring.test.ts` passed (81
+  tests; the exit code 1 is only the global coverage threshold, which a targeted run cannot reach); `npm run pre-review
+  -- main` ended `pre-review: green` (179 related files, 2862 tests passed, `test:bin` 22 passed). The runner's live
+  check `full-suites` passed. `nice`/`ionice` were refused by the sandbox, so the commands ran at normal priority.
+- **Follow-up (a nit, outside N-137's scope, does not reject):** four doc comments this task added are one column past
+  120, which prettier does not wrap: `src/core/scenario.ts` 413 and 659, `src/scenario/judged.ts` 115,
+  `src/scoring/judged.ts` 12. Structural fix: a markdown/comment width check in `pre-review` for comments, if the
+  project wants one; left to a follow-up element.
+- **Verdict:** accepted. No blocker, no should-fix; no `wingfoil` command run by this step besides `workflow next`
+  (declared: prints the next step and the ready ones; observed: the same).

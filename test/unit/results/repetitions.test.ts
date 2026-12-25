@@ -30,8 +30,20 @@ interface Pins {
   harnesses?: string[];
   /** A further arm the campaign pins a digest for. */
   digestOf?: string;
+  /** The judge the campaign pins (REQ-FMT-15): its version, third model and the panel's models in file order. */
+  judge?: { version: string; third?: string; panel?: [string, string] };
 }
+const judgePinned = (judge: NonNullable<Pins['judge']>): string => {
+  const [first, second] = judge.panel ?? ['judge-a', 'judge-b'];
+  const vendor = (model: string) => (model === 'judge-a' || model === 'judge-c' ? 'anthropic' : 'openai');
+  return (
+    `judge:\n  version: ${judge.version}\n  panel:\n    - { vendor: ${vendor(first)}, model: ${first} }\n` +
+    `    - { vendor: ${vendor(second)}, model: ${second} }\n` +
+    `  third: { vendor: anthropic, model: ${judge.third ?? 'judge-c'} }\n`
+  );
+};
 const pinned = (over: Pins = {}): string =>
+  (over.judge === undefined ? '' : judgePinned(over.judge)) +
   'models:\n  default: model-a\n' +
   (over.effort === null ? '' : `agent:\n  effort:\n    model-a: ${over.effort ?? 'medium'}\n`) +
   (over.digest === null
@@ -151,6 +163,28 @@ describe('aggregateJoined: runs of the same key from several campaigns (dl-040, 
     const result = aggregateJoined(dirs);
     // 'high' sorts before 'medium' by code unit: the lone run's group first.
     expect(result.ok && result.value.map((g) => g.n)).toEqual([1, 2]);
+  });
+
+  describe("the judge's pin is part of the key (REQ-FMT-15, task-213 review round 3)", () => {
+    const groupsOf = (pins: [Pins, Pins, Pins]) => {
+      const result = aggregateJoined(three([run(1, {}), run(1, {}), run(1, {})], pins));
+      return result.ok ? result.value.map((g) => g.n).sort() : result.issues;
+    };
+
+    it('keeps runs judged by another version, or by another third model, as groups of their own', () => {
+      const j1 = { judge: { version: 'j1' } };
+      expect(groupsOf([j1, j1, { judge: { version: 'j2' } }])).toEqual([1, 2]);
+      expect(groupsOf([j1, j1, { judge: { version: 'j1', third: 'judge-d' } }])).toEqual([1, 2]);
+      expect(groupsOf([j1, j1, { judge: { version: 'j1', panel: ['judge-a', 'judge-e'] } }])).toEqual([1, 2]);
+    });
+
+    it('joins the runs of one judge, whatever the order of its panel, and keeps a campaign with no judge as it was', () => {
+      const j1 = { judge: { version: 'j1' } };
+      expect(groupsOf([j1, j1, { judge: { version: 'j1', panel: ['judge-b', 'judge-a'] } }])).toEqual([3]);
+      expect(groupsOf([{}, {}, {}])).toEqual([3]);
+      // A campaign that pins a judge is not the same group as one that pins none
+      expect(groupsOf([{}, {}, j1])).toEqual([1, 2]);
+    });
   });
 
   describe('refuses, naming the run and the pin, a run that lacks a pin the key needs', () => {

@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { agentProfile, codexMcpServers, foldModels, scrub } from '../agents/index.js';
 import type { AgentPort, ModelsUsage, SessionUsage, StepOutcome } from '../agents/index.js';
 import {
+  answerFromFile,
   approverPolicy,
   approximateTokens,
   baseArmOf,
@@ -159,6 +160,17 @@ export interface Intervention {
   readonly step: number;
   readonly kind: InterventionKind;
   readonly reply: string;
+  /**
+   * The answers file's entries that gave the reply, in file order, or `['default']` (REQ-RUN-24, task-211, task-215);
+   * absent for every other intervention, which keeps REQ-RUN-09's shape.
+   */
+  readonly entries?: readonly string[];
+  /**
+   * The agent's message the answers file replied to (REQ-RUN-24 as amended in 1.80, the approver's ruling on N-146):
+   * recorded beside `reply` for a reply that comes from the answers file only, so that the judge reads the question
+   * with the reply (REQ-SCO-20). Held out as the reply is.
+   */
+  readonly question?: string;
 }
 
 /**
@@ -1959,7 +1971,13 @@ export async function executeStep(
     // A step's scripted verdict under policy v3 (task-117): its text at the step's first approval request, its later
     // reply after; questions are not counted.
     const approvalsBefore = answered;
-    const reply = replyFor(policy, kind, step.verdict, approvalsBefore);
+    // A question under a policy that reads the scenario's answers file is answered by its scripted rule (REQ-RUN-24):
+    // no model, and the ids of the entries used are recorded beside the reply.
+    const scripted =
+      kind === 'question' && policy.scriptedAnswers === true && scenario.answers !== undefined
+        ? answerFromFile(last?.finalMessage ?? '', scenario.answers)
+        : undefined;
+    const reply = scripted?.reply ?? replyFor(policy, kind, step.verdict, approvalsBefore);
     if (
       kind === 'approval' &&
       policy.scriptedVerdicts &&
@@ -1978,9 +1996,15 @@ export async function executeStep(
     }
     const intervention = interventions.length + 1;
     // Recorded before the reply is sent: once sent, it was an intervention, whatever comes of it.
-    interventions.push({ step: step.n, kind, reply });
+    interventions.push({
+      step: step.n,
+      kind,
+      reply,
+      ...(scripted === undefined ? {} : { entries: scripted.entries, question: last?.finalMessage ?? '' }),
+    });
     options.log?.(
-      `step ${number}: ${KIND_LABEL[kind]}, intervention ${intervention} of ${policy.maxInterventions}: ${reply}`,
+      // A held-out file's reply never reaches the log (REQ-RES-06): the ids of its entries do.
+      `step ${number}: ${KIND_LABEL[kind]}, intervention ${intervention} of ${policy.maxInterventions}: ${scripted === undefined ? reply : `answers file entries ${scripted.entries.join(', ')}`}`,
     );
     const resumed = await invoke(() =>
       options.agent.resume({

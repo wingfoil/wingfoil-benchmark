@@ -340,3 +340,41 @@ Feature: Isolated, multi-step runs of a scenario in an arm
     Given a repository that has a scenarios/ directory, given as the hold-out
     When the transcripts of an execution with a held-out run are packed
     Then the pack is refused, naming the variable and the repository, and no asset is written
+
+  # task-211 (requirements 1.73, REQ-RUN-24): the answers file's scripted rule, on the fixture HX with an invented
+  # answers file, with the scripted fake agent replaying the spike's recorded question
+  @F6.5
+  Scenario: A question matching an entry gets the entry's reply, recorded with the entry's id
+    Given a run of a full hold-out version with an answers file, whose session ends on a question that one entry matches
+    When the run finishes
+    Then the session is resumed with the entry's reply, no other model is called, and the intervention records the question's kind, the reply and the entry's id
+
+  @F6.5
+  Scenario: A question matching no entry gets the default reply
+    Given a run whose session ends on a question that no entry matches
+    When the run finishes
+    Then the session is resumed with the default reply and the intervention records the entries as the list default
+
+  @F6.5
+  Scenario: A message that matches several entries gets their replies in file order, each once
+    Given an answers file whose first entry and whose second entry both match the message, and a third that does not
+    When the run finishes
+    Then the replies of the first and the second entry are sent as separate paragraphs in file order, and both ids are recorded in the one intervention
+
+  @F6.5
+  Scenario: A session that is not waiting is not answered, and an approval request keeps the policy reply
+    Given a run whose session ends on a statement, and another whose session ends on an approval request
+    When the runs finish
+    Then the first has no intervention, and the second's intervention is the policy's approval reply with no entry
+
+  @F6.5 @error
+  Scenario: A scenario with an answers file is refused under an approver policy that does not read it
+    Given a campaign that pins approver policy v5 and a scenario with an answers file
+    When the campaign is checked
+    Then it is refused, naming the scenario, the policy and the one to pin
+
+  @F6.5
+  Scenario: The question the answers file replied to is recorded, and the private copy keeps it with the reply
+    Given a scenario with an answers file and an agent that asks a question the file answers
+    When the run ends
+    Then the run records the agent's message beside the reply, redacted in the public record and kept in the private copy

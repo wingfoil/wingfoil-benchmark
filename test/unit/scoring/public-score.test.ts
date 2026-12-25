@@ -25,6 +25,8 @@ const VALUES: Readonly<Record<string, unknown>> = {
   m_d1: { passed: 1, total: 1, items: [{ id: 'DF1', passed: true }] },
   m_d2: { not_reached: true },
   regression: { steps: [], zero_regression: true, zero_regression_shipped: true, shipped_changed: 0 },
+  // S5's metrics (task-211): counts and ratios only, kept whole in the public score (REQ-SCO-21).
+  m_a: { m_a1: 'not judged', m_a2: 'not judged', m_a3: { questions: 0 } },
   m_q2: { measured: ['src/a.ts'], coverage_targets: ['src/a.ts'], lint_errors: 0 },
   determinism: { files: ['src/a.ts'] },
   cost: { steps: [] },

@@ -4,6 +4,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
+import { loadCampaign } from '../campaign/index.js';
 import type { Issue } from '../core/index.js';
 
 /** Where the campaign elements live, under the repository (the memory's `campaign` type). */
@@ -54,6 +55,66 @@ function elementsNaming(repoRoot: string, campaignFile: string): CampaignElement
     });
   }
   return found;
+}
+
+/**
+ * The campaign element of the campaign with identity `campaignId` (REQ-FMT-02): the one whose `campaign_file` resolves
+ * to it. A judgment of an execution is covered by that element's spending gate (REQ-CLI-15, dl-022). More than one is
+ * returned when several files resolve to the same campaign.
+ */
+export function elementsOfCampaign(repoRoot: string, campaignId: string): CampaignElement[] {
+  const directory = join(repoRoot, ELEMENTS_DIR);
+  if (!existsSync(directory)) return [];
+  const found: CampaignElement[] = [];
+  for (const name of readdirSync(directory).sort()) {
+    if (!name.endsWith('.md')) continue;
+    const data = frontmatter(readFileSync(join(directory, name), 'utf8'));
+    const file = data?.['campaign_file'];
+    if (typeof file !== 'string' || file.includes('..') || !existsSync(join(repoRoot, file))) continue;
+    const loaded = loadCampaign(join(repoRoot, file));
+    if (!loaded.ok || loaded.value.id !== campaignId) continue;
+    found.push({
+      id: typeof data?.['id'] === 'string' ? data['id'] : name.replace(/\.md$/, ''),
+      status: typeof data?.['status'] === 'string' ? data['status'] : '',
+      release: typeof data?.['release'] === 'string' ? data['release'] : undefined,
+      path: join(ELEMENTS_DIR, name).split('\\').join('/'),
+    });
+  }
+  return found;
+}
+
+/** Whether a campaign element is past its spending gate (REQ-CLI-03). */
+export function pastSpendingGate(element: Pick<CampaignElement, 'status'>): boolean {
+  return PAST_SPENDING_GATE.includes(element.status);
+}
+
+/**
+ * The statuses that record the approver's consent to spend (requirements 1.81): a task in backlog, in-progress or
+ * in-review, a bug approved. Any other status (done, approved task, deprecated, fixed, unknown, empty) records none.
+ */
+const CONSENTED: Readonly<Record<string, readonly string[]>> = {
+  task: ['backlog', 'in-progress', 'in-review'],
+  bug: ['approved'],
+};
+
+/**
+ * The task or bug `id` (`docs/memory/task/<id>.md` or `docs/memory/bug/<id>.md`) and whether it records the approver's
+ * consent to spend (dl-022): its file exists and its status is one that records consent (an allow list per type).
+ * `undefined` when no such element exists. An id that is not a file name is none.
+ */
+export function workElementConsent(
+  repoRoot: string,
+  id: string,
+): { readonly status: string; readonly consent: boolean } | undefined {
+  if (!/^[a-z0-9][a-z0-9.-]*$/.test(id)) return undefined;
+  for (const type of ['task', 'bug']) {
+    const file = join(repoRoot, 'docs', 'memory', type, `${id}.md`);
+    if (!existsSync(file)) continue;
+    const status = frontmatter(readFileSync(file, 'utf8'))?.['status'];
+    const text = typeof status === 'string' ? status : '';
+    return { status: text, consent: CONSENTED[type]?.includes(text) ?? false };
+  }
+  return undefined;
 }
 
 /**
