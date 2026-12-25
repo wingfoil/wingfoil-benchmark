@@ -36,7 +36,8 @@ consents) is read, and the acceptance scenarios traceability 1.16 gives the spik
 
 ## Design
 
-To be written by the start step. The spike changes no requirement: a finding that would change §4.8 or a requirement
+Two scripts that read stored runs and stored transcripts, each with unit tests, then one dry run of a draft card kept
+on the branch with its profile. The spike changes no requirement: a finding that would change §4.8 or a requirement
 goes to the approver as a proposal for the next version, never into the text after the calibration sample is rated.
 
 ## Execution notes
@@ -98,8 +99,69 @@ The output, not the input, makes the cost; only a real call measures it. §6 is 
    **Accepted by the approver on 2026-12-23:** task-214 amends §4.8 and the requirements, task-213 builds it.
 2. **OpenAI's tokens** need one real call, or its tokenizer, to be measured.
 
-**Criterion 4.** Traceability's rows give the spike no scenario of its own: every requirement of S5 and of the judge
-names S5's runner task or the judge's task as the author of its acceptance. The spike adds no behaviour of `bench`, so
-none is written; its scripts have unit tests. For the approver to confirm.
+**Criterion 4** (corrected on 2026-12-25 by the independent review). Traceability's F6.5 row and its amendment 1.16
+name the spike among the authors of the acceptance scenarios, and so does requirements 1.73. No requirement's own row
+does, and S5's runner task (task-211) and the judge's task (task-213) have written theirs. The spike adds no behaviour of
+`bench`, so it has no scenario to write; its scripts have unit tests. **For the approver:** accept that the criterion
+does not apply, or have traceability amended.
 
-**Not done:** the dry run, the judges' real calls, the independent review (criterion 5), which reads the final branch.
+**Consent to one dry run (2026-12-25, the approver in chat, criterion 2, dl-022).** One dry run of the draft S5@1.0 on
+one arm, `wingfoil` (WingFoil v0.3.2), Claude Code 2.1.300 on claude-sonnet-5-5 at effort medium, approver policy v6, no
+judge; **ceiling 3 €**, on the subscription. The cap is checked between sessions, so the last one can pass it slightly.
+The profile is `campaigns/s5-spike.dry-run.yaml` on the task's branch. The same answer approved a correction of the
+draft's answers file in the hold-out: neutral entry ids (Q1–Q6), because a run's public record names the entry that
+replied, and more phrases per entry; the replies are unchanged. No real call of a judge is consented.
+
+**The dry run (2026-12-25, `results/dry-runs/266` on the branch).** Completed in 105 s of agent time, 0.2054 USD
+(0.1832 €), one intervention. The specification is in the hold-out: 24,969 characters, so a judge's input of about
+11,900 tokens at 2.5 characters per token. It does not name WingFoil. With three full calls at $2/$10 that is about
+0.10 USD at 1,000 output tokens a call and 0.28 USD at 7,000.
+
+The building session's own reading against the items, neither a judge's verdict nor the approver's:
+
+| Items | Result |
+|---|---|
+| R1–R14 | all 14 covered |
+| A1, A2, A6 | flagged |
+| A5 | flagged on one of its two points; borderline |
+| A3, A4 | not flagged: settled in the text as if agreed |
+
+**Findings of the dry run** (for the approver; nothing is changed yet):
+
+1. **Questions sent with an approval request are lost.** The session's final message asked its questions and then the
+   approval of its task. The classifier reads an approval first, so the reply was "Approved. Proceed.", no entry of the
+   answers file was used and M-A3 counts no question. The message matches four entries (Q1, Q2, Q5, Q6), and without its
+   approval part the classifier reads it as a question. An arm whose process ends on an approval would look as if it
+   never asked. Dry run 266 pins v6, so REQ-RUN-24's reason for amending v6 in place no longer holds: a change is a v7.
+2. **The expected requirements may not discriminate**: 14 of 14 on the first run. One run of one arm on one model does
+   not show it for the others.
+3. **The specification's own numbering resembles the items' ids** (`R-1`, `[A-1]` beside R1, A1): a judge could take one
+   for the other. Ids of another form in the final card avoid it.
+
+**The commands** (repeated on 2026-12-25 with the same figures; the questions' part is now 719 characters, not 725,
+since the answers file changed). `$RUNS` and `$RESULTS` are the `runs/` and `results/` of the checkout that ran the
+campaigns (both hold git-ignored files), `$S5` the draft's folder in the hold-out:
+
+```bash
+npm run build && node scripts/judge-input-size.mjs --items $S5/oracle/items.yaml --answers $S5/answers/answers.yaml --runs $RUNS --json
+node scripts/tokens-per-character.mjs $RESULTS
+```
+
+The arm's rows are the `output` values of that JSON grouped by the arm in `run`, campaigns only; the last row holds the
+dry runs too. The prices are `costOf` of the first script. The counts of runs that name their harness (72 of 100, 21 of
+21) come from a search made by hand, which the review repeated; no script holds it.
+
+**Criterion 1, for the approver:** OpenAI's characters per token are not measured well enough, and §6 is not given a
+value, since what decides the cost, a judge's output, needs a real call (task-217 builds the clients).
+
+**The independent review (2026-12-25, criterion 5, dl-020),** a fresh read-only agent on the branch at ab0d5357: no
+blocker; two points to fix (criterion 4's text, the missing commands) and three nits, answered here and in the script's
+comment. It recomputed the measures, the price table and the dry run's cost, found no leak, and read the dry run as
+above on every item, A5 leaning to flagged. `scripts/pre-review.sh main` green the same day.
+
+**Not done:** the judges' real calls (criterion 2 allows the task to end with the priced estimate).
+
+**The approver's two confirmations (2026-12-25, in chat, written here by the approver's session).** The task closes with
+the priced estimate: no real call of a judge, and OpenAI's tokens and §6's value are left to the first real calls, after
+task-217 builds the clients (criteria 1 and 2). Criterion 4 does not apply: the spike adds no behaviour of `bench`, so it
+writes no acceptance scenario; those of F6.5 and F4.6 are task-211's and task-213's. Traceability is not amended.
