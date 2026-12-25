@@ -2,7 +2,7 @@
 id: task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file
 type: task
 title: "Approver policy v7: the questions sent with an approval request are answered from the answers file"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F6.5]
@@ -86,7 +86,8 @@ the rule of criterion 2 finds 7 questions and 4 entries (Q1, Q2, Q5, Q6), the on
 corpus, none of the 95 approval requests holds a question, so no other scenario's reading changes.
 
 **Known limit:** a question that matches no entry, sent with an approval request, is not counted (criterion 3): counting
-it would also count "Shall I go ahead?". A test's message must not use S5's held-out texts.
+it would also count "Shall I go ahead?". A question written in the same paragraph as the approval sentence (no
+blank line between them) is not read: the paragraph is an approval request as a whole. A test's message must not use S5's held-out texts.
 
 **Not in this task:** the `wingfoil-runner` arm, whose requests are answered at its gates (`gate-wrapper.mjs`), not from
 a final message; S5's campaign profile, which pins v7 when it is written.
@@ -112,3 +113,16 @@ Build (branch commits `42e88002`, `123442b6`):
   15 files), `npm run typecheck`, `npm run lint`. `scripts/pre-review.sh main` was refused as a command in this
   headless run, so it is not run; the independent review (dl-020) is for the review phase.
 - Known limit of the extractor: a list item's continuation lines are joined; a numbered item is read like a bullet.
+
+Review round 1 (branch commit "fix(approver): v7 reads a question's end as classifier v2 does"):
+
+- Should-fix 1: `questionsOf` now tests `CLASSIFIER_V2.questionEnd`, the one definition of a sentence's `?`; the
+  separate `ASKS` is gone. Unit cases for `**...?**`, `?"`, `(...?)` and `?!`; the corpus test (no approval request
+  holds a question) passes with it.
+- Should-fix 2: a run-level case in `s5-answers.test.ts` runs `executeStep` under v7 with an answers file, a step
+  verdict and an approver: the resume gets the entries' replies then the verdict text, and the verdict delivery gets
+  the verdict text alone.
+- Nits: the inner `answered` is `withQuestions`; `answerApproval` takes and passes the policy's classifier; the
+  same-paragraph limit is in Known limit; experiment design §4.8 and amendment 26 say "when an entry matched".
+- Process: the new tests were written with the code in the same step, so they were not run red either.
+- Checks: `npm test` 3424 passed, `npm run typecheck`, `npm run lint` (after `npm run format`) clean.
