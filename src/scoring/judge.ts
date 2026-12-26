@@ -7,8 +7,7 @@ import type { JudgedItem } from '../core/index.js';
 /**
  * The blind rubric judge (REQ-SCO-20, F4.6, task-213): the input of a judgment, the two judges' first pass, the third
  * pass on what they dispute and the stored `judgment.json`. The vendors' clients are injected ({@link JudgeClient}), so
- * nothing here calls a model: the tests give it scripted fakes, and the real clients are the approver's calibration's
- * (dl-022).
+ * nothing here calls a model: the tests give it scripted fakes, and `judge-clients.ts` holds the real ones (task-217).
  */
 
 /** A verdict a judge gives an item: `covered` or `not covered` for a requirement, `flagged` or `not flagged`. */
@@ -19,6 +18,8 @@ export interface JudgeUsage {
   readonly input_tokens: number;
   readonly output_tokens: number;
   readonly cost_eur: number;
+  /** The call's usage never arrived: its cost is the highest it can have been, its tokens are not known (task-217). */
+  readonly counted_at_most?: true;
 }
 
 /** The state of the one file the judge reads (REQ-SCO-20's table). */
@@ -53,16 +54,33 @@ export interface ItemAnswer {
   readonly reason: string;
 }
 
-/** What a client returns; a client throws when its call fails. */
+/** What a client returns; a client throws when its call fails, a {@link JudgeCallError} when it knows the call's usage. */
 export interface JudgeResponse {
   readonly answers: readonly ItemAnswer[];
   readonly usage: JudgeUsage;
 }
 
+/** A call that gave no usable answer, with what it cost all the same (REQ-NFR-06, task-217). */
+export class JudgeCallError extends Error {
+  constructor(
+    message: string,
+    readonly usage: JudgeUsage,
+    /** An error that a repeat cannot mend (the key, the account or the request is refused): the judging stops. */
+    readonly fatal: boolean = false,
+  ) {
+    super(message);
+    this.name = 'JudgeCallError';
+  }
+}
+
 /** A judge's vendor client, injected: one call with all the items given. */
 export interface JudgeClient {
   readonly model: string;
-  readonly call: (request: JudgeRequest) => Promise<JudgeResponse>;
+  readonly call: (request: JudgeRequest, signal?: AbortSignal) => Promise<JudgeResponse>;
+  /** The highest cost a call with this request can have, in euros; a client without it is not bounded before a call. */
+  readonly mostEur?: (request: JudgeRequest) => number;
+  /** Why this request cannot be sent at all, if so: read for every run before the first call. */
+  readonly refusal?: (request: JudgeRequest) => string | undefined;
 }
 
 /** The run's judged file, as the stripped copy holds it. */
@@ -85,6 +103,8 @@ export interface JudgeRun {
   readonly third: JudgeClient;
   /** Stops the judgment before a call when the calls so far have cost this much (REQ-CLI-15's ceiling), in euros. */
   readonly ceilingEur?: number;
+  /** The maintainer's interrupt: the call in progress is ended and no other is made. */
+  readonly signal?: AbortSignal;
 }
 
 /** A verdict as stored: a judge's, `unanswered`, or `no input` for an item the table settles. */
@@ -99,6 +119,9 @@ export interface JudgmentItem {
   readonly third?: { readonly verdict: Verdict; readonly reason: string } | 'unanswered';
   readonly settled: Verdict | 'unsettled';
 }
+
+/** What can stop a judgment before its end. */
+export type JudgmentStop = 'ceiling' | 'refused' | 'interrupt';
 
 /** `judgment.json` (REQ-SCO-20), held out in full. */
 export interface Judgment {
@@ -117,9 +140,14 @@ export interface Judgment {
     /** 2 for the repeat of a call that failed or left an item without a verdict. */
     readonly attempt: 1 | 2;
     readonly usage: JudgeUsage;
+    /** Why the call gave no usable answer, when its client says it. */
+    readonly failure?: string;
   }[];
-  /** Set when the ceiling stopped the judgment: the items left without a verdict are `unanswered`. */
-  readonly stopped?: 'ceiling';
+  /**
+   * Set when the ceiling, an error no repeat can mend (`refused`) or an interrupt stopped the judgment: the items left
+   * without a verdict are `unanswered`, and it is kept as a `.stopped` file, never as a judgment.
+   */
+  readonly stopped?: JudgmentStop;
 }
 
 /** The verdict an item takes when nothing settles it positively: not covered or not flagged. */
@@ -153,6 +181,15 @@ export function inputOf(
   };
 }
 
+/** The inputs of a run's items, in the oracle's order: what the first pass's calls hold (REQ-SCO-20's table). */
+export function inputsOf(
+  run: Pick<JudgeRun, 'expected' | 'ambiguities' | 'file' | 'questions'>,
+): ItemInput[] {
+  return [...run.expected, ...run.ambiguities].flatMap(
+    (item) => inputOf(item, run.file, run.questions) ?? [],
+  );
+}
+
 /** Whether `name` is in `text`, case-insensitively, on word boundaries. */
 function mentions(text: string, name: string): boolean {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -173,8 +210,8 @@ export function leakedNames(inputs: readonly ItemInput[], names: readonly string
 
 /** The calls made so far in a judgment and what they cost. */
 interface Ledger {
-  readonly usage: { judge: string; pass: 1 | 2 | 3; attempt: 1 | 2; usage: JudgeUsage }[];
-  stopped: boolean;
+  readonly usage: { judge: string; pass: 1 | 2 | 3; attempt: 1 | 2; usage: JudgeUsage; failure?: string }[];
+  stopped?: JudgmentStop;
 }
 
 function spent(ledger: Ledger): number {
@@ -183,38 +220,51 @@ function spent(ledger: Ledger): number {
 
 /**
  * One judge's answers to `items`: one call, repeated once when it fails or leaves an item without a valid verdict; an
- * item still without one stays absent from the result (REQ-SCO-20). No call is made once the ceiling is reached.
+ * item still without one stays absent from the result (REQ-SCO-20). No call is made once the judgment is stopped, the
+ * ceiling is reached or the call's highest possible cost does not fit in what is left of it.
  */
 async function answersFrom(
   client: JudgeClient,
   items: readonly ItemInput[],
   pass: 1 | 2 | 3,
   ledger: Ledger,
-  ceilingEur: number | undefined,
+  { ceilingEur, signal }: Pick<JudgeRun, 'ceilingEur' | 'signal'>,
 ): Promise<Map<string, ItemAnswer>> {
   const got = new Map<string, ItemAnswer>();
   if (items.length === 0) return got;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    if (ceilingEur !== undefined && spent(ledger) >= ceilingEur) {
-      ledger.stopped = true;
+    const todo = attempt === 0 ? items : items.filter((item) => !got.has(item.id));
+    if (signal?.aborted === true) ledger.stopped ??= 'interrupt';
+    if (ledger.stopped !== undefined || todo.length === 0) break;
+    const before = spent(ledger);
+    if (
+      ceilingEur !== undefined &&
+      (before >= ceilingEur || before + (client.mostEur?.({ items: todo }) ?? 0) > ceilingEur)
+    ) {
+      ledger.stopped = 'ceiling';
       break;
     }
-    const todo = attempt === 0 ? items : items.filter((item) => !got.has(item.id));
-    if (todo.length === 0) break;
+    const entry = { judge: client.model, pass, attempt: attempt === 0 ? (1 as const) : (2 as const) };
     try {
-      const response = await client.call({ items: todo });
-      ledger.usage.push({ judge: client.model, pass, attempt: attempt === 0 ? 1 : 2, usage: response.usage });
+      const response = await client.call({ items: todo }, signal);
+      ledger.usage.push({ ...entry, usage: response.usage });
       for (const answer of response.answers) {
         const item = todo.find((candidate) => candidate.id === answer.id);
         if (item !== undefined && allowed(item.kind).includes(answer.verdict) && !got.has(answer.id)) {
           got.set(answer.id, answer);
         }
       }
-    } catch {
-      // A failed call is repeated once; what stays without a verdict is `unanswered`, never guessed.
+    } catch (error) {
+      // A failed call is repeated once; what stays without a verdict is `unanswered`, never guessed. What it cost counts.
+      if (error instanceof JudgeCallError) {
+        ledger.usage.push({ ...entry, usage: error.usage, failure: error.message });
+        if (error.fatal) ledger.stopped = 'refused';
+      }
     }
     if (items.every((item) => got.has(item.id))) break;
   }
+  // An interrupt during the last call leaves items without a verdict that no judge withheld: never a judgment
+  if (signal?.aborted === true && items.some((item) => !got.has(item.id))) ledger.stopped ??= 'interrupt';
   return got;
 }
 
@@ -225,13 +275,9 @@ async function answersFrom(
  */
 export async function judgeRun(run: JudgeRun): Promise<Judgment> {
   const declared = [...run.expected, ...run.ambiguities];
-  const inputs = new Map<string, ItemInput>();
-  for (const item of declared) {
-    const input = inputOf(item, run.file, run.questions);
-    if (input !== undefined) inputs.set(item.id, input);
-  }
-  const given = [...inputs.values()];
-  const ledger: Ledger = { usage: [], stopped: false };
+  const given = inputsOf(run);
+  const inputs = new Map(given.map((input) => [input.id, input]));
+  const ledger: Ledger = { usage: [] };
   const base = {
     judge_version: run.version,
     judges: [{ model: run.panel[0].model }, { model: run.panel[1].model }] as const,
@@ -258,7 +304,7 @@ export async function judgeRun(run: JudgeRun): Promise<Judgment> {
   // One judge after the other, in the panel's order: each call checks the ceiling against what the one before it spent,
   // and the usage is stored in an order that does not depend on which call returns first (REQ-SCO-03).
   const first: Map<string, ItemAnswer>[] = [];
-  for (const client of run.panel) first.push(await answersFrom(client, given, 1, ledger, run.ceilingEur));
+  for (const client of run.panel) first.push(await answersFrom(client, given, 1, ledger, run));
   const verdictOf = (judge: 0 | 1, id: string): StoredVerdict =>
     inputs.has(id) ? (first[judge]?.get(id)?.verdict ?? 'unanswered') : 'no input';
   const disputedIds = given
@@ -267,7 +313,7 @@ export async function judgeRun(run: JudgeRun): Promise<Judgment> {
     )
     .map((input) => input.id);
   const disputedInputs = disputedIds.map((id) => inputs.get(id) as ItemInput);
-  const thirdAnswers = await answersFrom(run.third, disputedInputs, 3, ledger, run.ceilingEur);
+  const thirdAnswers = await answersFrom(run.third, disputedInputs, 3, ledger, run);
   const items: JudgmentItem[] = declared.map((item) => {
     const id = item.id;
     const verdicts = [verdictOf(0, id), verdictOf(1, id)] as const;
@@ -293,7 +339,7 @@ export async function judgeRun(run: JudgeRun): Promise<Judgment> {
     unsettled: items.filter((item) => item.settled === 'unsettled').length,
     leaked,
     usage: ledger.usage,
-    ...(ledger.stopped ? { stopped: 'ceiling' as const } : {}),
+    ...(ledger.stopped === undefined ? {} : { stopped: ledger.stopped }),
   };
 }
 

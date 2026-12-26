@@ -88,7 +88,7 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
     const f = await client(vendor, [good[vendor]()]);
     await f.client.call(REQUEST);
     const [seen] = f.server.seen;
-    const body = seen?.body as Record<string, never>;
+    const body = seen?.body as Record<string, unknown>;
     expect(seen?.headers['authorization']).toBe(`Bearer ${KEY}`);
     expect(seen?.text).not.toContain(KEY);
     if (vendor === 'anthropic') {

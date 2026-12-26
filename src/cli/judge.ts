@@ -19,8 +19,8 @@ import type { Io } from './shared.js';
 /**
  * REQ-CLI-15 (F4.6, task-213): `bench judge <campaign-id>/<n> [--holdout <path>] [--allow-spending] [--dry]` and
  * `bench judge calibrate <id>@<version> <judge-version> [--holdout <path>]`. The vendors' clients and the reading of a
- * stored execution are ports: a test injects judges that record their calls, and the real clients are the approver's
- * calibration's, with consent and a ceiling (dl-022).
+ * stored execution are ports: a test injects judges that record their calls, and the command's own are the real ones
+ * (`judge-credentials.ts`, task-217), asked for after every guard.
  */
 
 /** One run to judge, with what its judgment is made from. */
@@ -51,6 +51,8 @@ export interface JudgePlan {
   readonly consent: boolean;
   /** The ceiling of the judgments' cost, in euros (the campaign's budget, REQ-CLI-03). */
   readonly ceilingEur: number;
+  /** The rate the judges' prices are converted with: the execution's own (REQ-FMT-02). */
+  readonly usdToEur: number;
   readonly runs: readonly JudgeRunPlan[];
 }
 
@@ -61,14 +63,14 @@ export interface JudgePorts {
     holdout: string | undefined,
   ) => Result<JudgePlan> | Promise<Result<JudgePlan>>;
   /** The judge clients; absent, `judge` refuses before any call. `calibrate` never uses them. */
-  readonly clients?: (plan: JudgePlan) => JudgeClients;
+  readonly clients?: (plan: JudgePlan) => Result<JudgeClients>;
   /** `bench judge sample`: the plan of a calibration's sample, and the clients that judge it. */
   readonly sample?: (
     scenario: string,
     judgeVersion: string,
     holdout: string,
   ) => Result<SamplePlan> | Promise<Result<SamplePlan>>;
-  readonly sampleClients?: (plan: SamplePlan) => SampleClients;
+  readonly sampleClients?: (plan: SamplePlan) => Result<SampleClients>;
 }
 
 const TARGET = /^[0-9a-f]{12}\/[1-9]\d*$/;
@@ -116,7 +118,7 @@ export async function judgeCommand(
   root: string,
 ): Promise<number> {
   if (argv[0] === 'calibrate') return calibrateCommand(argv.slice(1), io, root);
-  if (argv[0] === 'sample') return sampleCommand(argv.slice(1), io, ports);
+  if (argv[0] === 'sample') return sampleCommand(argv.slice(1), io, ports, root);
   const args = parse(argv);
   if (args === undefined) {
     io.stderr(USAGE);
@@ -151,9 +153,24 @@ export async function judgeCommand(
       io,
     );
   }
+  if (todo.length === 0) {
+    io.stdout('0 runs to judge, no call made\n');
+    return EXIT.ok;
+  }
+  const clients = ports.clients(plan);
+  if (!clients.ok) return report(clients.issues, io);
   return judgeRuns(
     todo,
-    { version: plan.judge.version, ceilingEur: plan.ceilingEur, clients: ports.clients(plan) },
+    {
+      command: 'judge',
+      root,
+      version: plan.judge.version,
+      ceilingEur: plan.ceilingEur,
+      usdToEur: plan.usdToEur,
+      element: plan.element,
+      source: `results/${args.target}`,
+      clients: clients.value,
+    },
     {
       write: (run, judgment) => {
         const name = writeJudgment(

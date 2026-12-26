@@ -327,6 +327,7 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
       element: element.id,
       consent: pastSpendingGate(element),
       ceilingEur: Math.max(0, ceiling - spent),
+      usdToEur: rate.value,
       runs,
     };
     return ok(value);
@@ -435,6 +436,7 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
       judgeVersion,
       judge: spec.judge,
       ceilingEur: Math.max(0, spec.ceiling_eur - stored.value),
+      usdToEur: spec.currency.usd_to_eur,
       element: spec.element,
       consent: work?.consent ?? false,
       ratings: {

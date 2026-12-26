@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, cpSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -74,7 +75,8 @@ export interface JudgeFixtureOptions {
 export async function judgeFixture(options: JudgeFixtureOptions = {}) {
   const models = options.models ?? FAKE_MODELS;
   const yaml = completeCampaignYaml();
-  yaml.budget = { warn_eur: 1, ceiling_eur: options.ceilingEur ?? 100 };
+  const ceiling = options.ceilingEur ?? 100;
+  yaml.budget = { warn_eur: Math.min(1, ceiling), ceiling_eur: ceiling };
   const repo = writeRepo(yaml, []);
   writeCampaignElement(repo.root, options.status ?? 'approved');
   const loaded = loadCampaign(repo.file);
@@ -142,4 +144,20 @@ export async function judgeFixture(options: JudgeFixtureOptions = {}) {
   };
   const judge = (...argv: string[]) => main(['judge', ...argv], io, ports, repo.root);
   return { repo, run, execution, judged, clients, out, err, calls, judge, io, ports };
+}
+
+/** The ratings a sample needs before its judges run, and the element whose consent covers it. */
+export function rateSample(root: string, holdout: string): void {
+  const held = join(holdout, 'calibration', HX.id, '1.0', 'j1');
+  mkdirSync(held, { recursive: true });
+  writeFileSync(join(held, 'ratings.json'), '[]');
+  writeFileSync(
+    join(root, 'calibration', HX.id, '1.0', 'j1', 'ratings.sha256'),
+    `${createHash('sha256').update('[]').digest('hex')}\n`,
+  );
+  mkdirSync(join(root, 'docs', 'memory', 'task'), { recursive: true });
+  writeFileSync(
+    join(root, 'docs', 'memory', 'task', 'task-900-the-calibration.md'),
+    '---\nid: task-900-the-calibration\nstatus: in-progress\nrelease: v9.9\n---\n',
+  );
 }

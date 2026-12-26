@@ -10,9 +10,10 @@ import {
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { main } from '../../src/cli/index.js';
 import { realJudgeClients } from '../../src/cli/judge-credentials.js';
 import { JUDGE_KEY_VARIABLES } from '../../src/cli/preflight.js';
-import { judgeFixture } from '../support/judge-fixture.js';
+import { judgeFixture, rateSample } from '../support/judge-fixture.js';
 import type { JudgeFixtureOptions } from '../support/judge-fixture.js';
 import { tempDir } from '../support/scenario-fixture.js';
 import { anthropic, openai, status, vendorServer } from '../support/vendor-server.js';
@@ -127,6 +128,56 @@ describe('scenarios.feature, bench judge with the real clients (REQ-CLI-15, REQ-
     expect(f.servers.anthropic.seen).toHaveLength(4);
     expect(f.servers.openai.seen).toHaveLength(1);
     expect(f.out.join('')).toContain('in 5 calls');
+  });
+});
+
+describe('scenarios.feature, bench judge sample with the real clients (REQ-CLI-15, REQ-NFR-06)', () => {
+  const sampled = async (replies?: Parameters<typeof fixture>[0]) => {
+    const f = await fixture(replies);
+    rateSample(f.repo.root, f.judged.holdout);
+    const sample = (...flags: string[]) =>
+      main(
+        ['judge', 'sample', 'HX@1.0', 'j1', '--holdout', f.judged.holdout, ...flags],
+        f.io,
+        f.ports,
+        f.repo.root,
+      );
+    const judgments = join(f.judged.holdout, 'calibration', 'HX', '1.0', 'j1', 'judgments');
+    return { ...f, sample, judgments };
+  };
+
+  it('@F4.6 A sample’s judging is stored in the hold-out and its line goes to its element’s release', async () => {
+    const f = await sampled();
+    expect(await f.sample('--allow-spending'), f.err.join('')).toBe(0);
+    expect(readdirSync(f.judgments)).toHaveLength(1);
+    const ledger = readFileSync(join(f.repo.root, 'docs', 'calibration', 'v9.9-ledger.md'), 'utf8');
+    expect(ledger).toContain('[task-900](../../docs/memory/task/task-900-the-calibration.md)');
+    expect(ledger).toContain('`calibration/HX/1.0/j1`');
+    expect(ledger).toContain('1 judged, 2 calls');
+  });
+
+  it('@F4.6 @error A sample.yaml without the exchange rate is refused before any call', async () => {
+    const f = await sampled();
+    const file = join(f.repo.root, 'calibration', 'HX', '1.0', 'j1', 'sample.yaml');
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/^currency:.*\n/m, ''));
+    expect(await f.sample('--allow-spending')).toBe(1);
+    expect(f.err.join('')).toContain('currency');
+    expect(f.seen()).toBe(0);
+  });
+
+  it('@F4.6 @error An interrupt ends the call in progress: its highest cost is counted, and no judgment is stored', async () => {
+    // Only the listener the command added is told: the test runner's own must not end the worker
+    const before = new Set(process.listeners('SIGINT'));
+    const interrupt: Reply = () => {
+      for (const listener of process.listeners('SIGINT')) if (!before.has(listener)) listener('SIGINT');
+    };
+    const f = await sampled({ openai: [interrupt] });
+    expect(await f.sample('--allow-spending')).toBe(1);
+    expect(f.err.join('')).toContain('interrupted');
+    expect(readdirSync(f.judgments).map((name) => name.endsWith('.stopped'))).toEqual([true]);
+    expect(f.out.join('')).toContain('1 counted at the highest possible cost');
+    expect(f.ledger()).toContain('stopped: interrupt');
+    expect(f.servers.openai.seen).toHaveLength(1);
   });
 });
 

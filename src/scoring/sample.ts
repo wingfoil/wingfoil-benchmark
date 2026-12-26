@@ -8,7 +8,7 @@ import type { Result } from '../core/index.js';
 /**
  * The calibration's sample (REQ-CLI-15, REQ-SCO-22, task-213): `calibration/<id>/<version>/<judge-version>/
  * sample.yaml`, committed beside the digest of `ratings.json`. It holds ids and figures only, never an item's text or
- * a rating: the judge's models, the stored runs to judge, the ceiling and the element whose recorded consent the
+ * a rating: the judge's models, the stored runs to judge, the ceiling, the exchange rate and the element whose recorded consent the
  * spending gate checks.
  */
 export const RUN_PATH = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/;
@@ -25,6 +25,8 @@ export const sampleSchema = z.strictObject({
     )
     .min(1),
   ceiling_eur: z.number().positive(),
+  // The rate the judges' prices in USD are counted against the ceiling with, as a campaign pins its own
+  currency: z.strictObject({ usd_to_eur: z.number().positive() }),
   element: z.string().min(1),
 });
 
@@ -55,10 +57,10 @@ export function heldCalibrationDir(holdout: string, id: string, version: string)
 export interface PinnedJudge {
   readonly version: string;
   readonly panel: readonly [
-    { readonly vendor: string; readonly model: string },
-    { readonly vendor: string; readonly model: string },
+    { readonly vendor: 'anthropic' | 'openai'; readonly model: string },
+    { readonly vendor: 'anthropic' | 'openai'; readonly model: string },
   ];
-  readonly third: { readonly vendor: string; readonly model: string };
+  readonly third: { readonly vendor: 'anthropic' | 'openai'; readonly model: string };
 }
 
 /** The gate's answer: calibrated, or the reason it is not. */
