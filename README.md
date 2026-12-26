@@ -348,6 +348,31 @@ npm run test:docker  # W1's to W3's runs, a dry run, bug-003's, W6's scoring, th
                      # (the speckit arm's test runs when BENCH_SPECKIT_REPO names a clone of github/spec-kit)
 ```
 
+### The judges' keys
+
+`bench judge` and `bench judge sample` ask two vendors' models for the judged figures (experiment design §4.8), over
+their APIs: each call is billed. Create one API key on each vendor's site, set a spending limit there, and save each key
+in a file of its own, outside every git checkout:
+
+```bash
+install -d -m 700 <private-dir>
+```
+
+```bash
+( umask 077; read -rs -p "key: " key; printf '%s\n' "$key" > <private-dir>/anthropic )
+```
+
+The second command reads the key without showing it or leaving it in the shell's history; run it again with `openai`
+for the other key. Then name the two files:
+
+```bash
+export BENCH_JUDGE_ANTHROPIC_KEY_FILE=<private-dir>/anthropic BENCH_JUDGE_OPENAI_KEY_FILE=<private-dir>/openai
+```
+
+A command refuses a file that others can read, that is inside a checkout or that holds anything but one key. `--dry`
+lists the calls and needs no key. The judging prints the highest cost before its first call; one call's highest cost is
+its whole output limit, so the ceiling needs that margin free for the last call.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

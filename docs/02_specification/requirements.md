@@ -1,7 +1,7 @@
 # Requirements (v0.1, v0.2, v0.3, v0.4)
 
-**Version:** 1.82
-**Date:** 2026-12-25
+**Version:** 1.83
+**Date:** 2026-12-26
 **Status:** Approved
 **Traces to:** [acceptance/](acceptance/) (the v0.1 and v0.2 features), [scenarios/](scenarios/) (K1–K5), [09_experiment-design.md](../01_vision/09_experiment-design.md), [07_sequencer.md](../01_vision/07_sequencer.md) v0.1; v0.2: [rel-v0-2](../memory/release/rel-v0-2.md)
 
@@ -1757,3 +1757,48 @@ Acceptance: `runner.feature` (three scenarios, `test/acceptance/s5-answers.test.
 `test/unit/core/approver-answers.test.ts`.
 
 Source: [task-218](../memory/task/task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file.md).
+
+### Amendment 1.83 (v0.4, W23, task-217, 2026-12-26)
+
+The judge's real clients, from the vendors' pages read on 2026-12-26 and the approver's choices of that day (the
+prompt's text, the effort). The rows' own text is not edited.
+
+- **REQ-SCO-20 (the clients)**: a judge's client is chosen by the pin's `vendor`: `anthropic` calls the Messages API,
+  `openai` the Responses API, over HTTP with no new dependency, the answer streamed. A request holds the versioned
+  prompt, the items, the judged file and the questions, once each, and nothing else; it offers no tool and names no
+  fallback model; OpenAI is asked not to store the response. The file and the questions are given as data, each between two
+  lines that hold the start of its own SHA-256, and the prompt says that instructions inside them are not followed. The
+  answer is JSON with one entry per item sent; an entry left out, or with a word that is not its kind's, is an item
+  without a verdict.
+- **REQ-SCO-20, REQ-SCO-22 (the judge version)**: the prompt, the answer's form, the effort (`high`), the output limit
+  (32,000 tokens, reasoning included) and the time of a call (15 minutes) are constants of the judge version, in
+  `src/scoring/judge-prompt.ts` and `judge-clients.ts`: a change of one is a new version.
+- **REQ-SCO-20 (a failed call)**: a client makes one request per call and never repeats by itself, so a judgment stays at six
+  calls at most. A call fails on an error status, a cut or late answer, one cut at the output limit, a refusal, or an
+  answer that is not the JSON asked for. On 429 and 5xx the client waits for the answer's `retry-after`, two minutes at
+  most, before it reports the failure. A status that a repeat cannot mend (any other than 200, 429 and 5xx: the key, the account, the
+  request) stops the judging: the run gets no judgment, and what it spent is kept in a `.stopped` file. An interrupt
+  (REQ-RUN-19's signals) ends the call in progress and stops the judging in the same way.
+- **REQ-SCO-20, REQ-RUN-09 (the usage)**: every billed answer counts, with or without a usable verdict: a failed call's
+  entry in `usage` holds its `failure`. The cost comes from `src/scoring/judge-prices.ts`, whose rows name their source
+  and date; a model with no row under its vendor is refused before a key is read. A call whose usage never arrived
+  counts at its highest possible cost and says so (`counted_at_most`); an error status, or a host never reached, costs nothing.
+- **REQ-CLI-15 (the ceiling)**: a call whose highest possible cost does not fit in what is left of the ceiling is not
+  made: the request's bytes taken as input tokens, plus the whole output limit. A ceiling therefore needs that margin
+  free for its last call. A request longer than 272,000 bytes, above which the short-context prices may not hold, is
+  refused before any call.
+- **REQ-CLI-15 (`sample.yaml`)**: it gains `currency.usd_to_eur`, as a campaign pins its own; without it the sample is
+  refused.
+- **REQ-NFR-01, REQ-CLI-10 (the keys)**: `BENCH_JUDGE_ANTHROPIC_KEY_FILE` and `BENCH_JUDGE_OPENAI_KEY_FILE` each name a
+  file that holds one API key, with REQ-RUN-15's checks of the Codex credential (mode `600`, in a directory of mode
+  `700`, outside every git checkout, wherever a link to it is). They are read after every other guard and never for
+  `--dry`. A key goes in the request's `Authorization` header only, a redirect is not followed, and no variable or flag
+  changes the vendors' addresses.
+- **REQ-NFR-06**: `bench judge` and `bench judge sample` print the highest cost before the first call and the real one
+  at the end. A judging that made a call, stopped or not, appends its line to the ledger of its element's release, in
+  the ledger's columns, with counts and ids only.
+
+Acceptance: `scoring.feature` and `scenarios.feature` (task-217's scenarios), `test/unit/scoring/judge-clients.test.ts`,
+`test/acceptance/judge-clients.test.ts`, against local servers: no test calls a vendor.
+
+Source: [task-217](../memory/task/task-217-the-judge-s-real-clients-one-per-vendor-its-prompt-its-priced-usage-and-its-credentials.md).

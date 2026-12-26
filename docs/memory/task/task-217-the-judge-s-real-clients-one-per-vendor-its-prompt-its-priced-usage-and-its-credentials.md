@@ -73,8 +73,8 @@ real models and record what it cost. This task itself makes no paid call.
 
 ## Design
 
-Written on 2026-12-26 from the vendors' pages read that day; proposed to the approver, who decides the points marked
-**(approver)** before any code.
+Written on 2026-12-26 from the vendors' pages read that day; confirmed by the approver
+the same day ("Proposta così com'è"), the points marked **(approver)** included, before any code.
 
 **Pages read (2026-12-26).** Anthropic, `platform.claude.com/docs/en/`: `build-with-claude/structured-outputs` with its
 `schema-rules` and `troubleshooting`, `build-with-claude/effort`, `build-with-claude/streaming`,
@@ -175,3 +175,23 @@ calibration's first calls measure it.
 
 Started on 2026-12-26 in the approver's session (dl-048's exception), on branch `task/task-217-judge-clients` in its own
 worktree; the benchmark's loop is off.
+
+**Built (2026-12-26).** `src/scoring/judge-prompt.ts` (the approved text, word for word), `judge-prices.ts`,
+`judge-clients.ts`; `src/cli/judge-credentials.ts`; the ceiling, the interrupt and the ledger line in `judge.ts` and
+`judge-shared.ts`. Red first: `test/unit/scoring/judge-clients.test.ts` and `test/acceptance/judge-clients.test.ts`
+failed on the missing modules (their commit comes before the code's). No vendor was called and no key exists.
+
+Decided while building, beyond the design:
+
+- **An error a repeat cannot mend stops the judging** (400, 401, 402, 403, 404, 413 and any status but 200, 429 and
+  5xx). Without it a wrong key would fail every call, and the run would be stored with every item `unsettled`, that
+  is, as not covered.
+- **An interrupt** (Ctrl-C) ends the call in progress, counts it at its highest cost and writes the ledger line. Without
+  it the money of a call cut by hand would be nowhere.
+- **A host that is never reached costs nothing**: no request was sent.
+- **The 272,000 limit is on the request's bytes**, checked for every run before the first call, so it is stricter than
+  the vendor's limit on tokens. S5's input is far below it.
+- An error's own message is never printed, only its type: a vendor may repeat part of the key in it.
+
+Known limit: Node's `fetch` also ends a stream that sends nothing for five minutes. Such a call is counted at its highest
+cost and repeated once; the calibration's first calls say whether it happens.

@@ -1,6 +1,6 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.22
+**Version:** 1.23
 **Date:** 2026-12-26
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
@@ -331,3 +331,10 @@ approval request): `runner.feature`, `test/acceptance/s5-answers.test.ts`, `test
 **§2**: row F6.5 names [scenarios/S5.md](scenarios/S5.md), written by
 [task-212](../memory/task/task-212-s5-s-content-task-the-interview-the-answers-file-and-the-oracle-s-items-in-the-hold-out-and-s5-s-public-card.md),
 in place of "written by S5's content task". The version's public tree is its card, `scenarios/S5/1.0/scenario.yaml`.
+
+## Amendment 1.23 (v0.4, W23 task-217, 2026-12-26)
+
+Requirements 1.83. **REQ-SCO-20, REQ-RUN-09** (the vendors' clients, a failed call's usage): `scoring.feature`,
+`test/unit/scoring/judge-clients.test.ts`. **REQ-CLI-15, REQ-NFR-01, REQ-NFR-06, REQ-CLI-10** (the ceiling's margin, the
+keys, the costs printed, the ledger line): `scenarios.feature`, `test/acceptance/judge-clients.test.ts`,
+`test/unit/cli/requirement-rows.test.ts`. Source: [task-217](../memory/task/task-217-the-judge-s-real-clients-one-per-vendor-its-prompt-its-priced-usage-and-its-credentials.md).

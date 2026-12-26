@@ -594,3 +594,41 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given a sample whose stored judgments and stopped files already spent its ceiling
     When the maintainer runs "bench judge sample" with "--allow-spending"
     Then it is refused naming the ceiling and no judge is called
+
+  @F4.6
+  Scenario: A judging prints its highest cost first and its real cost last, and writes its ledger line
+    Given an execution to judge, with the consent, the ceiling and the two keys
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the highest cost is printed before the first call and the real one at the end
+    And one line is appended to the ledger of the element's release
+
+  @F4.6 @error
+  Scenario: A call whose highest possible cost does not fit in the ceiling is not made
+    Given a ceiling lower than the highest possible cost of the first call
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused naming the ceiling and no judge is called
+
+  @F4.6 @error
+  Scenario: An error a repeat cannot mend, or an interrupt, stops the judging and stores no judgment
+    Given a vendor that refuses the key, or a maintainer who interrupts a call
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the run has no judgment, and what was spent is kept and written in the ledger
+
+  @F4.6 @error
+  Scenario: A judge's key is refused unless its file is private, and is found in nothing written
+    Given a key file that is missing, readable by others, inside a git checkout or that holds more than one key
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused naming the variable and no judge is called
+    And no key is in any file written or text printed
+
+  @F4.6
+  Scenario: The dry option never reads a judge's key
+    Given neither key variable is set
+    When the maintainer runs "bench judge" with "--dry"
+    Then the calls are listed and nothing is refused
+
+  @F4.6 @error
+  Scenario: A sample.yaml without the exchange rate is refused before any call
+    Given a sample.yaml with no currency.usd_to_eur
+    When the maintainer runs "bench judge sample" with "--allow-spending"
+    Then it is refused and no judge is called

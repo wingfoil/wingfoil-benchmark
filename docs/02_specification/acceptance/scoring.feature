@@ -595,3 +595,28 @@ Feature: Scoring runs with defined, reproducible metrics
     Given a ratings file whose recorded digest is of its bytes, given as bytes or as a text
     When the calibration is computed
     Then the digest is checked against the bytes, never against a decoded text
+
+  @F4.6
+  Scenario: A judge's client asks its vendor with the versioned prompt, the items and the document, and nothing else
+    Given a judge of vendor "anthropic" or "openai"
+    When its client makes a call
+    Then the request holds the prompt, the items, the document and the questions once, and no tool, arm, harness or run
+    And every item of the answer has its verdict and reason, and the usage is priced from the table
+
+  @F4.6 @error
+  Scenario: A billed answer without a usable verdict is counted
+    Given a vendor whose answer is refused, cut at the output limit or not the JSON asked for
+    When the client makes a call
+    Then the call fails and its usage is counted
+
+  @F4.6 @error
+  Scenario: A call whose usage never arrives is counted at its highest possible cost
+    Given a vendor whose answer is cut, or does not come in time
+    When the client makes a call
+    Then the call fails and is counted at its highest possible cost
+
+  @F4.6 @error
+  Scenario: A model with no price row is refused before a key is read
+    Given a judge whose model has no row in the price table
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused naming the model, and no key is read
