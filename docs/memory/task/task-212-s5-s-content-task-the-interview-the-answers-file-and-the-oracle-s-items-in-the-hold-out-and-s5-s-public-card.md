@@ -72,11 +72,11 @@ says by itself what it is about, since several can come together. A question tha
 still counts as asked.
 
 **T20's reference specification** is in the hold-out (`reference/S5/1.0/`). T20 has the panel judge it before the
-version is frozen; no judge can be called before task-217 builds the clients and the approver consents to the spending. S5.md
-§10 puts it with the first paid calls, before the calibration's runs.
+version is frozen; no judge can be called before task-217 builds the clients and the approver consents to the
+spending. S5.md §10 puts it with the first paid calls, before the calibration's runs.
 
-**The draft** that dry run 266 ran, and that run's private records, are a commit of their own in the hold-out, before
-the final content.
+**The draft** that dry run 266 ran, and that run's private records, are a commit of their own in the hold-out,
+before the final content.
 
 **Criterion 2's page** is `docs/02_specification/scenarios/S5.md`. **Criterion 3:** `scenario validate S5@1.0` is valid
 with the hold-out path and refused without. **Criterion 4:** 23 items, 230 pairs on 10 outputs; the approver's reading
