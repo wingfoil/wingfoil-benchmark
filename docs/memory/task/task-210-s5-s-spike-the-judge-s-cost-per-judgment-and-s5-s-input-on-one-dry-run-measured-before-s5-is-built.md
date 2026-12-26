@@ -184,3 +184,6 @@ should-fix, two nits, both left. The script's comment can read as if §4.8 kept 
 was the spike's own choice (the comment is not reworded, so that the CI's run at f0f29425 covers the final code).
 Task-217's "task-210 closed" is true once this task is done. `scripts/review-guard.sh check`: unchanged after both
 rounds.
+
+**The CI (2026-12-26).** The full suites at f0f29425, workflow `ci` run 51970571133: lint, test, build, bin, runner and
+docker green. The commits after it touch this file only.
