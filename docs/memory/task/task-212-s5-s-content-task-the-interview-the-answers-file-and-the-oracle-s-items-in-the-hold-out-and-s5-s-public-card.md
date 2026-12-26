@@ -80,7 +80,12 @@ before the final content.
 
 **Criterion 2's page** is `docs/02_specification/scenarios/S5.md`. **Criterion 3:** `scenario validate S5@1.0` is valid
 with the hold-out path and refused without. **Criterion 4:** 23 items, 230 pairs on 10 outputs; the approver's reading
-is still to be recorded.
+is below.
 
 **Checks (2026-12-26):** docs, scripts, scenario and cli unit tests 945 passed, 10 skipped; traceability and S5's three
 acceptance files 64 passed; typecheck clean.
+
+**The approver's reading (2026-12-26, in chat, written here by the approver's session), criterion 4.** The approver read
+the prompt, the interview, the 14 requirements, the 9 ambiguities, the replies and the reference specification, and
+accepted them as they are, with the panel's judgment of the reference (T20) left to the judges' first paid calls, before
+the calibration: until then the version is not frozen.
