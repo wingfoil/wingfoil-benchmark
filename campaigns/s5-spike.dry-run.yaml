@@ -1,3 +1,4 @@
+# It ran S5's draft (dry run 266), which the final content has replaced: not for another run, which needs policy v7.
 # The dry-run profile of S5's spike (task-210, criterion 2): one dry run of S5's draft on one arm, read before S5's
 # content task (task-212). The wingfoil arm on WingFoil v0.3.2 as the tree has it, Claude Code 2.1.300 on Sonnet 5.5 at
 # effort medium (the pins of v0.3's dry runs), approver policy v6, the first that reads an answers file (REQ-RUN-24);
