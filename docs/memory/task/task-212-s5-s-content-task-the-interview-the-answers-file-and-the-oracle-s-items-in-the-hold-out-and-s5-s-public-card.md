@@ -124,3 +124,10 @@ whatever the specification then says, which is the approver's decision made expl
 the phrases changed after the review; one reply and one requirement worded more plainly. One nit is left: the
 requirement's evidence already excludes the case it raises. The digests are recomputed and `scenario validate S5@1.0` is
 valid with them.
+
+The same reviewer then read the applied fixes: every finding resolved, nothing new, and the nit left as it is agreed.
+`scripts/review-guard.sh check`: unchanged after the round.
+
+**The CI (2026-12-26).** The full suites at 18dbe721, workflow `ci` run 52013150204: lint, test, build, bin, runner and
+docker green. The commits after it touch this file only. The hold-out is published at its commit f126675, whose digests
+the card holds.
