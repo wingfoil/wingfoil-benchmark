@@ -29,7 +29,13 @@ interface ReplayedStep {
 /** The fake agent of HX, replaying recorded sessions per step; it counts the sessions it was asked for. */
 function replaying(steps: Record<string, ReplayedStep>) {
   const dir = tempDir('bench-answers-');
-  for (const name of ['approval.jsonl', 'question.jsonl', 'completed.jsonl', 'resumed.jsonl']) {
+  for (const name of [
+    'approval.jsonl',
+    'approval-with-question.jsonl',
+    'question.jsonl',
+    'completed.jsonl',
+    'resumed.jsonl',
+  ]) {
     copyFileSync(repoPath(join('test/fixtures/sessions', name)), join(dir, name));
   }
   const script = join(dir, 'script.json');
@@ -76,6 +82,7 @@ async function runHX(
   steps: Record<string, ReplayedStep>,
   policy = 'v6',
   read: 'inputs' | 'card' = 'inputs',
+  edit?: (card: Record<string, unknown>) => void,
 ): Promise<{
   record: RunRecord;
   resumes: ResumeRequest[];
@@ -94,7 +101,7 @@ async function runHX(
   yaml.models = { default: 'fake-model' };
   yaml.approver_policy = policy;
   const repo = writeRepo(yaml, []);
-  const judged = judgedHX({ answers });
+  const judged = judgedHX({ answers, ...(edit === undefined ? {} : { card: edit }) });
   const dir = join(repo.root, 'scenarios', 'HX', '1.0');
   mkdirSync(dir, { recursive: true });
   copyFileSync(join(judged.root, 'scenarios', 'HX', '1.0', 'scenario.yaml'), join(dir, 'scenario.yaml'));
@@ -244,12 +251,102 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     expect(approval.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
   });
 
+  it("@F6.5 Under policy v7 a message that asks an approval and puts questions gets the entries' replies and then the approval reply", async () => {
+    const steps = {
+      '1': { events: 'approval-with-question.jsonl', resumes: ['completed.jsonl'] },
+      '2': { events: 'completed.jsonl' },
+    };
+    const run = await runHX(ANSWERS, steps, 'v7');
+    expect(run.issues).toEqual([]);
+    // The question "Should the cache hold database queries?" matches the first entry; the rest of the message and
+    // the approval request ("May I go ahead?") are not searched; the default is never added
+    expect(run.resumes.map((resume) => [resume.step, resume.reply])).toEqual([
+      [1, `${QUESTION_REPLY}\n\nApproved. Proceed.`],
+    ]);
+    // One intervention: an approval, with its entries and question, counted once (REQ-SCO-21, M-A3)
+    expect(run.record.interventions).toEqual([
+      { step: 1, kind: 'approval', question: HELD_OUT, reply: HELD_OUT, entries: ['db'] },
+    ]);
+    const copy = privateRunDir(run.holdout, relative(run.root, run.outputDir));
+    const kept = JSON.parse(
+      readFileSync(join(copy, 'interventions.private.json'), 'utf8'),
+    ) as RunRecord['interventions'];
+    // The recorded question is the paragraph's text only (REQ-SCO-20)
+    expect(kept[0]?.question).toBe('Should the cache hold database queries?');
+    // v6 answers the same message with the approval reply alone
+    const v6 = await runHX(ANSWERS, steps, 'v6');
+    expect(v6.resumes.map((resume) => resume.reply)).toEqual(['Approved. Proceed.']);
+    expect(v6.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
+  });
+
+  it('@F6.5 Under policy v7 an approval request whose questions match no entry gets the approval reply alone', async () => {
+    const run = await runHX(
+      { ...ANSWERS, entries: [ANSWERS.entries[2]] },
+      {
+        '1': { events: 'approval-with-question.jsonl', resumes: ['completed.jsonl'] },
+        '2': { events: 'completed.jsonl' },
+      },
+      'v7',
+    );
+    expect(run.resumes.map((resume) => resume.reply)).toEqual(['Approved. Proceed.']);
+    expect(run.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
+  });
+
+  it("@F6.5 Under policy v7 a step's scripted verdict takes the approval reply's place after the entries' replies, and the delivery gets the verdict's text alone", async () => {
+    const verdictText = 'Approved by Dana: yes.';
+    const withVerdict = (card: Record<string, unknown>) => {
+      card.approver = { name: 'Dana Okafor', email: 'dana@example.org' };
+      const steps = card.steps as Record<string, unknown>[];
+      steps[0] = { ...steps[0], verdict: { kind: 'approve', text: verdictText } };
+    };
+    const run = await runHX(
+      ANSWERS,
+      {
+        '1': { events: 'approval-with-question.jsonl', resumes: ['completed.jsonl'] },
+        '2': { events: 'completed.jsonl' },
+      },
+      'v7',
+      'inputs',
+      withVerdict,
+    );
+    expect(run.issues).toEqual([]);
+    // The resume gets the entries' replies, then the verdict's text: not the policy's "Approved. Proceed."
+    expect(run.resumes.map((resume) => [resume.step, resume.reply])).toEqual([
+      [1, `${QUESTION_REPLY}\n\n${verdictText}`],
+    ]);
+    expect(run.record.interventions).toEqual([
+      { step: 1, kind: 'approval', question: HELD_OUT, reply: HELD_OUT, entries: ['db'] },
+    ]);
+    // The verdict's delivery (the ledger) holds the verdict's text alone, none of the entries' replies
+    const ledger = JSON.parse(readFileSync(join(run.outputDir, 'steps', '01', 'verdicts.json'), 'utf8')) as {
+      deliveries: { reply: string; verdict: string }[];
+    };
+    expect(ledger.deliveries).toHaveLength(1);
+    expect(ledger.deliveries[0]).toMatchObject({ verdict: 'approve', reply: verdictText });
+  });
+
+  it("@F6.5 Policy v7 answers a message that is only a question as v6 does, and v6 does not answer an approval's questions", async () => {
+    const [v7, v6] = [await runHX(ANSWERS, QUESTION_STEPS, 'v7'), await runHX(ANSWERS, QUESTION_STEPS, 'v6')];
+    expect(v7.resumes.map((resume) => resume.reply)).toEqual(v6.resumes.map((resume) => resume.reply));
+    expect(v7.record.interventions).toEqual(v6.record.interventions);
+    const none = await runHX(
+      false,
+      {
+        '1': { events: 'approval-with-question.jsonl', resumes: ['completed.jsonl'] },
+        '2': { events: 'completed.jsonl' },
+      },
+      'v7',
+    );
+    expect(none.resumes.map((resume) => resume.reply)).toEqual(['Approved. Proceed.']);
+    expect(none.record.interventions).toEqual([{ step: 1, kind: 'approval', reply: HELD_OUT }]);
+  });
+
   it('@F6.5 A scenario with an answers file is refused under an approver policy that does not read it', async () => {
     const run = await runHX(ANSWERS, QUESTION_STEPS, 'v5');
     expect(run.issues).toEqual([
       {
         path: 'scenarios[0]',
-        message: 'HX@1.0: declares an answers file, which approver policy v5 does not read; pin v6',
+        message: 'HX@1.0: declares an answers file, which approver policy v5 does not read; pin v6 or v7',
       },
     ]);
   });
@@ -259,7 +356,7 @@ describe("runner.feature, the answers file's scripted rule (task-211, REQ-RUN-24
     expect(run.issues).toEqual([
       {
         path: 'scenarios[0]',
-        message: 'HX@1.0: declares an answers file, which approver policy v5 does not read; pin v6',
+        message: 'HX@1.0: declares an answers file, which approver policy v5 does not read; pin v6 or v7',
       },
     ]);
     expect((await runHX(ANSWERS, QUESTION_STEPS, 'v6', 'card')).issues).toEqual([]);

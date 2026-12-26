@@ -261,12 +261,12 @@ describe('loadCampaign', () => {
   );
 
   it('refuses an approver policy the runner does not implement, rather than running it as v1', () => {
-    // REQ-RUN-06: the policy version pins the classifier and the replies. A campaign naming v7 would
+    // REQ-RUN-06: the policy version pins the classifier and the replies. A campaign naming v8 would
     // otherwise run v1, and its interventions could not be reconstructed from what it pinned.
-    expect(issuesOf(withField(['approver_policy'], 'v7'))).toEqual([
+    expect(issuesOf(withField(['approver_policy'], 'v8'))).toEqual([
       {
         path: 'approver_policy',
-        message: "'v7' is not an approver policy this runner implements: v1, v2, v3, v4, v5, v6",
+        message: "'v8' is not an approver policy this runner implements: v1, v2, v3, v4, v5, v6, v7",
       },
     ]);
   });
