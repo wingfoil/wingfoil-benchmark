@@ -1739,13 +1739,14 @@ entry of the answers file was used and M-A3 counted no question. The rows' own t
 - **REQ-RUN-24, REQ-RUN-06 (approver policy v7)**: v7 is v6 and, for a message classified as an approval request in a
   scenario with an answers file, also answers its questions. The questions are the paragraphs and list items, outside
   code, that hold a sentence ending in `?` (as classifier v2 reads it, closing emphasis, quotes and brackets allowed)
-  and are not themselves an approval request (the classifier's own test, on that paragraph). The replies of every entry one of whose phrases the questions contain (the phrases are searched in
-  them only, not in the rest of the message), in file order, then the approval reply (a step's scripted verdict text
-  when it has one), are sent as separate paragraphs in one intervention. The intervention is an `approval`; it records
-  the entries' ids and the questions' text only when an entry matched. No question, or questions that match no entry:
-  the approval reply alone, nothing recorded, the default never added to an approval. A message that is only a
-  question is answered as under v6; v1 to v6 are unchanged (dry run 266 pins v6), and v7 with no answers file reads as
-  v6. In the stored corpus no approval request holds a question, so v7 classifies and answers it as v6.
+  and are not themselves an approval request (the classifier's own test, on that paragraph). The replies of every entry
+  one of whose phrases the questions contain (the phrases are searched in them only, not in the rest of the message), in
+  file order, then the approval reply (a step's scripted verdict text when it has one), are sent as separate paragraphs
+  in one intervention. The intervention is an `approval`; it records the entries' ids and the questions' text only when
+  an entry matched. No question, or questions that match no entry: the approval reply alone, nothing recorded, the
+  default never added to an approval. A message that is only a question is answered as under v6; v1 to v6 are unchanged
+  (dry run 266 pins v6), and v7 with no answers file reads as v6. In the stored corpus no approval request holds a
+  question, so v7 classifies and answers it as v6.
 - **REQ-SCO-20, REQ-SCO-21**: the question recorded for the judge is, for such an approval request, the text of the
   questions' paragraphs and items only, since the rest of the message can name the harness or its process; the
   intervention counts once in M-A3 and once towards the cap. Known limit: a question sent with an approval request
@@ -1756,7 +1757,66 @@ entry of the answers file was used and M-A3 counted no question. The rows' own t
 Acceptance: `runner.feature` (three scenarios, `test/acceptance/s5-answers.test.ts`),
 `test/unit/core/approver-answers.test.ts`.
 
-Source: [task-218](../memory/task/task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file.md).
+Source:
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+  [task-218](../memory/task/task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file.md).
 
 ### Amendment 1.83 (v0.4, W23, task-217, 2026-12-26)
 

@@ -199,11 +199,12 @@ Known limit: Node's `fetch` also ends a stream that sends nothing for five minut
 highest cost and repeated once; the calibration's first calls say whether it happens.
 
 **Review 1 (2026-12-26, an independent agent, security included): changes requested, at 5740b78e.** One blocker, four
-should-fix, seven nits; the key's handling, the ceiling within one process, the request and the public text were attacked
-and found sound. All applied:
+should-fix, seven nits; the key's handling, the ceiling within one process, the request and the public text were
+attacked and found sound. All applied:
 
 - B1, an outage or a spent credit stored as a finished judgment: the rule above.
-- S1, a spent amount lost when a store failed or the process was killed: the `.progress` file and the check of the ledger.
+- S1, a spent amount lost when a store failed or the process was killed: the `.progress` file and the check of the
+  ledger.
 - S2, a whole answer lost when the connection did not close cleanly: the reading stops at the answer's last event.
 - S3 and S4, untested conversions and safety behaviour: exact figures, an answer cut at every byte, the interrupt of the
   last call, the length refusal at the command, the questions' block, and a hash of all that a judge version fixes.
