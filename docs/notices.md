@@ -8,10 +8,14 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file -->
 ### N-150 · 2026-12-25 · trunk:task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file
 
-- **Status:** open
+- **Status:** closed 2026-12-26T06:46:18Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-25T23:00:56Z
 - **Line:** trunk
@@ -21,10 +25,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** 1ff995c6
 - **Evidence:** run task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file/review/2 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-150 --reason 'Approved work-item.approve@task:task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file at 1ff995c6: run task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file/review/2 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page -->
 ### N-149 · 2026-12-25 · trunk:task-213-the-blind-rubric-judge-f4.6-the-campaign-s-pin-bench-judge-and-its-calibration-the-third-pass-and-s5-s-page
