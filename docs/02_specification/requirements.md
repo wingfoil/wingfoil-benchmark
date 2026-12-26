@@ -1786,11 +1786,12 @@ prompt's text, the effort). The rows' own text is not edited.
 - **REQ-SCO-20, REQ-CLI-15 (a stopped judging)**: a run whose judging stops gets no judgment, so it is judged again by
   the next command; what it spent is kept in a `.stopped` file, which says why (`ceiling`, `vendor`, `interrupt`). An
   interrupt (REQ-RUN-19's signals) ends the call in progress.
-- **REQ-CLI-15 (nothing spent is lost)**: before each call the usage so far, with that call at its highest possible cost,
-  is written to `<judgment>.progress` where a re-run reads it (the private copy of a run held out in full), and after
-  the call with its real cost; it is removed once the judgment or its `.stopped` file is stored. One left behind by a
-  killed process counts against the ceiling. When it, or the ledger, cannot be written, no call is made. Known limits: a
-  killed process writes no ledger line, and two judgings of the same runs at once each read the ceiling at their start.
+- **REQ-CLI-15 (nothing spent is lost)**: before each call the usage so far, with that call at its highest possible
+  cost, is written to `<judgment>.progress` where a re-run reads it (the private copy of a run held out in full), and
+  after the call with its real cost; it is removed once the judgment or its `.stopped` file is stored. One left behind
+  by a killed process counts against the ceiling. When it, or the ledger, cannot be written, no call is made. Known
+  limits: a killed process writes no ledger line, and two judgings of the same runs at once each read the ceiling at
+  their start.
 - **REQ-SCO-20, REQ-RUN-09 (the usage)**: every billed answer counts, with or without a usable verdict: a failed
   call's entry in `usage` holds its `failure`. The cost comes from `src/scoring/judge-prices.ts`, whose rows name
   their source and date; a model with no row under its vendor is refused before a key is read. A call whose usage
