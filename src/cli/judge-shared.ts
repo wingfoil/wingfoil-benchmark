@@ -144,7 +144,7 @@ const JUDGING_INTERRUPT_LINE = 'interrupt: ending the call in progress, no other
 const STOPS: Readonly<Record<JudgmentStop, (ceilingEur: number) => string>> = {
   ceiling: (ceilingEur) =>
     `the ceiling of ${eur(ceilingEur)} EUR stopped it: the next call could cost more than what is left`,
-  vendor: () => 'a vendor gave no answer, which says nothing of the output',
+  vendor: () => "a vendor's failure stopped it, which says nothing of the output",
   interrupt: () => 'interrupted',
 };
 

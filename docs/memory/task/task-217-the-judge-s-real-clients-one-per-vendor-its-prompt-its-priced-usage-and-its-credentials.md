@@ -217,3 +217,10 @@ questions: the list was read as one question per item. Fixed.
 The change is larger than the code-review directive's guide of about 1,200 lines: half of it is tests, and the clients,
 their prices and their keys could not be used or tested one without the other. The review did not check the OpenAI side
 against its pages, which this session read in the browser on 2026-12-26 (prices, usage fields, stream events).
+
+**Review 2 (2026-12-27, another independent agent, the fixes' diff only): changes requested, at f9ee83bb.** B1 was not
+fully closed; the rest was. All applied: a response that OpenAI itself says failed is a vendor's failure and stops the
+judging after the repeat (it was read as an answer without a verdict); a test for each money behaviour that a mutation
+showed untested (the ceiling over more than two runs, the cost on disk during a call, a file left by a killed process
+kept and counted, for a sample too), and for 408, 409 and the reason of an interrupt; the message of a stop fits every
+vendor's failure.

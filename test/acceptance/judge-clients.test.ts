@@ -78,6 +78,12 @@ async function fixture(
 const judgmentsOf = (directory: string) =>
   readdirSync(directory).filter((name) => name.startsWith('judgment'));
 
+/** The cost of each call a usage file holds. */
+const costsOf = (file: string): number[] =>
+  (JSON.parse(readFileSync(file, 'utf8')) as { usage: { usage: { cost_eur: number } }[] }).usage.map(
+    (entry) => entry.usage.cost_eur,
+  );
+
 /** Every regular file below `directory`. */
 function filesBelow(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
@@ -165,11 +171,17 @@ describe('scoring.feature, a call of the real clients (REQ-SCO-20)', () => {
 
   it('@F4.6 A vendor that gives no answer twice stops the judging: an outage is never stored as a verdict', async () => {
     const quota = status(429, { error: { type: 'insufficient_quota' } });
-    for (const outage of ['quota', 'unreachable'] as const) {
-      const f = await fixture(outage === 'quota' ? { openai: [quota] } : {});
+    const replies = {
+      quota: [quota],
+      failed: [openai('', { status: 'failed', usage: null })],
+      unreachable: undefined,
+    };
+    for (const outage of ['quota', 'failed', 'unreachable'] as const) {
+      const given = replies[outage];
+      const f = await fixture(given === undefined ? {} : { openai: given });
       if (outage === 'unreachable') await f.servers.openai.close();
       expect(await f.judge('--allow-spending'), outage).toBe(1);
-      expect(f.err.join('')).toContain('a vendor gave no answer');
+      expect(f.err.join('')).toContain("a vendor's failure stopped it");
       expect(judgmentsOf(f.run.runDir), outage).toEqual(['judgment.stopped']);
       // once more when the vendor is back: the run is still to be judged
       f.servers.anthropic.seen.length = 0;
@@ -213,6 +225,15 @@ describe('scenarios.feature, bench judge sample with the real clients (REQ-CLI-1
     expect(ledger).toContain('5.0000 € left at launch');
   });
 
+  it('@F4.6 What a killed process left counts against the sample’s ceiling', async () => {
+    const f = await sampled();
+    mkdirSync(f.judgments, { recursive: true });
+    writeFileSync(join(f.judgments, 'x.progress'), JSON.stringify({ usage: [{ usage: { cost_eur: 5 } }] }));
+    expect(await f.sample('--allow-spending')).toBe(1);
+    expect(f.err.join('')).toContain('ceiling of 0.0000 EUR is spent');
+    expect(f.seen()).toBe(0);
+  });
+
   it('@F4.6 A sample.yaml without the exchange rate is refused before any call', async () => {
     const f = await sampled();
     const file = join(f.repo.root, 'calibration', 'HX', '1.0', 'j1', 'sample.yaml');
@@ -241,10 +262,12 @@ describe('scenarios.feature, bench judge sample with the real clients (REQ-CLI-1
 describe('scenarios.feature, no spent amount is lost (REQ-CLI-15, REQ-NFR-06)', () => {
   it('@F4.6 A call is on disk at its highest cost before it is made, and a killed process leaves it for the next', async () => {
     const seen: string[] = [];
+    let inFlight: number[] = [];
     const f = await fixture({
       openai: [
         (response, request) => {
           seen.push(...judgmentsOf(privateDir()));
+          inFlight = costsOf(join(privateDir(), 'judgment.progress'));
           openai()(response, request);
         },
       ],
@@ -254,6 +277,10 @@ describe('scenarios.feature, no spent amount is lost (REQ-CLI-15, REQ-NFR-06)', 
     expect(existsSync(privateDir())).toBe(true);
     expect(await f.judge('--allow-spending'), f.err.join('')).toBe(0);
     expect(seen).toEqual(['judgment.progress']);
+    // The first call at its real cost, the one in flight above its whole output limit's
+    expect(inFlight).toHaveLength(2);
+    expect(inFlight[0]).toBeCloseTo(0.008 * f.rate, 10);
+    expect(inFlight[1]).toBeGreaterThan(((32_000 * 10) / 1e6) * f.rate);
     expect(judgmentsOf(privateDir())).toEqual(['judgment.json']);
     // What a killed process leaves counts against the ceiling, as a stopped judgment does
     const killed = await fixture();
@@ -271,6 +298,16 @@ describe('scenarios.feature, no spent amount is lost (REQ-CLI-15, REQ-NFR-06)', 
     expect(await killed.judge('--allow-spending')).toBe(1);
     expect(killed.err.join('')).toContain('ceiling of 0.0000 EUR is spent');
     expect(killed.seen()).toBe(0);
+  });
+
+  it('@F4.6 What a killed process left is neither overwritten nor removed by the judging after it', async () => {
+    const f = await fixture();
+    const directory = join(f.judged.holdout, 'results', f.execution, 'runs/HX@1.0/baseline/fake-model/r1');
+    const left = JSON.stringify({ usage: [{ usage: { cost_eur: 0.5 } }] });
+    writeFileSync(join(directory, 'judgment.progress'), left);
+    expect(await f.judge('--allow-spending'), f.err.join('')).toBe(0);
+    expect(judgmentsOf(directory).sort()).toEqual(['judgment.json', 'judgment.progress']);
+    expect(readFileSync(join(directory, 'judgment.progress'), 'utf8')).toBe(left);
   });
 
   it('@F4.6 Where what is spent cannot be written, no call is made', async () => {
@@ -314,6 +351,7 @@ describe('scenarios.feature, no spent amount is lost (REQ-CLI-15, REQ-NFR-06)', 
     expect(await f.judge('--allow-spending')).toBe(1);
     expect(f.servers.anthropic.seen).toHaveLength(3);
     expect(judgmentsOf(f.run.runDir)).toEqual(['judgment.stopped']);
+    expect(readFileSync(join(f.run.runDir, 'judgment.stopped'), 'utf8')).toContain('"stopped":"interrupt"');
   });
 
   it('@F4.6 A document too long for the prices is refused before any call, naming the run', async () => {

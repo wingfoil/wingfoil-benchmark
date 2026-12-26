@@ -223,6 +223,15 @@ describe('scenarios.feature, bench judge sample (REQ-CLI-15)', () => {
     expect(f.calls()).toBe(2);
   });
 
+  it('@F4.6 The ceiling counts every run before, not the last one only', async () => {
+    // 1 EUR a run: three fit in 3, the fourth does not
+    const f = fixture({ runs: 4, ceilingEur: 3 });
+    expect(await f.sample('--allow-spending')).toBe(1);
+    expect(readdirSync(f.judgmentsDir)).toHaveLength(3);
+    expect(f.calls()).toBe(6);
+    expect(f.out.join('')).toContain('cost 3.0000 EUR in 6 calls');
+  });
+
   it('@F4.6 bench judge still refuses an uncalibrated judge version', async () => {
     const f = fixture();
     const ports: Partial<JudgePorts> = {

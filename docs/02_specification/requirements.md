@@ -1778,9 +1778,10 @@ prompt's text, the effort). The rows' own text is not edited.
   two minutes at most, before it reports the failure. A failed call is one of three kinds:
   - **the model answered without a usable verdict** (a refusal, an answer cut at the output limit or not the JSON
     asked for): repeated once, then its items are `unanswered`, as the row says;
-  - **no answer came** (a busy or unreachable vendor, a cut or late answer): repeated once; when the repeat ends the
-    same way, the judging stops. This replaces the row's `unanswered` for these cases: an outage or a spent credit says
-    nothing of the output, and would otherwise be stored as items not covered;
+  - **no answer came** (a busy or unreachable vendor, a cut or late answer, a response the vendor itself says failed):
+    repeated once; when the repeat ends the same way, the judging stops. This replaces the row's `unanswered` for
+    these cases: an outage or a spent credit says nothing of the output, and would otherwise be stored as items not
+    covered;
   - **a repeat cannot mend it** (any other status: the key, the account, the request; or another model than the pinned
     one answered): the judging stops at once.
 - **REQ-SCO-20, REQ-CLI-15 (a stopped judging)**: a run whose judging stops gets no judgment, so it is judged again by

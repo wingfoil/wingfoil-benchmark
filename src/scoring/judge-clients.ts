@@ -54,6 +54,8 @@ interface Tokens {
 interface Finished {
   readonly text?: string;
   readonly problem?: string;
+  /** Whose the problem is: the model's answer by default, the vendor's when it says that it failed. */
+  readonly origin?: JudgeCallError['origin'];
   readonly tokens?: Tokens;
   /** The model the vendor says answered. */
   readonly model?: unknown;
@@ -182,7 +184,9 @@ const OPENAI_API: VendorApi = {
       .map(objectOf)
       .filter((item) => item['type'] === 'message')
       .flatMap((item) => (Array.isArray(item['content']) ? item['content'].map(objectOf) : []));
-    const reason = objectOf(response['incomplete_details'])['reason'];
+    // A response that failed is the vendor's outage, not the model's answer: its code says which
+    const outage = response['status'] !== 'completed' && response['status'] !== 'incomplete';
+    const reason = objectOf(response['incomplete_details'])['reason'] ?? objectOf(response['error'])['code'];
     const problem =
       response['status'] !== 'completed'
         ? `it ended with ${word(response['status'])}${reason == null ? '' : ` (${word(reason)})`}`
@@ -193,7 +197,7 @@ const OPENAI_API: VendorApi = {
       model: response['model'],
       ...(problem === undefined
         ? { text: parts.map((part) => (typeof part['text'] === 'string' ? part['text'] : '')).join('') }
-        : { problem }),
+        : { problem, ...(outage ? { origin: 'vendor' as const } : {}) }),
       ...(tokens === undefined ? {} : { tokens }),
     };
   },
@@ -341,7 +345,8 @@ export function judgeClient(
       throw failed(time.aborted ? 'did not end its answer in time' : 'its answer was cut', most, 'vendor');
     const usage = finished.tokens === undefined ? most : usageOf(finished.tokens);
     if (!isModel(finished.model, judge.model)) throw failed('another model answered', usage, 'fatal');
-    if (finished.text === undefined) throw failed(finished.problem ?? 'gave no answer', usage);
+    if (finished.text === undefined)
+      throw failed(finished.problem ?? 'gave no answer', usage, finished.origin);
     const answers = answersOf(finished.text, request);
     if (answers === undefined) throw failed('its answer is not the JSON asked for', usage);
     return { answers, usage };

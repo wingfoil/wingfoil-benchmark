@@ -174,6 +174,7 @@ export const openai =
         response: {
           status: state,
           model: over.model ?? request.body['model'],
+          error: state === 'failed' ? { code: 'server_error', message: 'x' } : null,
           incomplete_details: over.reason === undefined ? null : { reason: over.reason },
           output: [
             { type: 'reasoning', summary: [] },

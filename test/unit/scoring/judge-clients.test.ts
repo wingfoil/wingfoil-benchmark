@@ -170,11 +170,11 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
         : [
             openai(positive, { status: 'incomplete', reason: 'max_output_tokens' }),
             openai('', { refusal: true }),
-            openai('', { status: 'failed' }),
           ];
     for (const reply of replies) {
       const f = await client(vendor, [reply]);
       const error = await failure(f.client.call(REQUEST));
+      expect(error.origin).toBe('answer');
       expect(error.usage).toMatchObject({ input_tokens: 1000, output_tokens: 200 });
       expect(error.usage.cost_eur).toBeGreaterThan(0);
       expect(error.usage.counted_at_most).toBeUndefined();
@@ -225,6 +225,10 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
       expect(error.origin).toBe('vendor');
       expect(error.usage.cost_eur).toBe(0);
       expect(f.waits, String(header)).toEqual(waited);
+    }
+    for (const code of [408, 409, 500]) {
+      const busy = await client(vendor, [status(code)]);
+      expect((await failure(busy.client.call(REQUEST))).origin, String(code)).toBe('vendor');
     }
     const f = await client(vendor, [status(529)]);
     expect((await failure(f.client.call(REQUEST))).origin).toBe('vendor');
@@ -355,6 +359,14 @@ describe('scoring.feature, what each vendor counts (task-217)', () => {
     const { usage } = await f.client.call(REQUEST);
     expect(usage.input_tokens).toBe(600);
     expect(usage.cost_eur).toBeCloseTo(((100 * 4 + 200 * 5 + 300 * 0.2 + 10 * 20) / 1e6) * RATE, 12);
+  });
+
+  it('@F4.6 A response OpenAI says it failed is the vendor’s failure, never the model’s answer', async () => {
+    const f = await client('openai', [openai('', { status: 'failed' })]);
+    const error = await failure(f.client.call(REQUEST));
+    expect(error.origin).toBe('vendor');
+    expect(error.message).toContain('server_error');
+    expect(error.usage.output_tokens).toBe(200);
   });
 
   it('@F4.6 OpenAI’s cached input is part of its input, each at its own rate', async () => {
