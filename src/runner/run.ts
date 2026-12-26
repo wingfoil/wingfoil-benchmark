@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { agentProfile, codexMcpServers, foldModels, scrub } from '../agents/index.js';
 import type { AgentPort, ModelsUsage, SessionUsage, StepOutcome } from '../agents/index.js';
 import {
+  answerApproval,
   answerFromFile,
   approverPolicy,
   approximateTokens,
@@ -1973,11 +1974,20 @@ export async function executeStep(
     const approvalsBefore = answered;
     // A question under a policy that reads the scenario's answers file is answered by its scripted rule (REQ-RUN-24):
     // no model, and the ids of the entries used are recorded beside the reply.
-    const scripted =
-      kind === 'question' && policy.scriptedAnswers === true && scenario.answers !== undefined
-        ? answerFromFile(last?.finalMessage ?? '', scenario.answers)
-        : undefined;
-    const reply = scripted?.reply ?? replyFor(policy, kind, step.verdict, approvalsBefore);
+    // Under v7 (task-218) an approval request that puts questions gets their replies and then its own reply, in one
+    // intervention, recorded only when an entry matched.
+    const policyReply = replyFor(policy, kind, step.verdict, approvalsBefore);
+    const scripted: { reply: string; entries: readonly string[]; question: string } | undefined = (() => {
+      if (policy.scriptedAnswers !== true || scenario.answers === undefined) return undefined;
+      const message = last?.finalMessage ?? '';
+      if (kind === 'question') return { ...answerFromFile(message, scenario.answers), question: message };
+      if (kind !== 'approval' || policy.answersWithApproval !== true) return undefined;
+      const withQuestions = answerApproval(message, policyReply, scenario.answers, policy.classify);
+      return withQuestions.entries === undefined || withQuestions.question === undefined
+        ? undefined
+        : { reply: withQuestions.reply, entries: withQuestions.entries, question: withQuestions.question };
+    })();
+    const reply = scripted?.reply ?? policyReply;
     if (
       kind === 'approval' &&
       policy.scriptedVerdicts &&
@@ -1987,7 +1997,7 @@ export async function executeStep(
       deliveries.push(
         await deliver(
           step.verdict,
-          reply,
+          policyReply,
           approvalsBefore === 0,
           { scenario, arm, container, workspace },
           options,
@@ -2000,7 +2010,7 @@ export async function executeStep(
       step: step.n,
       kind,
       reply,
-      ...(scripted === undefined ? {} : { entries: scripted.entries, question: last?.finalMessage ?? '' }),
+      ...(scripted === undefined ? {} : { entries: scripted.entries, question: scripted.question }),
     });
     options.log?.(
       // A held-out file's reply never reaches the log (REQ-RES-06): the ids of its entries do.
