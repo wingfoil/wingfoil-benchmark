@@ -1,9 +1,9 @@
 # Scenario specifications — common conventions (v0.1)
 
-**Version:** 1.8
-**Date:** 2026-12-17
+**Version:** 1.9
+**Date:** 2026-12-26
 **Status:** Approved
-**Traces to:** [09_experiment-design.md](../../01_vision/09_experiment-design.md), [06_features.md](../../01_vision/06_features.md) F3.1, F3.6, F6.1–F6.4, F6.7, F6.8, F6.13; plan [plan-002](../../plans/plan-002-benchmark-specification.md)
+**Traces to:** [09_experiment-design.md](../../01_vision/09_experiment-design.md), [06_features.md](../../01_vision/06_features.md) F3.1, F3.6, F6.1–F6.5, F6.7, F6.8, F6.13; plan [plan-002](../../plans/plan-002-benchmark-specification.md)
 
 ---
 
@@ -162,3 +162,12 @@ the approver in chat, 2026-12-17 (S4's goal phase).
 
 Source: [task-200](../../memory/task/task-200-s7-legacy-refactoring-1.0-its-page-its-public-card-and-its-held-out-seed-and-tests-f6.7.md);
 the approver in chat, 2026-12-17 (S7's goal phase).
+
+### Amendment 1.9 (v0.4, W23, task-212, 2026-12-26)
+
+- **S5 (F6.5)**, spec authoring from an interview, held out in full (`holdout: full`, requirements 1.70 and 1.73):
+  [S5.md](S5.md). Its page describes the scenario by role; its seed, prompt, answers file and items are in the
+  hold-out. It is the first scenario with no hidden test: the blind judge reads its output (experiment design §4.8).
+
+Source: [task-212](../../memory/task/task-212-s5-s-content-task-the-interview-the-answers-file-and-the-oracle-s-items-in-the-hold-out-and-s5-s-public-card.md);
+the approver in chat, 2026-12-23 (S5's goal phase) and 2026-12-26 (its final content).
