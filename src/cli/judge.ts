@@ -190,6 +190,8 @@ export async function judgeCommand(
         );
         run.written?.(name);
       },
+      // Where a re-run reads what was spent: the private copy of a run held out in full, never its public directory
+      progress: (run) => ({ directory: run.privateDir ?? run.runDir, name: 'judgment' }),
     },
     io,
   );

@@ -1,4 +1,4 @@
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { canonicalJson } from '../core/index.js';
@@ -13,7 +13,7 @@ import type {
   JudgmentStop,
 } from '../scoring/index.js';
 
-import { appendJudgingLine } from './campaign-gates.js';
+import { appendJudgingLine, judgingLedgerIssue } from './campaign-gates.js';
 import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
 import { EXIT, report, SPENDING_FLAG, withInterrupt } from './shared.js';
 import type { Io } from './shared.js';
@@ -99,14 +99,19 @@ export function listDry(runs: readonly JudgedRun[], io: Io): number {
 }
 
 /** Where a stopped judgment's spent usage is kept: beside the judgment it would have been, never read as one. */
-export function stoppedPath(directory: string, name: string, also: readonly string[] = []): string {
+export function stoppedPath(
+  directory: string,
+  name: string,
+  also: readonly string[] = [],
+  extension: 'stopped' | 'progress' = 'stopped',
+): string {
   // The number is free in `directory` and in each directory of `also` (a held-out run's private copy)
   const taken = (file: string) => [directory, ...also].some((where) => existsSync(join(where, file)));
   let attempt = 1;
-  let file = `${name}.stopped`;
+  let file = `${name}.${extension}`;
   while (taken(file)) {
     attempt += 1;
-    file = `${name}-${attempt}.stopped`;
+    file = `${name}-${attempt}.${extension}`;
   }
   return join(directory, file);
 }
@@ -129,6 +134,8 @@ export interface JudgingContext {
 export interface JudgmentStore<R> {
   readonly write: (run: R, judgment: Judgment) => string;
   readonly keep: (run: R, judgment: Judgment) => void;
+  /** Where the usage of a judgment in progress is kept, so that a killed process loses none of it. */
+  readonly progress: (run: R) => { readonly directory: string; readonly name: string };
 }
 
 /** What the interrupt prints: the call in progress is ended, and counted at its highest possible cost. */
@@ -136,11 +143,12 @@ const JUDGING_INTERRUPT_LINE = 'interrupt: ending the call in progress, no other
 
 const STOPS: Readonly<Record<JudgmentStop, (ceilingEur: number) => string>> = {
   ceiling: (ceilingEur) =>
-    `the ceiling of ${ceilingEur} EUR stopped it: the next call could cost more than what is left`,
-  refused: () => 'a vendor refused the call, which a repeat cannot mend',
+    `the ceiling of ${eur(ceilingEur)} EUR stopped it: the next call could cost more than what is left`,
+  vendor: () => 'a vendor gave no answer, which says nothing of the output',
   interrupt: () => 'interrupted',
 };
 
+const eur = (value: number) => value.toFixed(4);
 const runsOf = (n: number) => `${n} run${n === 1 ? '' : 's'}`;
 const callsOf = (n: number) => `${n} call${n === 1 ? '' : 's'}`;
 
@@ -160,7 +168,7 @@ function mostOf(run: JudgedRun, clients: JudgeClients): number | undefined {
  * Judges each run in turn under the ceiling (REQ-CLI-15): the highest cost is printed first, the real one last, and a
  * judging that made a call appends its line to the release's ledger, stopped or not (REQ-NFR-06). `write` stores a
  * finished judgment and returns its name; `keep` stores the usage of one stopped before its end, so that what was spent
- * is not lost and a re-run is not a surprise.
+ * is not lost and a re-run is not a surprise. A failed write ends the judging, and is reported.
  */
 export async function judgeRuns<R extends JudgedRun>(
   runs: readonly R[],
@@ -186,21 +194,32 @@ export async function judgeRuns<R extends JudgedRun>(
         `${context.ceilingEur.toFixed(4)} EUR left of the ceiling\n`,
     );
   }
+  // What is spent must have a line to be written in: checked before the first call
+  const unwritable = judgingLedgerIssue(context.root, context.element);
+  if (unwritable !== undefined) return report([unwritable], io);
   const done: Judging = { usage: [], judged: 0 };
+  let code: number;
   try {
-    return await withInterrupt(
+    code = await withInterrupt(
       io,
       (signal) => judgeEach(runs, context, store, io, done, signal),
       JUDGING_INTERRUPT_LINE,
     );
-  } finally {
-    if (done.usage.length > 0) closeJudging(runs.length, context, done, io);
+  } catch (error) {
+    code = report([{ path: context.command, message: `stopped: ${(error as Error).message}` }], io);
   }
+  if (done.usage.length === 0) return code;
+  try {
+    closeJudging(runs.length, context, done, io);
+  } catch (error) {
+    return report([{ path: 'ledger', message: `the line is not written: ${(error as Error).message}` }], io);
+  }
+  return code;
 }
 
 /** What a judging has done so far: every call's usage, the runs judged and what stopped it. */
 interface Judging {
-  readonly usage: JudgeUsage[];
+  usage: readonly JudgeUsage[];
   judged: number;
   stopped?: JudgmentStop;
 }
@@ -220,10 +239,12 @@ async function judgeEach<R extends JudgedRun>(
     if (remaining <= 0) {
       done.stopped = 'ceiling';
       return report(
-        [{ path: run.label, message: `not judged: the ceiling of ${context.ceilingEur} EUR is spent` }],
+        [{ path: run.label, message: `not judged: the ceiling of ${eur(context.ceilingEur)} EUR is spent` }],
         io,
       );
     }
+    const before = done.usage;
+    const record = progressFile(store.progress(run));
     const judgment = await judgeRun({
       version: context.version,
       expected: run.expected,
@@ -235,13 +256,16 @@ async function judgeEach<R extends JudgedRun>(
       third: context.clients.third,
       ceilingEur: remaining,
       signal,
+      progress: (usage) => {
+        record.write(usage);
+        done.usage = [...before, ...usage.map((entry) => entry.usage)];
+      },
     });
-    // A run with no item to ask about records a usage of zero and no call (REQ-SCO-20)
-    if (inputsOf(run).length > 0) done.usage.push(...judgment.usage.map((entry) => entry.usage));
     if (judgment.stopped !== undefined) {
       done.stopped = judgment.stopped;
       const called = judgment.usage.length > 0;
       if (called) store.keep(run, judgment);
+      record.remove();
       const why = judgment.usage.at(-1)?.failure;
       return report(
         [
@@ -249,17 +273,39 @@ async function judgeEach<R extends JudgedRun>(
             path: run.label,
             message:
               `not judged: ${STOPS[judgment.stopped](context.ceilingEur)}` +
-              `${judgment.stopped === 'refused' && why !== undefined ? ` (${why})` : ''}, ` +
-              `${eurOf(done.usage)} EUR spent${called ? ' (its usage is kept in a .stopped file)' : ''}`,
+              `${judgment.stopped === 'vendor' && why !== undefined ? ` (${why})` : ''}, ` +
+              `${eur(eurOf(done.usage))} EUR spent${called ? ' (its usage is kept in a .stopped file)' : ''}`,
           },
         ],
         io,
       );
     }
     io.stdout(`${run.label}: ${store.write(run, judgment)}\n`);
+    record.remove();
     done.judged += 1;
   }
   return EXIT.ok;
+}
+
+/**
+ * The usage of a judgment in progress, `<name>.progress`: written before each call with that call at its highest
+ * possible cost, and after it with the real one; removed once the judgment, or its `.stopped` file, is stored. One left
+ * behind (a killed process, a store that failed) is counted against the ceiling like a stopped one.
+ */
+function progressFile(where: { readonly directory: string; readonly name: string }) {
+  let path: string | undefined;
+  return {
+    write: (usage: Judgment['usage']): void => {
+      mkdirSync(where.directory, { recursive: true });
+      path ??= stoppedPath(where.directory, where.name, [], 'progress');
+      // Replaced whole, so that a process killed while it writes leaves the one before
+      writeFileSync(`${path}.tmp`, `${canonicalJson({ usage })}\n`);
+      renameSync(`${path}.tmp`, path);
+    },
+    remove: (): void => {
+      if (path !== undefined) rmSync(path, { force: true });
+    },
+  };
 }
 
 /** The real cost, printed and appended to the ledger. */

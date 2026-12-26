@@ -183,9 +183,11 @@ failed on the missing modules (their commit comes before the code's). No vendor 
 
 Decided while building, beyond the design:
 
-- **An error a repeat cannot mend stops the judging** (400, 401, 402, 403, 404, 413 and any status but 200, 429 and
-  5xx). Without it a wrong key would fail every call, and the run would be stored with every item `unsettled`, that
-  is, as not covered.
+- **A vendor's failure stops the judging, and is never stored as a verdict.** At once for a status a repeat cannot mend
+  (400, 401, 402, 403, 404, 413) and when another model than the pinned one answers; after the one repeat when no answer
+  came (busy, unreachable, cut, late). REQ-SCO-20's row leaves such items `unanswered`, then `unsettled`, that is, not
+  covered: a wrong key, an outage or a spent credit would have been read as a poor specification. Amendment 1.83 says
+  it; **the approver sees it at the review**, since it goes beyond the design they confirmed.
 - **An interrupt** (Ctrl-C) ends the call in progress, counts it at its highest cost and writes the ledger line. Without
   it the money of a call cut by hand would be nowhere.
 - **A host that is never reached costs nothing**: no request was sent.
@@ -195,3 +197,22 @@ Decided while building, beyond the design:
 
 Known limit: Node's `fetch` also ends a stream that sends nothing for five minutes. Such a call is counted at its
 highest cost and repeated once; the calibration's first calls say whether it happens.
+
+**Review 1 (2026-12-26, an independent agent, security included): changes requested, at 5740b78e.** One blocker, four
+should-fix, seven nits; the key's handling, the ceiling within one process, the request and the public text were attacked
+and found sound. All applied:
+
+- B1, an outage or a spent credit stored as a finished judgment: the rule above.
+- S1, a spent amount lost when a store failed or the process was killed: the `.progress` file and the check of the ledger.
+- S2, a whole answer lost when the connection did not close cleanly: the reading stops at the answer's last event.
+- S3 and S4, untested conversions and safety behaviour: exact figures, an answer cut at every byte, the interrupt of the
+  last call, the length refusal at the command, the questions' block, and a hash of all that a judge version fixes.
+- The nits: the stop reason, figures with four decimals, 408 and 409 as busy, the README's line on two judgings at once,
+  the answering model checked, two comments.
+
+The new test of the questions' block found one more defect, which would have stopped every run with two different
+questions: the list was read as one question per item. Fixed.
+
+The change is larger than the code-review directive's guide of about 1,200 lines: half of it is tests, and the clients,
+their prices and their keys could not be used or tested one without the other. The review did not check the OpenAI side
+against its pages, which this session read in the browser on 2026-12-26 (prices, usage fields, stream events).

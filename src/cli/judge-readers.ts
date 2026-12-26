@@ -30,8 +30,8 @@ import { HOLDOUT_VARIABLE } from './scenario.js';
  * scenario is held out in full. Only the judges' clients are left to a port.
  */
 
-/** The file a run's judgment keeps what it spent in: a judgment or one the ceiling stopped. */
-const JUDGMENT_FILES = /^judgment(?:-\d+)?\.(?:json|stopped)$/;
+/** The files that say what a run's judging spent: a judgment, a stopped one, one whose process was killed. */
+const JUDGMENT_FILES = /^judgment(?:-\d+)?\.(?:json|stopped|progress)$/;
 const SCENARIO_TARGET = /^([A-Za-z0-9]+)@(\d+\.\d+)$/;
 
 /** The held-out record of a run's asked questions, beside its other held-out files (REQ-RUN-24, requirements 1.80). */
@@ -348,7 +348,7 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
       ? createHash('sha256').update(readFileSync(ratingsFile)).digest('hex')
       : undefined;
     const judgmentsDir = join(held, 'judgments');
-    const stored = judgedCost(judgmentsDir, /\.(?:json|stopped)$/);
+    const stored = judgedCost(judgmentsDir, /\.(?:json|stopped|progress)$/);
     if (!stored.ok) return stored;
     // A run in the sample of another judge version of the same scenario (a run is in one sample only)
     const elsewhere = new Map<string, string>();

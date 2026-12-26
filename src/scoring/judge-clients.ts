@@ -55,6 +55,8 @@ interface Finished {
   readonly text?: string;
   readonly problem?: string;
   readonly tokens?: Tokens;
+  /** The model the vendor says answered. */
+  readonly model?: unknown;
 }
 
 type StreamEvent = Readonly<Record<string, unknown>>;
@@ -100,21 +102,29 @@ const ANTHROPIC_API: VendorApi = {
     let usage: StreamEvent = {};
     let stop: unknown;
     let category: unknown;
+    let model: unknown;
     let ended = false;
     for await (const event of events) {
-      if (event['type'] === 'message_start') usage = objectOf(objectOf(event['message'])['usage']);
-      else if (event['type'] === 'content_block_delta') {
+      if (event['type'] === 'message_start') {
+        const message = objectOf(event['message']);
+        usage = objectOf(message['usage']);
+        model = message['model'];
+      } else if (event['type'] === 'content_block_delta') {
         const delta = objectOf(event['delta']);
         if (delta['type'] === 'text_delta' && typeof delta['text'] === 'string') text += delta['text'];
       } else if (event['type'] === 'message_delta') {
         const delta = objectOf(event['delta']);
-        stop = delta['stop_reason'];
-        category = objectOf(delta['stop_details'])['category'];
+        // More than one may come: the last reason given is the answer's
+        stop = delta['stop_reason'] ?? stop;
+        category = objectOf(delta['stop_details'])['category'] ?? category;
         usage = { ...usage, ...objectOf(event['usage']) };
-      } else if (event['type'] === 'message_stop') ended = true;
-      else if (event['type'] === 'error') return undefined;
+      } else if (event['type'] === 'message_stop') {
+        // The answer is whole: how the connection closes after it changes nothing
+        ended = true;
+        break;
+      } else if (event['type'] === 'error') return undefined;
     }
-    if (!ended || stop === undefined) return undefined;
+    if (!ended || stop == null) return undefined;
     const tokens = tokensOf({
       input: usage['input_tokens'],
       cacheRead: usage['cache_read_input_tokens'] ?? 0,
@@ -122,6 +132,7 @@ const ANTHROPIC_API: VendorApi = {
       output: usage['output_tokens'],
     });
     return {
+      model,
       ...(stop === 'end_turn'
         ? { text }
         : { problem: `it ended with ${word(stop)}${category == null ? '' : ` (${word(category)})`}` }),
@@ -151,8 +162,10 @@ const OPENAI_API: VendorApi = {
     let response: StreamEvent | undefined;
     for await (const event of events) {
       if (event['type'] === 'error') return undefined;
-      if (['response.completed', 'response.incomplete', 'response.failed'].includes(String(event['type'])))
+      if (['response.completed', 'response.incomplete', 'response.failed'].includes(String(event['type']))) {
         response = objectOf(event['response']);
+        break;
+      }
     }
     if (response === undefined) return undefined;
     const usage = objectOf(response['usage']);
@@ -177,6 +190,7 @@ const OPENAI_API: VendorApi = {
           ? 'it ended with a refusal'
           : undefined;
     return {
+      model: response['model'],
       ...(problem === undefined
         ? { text: parts.map((part) => (typeof part['text'] === 'string' ? part['text'] : '')).join('') }
         : { problem }),
@@ -211,6 +225,15 @@ async function* eventsOf(body: AsyncIterable<Uint8Array>): AsyncGenerator<Stream
       yield objectOf(JSON.parse(data));
     }
   }
+}
+
+/** Whether `answered` is the pinned model, or a dated version of it; a vendor that does not say is taken at its word. */
+function isModel(answered: unknown, pinned: string): boolean {
+  if (typeof answered !== 'string') return true;
+  return (
+    answered === pinned ||
+    (answered.startsWith(`${pinned}-`) && /^[\d-]+$/.test(answered.slice(pinned.length)))
+  );
 }
 
 /** How long a busy vendor asks to wait: `retry-after` in seconds or as a date, two minutes at most. */
@@ -282,8 +305,8 @@ export function judgeClient(
       cost_eur: mostEurOf(body),
       counted_at_most: true,
     };
-    const failed = (message: string, usage: JudgeUsage, fatal = false) =>
-      new JudgeCallError(`${judge.model}: ${message.replaceAll(key, '***')}`, usage, fatal);
+    const failed = (message: string, usage: JudgeUsage, origin?: JudgeCallError['origin']) =>
+      new JudgeCallError(`${judge.model}: ${message.replaceAll(key, '***')}`, usage, origin);
     const time = AbortSignal.timeout(options.timeoutMs ?? JUDGE_CALL_TIMEOUT_MS);
     const stop = signal === undefined ? time : AbortSignal.any([time, signal]);
     let response: Response;
@@ -298,14 +321,15 @@ export function judgeClient(
       });
     } catch (error) {
       const code = objectOf(objectOf(error)['cause'])['code'];
-      if (NOT_SENT.includes(String(code))) throw failed(`cannot be reached (${word(code)})`, NOTHING);
-      throw failed(time.aborted ? 'gave no answer in time' : 'the connection was cut', most);
+      if (NOT_SENT.includes(String(code)))
+        throw failed(`cannot be reached (${word(code)})`, NOTHING, 'vendor');
+      throw failed(time.aborted ? 'gave no answer in time' : 'the connection was cut', most, 'vendor');
     }
     if (response.status !== 200) {
       const type = await errorTypeOf(response);
-      const busy = response.status === 429 || response.status >= 500;
+      const busy = [408, 409, 429].includes(response.status) || response.status >= 500;
       if (busy) await sleepIf(waitOf(response.headers.get('retry-after')), sleep, signal);
-      throw failed(`answered ${response.status}${type}`, NOTHING, !busy);
+      throw failed(`answered ${response.status}${type}`, NOTHING, busy ? 'vendor' : 'fatal');
     }
     let finished: Finished | undefined;
     try {
@@ -314,8 +338,9 @@ export function judgeClient(
       finished = undefined;
     }
     if (finished === undefined)
-      throw failed(time.aborted ? 'did not end its answer in time' : 'its answer was cut', most);
+      throw failed(time.aborted ? 'did not end its answer in time' : 'its answer was cut', most, 'vendor');
     const usage = finished.tokens === undefined ? most : usageOf(finished.tokens);
+    if (!isModel(finished.model, judge.model)) throw failed('another model answered', usage, 'fatal');
     if (finished.text === undefined) throw failed(finished.problem ?? 'gave no answer', usage);
     const answers = answersOf(finished.text, request);
     if (answers === undefined) throw failed('its answer is not the JSON asked for', usage);

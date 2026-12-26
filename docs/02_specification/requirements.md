@@ -1774,12 +1774,23 @@ prompt's text, the effort). The rows' own text is not edited.
   (32,000 tokens, reasoning included) and the time of a call (15 minutes) are constants of the judge version, in
   `src/scoring/judge-prompt.ts` and `judge-clients.ts`: a change of one is a new version.
 - **REQ-SCO-20 (a failed call)**: a client makes one request per call and never repeats by itself, so a judgment stays
-  at six calls at most. A call fails on an error status, a cut or late answer, one cut at the output limit, a refusal,
-  or an answer that is not the JSON asked for. On 429 and 5xx the client waits for the answer's `retry-after`, two
-  minutes at most, before it reports the failure. A status that a repeat cannot mend (any other than 200, 429 and 5xx:
-  the key, the account, the request) stops the judging: the run gets no judgment, and what it spent is kept in a
-  `.stopped` file. An interrupt (REQ-RUN-19's signals) ends the call in progress and stops the judging in the same
-  way.
+  at six calls at most. When the vendor is busy (408, 409, 429, 5xx) the client waits for the answer's `retry-after`,
+  two minutes at most, before it reports the failure. A failed call is one of three kinds:
+  - **the model answered without a usable verdict** (a refusal, an answer cut at the output limit or not the JSON
+    asked for): repeated once, then its items are `unanswered`, as the row says;
+  - **no answer came** (a busy or unreachable vendor, a cut or late answer): repeated once; when the repeat ends the
+    same way, the judging stops. This replaces the row's `unanswered` for these cases: an outage or a spent credit says
+    nothing of the output, and would otherwise be stored as items not covered;
+  - **a repeat cannot mend it** (any other status: the key, the account, the request; or another model than the pinned
+    one answered): the judging stops at once.
+- **REQ-SCO-20, REQ-CLI-15 (a stopped judging)**: a run whose judging stops gets no judgment, so it is judged again by
+  the next command; what it spent is kept in a `.stopped` file, which says why (`ceiling`, `vendor`, `interrupt`). An
+  interrupt (REQ-RUN-19's signals) ends the call in progress.
+- **REQ-CLI-15 (nothing spent is lost)**: before each call the usage so far, with that call at its highest possible cost,
+  is written to `<judgment>.progress` where a re-run reads it (the private copy of a run held out in full), and after
+  the call with its real cost; it is removed once the judgment or its `.stopped` file is stored. One left behind by a
+  killed process counts against the ceiling. When it, or the ledger, cannot be written, no call is made. Known limits: a
+  killed process writes no ledger line, and two judgings of the same runs at once each read the ceiling at their start.
 - **REQ-SCO-20, REQ-RUN-09 (the usage)**: every billed answer counts, with or without a usable verdict: a failed
   call's entry in `usage` holds its `failure`. The cost comes from `src/scoring/judge-prices.ts`, whose rows name
   their source and date; a model with no row under its vendor is refused before a key is read. A call whose usage

@@ -94,9 +94,9 @@ function checkoutOf(dir: string): string | undefined {
 }
 
 /**
- * A credential file of the maintainer's, Codex's (dl-019 bounds 2 and 7) or a judge's key (task-217): a readable regular file, mode 600, in a directory of mode 700,
- * outside every git checkout — the repository, a worktree, a run's workspace — wherever a link to it is. Its content
- * is never read here.
+ * A credential file of the maintainer's, Codex's (dl-019 bounds 2 and 7) or a judge's key (task-217): a readable
+ * regular file, mode 600, in a directory of mode 700, outside every git checkout — the repository, a worktree, a run's
+ * workspace — wherever a link to it is. Its content is never read here.
  */
 export const privateCredentialFile: Check = (path) => {
   const readable = readableFile(path);

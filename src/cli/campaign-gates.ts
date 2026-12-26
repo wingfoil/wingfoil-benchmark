@@ -1,5 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  accessSync,
+  appendFileSync,
+  constants,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
@@ -235,13 +244,31 @@ export interface JudgingLine {
   readonly source: string;
 }
 
-/** Appends a judging's line to the ledger of its element's release: one per judging, stopped ones included. */
-export function appendJudgingLine(repoRoot: string, line: JudgingLine): void {
+/** The file of the campaign element, task or bug `id`, if any, and its frontmatter's texts. */
+function elementOf(repoRoot: string, id: string) {
   const found = ['campaign', 'task', 'bug']
-    .map((type) => join('docs', 'memory', type, `${line.element}.md`))
+    .map((type) => join('docs', 'memory', type, `${id}.md`))
     .find((path) => existsSync(join(repoRoot, path)));
   const data = found === undefined ? undefined : frontmatter(readFileSync(join(repoRoot, found), 'utf8'));
-  const text = (key: string) => (typeof data?.[key] === 'string' ? data[key] : undefined);
+  return { found, text: (key: string) => (typeof data?.[key] === 'string' ? data[key] : undefined) };
+}
+
+/** Why the ledger of `element`'s release cannot be written, if so: nothing is created here. */
+export function judgingLedgerIssue(repoRoot: string, element: string): Issue | undefined {
+  const release = elementOf(repoRoot, element).text('release');
+  let path = join(repoRoot, 'docs', 'calibration', `${release ?? 'unreleased'}-ledger.md`);
+  while (!existsSync(path) && dirname(path) !== path) path = dirname(path);
+  try {
+    accessSync(path, constants.W_OK);
+    return undefined;
+  } catch {
+    return { path: 'ledger', message: `${path} cannot be written: a judging's cost would not be recorded` };
+  }
+}
+
+/** Appends a judging's line to the ledger of its element's release: one per judging, stopped ones included. */
+export function appendJudgingLine(repoRoot: string, line: JudgingLine): void {
+  const { found, text } = elementOf(repoRoot, line.element);
   const short = line.element.split('-').slice(0, 2).join('-');
   const cells = [
     line.date,
@@ -249,7 +276,7 @@ export function appendJudgingLine(repoRoot: string, line: JudgingLine): void {
     line.kind,
     `${line.element} ${text('status') ?? 'without a status'} at launch (spending gate passed)`,
     line.models.join(', '),
-    `${line.ceilingEur} € left at launch`,
+    `${line.ceilingEur.toFixed(4)} € left at launch`,
     `${line.costUsd.toFixed(4)} USD (${line.costEur.toFixed(4)} €), billed by the vendors' APIs (\`price-table\`)` +
       (line.countedAtMost === 0
         ? ''

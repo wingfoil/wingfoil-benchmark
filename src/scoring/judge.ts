@@ -65,8 +65,13 @@ export class JudgeCallError extends Error {
   constructor(
     message: string,
     readonly usage: JudgeUsage,
-    /** An error that a repeat cannot mend (the key, the account or the request is refused): the judging stops. */
-    readonly fatal: boolean = false,
+    /**
+     * Whose the failure is. `answer`: the model answered with no usable verdict (a refusal, a cut or malformed answer),
+     * so its items may end `unanswered`. `vendor`: no answer came at all; when the repeat ends the same way the judging
+     * stops, since an outage or a spent credit says nothing of the output. `fatal`: a repeat cannot mend it (the key,
+     * the account or the request is refused), so the judging stops at once.
+     */
+    readonly origin: 'answer' | 'vendor' | 'fatal' = 'answer',
   ) {
     super(message);
     this.name = 'JudgeCallError';
@@ -105,6 +110,11 @@ export interface JudgeRun {
   readonly ceilingEur?: number;
   /** The maintainer's interrupt: the call in progress is ended and no other is made. */
   readonly signal?: AbortSignal;
+  /**
+   * Called with every call so far, before each call (the one about to start at its highest possible cost) and after it:
+   * what is spent is on disk before it is spent. When it throws, the call is not made.
+   */
+  readonly progress?: (usage: Judgment['usage']) => void;
 }
 
 /** A verdict as stored: a judge's, `unanswered`, or `no input` for an item the table settles. */
@@ -121,7 +131,7 @@ export interface JudgmentItem {
 }
 
 /** What can stop a judgment before its end. */
-export type JudgmentStop = 'ceiling' | 'refused' | 'interrupt';
+export type JudgmentStop = 'ceiling' | 'vendor' | 'interrupt';
 
 /** `judgment.json` (REQ-SCO-20), held out in full. */
 export interface Judgment {
@@ -144,7 +154,7 @@ export interface Judgment {
     readonly failure?: string;
   }[];
   /**
-   * Set when the ceiling, an error no repeat can mend (`refused`) or an interrupt stopped the judgment: the items left
+   * Set when the ceiling, a vendor that gives no answer (`vendor`) or an interrupt stopped the judgment: the items left
    * without a verdict are `unanswered`, and it is kept as a `.stopped` file, never as a judgment.
    */
   readonly stopped?: JudgmentStop;
@@ -228,7 +238,7 @@ async function answersFrom(
   items: readonly ItemInput[],
   pass: 1 | 2 | 3,
   ledger: Ledger,
-  { ceilingEur, signal }: Pick<JudgeRun, 'ceilingEur' | 'signal'>,
+  { ceilingEur, signal, progress }: Pick<JudgeRun, 'ceilingEur' | 'signal' | 'progress'>,
 ): Promise<Map<string, ItemAnswer>> {
   const got = new Map<string, ItemAnswer>();
   if (items.length === 0) return got;
@@ -237,14 +247,14 @@ async function answersFrom(
     if (signal?.aborted === true) ledger.stopped ??= 'interrupt';
     if (ledger.stopped !== undefined || todo.length === 0) break;
     const before = spent(ledger);
-    if (
-      ceilingEur !== undefined &&
-      (before >= ceilingEur || before + (client.mostEur?.({ items: todo }) ?? 0) > ceilingEur)
-    ) {
+    const most = client.mostEur?.({ items: todo }) ?? 0;
+    if (ceilingEur !== undefined && (before >= ceilingEur || before + most > ceilingEur)) {
       ledger.stopped = 'ceiling';
       break;
     }
     const entry = { judge: client.model, pass, attempt: attempt === 0 ? (1 as const) : (2 as const) };
+    const bound = { input_tokens: 0, output_tokens: 0, cost_eur: most, counted_at_most: true } as const;
+    progress?.([...ledger.usage, { ...entry, usage: bound }]);
     try {
       const response = await client.call({ items: todo }, signal);
       ledger.usage.push({ ...entry, usage: response.usage });
@@ -258,9 +268,12 @@ async function answersFrom(
       // A failed call is repeated once; what stays without a verdict is `unanswered`, never guessed. What it cost counts.
       if (error instanceof JudgeCallError) {
         ledger.usage.push({ ...entry, usage: error.usage, failure: error.message });
-        if (error.fatal) ledger.stopped = 'refused';
+        const again = error.origin === 'vendor' && attempt === 1;
+        // An interrupt ends the call like a vendor that gives no answer: it is named as what it is
+        if ((error.origin === 'fatal' || again) && signal?.aborted !== true) ledger.stopped = 'vendor';
       }
     }
+    progress?.(ledger.usage);
     if (items.every((item) => got.has(item.id))) break;
   }
   // An interrupt during the last call leaves items without a verdict that no judge withheld: never a judgment

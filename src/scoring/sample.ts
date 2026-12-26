@@ -8,8 +8,8 @@ import type { Result } from '../core/index.js';
 /**
  * The calibration's sample (REQ-CLI-15, REQ-SCO-22, task-213): `calibration/<id>/<version>/<judge-version>/
  * sample.yaml`, committed beside the digest of `ratings.json`. It holds ids and figures only, never an item's text or
- * a rating: the judge's models, the stored runs to judge, the ceiling, the exchange rate and the element whose recorded consent the
- * spending gate checks.
+ * a rating: the judge's models, the stored runs to judge, the ceiling, the exchange rate and the element whose
+ * recorded consent the spending gate checks.
  */
 export const RUN_PATH = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/;
 

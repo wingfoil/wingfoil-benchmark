@@ -95,7 +95,12 @@ export interface AnthropicUsage {
 export const anthropic =
   (
     text: string | ((request: SeenRequest) => string) = positive,
-    over: { readonly stop?: string; readonly usage?: AnthropicUsage; readonly details?: unknown } = {},
+    over: {
+      readonly stop?: string;
+      readonly usage?: AnthropicUsage;
+      readonly details?: unknown;
+      readonly model?: string;
+    } = {},
   ): Reply =>
   (response, request) => {
     const answer = typeof text === 'string' ? text : text(request);
@@ -107,7 +112,14 @@ export const anthropic =
     };
     const half = Math.floor(answer.length / 2);
     events(response, [
-      { type: 'message_start', message: { content: [], usage: { ...usage, output_tokens: 1 } } },
+      {
+        type: 'message_start',
+        message: {
+          model: over.model ?? request.body['model'],
+          content: [],
+          usage: { ...usage, output_tokens: 1 },
+        },
+      },
       { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } },
       { type: 'content_block_delta', index: 0, delta: { type: 'signature_delta', signature: 'x' } },
       { type: 'content_block_stop', index: 0 },
@@ -124,6 +136,8 @@ export const anthropic =
         },
         usage: { output_tokens: over.usage?.output_tokens ?? 200 },
       },
+      // The page allows more than one: the reason given before stays
+      { type: 'message_delta', delta: {}, usage: {} },
       { type: 'message_stop' },
     ]);
   };
@@ -134,6 +148,7 @@ export const openai =
     text: string | ((request: SeenRequest) => string) = positive,
     over: {
       readonly status?: string;
+      readonly model?: string;
       readonly reason?: string;
       readonly refusal?: boolean;
       readonly usage?: unknown;
@@ -158,6 +173,7 @@ export const openai =
         type: `response.${state}`,
         response: {
           status: state,
+          model: over.model ?? request.body['model'],
           incomplete_details: over.reason === undefined ? null : { reason: over.reason },
           output: [
             { type: 'reasoning', summary: [] },

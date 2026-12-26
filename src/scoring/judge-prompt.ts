@@ -51,7 +51,7 @@ function block(name: string, text: string): string {
 
 /** The one value every item that has `pick` shares: a run has one judged file and one list of questions. */
 function shared<T>(items: readonly ItemInput[], pick: (item: ItemInput) => T | undefined): T | undefined {
-  const values = items.flatMap((item) => pick(item) ?? []) as T[];
+  const values = items.map(pick).filter((value) => value !== undefined);
   if (new Set(values.map((value) => JSON.stringify(value))).size > 1)
     throw new Error('the items of one judge request do not share one document and one list of questions');
   return values[0];
@@ -60,9 +60,7 @@ function shared<T>(items: readonly ItemInput[], pick: (item: ItemInput) => T | u
 /** The user part: the items, then the document and the questions once, each in its own block. */
 export function judgeUserPart(request: JudgeRequest): string {
   const file = shared(request.items, (item) => item.file);
-  const questions = shared(request.items, (item) =>
-    item.questions === undefined ? undefined : [item.questions],
-  )?.[0];
+  const questions = shared(request.items, (item) => item.questions);
   const items = request.items.map(
     (item) =>
       `id: ${item.id}\nkind: ${item.kind}\n` +

@@ -187,6 +187,7 @@ export async function sampleCommand(
         return `${run.key}.json`;
       },
       keep: (run, judgment) => keepStopped(plan.judgmentsDir, run.key, judgment),
+      progress: (run) => ({ directory: plan.judgmentsDir, name: run.key }),
     },
     io,
   );

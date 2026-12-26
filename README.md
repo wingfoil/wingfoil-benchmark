@@ -372,6 +372,7 @@ export BENCH_JUDGE_ANTHROPIC_KEY_FILE=<private-dir>/anthropic BENCH_JUDGE_OPENAI
 A command refuses a file that others can read, that is inside a checkout or that holds anything but one key. `--dry`
 lists the calls and needs no key. The judging prints the highest cost before its first call; one call's highest cost is
 its whole output limit, so the ceiling needs that margin free for the last call.
+Run one judging of the same runs at a time: two would each count the whole ceiling as their own.
 
 ## License
 

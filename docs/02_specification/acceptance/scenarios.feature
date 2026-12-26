@@ -632,3 +632,15 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given a sample.yaml with no currency.usd_to_eur
     When the maintainer runs "bench judge sample" with "--allow-spending"
     Then it is refused and no judge is called
+
+  @F4.6 @error
+  Scenario: A vendor that gives no answer twice stops the judging: an outage is never stored as a verdict
+    Given a vendor that is unreachable, or whose credit is spent
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then the run has no judgment and is still to be judged
+
+  @F4.6 @error
+  Scenario: Where what is spent cannot be written, no call is made
+    Given a ledger or a private copy that cannot be written
+    When the maintainer runs "bench judge" with "--allow-spending"
+    Then it is refused and no judge is called
