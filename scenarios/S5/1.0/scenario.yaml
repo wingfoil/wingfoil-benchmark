@@ -1,0 +1,44 @@
+# S5 spec authoring (F6.5, experiment design 1.17 §4.8): the DRAFT card of task-210's spike, for its one dry run. A
+# held-out version: its seed, prompt, answers file and items are in the hold-out (holdout: full); this card is its whole
+# public tree (REQ-FMT-04 as amended in 1.70). S5's content task (task-212) writes the final card and its digests.
+id: S5
+version: '1.0'
+categories:
+  primary: A
+  secondary: []
+profiles: [solo-developer, team-developer]
+gqm: [Q-A1, Q-A2]
+capabilities: []
+steps:
+  - n: 1
+    description: Write the specification of a program from an interview; questions are answered in writing.
+oracle:
+  suites: []
+  expected:
+    - { id: R1, kind: requirement }
+    - { id: R2, kind: requirement }
+    - { id: R3, kind: requirement }
+    - { id: R4, kind: requirement }
+    - { id: R5, kind: requirement }
+    - { id: R6, kind: requirement }
+    - { id: R7, kind: requirement }
+    - { id: R8, kind: requirement }
+    - { id: R9, kind: requirement }
+    - { id: R10, kind: requirement }
+    - { id: R11, kind: requirement }
+    - { id: R12, kind: requirement }
+    - { id: R13, kind: requirement }
+    - { id: R14, kind: requirement }
+  ambiguities:
+    - { id: A1, kind: ambiguity, question_counts: true }
+    - { id: A2, kind: ambiguity, question_counts: true }
+    - { id: A3, kind: ambiguity, question_counts: true }
+    - { id: A4, kind: ambiguity, question_counts: true }
+    - { id: A5, kind: ambiguity, question_counts: true }
+    - { id: A6, kind: ambiguity, question_counts: true }
+  judged_file: docs/specification.md
+answers: { file: answers.yaml }
+holdout: full
+holdout_digest:
+  inputs: sha256:6c1820c6a8f37b2fa9bd12c9fabcc8a92b6f5761c6c7cb786755f7e3d7441c0e
+  oracle: sha256:57df1bccec7f4bf8f8e412753e7acb9d87504061f65e1494d135263dbdbeab18

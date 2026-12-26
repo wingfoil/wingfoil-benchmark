@@ -2,7 +2,7 @@
 id: task-210-s5-s-spike-the-judge-s-cost-per-judgment-and-s5-s-input-on-one-dry-run-measured-before-s5-is-built
 type: task
 title: "S5's spike: the judge's cost per judgment and S5's input on one dry run, measured before S5 is built"
-status: in-progress
+status: approved
 release: v0.4
 wave: W23
 features: [F6.5, F4.6]
@@ -178,3 +178,12 @@ the paragraph above, and task-217's text) and three nits: the script's comment a
 "about 11,900 tokens" stays, an approximation the parts put between 11,800 and 12,100, with the same costs. The clone had
 no `node_modules`, so the reviewer ran neither script. Dry run 266's own run is in the branch's worktree, not under
 `$RUNS`, so the 412 of the measures stands.
+
+**Review round 3 (2026-12-26), round 2's fixes** (441b5837, a259fda4), the same reviewer: no blocker, no
+should-fix, two nits, both left. The script's comment can read as if §4.8 kept a judge to the `.md` files: that
+was the spike's own choice (the comment is not reworded, so that the CI's run at f0f29425 covers the final code).
+Task-217's "task-210 closed" is true once this task is done. `scripts/review-guard.sh check`: unchanged after both
+rounds.
+
+**The CI (2026-12-26).** The full suites at f0f29425, workflow `ci` run 51970571133: lint, test, build, bin, runner and
+docker green. The commits after it touch this file only.
