@@ -142,7 +142,7 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
     ]);
   });
 
-  it('@F4.6 @error An answer that is not the JSON asked for fails, with its usage counted', async () => {
+  it('@F4.6 An answer that is not the JSON asked for fails, with its usage counted', async () => {
     for (const text of ['not JSON', '[]', 'null']) {
       const f = await client(vendor, [good[vendor](text)]);
       const error = await failure(f.client.call(REQUEST));
@@ -152,7 +152,7 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
     }
   });
 
-  it('@F4.6 @error A call cut at the token limit, or refused, fails with its usage counted', async () => {
+  it('@F4.6 A call cut at the token limit, or refused, fails with its usage counted', async () => {
     const replies: Reply[] =
       vendor === 'anthropic'
         ? [
@@ -174,7 +174,7 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
     }
   });
 
-  it('@F4.6 @error A stream that ends early, or a call past its time, is counted at its highest possible cost', async () => {
+  it('@F4.6 A stream that ends early, or a call past its time, is counted at its highest possible cost', async () => {
     const cut: Reply = (response) =>
       events(response, [
         vendor === 'anthropic'
@@ -192,7 +192,7 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
     }
   });
 
-  it('@F4.6 @error An answer whose usage is missing or not a count is counted at its highest possible cost', async () => {
+  it('@F4.6 An answer whose usage is missing or not a count is counted at its highest possible cost', async () => {
     const reply: Reply =
       vendor === 'anthropic'
         ? anthropic(positive, { usage: { input_tokens: -1 } })
@@ -204,7 +204,7 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
     expect(response.usage.cost_eur).toBeCloseTo(f.client.mostEur?.(REQUEST) ?? -1, 10);
   });
 
-  it('@F4.6 @error A busy vendor costs nothing, and is waited for as long as it says, two minutes at most', async () => {
+  it('@F4.6 A busy vendor costs nothing, and is waited for as long as it says, two minutes at most', async () => {
     for (const [header, waited] of [
       ['7', [7000]],
       ['9999', [120000]],
@@ -225,7 +225,7 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
     expect(f.server.seen).toHaveLength(1);
   });
 
-  it('@F4.6 @error An error that a repeat cannot mend is fatal, costs nothing and never shows the key', async () => {
+  it('@F4.6 An error that a repeat cannot mend is fatal, costs nothing and never shows the key', async () => {
     for (const code of [400, 401, 402, 403, 404, 413]) {
       const f = await client(vendor, [
         status(code, { error: { type: 'some_error', message: `Incorrect key provided: ${KEY}` } }),
@@ -239,7 +239,7 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
     }
   });
 
-  it('@F4.6 @error A redirect is not followed: the key goes to one host only', async () => {
+  it('@F4.6 A redirect is not followed: the key goes to one host only', async () => {
     const other = await vendorServer(good[vendor]());
     open.push(other);
     const f = await client(vendor, [status(307, {}, { location: `${other.url}/v1/x` })]);
@@ -247,7 +247,7 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
     expect(other.seen).toEqual([]);
   });
 
-  it('@F4.6 @error A host that cannot be reached costs nothing', async () => {
+  it('@F4.6 A host that cannot be reached costs nothing', async () => {
     const f = await client(vendor, [good[vendor]()]);
     await f.server.close();
     const error = await failure(f.client.call(REQUEST));
@@ -270,7 +270,7 @@ describe.each(VENDORS)('scoring.feature, the %s client (REQ-SCO-20)', (vendor) =
     expect(f.client.mostEur?.(REQUEST)).toBeGreaterThan(floor);
   });
 
-  it('@F4.6 @error A request too long for the short-context prices is refused before a call', async () => {
+  it('@F4.6 A request too long for the short-context prices is refused before a call', async () => {
     const f = await client(vendor, [good[vendor]()]);
     expect(f.client.refusal?.(REQUEST)).toBeUndefined();
     const long = {
@@ -312,7 +312,7 @@ describe('scoring.feature, what each vendor counts (task-217)', () => {
     expect(usage.cost_eur).toBeCloseTo(((100 * 2 + 200 * 2.5 + 300 * 0.1 + 10 * 10) / 1e6) * RATE, 12);
   });
 
-  it('@F4.6 @error A model with no price row, or under the other vendor, is refused', () => {
+  it('@F4.6 A model with no price row, or under the other vendor, is refused', () => {
     const options = { key: KEY, usdToEur: RATE };
     expect(judgeClient({ vendor: 'openai', model: 'gpt-unknown' }, options).ok).toBe(false);
     expect(judgeClient({ vendor: 'openai', model: 'claude-opus-5-6' }, options).ok).toBe(false);
