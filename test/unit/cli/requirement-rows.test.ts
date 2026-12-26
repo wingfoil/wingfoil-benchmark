@@ -97,7 +97,7 @@ const JUDGE_KEYS: readonly string[] = Object.values(JUDGE_KEY_VARIABLES);
  */
 async function judging(command: BenchCommand): Promise<Invocation> {
   const fixture = await judgeFixture({ models: ['claude-opus-5-6', 'gpt-6.2-sol', 'claude-sonnet-5-6'] });
-  const { judge: _clients, ...ports } = fixture.ports;
+  const ports = { ...fixture.ports, judge: {} };
   vi.stubEnv(HOLDOUT_VARIABLE, fixture.judged.holdout);
   if (command === 'judge')
     return { root: fixture.repo.root, argv: ['judge', fixture.execution, '--allow-spending'], ports };
