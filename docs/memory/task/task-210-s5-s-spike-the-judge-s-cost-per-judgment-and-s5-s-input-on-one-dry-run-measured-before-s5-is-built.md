@@ -178,3 +178,7 @@ the paragraph above, and task-217's text) and three nits: the script's comment a
 "about 11,900 tokens" stays, an approximation the parts put between 11,800 and 12,100, with the same costs. The clone had
 no `node_modules`, so the reviewer ran neither script. Dry run 266's own run is in the branch's worktree, not under
 `$RUNS`, so the 412 of the measures stands.
+
+**Review round 3 (2026-12-26), round 2's fixes only** (441b5837, a259fda4), the same reviewer: no blocker, no should-fix,
+two nits. The script's comment now says that keeping to the `.md` files was the spike's choice; task-217's "task-210
+closed" is true once this task is done, and stays. `scripts/review-guard.sh check`: unchanged after both rounds.
