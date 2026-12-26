@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import type { AgentPort } from '../../src/agents/index.js';
 import { loadCampaign } from '../../src/campaign/index.js';
 import { main } from '../../src/cli/index.js';
+import type { JudgePorts } from '../../src/cli/judge.js';
+import type { Ports } from '../../src/cli/shared.js';
 import { gitCli, systemProcess } from '../../src/core/index.js';
 import { addHeldOut } from '../../src/runner/index.js';
 import type { JudgeClient, JudgeRequest } from '../../src/scoring/judge.js';
@@ -50,8 +52,11 @@ export function recording(model: string): JudgeClient & { requests: JudgeRequest
 export const ANSWER = 'out/answer.md';
 export const ANSWER_TEXT = 'The scaled recipe keeps every ingredient, in whole grams.\n';
 export const QUESTION = 'Should servings be allowed to be zero? Please say.';
-export const PIN =
-  'judge:\n  version: j1\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\n';
+/** A judge's panel and third pass, as a pin and a sample.yaml write them. */
+const panelOf = ([a, b, c]: readonly [string, string, string]) =>
+  `  panel:\n    - { vendor: anthropic, model: ${a} }\n    - { vendor: openai, model: ${b} }\n  third: { vendor: anthropic, model: ${c} }\n`;
+const FAKE_MODELS = ['judge-a', 'judge-b', 'judge-c'] as const;
+export const PIN = `judge:\n  version: j1\n${panelOf(FAKE_MODELS)}`;
 
 export interface JudgeFixtureOptions {
   /** What the run's steps write; the judged file by default. */
@@ -62,9 +67,12 @@ export interface JudgeFixtureOptions {
   readonly pin?: boolean;
   readonly ceilingEur?: number;
   readonly calibrated?: boolean;
+  /** The panel's two models and the third pass's (task-217's priced ones); names no vendor has by default. */
+  readonly models?: readonly [string, string, string];
 }
 
 export async function judgeFixture(options: JudgeFixtureOptions = {}) {
+  const models = options.models ?? FAKE_MODELS;
   const yaml = completeCampaignYaml();
   yaml.budget = { warn_eur: 1, ceiling_eur: options.ceilingEur ?? 100 };
   const repo = writeRepo(yaml, []);
@@ -84,7 +92,10 @@ export async function judgeFixture(options: JudgeFixtureOptions = {}) {
     into: { root: repo.root, execution },
   });
   const campaignFile = join(run.executionDir, 'campaign.yaml');
-  writeFileSync(campaignFile, `${readFileSync(repo.file, 'utf8')}${options.pin === false ? '' : PIN}`);
+  writeFileSync(
+    campaignFile,
+    `${readFileSync(repo.file, 'utf8')}${options.pin === false ? '' : `judge:\n  version: j1\n${panelOf(models)}`}`,
+  );
   // The question the answers file replied to, in the run's held-out files and its private copy (REQ-RUN-24, 1.80)
   writeFileSync(
     join(run.runDir, 'interventions.private.json'),
@@ -101,13 +112,13 @@ export async function judgeFixture(options: JudgeFixtureOptions = {}) {
       JSON.stringify({
         judge_version: 'j1',
         result: 'passed',
-        judges: [{ model: 'judge-a' }, { model: 'judge-b' }],
-        third: { model: 'judge-c' },
+        judges: [{ model: models[0] }, { model: models[1] }],
+        third: { model: models[2] },
       }),
     );
     writeFileSync(
       join(where, 'sample.yaml'),
-      `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: ${execution}, run: baseline/fake-model/r1 }\nceiling_eur: 5\nelement: task-900-the-calibration\n`,
+      `judge:\n${panelOf(models)}runs:\n  - { execution: ${execution}, run: baseline/fake-model/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
     );
   }
   const clients = {
@@ -120,11 +131,14 @@ export async function judgeFixture(options: JudgeFixtureOptions = {}) {
   const calls = () =>
     [...clients.panel, clients.third].reduce((sum, client) => sum + client.requests.length, 0);
   /** The ports of the real command, only the clients injected. */
-  const ports = {
+  const ports: { -readonly [K in keyof Ports]: Ports[K] } = {
     docker,
     git: gitCli(systemProcess),
     agent: NO_AGENT,
-    judge: { clients: () => clients, sampleClients: () => clients },
+    judge: {
+      clients: () => ({ ok: true, value: clients }),
+      sampleClients: () => ({ ok: true, value: clients }),
+    } as Partial<JudgePorts>,
   };
   const judge = (...argv: string[]) => main(['judge', ...argv], io, ports, repo.root);
   return { repo, run, execution, judged, clients, out, err, calls, judge, io, ports };

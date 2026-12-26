@@ -1,0 +1,189 @@
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { realJudgeClients } from '../../src/cli/judge-credentials.js';
+import { JUDGE_KEY_VARIABLES } from '../../src/cli/preflight.js';
+import { judgeFixture } from '../support/judge-fixture.js';
+import type { JudgeFixtureOptions } from '../support/judge-fixture.js';
+import { tempDir } from '../support/scenario-fixture.js';
+import { anthropic, openai, status, vendorServer } from '../support/vendor-server.js';
+import type { Reply } from '../support/vendor-server.js';
+
+/**
+ * scoring.feature and scenarios.feature, `bench judge` with the real clients (REQ-CLI-15, REQ-NFR-01, REQ-NFR-06,
+ * task-217): the keys read from the files the variables name, the vendors replaced by local servers.
+ */
+
+const MODELS = ['claude-opus-5-6', 'gpt-6.2-sol', 'claude-sonnet-5-6'] as const;
+const KEYS = { anthropic: 'sk-ant-fake-key-0000000001', openai: 'sk-openai-fake-key-0000001' } as const;
+
+const open: { close: () => Promise<void> }[] = [];
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  for (const server of open.splice(0)) await server.close();
+});
+
+function keyFile(vendor: keyof typeof KEYS, text: string = `${KEYS[vendor]}\n`): string {
+  const dir = tempDir('bench-judge-key-');
+  chmodSync(dir, 0o700);
+  const file = join(dir, 'key');
+  writeFileSync(file, text);
+  chmodSync(file, 0o600);
+  vi.stubEnv(JUDGE_KEY_VARIABLES[vendor], file);
+  return file;
+}
+
+async function fixture(
+  replies: { readonly anthropic?: Reply[]; readonly openai?: Reply[] } = {},
+  options: JudgeFixtureOptions = {},
+) {
+  const f = await judgeFixture({ models: MODELS, ...options });
+  const servers = {
+    anthropic: await vendorServer(...(replies.anthropic ?? [anthropic()])),
+    openai: await vendorServer(...(replies.openai ?? [openai()])),
+  };
+  open.push(servers.anthropic, servers.openai);
+  const files = { anthropic: keyFile('anthropic'), openai: keyFile('openai') };
+  const endpoints = { anthropic: servers.anthropic.url, openai: servers.openai.url };
+  f.ports.judge = {
+    clients: (plan) => realJudgeClients(plan.judge, plan.usdToEur, { endpoints }),
+    sampleClients: (plan) => realJudgeClients(plan.judge, plan.usdToEur, { endpoints }),
+  };
+  const seen = () => servers.anthropic.seen.length + servers.openai.seen.length;
+  const judge = (...flags: string[]) => f.judge(f.execution, '--holdout', f.judged.holdout, ...flags);
+  const ledger = () => {
+    const directory = join(f.repo.root, 'docs', 'calibration');
+    if (!existsSync(directory)) return '';
+    return readdirSync(directory)
+      .filter((name) => name.endsWith('-ledger.md'))
+      .map((name) => readFileSync(join(directory, name), 'utf8'))
+      .join('');
+  };
+  return { ...f, servers, files, seen, judge, ledger };
+}
+
+/** Every regular file below `directory`. */
+function filesBelow(directory: string): string[] {
+  return readdirSync(directory).flatMap((name) => {
+    const path = join(directory, name);
+    return statSync(path).isDirectory() ? filesBelow(path) : [path];
+  });
+}
+
+describe('scenarios.feature, bench judge with the real clients (REQ-CLI-15, REQ-NFR-06)', () => {
+  it('@F4.6 A judging prints its highest cost first and its real cost last, and writes its ledger line', async () => {
+    const f = await fixture();
+    expect(await f.judge('--allow-spending'), f.err.join('')).toBe(0);
+    const out = f.out.join('');
+    expect(out).toMatch(/^judge: at most \d+\.\d{4} EUR for 1 run/);
+    expect(out).toMatch(/judge: cost 0\.\d{4} EUR in 2 calls\n/);
+    expect(f.ledger()).toMatch(/\| \d{4}-\d{2}-\d{2} \| .*judging of 1 run.*2 calls/);
+    expect(f.ledger()).toContain('claude-opus-5-6');
+    expect(f.ledger().trimEnd().split('\n').at(-1)?.split(' | ')).toHaveLength(8);
+  });
+
+  it('@F4.6 @error No key is found in anything written or printed', async () => {
+    const f = await fixture({ openai: [status(500, { error: { message: KEYS.openai } })] });
+    await f.judge('--allow-spending');
+    const written = [...filesBelow(f.repo.root), ...filesBelow(f.judged.holdout)].map((file) =>
+      readFileSync(file, 'latin1'),
+    );
+    const all = [...written, ...f.out, ...f.err].join('\n');
+    for (const key of Object.values(KEYS)) expect(all).not.toContain(key);
+  });
+
+  it('@F4.6 @error A key the vendor refuses stops the judging: no judgment is stored, and what was spent is', async () => {
+    const f = await fixture({ openai: [status(401, { error: { type: 'invalid_api_key' } })] });
+    expect(await f.judge('--allow-spending')).toBe(1);
+    expect(f.err.join('')).toContain('401');
+    const names = readdirSync(f.run.runDir).filter((name) => name.startsWith('judgment'));
+    expect(names).toEqual(['judgment.stopped']);
+    expect(f.servers.openai.seen).toHaveLength(1);
+    expect(f.ledger()).toContain('stopped');
+  });
+
+  it('@F4.6 @error A call whose highest possible cost does not fit in the ceiling is not made', async () => {
+    const f = await fixture({}, { ceilingEur: 0.3 });
+    expect(await f.judge('--allow-spending')).toBe(1);
+    expect(f.err.join('')).toContain('ceiling');
+    expect(f.seen()).toBe(0);
+    expect(readdirSync(f.run.runDir).filter((name) => name.startsWith('judgment'))).toEqual([]);
+    expect(f.ledger()).toBe('');
+  });
+
+  it('@F4.6 @error A billed answer with no usable verdict is counted, and its repeat is the only one', async () => {
+    const f = await fixture({ anthropic: [anthropic('not JSON')] });
+    expect(await f.judge('--allow-spending')).toBe(0);
+    // two of the first judge, one of the second, two of the third pass
+    expect(f.servers.anthropic.seen).toHaveLength(4);
+    expect(f.servers.openai.seen).toHaveLength(1);
+    expect(f.out.join('')).toContain('in 5 calls');
+  });
+});
+
+describe('scenarios.feature, the judges’ keys (REQ-NFR-01)', () => {
+  const refused = async (prepare: (f: Awaited<ReturnType<typeof fixture>>) => void, named: string) => {
+    const f = await fixture();
+    prepare(f);
+    expect(await f.judge('--allow-spending')).toBe(1);
+    expect(f.err.join('')).toContain(named);
+    expect(f.seen()).toBe(0);
+  };
+
+  it.each(['anthropic', 'openai'] as const)(
+    '@F4.6 @error A missing %s key is refused, naming its variable',
+    (vendor) => refused(() => vi.stubEnv(JUDGE_KEY_VARIABLES[vendor], ''), JUDGE_KEY_VARIABLES[vendor]),
+  );
+
+  it('@F4.6 @error A key file others can read is refused', () =>
+    refused((f) => chmodSync(f.files.openai, 0o644), 'must be mode 600'));
+
+  it('@F4.6 @error A key file in a directory others can read is refused', () =>
+    refused((f) => chmodSync(join(f.files.openai, '..'), 0o755), 'mode 700'));
+
+  it('@F4.6 @error A key file inside a git checkout is refused', () =>
+    refused((f) => {
+      const git = join(f.files.openai, '..', '.git');
+      mkdirSync(git);
+      writeFileSync(join(git, 'HEAD'), 'ref: refs/heads/main\n');
+    }, 'inside a git checkout'));
+
+  it('@F4.6 @error An empty key file, or one that holds more than a key, is refused without showing it', async () => {
+    for (const text of ['\n', 'first-line-secret\nsecond-line-secret\n', 'clé-secret']) {
+      const f = await fixture();
+      keyFile('openai', text);
+      expect(await f.judge('--allow-spending')).toBe(1);
+      expect(f.err.join('')).toContain(JUDGE_KEY_VARIABLES.openai);
+      expect(f.err.join('')).not.toContain('secret');
+      expect(f.seen()).toBe(0);
+    }
+  });
+
+  it('@F4.6 The keys are asked for after every other guard, and never by the dry option', async () => {
+    const f = await fixture();
+    for (const variable of Object.values(JUDGE_KEY_VARIABLES)) vi.stubEnv(variable, '');
+    expect(await f.judge('--dry'), f.err.join('')).toBe(0);
+    const pending = await fixture({}, { status: 'pending' });
+    for (const variable of Object.values(JUDGE_KEY_VARIABLES)) vi.stubEnv(variable, '');
+    expect(await pending.judge('--allow-spending')).toBe(1);
+    expect(pending.err.join('')).toContain('consent');
+    expect(pending.err.join('')).not.toContain('BENCH_JUDGE');
+  });
+
+  it('@F4.6 @error A model with no price is refused before a key is read', async () => {
+    const f = await fixture({}, { models: ['claude-opus-5-6', 'gpt-unpriced', 'claude-sonnet-5-6'] });
+    for (const variable of Object.values(JUDGE_KEY_VARIABLES)) vi.stubEnv(variable, '');
+    expect(await f.judge('--allow-spending')).toBe(1);
+    expect(f.err.join('')).toContain('gpt-unpriced');
+    expect(f.err.join('')).not.toContain('BENCH_JUDGE');
+  });
+});

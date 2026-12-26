@@ -56,6 +56,7 @@ function scenario(
         'runs:',
         '  - { execution: abcdef012345/1, run: r1 }',
         'ceiling_eur: 5',
+        'currency: { usd_to_eur: 0.9 }',
         'element: task-900-the-calibration',
         '',
       ].join('\n'),
@@ -151,7 +152,7 @@ async function validateHeldOut(
     );
     writeFileSync(
       join(calibration, 'sample.yaml'),
-      'judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: abcdef012345/1, run: r1 }\nceiling_eur: 5\nelement: task-900-the-calibration\n',
+      'judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: abcdef012345/1, run: r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n',
     );
   }
   vi.stubEnv('BENCH_HOLDOUT_PATH', judged.holdout);

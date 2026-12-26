@@ -112,7 +112,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       );
       writeFileSync(
         join(where, 'sample.yaml'),
-        `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: ${third} }\nruns:\n  - { execution: abcdef012345/1, run: baseline/m/r1 }\nceiling_eur: 5\nelement: task-900-the-calibration\n`,
+        `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: ${third} }\nruns:\n  - { execution: abcdef012345/1, run: baseline/m/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
       );
     }
     // A judgment of a run held out in full is read from the run's private copy only (REQ-RES-06, REQ-SCO-20)

@@ -169,7 +169,7 @@ describe('scenarios.feature, bench judge sample reads its sample (REQ-CLI-15, RE
     mkdirSync(where, { recursive: true });
     writeFileSync(
       join(where, 'sample.yaml'),
-      `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: ${f.execution}, run: baseline/fake-model/r1 }\nceiling_eur: 5\nelement: task-900-the-calibration\n`,
+      `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: ${f.execution}, run: baseline/fake-model/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
     );
     const held = join(f.judged.holdout, 'calibration', HX.id, '1.0', 'j2');
     mkdirSync(held, { recursive: true });
@@ -226,7 +226,7 @@ describe('scenarios.feature, bench judge sample reads its sample (REQ-CLI-15, RE
     const where = join(f.repo.root, 'calibration', HX.id, '1.0', 'j2');
     writeFileSync(
       join(where, 'sample.yaml'),
-      `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: ${f.execution}, run: spec-kit/m/r1 }\n  - { execution: ${f.execution}, run: spec/kit-m/r1 }\nceiling_eur: 5\nelement: task-900-the-calibration\n`,
+      `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: ${f.execution}, run: spec-kit/m/r1 }\n  - { execution: ${f.execution}, run: spec/kit-m/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
     );
     const code = await f.judge(
       'sample',
@@ -285,7 +285,7 @@ describe('scenarios.feature, bench judge sample reads its sample (REQ-CLI-15, RE
     const where = join(f.repo.root, 'calibration', HX.id, '1.0', 'j2');
     writeFileSync(
       join(where, 'sample.yaml'),
-      `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: ${f.execution}, run: baseline/fake-model/r1 }\n  - { execution: ${f.execution}, run: baseline/fake-model/r1 }\nceiling_eur: 5\nelement: task-900-the-calibration\n`,
+      `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\nruns:\n  - { execution: ${f.execution}, run: baseline/fake-model/r1 }\n  - { execution: ${f.execution}, run: baseline/fake-model/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
     );
     const code = await f.judge(
       'sample',
