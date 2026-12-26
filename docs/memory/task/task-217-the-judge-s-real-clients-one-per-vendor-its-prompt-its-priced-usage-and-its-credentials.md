@@ -224,3 +224,6 @@ judging after the repeat (it was read as an answer without a verdict); a test fo
 showed untested (the ceiling over more than two runs, the cost on disk during a call, a file left by a killed process
 kept and counted, for a sample too), and for 408, 409 and the reason of an interrupt; the message of a stop fits every
 vendor's failure.
+
+The same agent confirmed the fixes of review 2 at dac318a9 (2026-12-27): **approved**, with eight mutations of the code,
+each caught by a test. `scripts/pre-review.sh main` is green at that commit.
