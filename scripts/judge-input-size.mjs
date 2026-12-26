@@ -21,9 +21,9 @@ Answer with a JSON array of {"id", "verdict", "reason"}, one element per stateme
 
 /**
  * The input of one judge: the instructions, the items by id, the files read and the questions a counted ambiguity lets
- * it read, each with its reply. `sizes` holds the characters of each part. Experiment design §4.8 then
- * gave a judge every file the run wrote or changed, and the spike measured the `.md` ones; since requirements 1.75 a
- * judge reads the card's `judged_file` only, which `--only docs/specification.md` gives.
+ * it read, each with its reply. `sizes` holds the characters of each part. The spike measured every `.md`
+ * file the run wrote or changed, the rule of experiment design §4.8 then; since requirements 1.75 a judge reads the
+ * card's `judged_file` only, which `--only docs/specification.md` gives.
  *
  * @param {{ items: Record<string, string>, files: readonly { path: string, text: string }[],
  *   questions?: readonly { question: string, reply: string }[] }} input
