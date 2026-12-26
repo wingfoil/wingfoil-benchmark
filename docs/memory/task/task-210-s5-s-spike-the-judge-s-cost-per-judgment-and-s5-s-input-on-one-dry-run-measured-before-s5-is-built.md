@@ -179,7 +179,8 @@ the paragraph above, and task-217's text) and three nits: the script's comment a
 no `node_modules`, so the reviewer ran neither script. Dry run 266's own run is in the branch's worktree, not under
 `$RUNS`, so the 412 of the measures stands.
 
-**Review round 3 (2026-12-26), round 2's fixes only** (441b5837, a259fda4), the same reviewer: no blocker, no should-fix,
-two nits, both left. The script's comment can read as if §4.8 kept a judge to the `.md` files: that was the spike's own
-choice (the comment is not reworded, so that the CI's run at f0f29425 covers the final code). Task-217's "task-210
-closed" is true once this task is done. `scripts/review-guard.sh check`: unchanged after both rounds.
+**Review round 3 (2026-12-26), round 2's fixes** (441b5837, a259fda4), the same reviewer: no blocker, no
+should-fix, two nits, both left. The script's comment can read as if §4.8 kept a judge to the `.md` files: that
+was the spike's own choice (the comment is not reworded, so that the CI's run at f0f29425 covers the final code).
+Task-217's "task-210 closed" is true once this task is done. `scripts/review-guard.sh check`: unchanged after both
+rounds.
