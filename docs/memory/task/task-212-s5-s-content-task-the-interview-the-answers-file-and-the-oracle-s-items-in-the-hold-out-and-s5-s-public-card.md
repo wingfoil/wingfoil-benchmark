@@ -116,3 +116,11 @@ are recomputed.
 **Checks after the corrections (2026-12-26):** `scenario validate S5@1.0` valid with the hold-out path and refused
 without; docs, scripts, scenario and cli unit tests 945 passed, 10 skipped; traceability and S5's three acceptance files
 64 passed; typecheck clean.
+
+**The re-review of the corrections (2026-12-26, dl-020).** A fresh read-only agent on the corrections' two diffs only:
+no blocker and no leak, 2 should-fix and 3 nits; the reference specification again 14 of 14 and 9 of 9 under the new
+wording, and the phrases' figures repeated. Applied: every ambiguity says that a question about the point counts
+whatever the specification then says, which is the approver's decision made explicit; the phrase sets' README says how
+the phrases changed after the review; one reply and one requirement worded more plainly. One nit is left: the
+requirement's evidence already excludes the case it raises. The digests are recomputed and `scenario validate S5@1.0` is
+valid with them.
