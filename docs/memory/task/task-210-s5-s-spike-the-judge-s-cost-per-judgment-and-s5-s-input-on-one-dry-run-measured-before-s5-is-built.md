@@ -160,3 +160,8 @@ comment. It recomputed the measures, the price table and the dry run's cost, fou
 above on every item, A5 leaning to flagged. `scripts/pre-review.sh main` green the same day.
 
 **Not done:** the judges' real calls (criterion 2 allows the task to end with the priced estimate).
+
+**The approver's two confirmations (2026-12-25, in chat, written here by the approver's session).** The task closes with
+the priced estimate: no real call of a judge, and OpenAI's tokens and §6's value are left to the first real calls, after
+task-217 builds the clients (criteria 1 and 2). Criterion 4 does not apply: the spike adds no behaviour of `bench`, so it
+writes no acceptance scenario; those of F6.5 and F4.6 are task-211's and task-213's. Traceability is not amended.
