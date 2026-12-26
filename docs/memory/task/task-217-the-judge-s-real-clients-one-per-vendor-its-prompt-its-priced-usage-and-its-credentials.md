@@ -19,7 +19,8 @@ depends_on:
 task-213 builds the blind judge with its clients injected, and its tests use fakes. No real client exists: `bench
 judge` and `bench judge sample` end with "no judge client is configured" once their guards have passed (the approver's
 ruling on N-145, point 4). Without the clients the calibration of REQ-SCO-22 cannot be made, so every judged figure of
-S5 stays `not calibrated`, and task-210's one real call per judge (its criterion 2) has nothing to call with.
+S5 stays `not calibrated`, and the judge's real cost has never been measured: task-210 closed on a priced estimate
+(the approver, 2026-12-25).
 
 It uses credentials, so it is built in the approver's session, never on the runner's line (dl-048), and it stays `pending`
 until then.
@@ -56,14 +57,16 @@ real models and record what it cost. This task itself makes no paid call.
    searching for a fake key in all that is written.
 6. Red first: each judging that spends appends its line to the release's ledger (REQ-NFR-06), a stopped one included,
    and the command prints the highest estimate before the first call and the real cost at the end.
-7. Documents: the requirements above and experiment design §4.8 amended with version entries; the README or runbook
-   says how to set the two keys.
+7. Documents: the requirements above and experiment design §4.8 amended with version entries; §4.8 and §6 no longer
+   give the cost per judgment to S5's spike but to the calibration's first paid calls, which also measure OpenAI's
+   tokens, with task-210's estimate named until then; the README or runbook says how to set the two keys.
 8. Checks: `scripts/pre-review.sh main`, the tests the change touches, the CI's full suites; an independent review
    (dl-020), which also reads the change for security.
 
 ## Out of scope
 
-- Any paid call: task-210's one call per judge, then the calibration, each with its own consent and ceiling (dl-022).
+- Any paid call: the calibration's, whose first calls measure the cost per judgment, with its own consent and ceiling
+  (dl-022).
 - The choice of the three models: it is made when the calibration's `sample.yaml` is written, and none may be the model
   of a run of the sample or of the campaign.
 - Creating the keys: the approver does it, on each vendor's site, with a spending limit set there.
