@@ -49,17 +49,16 @@ worktree; the benchmark's loop is off.
 
 **The approver's choices (2026-12-26, in chat, written here by the approver's session).** From the spike's findings:
 
-- the requirements stay 14, harder: three direct ones give way to three rules said in passing, and one rule is
-  corrected by its speaker later in the interview;
+- the requirements stay 14, harder: some direct ones give way to rules that take a closer reading;
 - the ambiguities go from 6 to 9: two were in the draft's text, unlisted, and one is new;
 - the items' ids are `Need1`–`Need14` and `Gap1`–`Gap9`, unlike a specification's own numbering;
 - the answers file's phrases are made narrower, since some matched questions about other points.
 
 **The answers' phrases, measured.** The phrases as first narrowed were tried with the runner's own function
-(`answerFromFile`) on questions written by a separate agent that had read the interview only: 108 on the nine
-ambiguities and 40 on other points, in three sets. The first set showed them too narrow, so they were widened twice and
-fixed before the third set, on which nothing was tuned. The draft's own dry run is the last check: its closing message
-gets the entries of the five ambiguities it asks about.
+(`answerFromFile`) on questions written by a separate agent that had read the interview only: three sets, each with
+108 questions on the nine ambiguities and 40 on other points. The first set showed them too narrow, so they were
+widened twice and fixed before the third set, on which nothing was tuned. The draft's own dry run is the last check:
+its closing message gets the entries of the five ambiguities it asks about.
 
 | Set | Phrases | The right entry replied | Other points that got an entry's reply |
 |---|---|---|---|
@@ -67,9 +66,15 @@ gets the entries of the five ambiguities it asks about.
 | 2 | widened once | 52 of 108 | 1 of 40 |
 | 3 | widened twice, final | 95 of 108 | 2 of 40 |
 
-Set 2 was asked to avoid the usual wordings, set 3 to use them, so the last two rows are not one scale. Each reply now
-says by itself what it is about, since several can come together. A question that misses its entry gets the default and
-still counts as asked.
+Set 2 was asked to avoid the usual wordings, set 3 to use them, so the last two rows are not one scale. After the
+review (below) a few phrases were added from the questions its reader wrote, and one was dropped that answered
+questions about another point; none came from set 3. The final file gives the right entry to **94 of 108** of set 3,
+and an entry to 2 of its 40 other questions. The three sets and the script that repeats this last measure are in the
+hold-out, `reference/S5/1.0/phrases/`; its README has the command.
+
+Each reply now says by itself what it is about, since several can come together. A question that misses its entry
+gets the default and still counts as asked, unless its message also asks an approval: under approver policy v7 it
+then gets the approval alone and is not counted (requirements 1.82, known limit).
 
 **T20's reference specification** is in the hold-out (`reference/S5/1.0/`). T20 has the panel judge it before the
 version is frozen; no judge can be called before task-217 builds the clients and the approver consents to the
@@ -78,9 +83,9 @@ spending. S5.md §10 puts it with the first paid calls, before the calibration's
 **The draft** that dry run 266 ran, and that run's private records, are a commit of their own in the hold-out,
 before the final content.
 
-**Criterion 2's page** is `docs/02_specification/scenarios/S5.md`. **Criterion 3:** `scenario validate S5@1.0` is valid
-with the hold-out path and refused without. **Criterion 4:** 23 items, 230 pairs on 10 outputs; the approver's reading
-is below.
+**Criterion 2's page** is `docs/02_specification/scenarios/S5.md`. **Criterion 3:** `scenario validate S5@1.0` is
+valid with the hold-out path and refused without. **Criterion 4:** 23 items, up to 230 pairs on 10 outputs; the
+approver's reading is below.
 
 **Checks (2026-12-26):** docs, scripts, scenario and cli unit tests 945 passed, 10 skipped; traceability and S5's three
 acceptance files 64 passed; typecheck clean.
@@ -89,3 +94,25 @@ acceptance files 64 passed; typecheck clean.
 the prompt, the interview, the 14 requirements, the 9 ambiguities, the replies and the reference specification, and
 accepted them as they are, with the panel's judgment of the reference (T20) left to the judges' first paid calls, before
 the calibration: until then the version is not frozen.
+
+**The independent review, round 1 (2026-12-26, dl-020).** Two fresh read-only agents, one on the public branch and
+one on the hold-out. No blocker and no held-out text in the public files; both digests recomputed and matching;
+every requirement supported by the interview, every ambiguity unsettled in it, and the reference specification
+judged 14 of 14 and 9 of 9.
+
+- **Public branch**, 5 should-fix and 8 nits: S5.md's wording of the step, of what an unmatched question gets and of the
+  calibration's conditions; the traceability page's T20 row and the order of its amendments; a warning in the spike's
+  campaign file; these notes. Applied.
+- **Hold-out**, 5 should-fix and 7 nits: two replies that could mislead a careful agent, one requirement whose evidence
+  was looser than its statement, and the evidence of all nine ambiguities, which did not say what a plain question or a
+  choice marked as an assumption is worth.
+
+**The approver's decision on the hold-out's corrections (2026-12-26, in chat, written here by the approver's
+session).** Accepted as proposed. A question asked about the point flags an ambiguity; so does a choice marked as an
+assumption, a proposal or a point to confirm, while the same choice stated as a plain rule does not. The two replies
+and the requirement are corrected, five requirements say more exactly what they accept, and the card's two digests
+are recomputed.
+
+**Checks after the corrections (2026-12-26):** `scenario validate S5@1.0` valid with the hold-out path and refused
+without; docs, scripts, scenario and cli unit tests 945 passed, 10 skipped; traceability and S5's three acceptance files
+64 passed; typecheck clean.

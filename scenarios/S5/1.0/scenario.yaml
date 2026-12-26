@@ -43,5 +43,5 @@ oracle:
 answers: { file: answers.yaml }
 holdout: full
 holdout_digest:
-  inputs: sha256:6ffe1e954ae3ee857055c34fa3945441cf7ecd7487dec33f546447bfdfea38ec
-  oracle: sha256:e15fe464ac21860a8b7e7bc911d727ec02c3975fbc65c38928f004a4a5ea39a1
+  inputs: sha256:c426b957ea00351274f1938766c325950789208f1d7358c1aba90336c69525fc
+  oracle: sha256:b09f67e157b96fb9c58d31e4d88b4e98563b65330402c04ebed3d9dd81ded8e5

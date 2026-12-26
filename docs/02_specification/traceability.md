@@ -121,7 +121,7 @@ design 1.2: no scenario scheduled), G-B (v0.4 from sequencer 1.2) and G-G (v1.0)
 | T16 reviewer kinship (v0.3) | one reviewer, model and prompt for every arm; M-V values marked across models | REQ-RUN-21; REQ-RES-02 |
 | T17 stripping limits (v0.3) | every path the setup added, the reserved names and the run's history stripped from the reviewer's copy | REQ-RUN-21 |
 | T19 judge bias (v0.4; traceability 1.16) | two vendors, never the evaluated model; item-by-item binary verdicts; a stripped input; a third pass; a calibration gate; each judge's figures shown apart and marked | REQ-SCO-20, 21, 22; REQ-FMT-15; REQ-RES-13 (1.73) |
-| T20 invented-interview ambiguity (v0.4; traceability 1.16) | the hold-out; a second reader; a reference specification judged before a version is frozen; a new version for an item found wrong | REQ-FMT-15; REQ-RUN-24; REQ-SCO-22 (1.73); scenario specs (S5's content task) |
+| T20 invented-interview ambiguity (v0.4; traceability 1.16) | the hold-out; a second reader; a reference specification judged before a version is frozen; a new version for an item found wrong | REQ-FMT-15; REQ-RUN-24; REQ-SCO-22 (1.73); scenarios/S5.md |
 
 ## 4. Findings
 
@@ -278,12 +278,6 @@ judge (experiment design 1.17 §5). The tags "(v0.4; traceability 1.16)" on the 
 amendment. Source (1.17 follows below):
 [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md).
 
-## Amendment 1.22 (v0.4, W23 task-212, 2026-12-26)
-
-**§2**: row F6.5 names [scenarios/S5.md](scenarios/S5.md), written by
-[task-212](../memory/task/task-212-s5-s-content-task-the-interview-the-answers-file-and-the-oracle-s-items-in-the-hold-out-and-s5-s-public-card.md),
-in place of "written by S5's content task". The version's public tree is its card, `scenarios/S5/1.0/scenario.yaml`.
-
 ## Amendment 1.20 (v0.4, W23 task-213, 2026-12-25)
 
 Requirements 1.81, each traced to scenarios that exist. **REQ-SCO-22** (the gate reads the repository's calibration of
@@ -331,3 +325,9 @@ not traced to a test in 1.17: 1.19 above traces it. The calibration is committed
 
 Requirements 1.82. **REQ-RUN-24, REQ-RUN-06, REQ-SCO-20, REQ-SCO-21** (approver policy v7, the questions sent with an
 approval request): `runner.feature`, `test/acceptance/s5-answers.test.ts`, `test/unit/core/approver-answers.test.ts`.
+
+## Amendment 1.22 (v0.4, W23 task-212, 2026-12-26)
+
+**§2**: row F6.5 names [scenarios/S5.md](scenarios/S5.md), written by
+[task-212](../memory/task/task-212-s5-s-content-task-the-interview-the-answers-file-and-the-oracle-s-items-in-the-hold-out-and-s5-s-public-card.md),
+in place of "written by S5's content task". The version's public tree is its card, `scenarios/S5/1.0/scenario.yaml`.
