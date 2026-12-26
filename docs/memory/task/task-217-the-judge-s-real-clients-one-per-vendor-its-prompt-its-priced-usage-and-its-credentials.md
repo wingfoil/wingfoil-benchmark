@@ -95,12 +95,12 @@ the same day ("Proposta così com'è"), the points marked **(approver)** include
 | Good answer | `stop_reason: end_turn` | `status: completed`, no `refusal` content |
 | No verdict | `max_tokens`, `refusal`, `schema_enforcement_failed`, any other reason | `incomplete`, `failed`, a `refusal` content |
 
-- **Streamed.** A whole answer can take longer than the five minutes Node's `fetch` waits for a response's headers, and a
-  call cut there is billed and lost. Both clients read the server-sent events with `fetch`, no dependency added.
-- **The answer** is one object with a key for each item sent, each `{reason, verdict}`, every key required and `verdict`
-  an enum of the item's two words: an item cannot be left out or given the other kind's word. The reason comes before the
-  verdict: Anthropic's page warns that a list can stop early when an entry ends with a long text. The client still checks
-  every answer itself.
+- **Streamed.** A whole answer can take longer than the five minutes Node's `fetch` waits for a response's headers,
+  and a call cut there is billed and lost. Both clients read the server-sent events with `fetch`, no dependency added.
+- **The answer** is one object with a key for each item sent, each `{reason, verdict}`, every key required and
+  `verdict` an enum of the item's two words: an item cannot be left out or given the other kind's word. The reason
+  comes before the verdict: Anthropic's page warns that a list can stop early when an entry ends with a long text. The
+  client still checks every answer itself.
 
 **The prompt (approver)**, the same text for the two vendors and for the third pass. The system part:
 
@@ -142,9 +142,9 @@ their replies, in the same way. When the file is absent, the part says that ther
 - **32,000 output tokens at most**, reasoning included. OpenAI's page advises at least 25,000.
 - **15 minutes** for one call.
 
-**Errors and the repeat.** No retry inside a client: the one repeat of REQ-SCO-20 is the only one, so a judgment stays at
-six calls at most. When the vendor answers 429, 529 or another 5xx, the client waits for what `retry-after` says, up to
-two minutes, before it reports the failure: an immediate repeat would fail the same way.
+**Errors and the repeat.** No retry inside a client: the one repeat of REQ-SCO-20 is the only one, so a judgment stays
+at six calls at most. When the vendor answers 429, 529 or another 5xx, the client waits for what `retry-after` says,
+up to two minutes, before it reports the failure: an immediate repeat would fail the same way.
 
 **What a call costs**
 
@@ -163,9 +163,9 @@ two minutes, before it reports the failure: an immediate repeat would fail the s
 start there.
 
 **Credentials.** `BENCH_JUDGE_ANTHROPIC_KEY_FILE` and `BENCH_JUDGE_OPENAI_KEY_FILE`, each with the Codex credential's
-checks, read after every other guard. The key goes in the `Authorization` header only, and every message a client reports
-is scrubbed of it. The base address can be changed by the tests' code only, never by a variable or a flag: a variable
-could send a key to another host.
+checks, read after every other guard. The key goes in the `Authorization` header only, and every message a client
+reports is scrubbed of it. The base address can be changed by the tests' code only, never by a variable or a flag: a
+variable could send a key to another host.
 
 **The most a judgment costs, estimated** for S5's input of about 12,000 tokens at 7,000 output tokens a call, with
 Opus 5.6, GPT-6.2 Sol and one full third pass on GPT-6.3 Astra: 0.19 + 0.09 + 0.38 = 0.66 USD. Not measured: the
@@ -193,5 +193,5 @@ Decided while building, beyond the design:
   the vendor's limit on tokens. S5's input is far below it.
 - An error's own message is never printed, only its type: a vendor may repeat part of the key in it.
 
-Known limit: Node's `fetch` also ends a stream that sends nothing for five minutes. Such a call is counted at its highest
-cost and repeated once; the calibration's first calls say whether it happens.
+Known limit: Node's `fetch` also ends a stream that sends nothing for five minutes. Such a call is counted at its
+highest cost and repeated once; the calibration's first calls say whether it happens.
