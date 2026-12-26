@@ -133,6 +133,7 @@ The building session's own reading against the items, neither a judge's verdict 
    answers file was used and M-A3 counts no question. The message matches four entries (Q1, Q2, Q5, Q6), and without its
    approval part the classifier reads it as a question. An arm whose process ends on an approval would look as if it
    never asked. Dry run 266 pins v6, so REQ-RUN-24's reason for amending v6 in place no longer holds: a change is a v7.
+   **Accepted by the approver on 2026-12-25:** task-218, done on 2026-12-26 (policy v7).
 2. **The expected requirements may not discriminate**: 14 of 14 on the first run. One run of one arm on one model does
    not show it for the others.
 3. **The specification's own numbering resembles the items' ids** (`R-1`, `[A-1]` beside R1, A1): a judge could take one
@@ -165,3 +166,15 @@ above on every item, A5 leaning to flagged. `scripts/pre-review.sh main` green t
 the priced estimate: no real call of a judge, and OpenAI's tokens and §6's value are left to the first real calls, after
 task-217 builds the clients (criteria 1 and 2). Criterion 4 does not apply: the spike adds no behaviour of `bench`, so it
 writes no acceptance scenario; those of F6.5 and F4.6 are task-211's and task-213's. Traceability is not amended.
+
+**Who measures what this spike leaves (review round 2).** The judge's real cost per judgment and OpenAI's tokens come
+from the first paid calls, those of the calibration, made with task-217's clients under their own consent and ceiling.
+Experiment design §4.8 and §6 still give that measure to this spike: task-217's criterion 7 amends them, since it amends
+§4.8 already and this spike changes no such text.
+
+**Review round 2 (2026-12-26), the fixes only** (74fb5903, bd292e39, 034004f6), a fresh read-only agent on the branch at
+b23c2f3f: both should-fix points of round 1 resolved, no blocker, one should-fix (the deferred measure had no owner:
+the paragraph above, and task-217's text) and three nits: the script's comment and the pointer to task-218 are fixed;
+"about 11,900 tokens" stays, an approximation the parts put between 11,800 and 12,100, with the same costs. The clone had
+no `node_modules`, so the reviewer ran neither script. Dry run 266's own run is in the branch's worktree, not under
+`$RUNS`, so the 412 of the measures stands.
