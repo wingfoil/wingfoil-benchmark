@@ -91,7 +91,11 @@ describe('scripts/full-suites.sh (dl-016, task-075)', () => {
       /^main [0-9a-f]+: LINT 0 TYPECHECK 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0 \(log main-[0-9a-f]+-\d{6}\.txt\)$/m,
     );
     expect(summary).toMatch(
-      /^task\/x [0-9a-f]+: LINT 0 TYPECHECK 0 TEST 1 BUILD 0 BIN 0 DOCKER 0 RUNNER 0 \(log task_x-[0-9a-f]+-\d{6}\.txt\)$/m,
+      new RegExp(
+        String.raw`^task\/x [0-9a-f]+: LINT 0 TYPECHECK 0 TEST 1 BUILD 0 BIN 0 DOCKER 0 RUNNER 0 ` +
+          String.raw`\(log task_x-[0-9a-f]+-\d{6}\.txt\)$`,
+        'm',
+      ),
     );
   });
 
