@@ -26,7 +26,7 @@ env:
 
 jobs:
   suites:
-    name: lint, test, build, bin, runner
+    name: lint, typecheck, test, build, bin, runner
     runs-on: ubuntu-latest
     # suites + docker under the runner's 40-minute wait: a hung job is a red run, not an environment halt.
     timeout-minutes: 15
@@ -46,6 +46,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: lint
         run: npm run lint
+      - name: typecheck
+        run: npm run typecheck
       - name: test
         run: npm test
       - name: build
