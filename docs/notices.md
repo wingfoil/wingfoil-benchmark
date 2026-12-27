@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:halt-trunk-rejected-task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck -->
 ### N-151 · 2026-12-27 · trunk:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck
 
-- **Status:** open
+- **Status:** closed 2026-12-27T20:48:06Z — resumed by the approver
 - **Kind:** halt
 - **Opened:** 2026-12-27T17:59:03Z
 - **Line:** trunk
 - **Element:** trunk:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck
 - **Reason:** trunk:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck rejected 2 times in review: rule it first (npx wingfoil memory history task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file -->
 ### N-150 · 2026-12-25 · trunk:task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file
