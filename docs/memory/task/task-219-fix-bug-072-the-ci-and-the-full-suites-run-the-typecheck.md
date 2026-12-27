@@ -2,12 +2,12 @@
 id: task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck
 type: task
 title: "Fix bug-072: the CI and the full suites run the typecheck"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
+features: []
+acceptance: []
+requirements: [REQ-NFR-04]
 fixes: [bug-072-neither-the-ci-nor-the-full-suites-run-npm-run-typecheck-so-a-type-error-in-scripts-reaches-main-unseen]
 tags: ["bug","ci","review-practice","v0.4"]
 ---
@@ -78,9 +78,6 @@ The scripts the typecheck does not read (bug-073), and `scripts/runner/`.
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
-
 - Criteria 1 to 3 (red first): the three tests were changed first and failed (5 failed of 39 in
   `ci-workflow.test.ts`, `full-suites.test.ts`, `full-suites-gate.test.ts`), then `ci.yml`, `full-suites.sh` and
   `full-suites-gate.sh` were changed and the 39 pass. Command: `npm run test -- <the three files>`. The gate takes
@@ -96,4 +93,6 @@ The scripts the typecheck does not read (bug-073), and `scripts/runner/`.
   reads `src`, `test`, `eslint` and `*.config.ts` (`tsconfig.json`), and 5 of the 34 files in `scripts/`; the others
   are bug-073's."  The figure 5 of 34 is bug-073's title, not measured here.
 - Criterion 6: `bash scripts/pre-review.sh main` ends `pre-review: green` on the branch. The CI and the independent
-  review follow. One cost, stated in the design: a branch summarised before this task needs one full-suites rerun.
+  review follow: the CI is NOT yet recorded green. The branch is not pushed by the agent (no push allowed), so no CI
+  run exists for it; run 52147012883 of 68780656 was red only at `required-lists.test.ts` (this task's empty
+  `requirements`, fixed in round 2 with REQ-NFR-04). The green run id goes here before the next review. One cost, stated in the design: a branch summarised before this task needs one full-suites rerun.
