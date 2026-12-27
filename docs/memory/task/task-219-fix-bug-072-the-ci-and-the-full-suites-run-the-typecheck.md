@@ -96,3 +96,16 @@ The scripts the typecheck does not read (bug-073), and `scripts/runner/`.
   review follow: the CI is NOT yet recorded green. The branch is not pushed by the agent (no push allowed), so no CI
   run exists for it; run 52147012883 of 68780656 was red only at `required-lists.test.ts` (this task's empty
   `requirements`, fixed in round 2 with REQ-NFR-04). The green run id goes here before the next review. One cost, stated in the design: a branch summarised before this task needs one full-suites rerun.
+
+**The approver's ruling after review rounds 1 and 2 (N-151, 2026-12-27).** Given in chat to the approver's session,
+which wrote it here and made the edits of points 1 and 2 on the task's branch.
+
+1. **The red CI.** The task was registered with an empty `requirements` list, which `required-lists.test.ts` refuses: it
+   turned red both the branch and `main` at 1937d9ab. Round 2 put REQ-NFR-04 on `main` only, so the branch stayed red.
+   `main` is merged into the branch, which brings the field; nothing else in the branch's work changes.
+2. **The two long lines.** The comment of `scripts/full-suites-gate.sh` is wrapped again, and `scripts/full-suites.sh`
+   keeps the stages' names in a variable that its `grep` reads. The behaviour is the same.
+3. **Criterion 6's green CI.** The agent does not push, so it cannot write a run's id before the review. The evidence is
+   the runner's own check, which waits for the CI on the branch's commit and gives its result to the review
+   (`live=full-suites:…` in `docs/runs/`). The missing id in these notes is not a finding.
+4. **The next step has nothing to build:** it checks the branch and submits it to the review.
