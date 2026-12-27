@@ -2,7 +2,7 @@
 id: task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck
 type: task
 title: "Fix bug-072: the CI and the full suites run the typecheck"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: []
