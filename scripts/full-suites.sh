@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The benchmark's full suites (dl-016, task-075): lint, the typecheck (task-219), `npm test` with coverage, the build, test:bin, test:docker and
-# the external workflow runner's own tests (test:runner, task-177),
+# The benchmark's full suites (dl-016, task-075): lint, the typecheck (task-219), `npm test` with coverage, the build,
+# test:bin, test:docker and the external workflow runner's own tests (test:runner, task-177),
 # on the main checkout and every task/* worktree — or only on the branches named as arguments — one at a time, niced
 # and at idle I/O priority (the containers test:docker starts are dockerd's, and keep their own), vitest with 2 workers.
 # Run on demand, when the machine is free (the approver's choice of 2026-10-09: never from a cron on a machine that
