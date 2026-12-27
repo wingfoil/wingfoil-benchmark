@@ -8,6 +8,17 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:halt-trunk-rejected-task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck -->
+### N-151 · 2026-12-27 · trunk:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck
+
+- **Status:** open
+- **Kind:** halt
+- **Opened:** 2026-12-27T17:59:03Z
+- **Line:** trunk
+- **Element:** trunk:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck
+- **Reason:** trunk:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck rejected 2 times in review: rule it first (npx wingfoil memory history task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
 ## Closed
 
 <!-- runner:closed -->
