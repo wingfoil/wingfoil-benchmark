@@ -80,7 +80,8 @@ run() { # $1 = worktree, $2 = branch
     fi
     echo "== end $(date -Is)"
   } > "$log" 2>&1
-  local codes changed=''; codes="$(grep -E '^(LINT|TYPECHECK|TEST|BUILD|BIN|DOCKER|RUNNER) ([0-9]+|-)$' "$log" | tr '\n' ' ')"
+  local codes changed='' stages='LINT|TYPECHECK|TEST|BUILD|BIN|DOCKER|RUNNER'
+  codes="$(grep -E "^($stages) ([0-9]+|-)\$" "$log" | tr '\n' ' ')"
   # A commit or an edit in the shared worktree during the run: the log no longer names what it tested.
   local now
   if [ "$dirty" = ' GIT-ERROR' ]; then
