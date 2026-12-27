@@ -8,7 +8,7 @@ import { repoPath } from '../../support/paths.js';
 import { tempDir } from '../../support/scenario-fixture.js';
 
 const SCRIPT = repoPath('scripts/full-suites-gate.sh');
-const GREEN = 'LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0 ';
+const GREEN = 'LINT 0 TYPECHECK 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0 ';
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
@@ -44,22 +44,39 @@ describe('full-suites-gate.sh', () => {
 
   it('accepts a RUNNER stage of - (a branch from before task-177)', () => {
     const { repo, out } = fixture(
-      (sha) => `task/x ${sha}: LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER - (log x.txt)`,
+      (sha) => `task/x ${sha}: LINT 0 TYPECHECK 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER - (log x.txt)`,
     );
     expect(gate(repo, out).status).toBe(0);
   });
 
   it('refuses a stage that is not 0', () => {
     const { repo, out } = fixture(
-      (sha) => `task/x ${sha}: LINT 0 TEST 1 BUILD 0 BIN 0 DOCKER 0 RUNNER 0 (log x.txt)`,
+      (sha) => `task/x ${sha}: LINT 0 TYPECHECK 0 TEST 1 BUILD 0 BIN 0 DOCKER 0 RUNNER 0 (log x.txt)`,
     );
     const result = gate(repo, out);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('run scripts/full-suites.sh task/x');
   });
 
+  it('refuses a TYPECHECK that is not 0 (task-219, bug-072)', () => {
+    const { repo, out } = fixture(
+      (sha) => `task/x ${sha}: LINT 0 TYPECHECK 2 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0 (log x.txt)`,
+    );
+    expect(gate(repo, out).status).toBe(1);
+  });
+
+  it('refuses a line with no TYPECHECK, one from before task-219, and a TYPECHECK of - (task-219, bug-072)', () => {
+    for (const stages of [
+      'LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0',
+      'LINT 0 TYPECHECK - TEST 0 BUILD 0 BIN 0 DOCKER 0 RUNNER 0',
+    ]) {
+      const { repo, out } = fixture((sha) => `task/x ${sha}: ${stages} (log x.txt)`);
+      expect(gate(repo, out).status, stages).toBe(1);
+    }
+  });
+
   it('refuses a missing stage', () => {
-    const { repo, out } = fixture((sha) => `task/x ${sha}: LINT 0 TEST 0 BUILD 0 (log x.txt)`);
+    const { repo, out } = fixture((sha) => `task/x ${sha}: LINT 0 TYPECHECK 0 TEST 0 BUILD 0 (log x.txt)`);
     expect(gate(repo, out).status).toBe(1);
   });
 
@@ -79,7 +96,7 @@ describe('full-suites-gate.sh', () => {
   });
 
   it('refuses a single missing stage, RUNNER included', () => {
-    const { repo, out } = fixture((sha) => `task/x ${sha}: LINT 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 (log x.txt)`);
+    const { repo, out } = fixture((sha) => `task/x ${sha}: LINT 0 TYPECHECK 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 (log x.txt)`);
     expect(gate(repo, out).status).toBe(1);
   });
 
