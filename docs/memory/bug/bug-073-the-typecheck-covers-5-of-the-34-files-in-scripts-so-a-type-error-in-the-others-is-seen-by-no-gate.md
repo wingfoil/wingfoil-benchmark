@@ -2,7 +2,7 @@
 id: bug-073-the-typecheck-covers-5-of-the-34-files-in-scripts-so-a-type-error-in-the-others-is-seen-by-no-gate
 type: bug
 title: "The typecheck covers 5 of the 34 files in scripts/, so a type error in the others is seen by no gate"
-status: pending
+status: approved
 # fixed_by: task-…   # set by hand, with the fixing task's id, just before `approved → fixed`
 tags: ["v0.4","review-practice","ci"]
 ---
