@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # The gate before a task's move to in-review (task-167, rule 5 of the code-review directive): exit 0 only when the
 # full suites' summary.txt (written by scripts/full-suites.sh) has a line for this branch's HEAD commit that is not
-# marked DIRTY, CHANGED or GIT-ERROR and whose every stage exited 0 (RUNNER may be `-`: a branch from before
-# task-177 has no such stage). Exit 1 names what is missing; exit 2 when there is no repository. Reads git and the
-# summary files only; runs no suite, writes nothing, starts no agent.
+# marked DIRTY, CHANGED or GIT-ERROR and whose every stage, TYPECHECK included (task-219), exited 0 (RUNNER may be
+# `-`: a branch from before task-177 has no such stage). Exit 1 names what is missing; exit 2 when there is no
+# repository. Reads git and the summary files only; runs no suite, writes nothing, starts no agent.
 # The branch's commit and tree are read in the worktree that has it checked out, wherever the gate runs.
 # Usage: scripts/full-suites-gate.sh [<branch>]   (default: the current branch)
 set -uo pipefail
@@ -37,7 +37,7 @@ for file in "$OUT"/*/summary.txt; do
     case "$marks" in *DIRTY* | *CHANGED* | *GIT-ERROR*) continue ;; esac
     stages="${line#*: }"
     ok=1
-    for stage in LINT TEST BUILD BIN DOCKER; do
+    for stage in LINT TYPECHECK TEST BUILD BIN DOCKER; do
       [[ "$stages" == *"$stage 0 "* ]] || ok=''
     done
     [[ "$stages" == *"RUNNER 0 "* || "$stages" == *"RUNNER - "* ]] || ok=''

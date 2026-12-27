@@ -40,11 +40,24 @@ describe('the CI workflow (task-205, dl-047 C)', () => {
 
   it("runs the full suites' stages in their order, docker in a job of its own after them", () => {
     const suites = runs('suites');
-    const order = ['npm run lint', 'npm test', 'npm run build', 'npm run test:bin', 'npm run test:runner'];
+    // The typecheck sits right after the lint (task-219, bug-072): a type error turns the CI red.
+    const order = [
+      'npm run lint',
+      'npm run typecheck',
+      'npm test',
+      'npm run build',
+      'npm run test:bin',
+      'npm run test:runner',
+    ];
     expect(order.map((command) => suites.indexOf(command))).toEqual(
       [...order.map((command) => suites.indexOf(command))].sort((a, b) => a - b),
     );
     for (const command of order) expect(suites, command).toContain(command);
+    expect(suites.indexOf('npm run typecheck'), 'the typecheck right after the lint').toBe(
+      suites.indexOf('npm run lint') + 1,
+    );
+    expect(workflow.jobs?.suites?.['timeout-minutes'], 'the bound of the suites job').toBe(15);
+    expect(workflow.jobs?.suites?.name, 'the job name lists the typecheck').toContain('typecheck');
     expect(suites, 'no docker in the first job').not.toContain('npm run test:docker');
     expect(workflow.jobs?.docker?.needs).toBe('suites');
     expect(runs('docker')).toContain('npm run test:docker');
