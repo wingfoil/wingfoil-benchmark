@@ -227,3 +227,6 @@ vendor's failure.
 
 The same agent confirmed the fixes of review 2 at dac318a9 (2026-12-27): **approved**, with eight mutations of the code,
 each caught by a test. `scripts/pre-review.sh main` is green at that commit.
+
+**CI (2026-12-27):** green at 7aceb834, run 52073338649, both jobs (the full suites and docker). The commits after it
+touch only this file.
