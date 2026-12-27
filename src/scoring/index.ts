@@ -94,7 +94,17 @@ export type {
   RatedJudgment,
   Rating,
 } from './calibration.js';
-export { inputOf, judgeRun, leakedNames, negativeOf, writeJudgment } from './judge.js';
+export {
+  inputOf,
+  inputsOf,
+  JudgeCallError,
+  judgeRun,
+  leakedNames,
+  negativeOf,
+  writeJudgment,
+} from './judge.js';
+export { judgeClient, noPrice } from './judge-clients.js';
+export { judgePriceOf } from './judge-prices.js';
 export { calibrationDirOf, calibrationGate, heldCalibrationDir, readSample, sampleSchema } from './sample.js';
 export type { Gate, PinnedJudge, Sample } from './sample.js';
 export type {
@@ -109,6 +119,7 @@ export type {
   JudgeResponse,
   JudgeRun,
   JudgeUsage,
+  JudgmentStop,
   StoredVerdict,
   Verdict,
 } from './judge.js';

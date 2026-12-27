@@ -19,6 +19,7 @@ import {
   FAKE_SCRIPT_VARIABLE,
   HARNESS_SOURCE_VARIABLES,
   HOLDOUT_VARIABLE,
+  JUDGE_KEY_VARIABLES,
   REQUIREMENT_ROWS,
   TOKEN_VARIABLE,
 } from '../../../src/cli/preflight.js';
@@ -38,7 +39,7 @@ import {
   hxHoldout,
   hxRepository,
 } from '../../support/held-out-fixture.js';
-import { judgeFixture } from '../../support/judge-fixture.js';
+import { judgeFixture, rateSample } from '../../support/judge-fixture.js';
 import { repoPath } from '../../support/paths.js';
 import { doubles } from '../../support/runner-doubles.js';
 import { CANCEL, EXECUTION, scoringDocker, storedRun } from '../../support/score-fixture.js';
@@ -78,6 +79,34 @@ function stubMachine(): void {
   vi.stubEnv(FAKE_SCRIPT_VARIABLE, script);
   for (const variable of Object.values(HARNESS_SOURCE_VARIABLES)) vi.stubEnv(variable, dir);
   vi.stubEnv(HOLDOUT_VARIABLE, hxHoldout());
+  for (const variable of Object.values(JUDGE_KEY_VARIABLES)) {
+    const keyDir = tempDir('bench-rows-judge-key-');
+    chmodSync(keyDir, 0o700);
+    const key = join(keyDir, 'key');
+    writeFileSync(key, 'sk-fake-judge-key-NOT-A-KEY\n');
+    chmodSync(key, 0o600);
+    vi.stubEnv(variable, key);
+  }
+}
+
+const JUDGE_KEYS: readonly string[] = Object.values(JUDGE_KEY_VARIABLES);
+
+/**
+ * `bench judge` or `bench judge sample` with priced models and the command's own clients (task-217). Both vendors are
+ * in every panel, so the key the row blanks stops the command before any call.
+ */
+async function judging(command: BenchCommand): Promise<Invocation> {
+  const fixture = await judgeFixture({ models: ['claude-opus-5-6', 'gpt-6.2-sol', 'claude-sonnet-5-6'] });
+  const ports = { ...fixture.ports, judge: {} };
+  vi.stubEnv(HOLDOUT_VARIABLE, fixture.judged.holdout);
+  if (command === 'judge')
+    return { root: fixture.repo.root, argv: ['judge', fixture.execution, '--allow-spending'], ports };
+  rateSample(fixture.repo.root, fixture.judged.holdout);
+  return {
+    root: fixture.repo.root,
+    argv: ['judge', 'sample', `${HX.id}@1.0`, 'j1', '--allow-spending'],
+    ports,
+  };
 }
 
 /** A command line to run, in a repository, with the ports it needs (none: the real ones, never reached). */
@@ -231,6 +260,7 @@ function hxDryRun(): Invocation {
 
 /** How each row's command is run without the row's variable: one entry per variable and command. */
 async function invocationOf(row: RequirementRow, command: BenchCommand): Promise<Invocation> {
+  if (JUDGE_KEYS.includes(row.variable)) return judging(command);
   if (row.variable !== HOLDOUT_VARIABLE) {
     if (command === 'campaign run') return campaignRun(row.variable);
     if (command === 'scenario dry-run') return dryRun(row.variable);
@@ -380,6 +410,12 @@ describe("a row's variable is read through variableValue alone (task-197's revie
       CODEX_AUTH_VARIABLE,
       FAKE_SCRIPT_VARIABLE,
       HOLDOUT_VARIABLE,
+      ...Object.fromEntries(
+        Object.entries(JUDGE_KEY_VARIABLES).map(([vendor, variable]) => [
+          `JUDGE_KEY_VARIABLES.${vendor}`,
+          variable,
+        ]),
+      ),
       ...Object.fromEntries(
         Object.entries(HARNESS_SOURCE_VARIABLES).map(([tool, variable]) => [
           `HARNESS_SOURCE_VARIABLES.${tool}`,

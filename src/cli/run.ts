@@ -36,6 +36,9 @@ import {
 } from './preflight.js';
 import { parseScenarioArguments, validateScenario } from './scenario.js';
 import { judgeCommand } from './judge.js';
+import type { JudgePlan } from './judge.js';
+import type { SamplePlan } from './judge-sample.js';
+import { realJudgeClients } from './judge-credentials.js';
 import { judgeReaders } from './judge-readers.js';
 import { judgeGateIssues } from './judge-gate.js';
 import { scoreCommand } from './score.js';
@@ -85,9 +88,17 @@ export async function main(
   if (argv[0] === 'scenario') return scenarioCommand(argv.slice(1), io, root);
   if (argv[0] === 'score') return scoreCommand(argv.slice(1), io, ports, root);
   if (argv[0] === 'judge') {
-    // The default readers read the stored execution; a port given replaces one (a test injects only the clients).
+    // The default readers read the stored execution and the default clients call the vendors (task-217); a port given
+    // replaces one (a test injects only the clients).
     const readers = judgeReaders(root, ports?.git ?? gitCli(systemProcess));
-    return judgeCommand(argv.slice(1), io, { ...readers, ...ports?.judge }, root);
+    const real = (plan: Pick<JudgePlan | SamplePlan, 'judge' | 'usdToEur'>) =>
+      realJudgeClients(plan.judge, plan.usdToEur);
+    return judgeCommand(
+      argv.slice(1),
+      io,
+      { ...readers, clients: real, sampleClients: real, ...ports?.judge },
+      root,
+    );
   }
   if (argv[0] === 'run') return runCommand(argv.slice(1), io, root);
   if (argv[0] === 'finding') return findingCommand(argv.slice(1), io, root);

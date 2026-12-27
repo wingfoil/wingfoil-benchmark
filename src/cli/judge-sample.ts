@@ -45,6 +45,8 @@ export interface SamplePlan {
     readonly third: { readonly vendor: 'anthropic' | 'openai'; readonly model: string };
   };
   readonly ceilingEur: number;
+  /** The rate the judges' prices are converted with: `sample.yaml`'s own. */
+  readonly usdToEur: number;
   /** The task or bug whose recorded consent REQ-CLI-03's gate checks. */
   readonly element: string;
   /** Whether the element is past its spending gate. */
@@ -107,6 +109,7 @@ export async function sampleCommand(
   argv: readonly string[],
   io: Io,
   ports: Partial<Pick<JudgePorts, 'sample' | 'sampleClients'>>,
+  root: string,
 ): Promise<number> {
   const [scenario, judgeVersion, ...rest] = argv;
   let holdout: string | undefined;
@@ -157,11 +160,25 @@ export async function sampleCommand(
       io,
     );
   }
+  if (todo.length === 0) {
+    io.stdout('0 runs to judge, no call made\n');
+    return EXIT.ok;
+  }
   const clients = ports.sampleClients(plan);
+  if (!clients.ok) return report(clients.issues, io);
   mkdirSync(plan.judgmentsDir, { recursive: true });
   return judgeRuns(
     todo,
-    { version: plan.judgeVersion, ceilingEur: plan.ceilingEur, clients },
+    {
+      command: 'judge sample',
+      root,
+      version: plan.judgeVersion,
+      ceilingEur: plan.ceilingEur,
+      usdToEur: plan.usdToEur,
+      element: plan.element,
+      source: `calibration/${plan.scenario.replace('@', '/')}/${plan.judgeVersion}`,
+      clients: clients.value,
+    },
     {
       write: (run, judgment) => {
         writeFileSync(join(plan.judgmentsDir, `${run.key}.json`), `${canonicalJson(judgment)}\n`, {
@@ -170,6 +187,7 @@ export async function sampleCommand(
         return `${run.key}.json`;
       },
       keep: (run, judgment) => keepStopped(plan.judgmentsDir, run.key, judgment),
+      progress: (run) => ({ directory: plan.judgmentsDir, name: run.key }),
     },
     io,
   );

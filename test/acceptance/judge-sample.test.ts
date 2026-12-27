@@ -85,6 +85,7 @@ function fixture(
       third: { vendor: 'anthropic', model: 'judge-c' },
     },
     ceilingEur: over.ceilingEur ?? 100,
+    usdToEur: 0.9,
     element: 'task-900-the-calibration',
     consent: true,
     ratings: { recorded: DIGEST, actual: DIGEST },
@@ -94,7 +95,7 @@ function fixture(
   };
   const ports: Partial<JudgePorts> = {
     sample: () => ({ ok: true, value: plan }),
-    sampleClients: () => clients,
+    sampleClients: () => ({ ok: true, value: clients }),
   };
   const out: string[] = [];
   const err: string[] = [];
@@ -222,6 +223,15 @@ describe('scenarios.feature, bench judge sample (REQ-CLI-15)', () => {
     expect(f.calls()).toBe(2);
   });
 
+  it('@F4.6 The ceiling counts every run before, not the last one only', async () => {
+    // 1 EUR a run: three fit in 3, the fourth does not
+    const f = fixture({ runs: 4, ceilingEur: 3 });
+    expect(await f.sample('--allow-spending')).toBe(1);
+    expect(readdirSync(f.judgmentsDir)).toHaveLength(3);
+    expect(f.calls()).toBe(6);
+    expect(f.out.join('')).toContain('cost 3.0000 EUR in 6 calls');
+  });
+
   it('@F4.6 bench judge still refuses an uncalibrated judge version', async () => {
     const f = fixture();
     const ports: Partial<JudgePorts> = {
@@ -234,6 +244,7 @@ describe('scenarios.feature, bench judge sample (REQ-CLI-15)', () => {
           element: 'campaign abcdef012345',
           consent: true,
           ceilingEur: 10,
+          usdToEur: 0.9,
           runs: [],
         },
       }),
@@ -285,6 +296,7 @@ describe('scoring.feature, the calibration gate compares the models (REQ-SCO-22)
         'runs:',
         '  - { execution: abcdef012345/1, run: r1 }',
         'ceiling_eur: 5',
+        'currency: { usd_to_eur: 0.9 }',
         'element: task-900-the-calibration',
         '',
       ].join('\n'),
@@ -384,6 +396,7 @@ describe('scenarios.feature, a judge version and a run id name files (REQ-CLI-15
           'runs:',
           `  - { execution: abcdef012345/1, run: "${run}" }`,
           'ceiling_eur: 5',
+          'currency: { usd_to_eur: 0.9 }',
           'element: task-900-the-calibration',
           '',
         ].join('\n'),

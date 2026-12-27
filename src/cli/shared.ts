@@ -360,13 +360,17 @@ export const INTERRUPT_LINE = "interrupt: stopping after the current step's agen
  * kind gets Node's own handling and ends the process at once, should the clean stop hang. Both are removed when `work`
  * settles too.
  */
-export async function withInterrupt<T>(io: Io, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+export async function withInterrupt<T>(
+  io: Io,
+  work: (signal: AbortSignal) => Promise<T>,
+  line: string = INTERRUPT_LINE,
+): Promise<T> {
   const controller = new AbortController();
   const stop = () => {
     // Both listeners go with the first signal, whichever it is: the next one ends the process.
     process.removeListener('SIGINT', stop);
     process.removeListener('SIGTERM', stop);
-    io.stdout(`${INTERRUPT_LINE}\n`);
+    io.stdout(`${line}\n`);
     controller.abort();
   };
   process.once('SIGINT', stop);

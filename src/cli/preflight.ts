@@ -15,6 +15,12 @@ export const TOKEN_VARIABLE = 'BENCH_AGENT_TOKEN_FILE';
  */
 export const CODEX_AUTH_VARIABLE = 'BENCH_CODEX_AUTH_FILE';
 
+/** The file that holds each judge vendor's API key (REQ-CLI-15, REQ-NFR-01, task-217). */
+export const JUDGE_KEY_VARIABLES = {
+  anthropic: 'BENCH_JUDGE_ANTHROPIC_KEY_FILE',
+  openai: 'BENCH_JUDGE_OPENAI_KEY_FILE',
+} as const;
+
 /** Where the scripted fake agent reads its script. */
 export const FAKE_SCRIPT_VARIABLE = 'BENCH_FAKE_SCRIPT';
 
@@ -43,7 +49,7 @@ export interface Requirement {
   /** What the variable names, as a maintainer reads it. */
   readonly kind: string;
   /** The command that cannot work without it. */
-  readonly neededBy: 'run' | 'score';
+  readonly neededBy: 'run' | 'score' | 'judge';
   readonly state: 'set' | 'missing' | 'invalid';
   /** Why a set variable is invalid: a path and what is wrong with it, never a file's content. */
   readonly problem?: string;
@@ -88,11 +94,11 @@ function checkoutOf(dir: string): string | undefined {
 }
 
 /**
- * Codex's credential file (dl-019 bounds 2 and 7): a readable regular file, mode 600, in a directory of mode 700,
- * outside every git checkout — the repository, a worktree, a run's workspace — wherever a link to it is. Its content
- * is never read here.
+ * A credential file of the maintainer's, Codex's (dl-019 bounds 2 and 7) or a judge's key (task-217): a readable
+ * regular file, mode 600, in a directory of mode 700, outside every git checkout — the repository, a worktree, a run's
+ * workspace — wherever a link to it is. Its content is never read here.
  */
-export const codexAuthFile: Check = (path) => {
+export const privateCredentialFile: Check = (path) => {
   const readable = readableFile(path);
   if (readable !== undefined) return readable;
   // Where the file really is: a link outside every checkout to a file inside one is inside it.
@@ -104,6 +110,9 @@ export const codexAuthFile: Check = (path) => {
   if (dirMode !== 0o700) return `${path} must be in a directory of mode 700, not ${dirMode.toString(8)}`;
   return undefined;
 };
+
+/** Codex's credential file, checked as {@link privateCredentialFile} says. */
+export const codexAuthFile = privateCredentialFile;
 
 const directory: Check = (path) =>
   !existsSync(path)
@@ -202,6 +211,9 @@ const HARNESS_CLONES: Readonly<
 
 const harnessTools = Object.keys(HARNESS_CLONES) as (keyof typeof HARNESS_SOURCE_VARIABLES)[];
 
+/** The judges' vendors as a reader names them. */
+const JUDGE_VENDORS = { anthropic: 'Anthropic', openai: 'OpenAI' } as const;
+
 /** The rows, in README's order. */
 export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
   {
@@ -272,6 +284,15 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     neededBy: 'run',
     when: 'a scenario held out in full (`holdout: full`)',
   },
+  ...(['anthropic', 'openai'] as const).map((vendor): RequirementRow => ({
+    variable: JUDGE_KEY_VARIABLES[vendor],
+    kind: `${JUDGE_VENDORS[vendor]} API key file`,
+    names: `the file holding the ${JUDGE_VENDORS[vendor]} API key, mode 600, outside every git checkout`,
+    commands: ['judge', 'judge sample'],
+    without: 'refused',
+    neededBy: 'judge',
+    when: `a judge of vendor \`${vendor}\`, except with \`--dry\``,
+  })),
 ];
 
 /** The one row `pick` chooses: every requirement is built from a row, never written apart. */
@@ -362,6 +383,10 @@ export const PURPOSES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(
     harnessTools.map((tool) => [HARNESS_SOURCE_VARIABLES[tool], HARNESS_CLONES[tool].purpose]),
   ),
+  [JUDGE_KEY_VARIABLES.anthropic]:
+    "it names the file holding the judges' Anthropic API key, outside any git checkout",
+  [JUDGE_KEY_VARIABLES.openai]:
+    "it names the file holding the judges' OpenAI API key, outside any git checkout",
   [HOLDOUT_VARIABLE]: `it names the hold-out that ${commandsOf(HOLDOUT_VARIABLE)} read`,
 };
 

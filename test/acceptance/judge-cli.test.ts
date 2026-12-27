@@ -73,6 +73,7 @@ export function calibratedScenario(
       'runs:',
       '  - { execution: abcdef012345/1, run: baseline/m/r1 }',
       'ceiling_eur: 5',
+      'currency: { usd_to_eur: 0.9 }',
       'element: task-900-the-calibration',
       '',
     ].join('\n'),
@@ -121,9 +122,13 @@ function fixture(
     element: 'campaign abcdef012345',
     consent: over.consent ?? true,
     ceilingEur: over.ceilingEur ?? 100,
+    usdToEur: 0.9,
     runs,
   };
-  const ports: JudgePorts = { plan: () => ({ ok: true, value: plan }), clients: () => clients };
+  const ports: JudgePorts = {
+    plan: () => ({ ok: true, value: plan }),
+    clients: () => ({ ok: true, value: clients }),
+  };
   const out: string[] = [];
   const err: string[] = [];
   const io = { stdout: (text: string) => out.push(text), stderr: (text: string) => err.push(text) };
