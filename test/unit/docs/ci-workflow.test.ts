@@ -41,7 +41,14 @@ describe('the CI workflow (task-205, dl-047 C)', () => {
   it("runs the full suites' stages in their order, docker in a job of its own after them", () => {
     const suites = runs('suites');
     // The typecheck sits right after the lint (task-219, bug-072): a type error turns the CI red.
-    const order = ['npm run lint', 'npm run typecheck', 'npm test', 'npm run build', 'npm run test:bin', 'npm run test:runner'];
+    const order = [
+      'npm run lint',
+      'npm run typecheck',
+      'npm test',
+      'npm run build',
+      'npm run test:bin',
+      'npm run test:runner',
+    ];
     expect(order.map((command) => suites.indexOf(command))).toEqual(
       [...order.map((command) => suites.indexOf(command))].sort((a, b) => a - b),
     );

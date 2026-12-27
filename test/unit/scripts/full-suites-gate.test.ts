@@ -96,7 +96,9 @@ describe('full-suites-gate.sh', () => {
   });
 
   it('refuses a single missing stage, RUNNER included', () => {
-    const { repo, out } = fixture((sha) => `task/x ${sha}: LINT 0 TYPECHECK 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 (log x.txt)`);
+    const { repo, out } = fixture(
+      (sha) => `task/x ${sha}: LINT 0 TYPECHECK 0 TEST 0 BUILD 0 BIN 0 DOCKER 0 (log x.txt)`,
+    );
     expect(gate(repo, out).status).toBe(1);
   });
 
