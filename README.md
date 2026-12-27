@@ -404,7 +404,7 @@ npm run pre-review -- main
 
 ## Full suites
 
-`scripts/full-suites.sh` runs the full suites — lint, `npm test` with coverage, the build, `test:bin` and `test:docker` — on the
+`scripts/full-suites.sh` runs the full suites — lint, the typecheck (`npm run typecheck`), `npm test` with coverage, the build, `test:bin` and `test:docker` — on the
 main checkout and every `task/*` worktree, or only on the branches it is given, one at a time, niced and at idle I/O
 priority with 2 vitest workers (the containers `test:docker` starts run under Docker's daemon, at its priority). Each
 branch's log is `.cache/full-suites/<date>/<branch>-<commit>-<time>.txt` (git-ignored), never overwritten, and
