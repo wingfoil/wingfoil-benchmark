@@ -80,3 +80,20 @@ The scripts the typecheck does not read (bug-073), and `scripts/runner/`.
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+- Criteria 1 to 3 (red first): the three tests were changed first and failed (5 failed of 39 in
+  `ci-workflow.test.ts`, `full-suites.test.ts`, `full-suites-gate.test.ts`), then `ci.yml`, `full-suites.sh` and
+  `full-suites-gate.sh` were changed and the 39 pass. Command: `npm run test -- <the three files>`. The gate takes
+  `TYPECHECK` as a required stage: a line without it, or with `TYPECHECK -`, is refused.
+- Criterion 4 (by hand): a file `src/zz-type-error-probe.ts` holding `export const typeErrorOnPurpose: number = 'x';`
+  made `npm run typecheck` exit 2 (`error TS2322: Type 'string' is not assignable to type 'number'`). The file was
+  removed before any commit; `npm run typecheck` is clean again.
+- Criterion 5: the search found the stage lists in the scripts' headers, the CI job name (`lint, typecheck, test, build,
+  bin, runner`) and the README's "Full suites" section; all three name the typecheck now. `AGENTS.md`,
+  `config/runner.yaml` and the directives list no stage. Older tasks' notes quote past summary lines and are history,
+  unchanged.
+- Words for the approver's `memory amend` of bug-072's sentence on `scripts/` (not edited here): "`npm run typecheck`
+  reads `src`, `test`, `eslint` and `*.config.ts` (`tsconfig.json`), and 5 of the 34 files in `scripts/`; the others
+  are bug-073's."  The figure 5 of 34 is bug-073's title, not measured here.
+- Criterion 6: `bash scripts/pre-review.sh main` ends `pre-review: green` on the branch. The CI and the independent
+  review follow. One cost, stated in the design: a branch summarised before this task needs one full-suites rerun.
