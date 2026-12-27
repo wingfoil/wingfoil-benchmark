@@ -8,10 +8,14 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck -->
 ### N-152 · 2026-12-27 · trunk:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck
 
-- **Status:** open
+- **Status:** closed 2026-12-27T21:19:18Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-27T21:08:25Z
 - **Line:** trunk
@@ -21,10 +25,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** dd634935
 - **Evidence:** run task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck/review/3 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-152 --reason 'Approved work-item.approve@task:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck at dd634935: run task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck/review/3 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck -->
 ### N-151 · 2026-12-27 · trunk:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck
