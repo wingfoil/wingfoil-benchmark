@@ -2,7 +2,7 @@
 id: task-220-the-calibration-s-sample-takes-dry-runs-and-the-panel-judges-the-reference-specification
 type: task
 title: "The calibration's sample takes dry runs, and the panel judges the reference specification"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F4.6]
