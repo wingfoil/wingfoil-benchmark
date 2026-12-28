@@ -350,8 +350,8 @@ npm run test:docker  # W1's to W3's runs, a dry run, bug-003's, W6's scoring, th
 
 ### The judges' keys
 
-`bench judge` and `bench judge sample` ask two vendors' models for the judged figures (experiment design §4.8), over
-their APIs: each call is billed. Create one API key on each vendor's site, set a spending limit there, and save each key
+`bench judge`, `bench judge sample` and `bench judge reference` ask two vendors' models for the judged figures
+(experiment design §4.8), over their APIs: each call is billed. Create one API key on each vendor's site, set a spending limit there, and save each key
 in a file of its own, outside every git checkout:
 
 ```bash
@@ -373,6 +373,11 @@ A command refuses a file that others can read, that is inside a checkout or that
 lists the calls and needs no key. The judging prints the highest cost before its first call; one call's highest cost is
 its whole output limit, so the ceiling needs that margin free for the last call.
 Run one judging of the same runs at a time: two would each count the whole ceiling as their own.
+
+`bench judge reference` judges the author's reference specification before a calibration's runs exist (T20), and exits
+`1` unless every requirement is covered; it prints ids and counts, and the reasons stay in the hold-out. It shares the
+ceiling of `bench judge sample`. S5's page lists a calibration's steps in order:
+[S5, §10](docs/02_specification/scenarios/S5.md#10-what-the-calibration-needs).
 
 ## License
 

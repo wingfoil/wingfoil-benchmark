@@ -1,7 +1,7 @@
 # Requirements (v0.1, v0.2, v0.3, v0.4)
 
-**Version:** 1.83
-**Date:** 2026-12-26
+**Version:** 1.84
+**Date:** 2026-12-28
 **Status:** Approved
 **Traces to:** [acceptance/](acceptance/) (the v0.1 and v0.2 features), [scenarios/](scenarios/) (K1–K5), [09_experiment-design.md](../01_vision/09_experiment-design.md), [07_sequencer.md](../01_vision/07_sequencer.md) v0.1; v0.2: [rel-v0-2](../memory/release/rel-v0-2.md)
 
@@ -1818,3 +1818,41 @@ Acceptance: `scoring.feature` and `scenarios.feature` (task-217's scenarios), `t
 
 Source:
 [task-217](../memory/task/task-217-the-judge-s-real-clients-one-per-vendor-its-prompt-its-priced-usage-and-its-credentials.md).
+
+### Amendment 1.84 (v0.4, W23, task-220, 2026-12-28)
+
+What S5's calibration needs and the commands did not do, with the approver's choices of 2026-12-27 and 2026-12-28. The
+rows' own text is not edited.
+
+- **REQ-CLI-15 (a dry run in the sample)**: an `execution` of `sample.yaml` is `<campaign-id>/<n>` or `dry-runs/<n>`,
+  since §4.8 takes the sample from a scenario's dry runs. A dry run is read from its private copy as a campaign's run is
+  (REQ-RES-06), and `bench judge calibrate` pairs its judgment with the ratings by the same key.
+- **REQ-CLI-15, REQ-FMT-04 (one content for every judgment)**: `bench judge`, `bench judge sample` and `bench judge
+  reference` recompute the hold-out's `inputs` and `oracle` digests and refuse a version whose card holds others, as
+  `bench score` does. A run of a version held out in full whose `run.json` records another `holdout_digest` than the
+  card's, or none, is refused before any call, naming the run and the part that differs: its output was made on another
+  content. S5's dry run 266, made on the draft, is in no sample.
+- **REQ-CLI-15, REQ-SCO-20 (`bench judge reference`)**: `bench judge reference <id>@<version> <judge-version> [--holdout
+  <path>] [--allow-spending] [--dry]` judges the author's reference specification (T20), the hold-out's
+  `reference/<id>/<version>/<judged_file>`: a regular file, not empty, never reached through a link. The panel, the
+  third pass, the prompt and the items are those of a run's judgment; there are no questions, so an ambiguity that
+  counts one is judged on the file.
+  - The flag, the element's consent, the pin's refusals (against the models of the sample's stored runs), the ledger
+    line and the ceiling are those of `bench judge sample`. The two commands share one ceiling: each counts what the
+    other spent. The ratings' digest is not asked for, since the reference is judged before the ratings exist.
+  - It passes when every requirement is settled `covered`, and exits `1` otherwise, an `unsettled` one included. An
+    ambiguity not flagged is named and does not fail it. No other command is blocked by its outcome: what to correct is
+    the approver's decision.
+  - It prints ids, kinds and counts only. The judgment is written to the hold-out's
+    `calibration/<id>/<version>/<judge-version>/reference/`, never in `judgments/`, with the reference's SHA-256 and the
+    oracle's digest. A launch on the same reference, oracle and models makes no call and gives the stored outcome again;
+    when one of them changed a new judgment is written, and the one before is kept.
+- **REQ-CLI-15, REQ-SCO-22 (a sample with no run)**: `runs` may be an empty list, which is what the reference is judged
+  with. `bench judge sample` and `bench judge calibrate` refuse it, saying that it lists no run; `calibrate` also refuses
+  a version with no readable `sample.yaml`, as the gate does.
+- **REQ-CLI-10**: `bench judge reference` joins the commands that read the hold-out and the judges' keys.
+
+Acceptance: `scenarios.feature` (task-220's scenarios), `test/acceptance/judge-reference.test.ts`,
+`test/unit/cli/requirement-rows.test.ts`.
+
+Source: [task-220](../memory/task/task-220-the-calibration-s-sample-takes-dry-runs-and-the-panel-judges-the-reference-specification.md).
