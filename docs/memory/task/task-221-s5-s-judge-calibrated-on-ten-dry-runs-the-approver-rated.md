@@ -3,29 +3,67 @@ id: task-221-s5-s-judge-calibrated-on-ten-dry-runs-the-approver-rated
 type: task
 title: "S5's judge calibrated on ten dry runs the approver rated"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+release: v0.4
+wave: W23
+features: [F4.6, F6.5]
+acceptance: []
+requirements: [REQ-SCO-20, REQ-SCO-22, REQ-CLI-15, REQ-NFR-06]
+fixes: []
 tags: ["judge","calibration","s5","spending","v0.4"]
+depends_on:
+  - task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file
+  - task-220-the-calibration-s-sample-takes-dry-runs-and-the-panel-judges-the-reference-specification
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+No judged figure enters a campaign before the panel agrees with the approver's own ratings (experiment design §4.8,
+REQ-SCO-22). task-217 built the judges' clients and task-220 the commands; nothing has called a judge yet. This task
+makes that calibration for `S5@1.0` and judge version `j1`, and measures a judgment's real cost, which task-210 could
+only estimate. It is W23's last task. The release's calibration phase (plan-006, step 3) stays apart.
+
+It reads the hold-out and spends, so it is done in the approver's session, never on the runner's line (dl-048,
+dl-022). **Done** means: `calibration/S5/1.0/j1/result.json` is committed, `passed` or `failed`, and the measured cost
+is recorded.
+
+**The spending this task asks consent for.** The approver's `pending → backlog` approval is the consent (dl-022);
+before it there is no paid call and no run.
+
+| Item | Runs or calls | Models | Ceiling |
+|---|---|---|---|
+| Dry runs of `S5@1.0`, policy v7 | 10: `baseline` 3, `baseline-docs` 3, `wingfoil` 4 | claude-sonnet-5-5, effort medium | 5 € in all, 1 € a run; on the subscription |
+| Judgments | 11: the reference and 10 outputs | claude-opus-5-6 and gpt-6.2-sol; third pass gpt-6.3-astra | 10 €, billed by the two vendors |
+
+The arms are the ones S5's hypotheses compare. A campaign with another arm needs at least one output of that arm in a
+sample, and one that evaluates a judge's model cannot use this panel.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+1. **The reference first** (T20). `sample.yaml` is committed with the models, the ceiling, the rate and this task, and
+   no run. `bench judge reference S5@1.0 j1` finds every requirement covered. If it does not, the task stops there and
+   the approver decides; an ambiguity it does not flag is named for the approver to read.
+2. **The dry runs.** 10 completed runs from one committed profile with approver policy v7, in the numbers above, each
+   with its ledger line and each listed in `sample.yaml`. A run that fails is recorded, never dropped silently.
+3. **The ratings.** The approver rates every item of every output, with no judge's verdict on it made yet. The rating
+   sheets and `ratings.json` stay in the hold-out; the SHA-256 is committed in `ratings.sha256` before criterion 4. At
+   least 100 pairs, with at least 15 on each side: with fewer, more dry runs are made within the 5 €, and past that
+   the approver is asked.
+4. **The judgments.** `bench judge sample S5@1.0 j1` judges the listed runs, under the one ceiling it shares with
+   criterion 1.
+5. **The result.** `bench judge calibrate S5@1.0 j1` writes `result.json`, committed whatever it says. A `failed`
+   panel is not used, and no threshold, rating or sample is changed after the verdicts are read: another attempt is a
+   new judge version on a fresh sample, in a task of its own.
+6. **The measures.** The real cost per judgment and both vendors' tokens replace the estimate in experiment design
+   §4.8 and §6, by an amendment.
+7. **Checks.** Nothing held out is printed or committed in this repository: ids and figures only. No key is read,
+   printed or committed. `scripts/pre-review.sh main`, the CI green before the review, an independent review (dl-020).
 
-## Design
+## Out of scope
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+Any campaign, any change to the judges' prompt, items or thresholds, S5's hypotheses' margins, and the release's
+calibration phase.
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
+**The plan, confirmed by the approver in chat on 2026-12-28:** the arms, the runs' model, the panel and the two
+ceilings above. The confirmation registers the task; it is not the consent to spend.
