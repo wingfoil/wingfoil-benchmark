@@ -1,9 +1,19 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { parse, stringify } from 'yaml';
 
 import type { JudgePorts } from '../../src/cli/judge.js';
+import { heldOutDigests } from '../../src/scenario/index.js';
 import { readSample } from '../../src/scoring/sample.js';
 import type { JudgeClient, JudgeRequest, Verdict } from '../../src/scoring/judge.js';
 import { HX, HX_STEP_2 } from '../support/held-out-fixture.js';
@@ -139,6 +149,16 @@ function edit(runDir: string, change: (run: Record<string, unknown>) => void): v
   writeFileSync(file, JSON.stringify(run));
 }
 
+type Card = { holdout_digest: unknown; oracle: { expected: unknown[]; ambiguities: { id: string }[] } };
+
+/** Rewrites HX's public card. */
+function editCard(root: string, change: (card: Card) => void): void {
+  const file = join(root, 'scenarios', HX.id, '1.0', 'scenario.yaml');
+  const card = parse(readFileSync(file, 'utf8')) as Card;
+  change(card);
+  writeFileSync(file, stringify(card));
+}
+
 const DRY_RUN = { execution: 'dry-runs/7', run: 'baseline/fake-model/r1' };
 const ITEMS = [
   ['R1', 'requirement'],
@@ -200,16 +220,22 @@ describe('scenarios.feature, a calibration takes dry runs (REQ-CLI-15, REQ-SCO-2
     const f = await calibration({ runs: [DRY_RUN] });
     await dryRun(f);
     f.rate([]);
-    const oracle = join(f.judged.dir, 'oracle', 'items.yaml');
-    writeFileSync(oracle, `${readFileSync(oracle, 'utf8')}# edited\n`);
-    for (const launch of [
-      () => f.run('sample', '--allow-spending'),
-      () => f.run('reference', '--allow-spending'),
-      () => f.judge(f.execution, '--holdout', f.judged.holdout, '--dry'),
-    ]) {
-      f.err.length = 0;
-      expect(await launch()).toBe(1);
-      expect(f.err.join('')).toContain('holdout_digest.oracle');
+    for (const [part, file] of [
+      ['oracle', join(f.judged.dir, 'oracle', 'items.yaml')],
+      ['inputs', join(f.judged.dir, 'answers', 'answers.yaml')],
+    ] as const) {
+      const before = readFileSync(file, 'utf8');
+      writeFileSync(file, `${before}# edited\n`);
+      for (const launch of [
+        () => f.run('sample', '--allow-spending'),
+        () => f.run('reference', '--allow-spending'),
+        () => f.judge(f.execution, '--holdout', f.judged.holdout, '--dry'),
+      ]) {
+        f.err.length = 0;
+        expect(await launch()).toBe(1);
+        expect(f.err.join('')).toContain(`holdout_digest.${part}`);
+      }
+      writeFileSync(file, before);
     }
     expect(f.requests()).toEqual([]);
   });
@@ -350,11 +376,111 @@ describe('scenarios.feature, bench judge reference (REQ-CLI-15, T20, task-220)',
     f.sample([], ['judge-a', 'judge-b', 'judge-d']);
     expect(await f.run('reference', '--allow-spending')).toBe(1);
     expect(f.requests()).toHaveLength(6);
+    // The same panel in the other order is the same judge (REQ-SCO-22's gate)
+    f.sample([], ['judge-b', 'judge-a', 'judge-d']);
+    expect(await f.run('reference', '--allow-spending')).toBe(1);
+    expect(f.requests()).toHaveLength(6);
+    // The oracle changed, and the card with it
+    const oracle = join(f.judged.dir, 'oracle', 'items.yaml');
+    writeFileSync(oracle, `${readFileSync(oracle, 'utf8')}# corrected\n`);
+    editCard(f.repo.root, (card) => (card.holdout_digest = heldOutDigests(f.judged.dir)));
+    expect(await f.run('reference', '--allow-spending')).toBe(1);
+    expect(f.requests()).toHaveLength(8);
     expect(readdirSync(join(f.held, 'reference')).sort()).toEqual([
       'judgment-2.json',
       'judgment-3.json',
+      'judgment-4.json',
       'judgment.json',
     ]);
+  });
+
+  it('@F4.6 A stored judgment is not the outcome of a card that asks for other items', async () => {
+    const f = await calibration({ no: ['A2'] });
+    expect(await f.run('reference', '--allow-spending'), f.err.join('')).toBe(0);
+    f.out.length = 0;
+    // The card alone says which item is a requirement: no digest of the hold-out covers it
+    editCard(f.repo.root, (card) => {
+      card.oracle.ambiguities = card.oracle.ambiguities.filter((item) => item.id !== 'A2');
+      card.oracle.expected.push({ id: 'A2', kind: 'requirement' });
+    });
+    const code = await f.run('reference', '--allow-spending');
+    expect(f.printed()).not.toContain('judged already');
+    expect(code).toBe(1);
+  });
+
+  it('@F4.6 A reference whose ledger line cannot be written fails, its judgment and outcome kept', async () => {
+    const f = await calibration();
+    const directory = join(f.repo.root, 'docs', 'calibration');
+    const clients = (f.ports.judge as { sampleClients: NonNullable<JudgePorts['sampleClients']> })
+      .sampleClients;
+    (f.ports.judge as { sampleClients: JudgePorts['sampleClients'] }).sampleClients = (plan) => {
+      const made = clients(plan);
+      if (!made.ok) return made;
+      const [first, second] = made.value.panel;
+      return {
+        ok: true,
+        value: {
+          ...made.value,
+          panel: [
+            first,
+            {
+              ...second,
+              call: (request) => {
+                // Writable before the first call, a file where the directory should be after it
+                rmSync(directory, { recursive: true, force: true });
+                writeFileSync(directory, '');
+                return second.call(request);
+              },
+            },
+          ],
+        },
+      };
+    };
+    expect(await f.run('reference', '--allow-spending')).toBe(1);
+    expect(f.err.join('')).toContain('ledger');
+    expect(f.out.join('')).toContain('requirements 2 of 2 covered');
+    expect(readdirSync(join(f.held, 'reference'))).toEqual(['judgment.json']);
+  });
+
+  it('@F4.6 What a killed judging of the reference may have spent counts against the shared ceiling', async () => {
+    const f = await calibration({ ceilingEur: 1 });
+    let during: string[] = [];
+    const clients = (f.ports.judge as { sampleClients: NonNullable<JudgePorts['sampleClients']> })
+      .sampleClients;
+    (f.ports.judge as { sampleClients: JudgePorts['sampleClients'] }).sampleClients = (plan) => {
+      during = [];
+      const made = clients(plan);
+      if (!made.ok) return made;
+      const [first, second] = made.value.panel;
+      const watched = {
+        ...first,
+        call: (request: JudgeRequest) => {
+          during = readdirSync(join(f.held, 'reference'));
+          return first.call(request);
+        },
+      };
+      return { ok: true, value: { ...made.value, panel: [watched, second] } };
+    };
+    expect(await f.run('reference', '--allow-spending'), f.err.join('')).toBe(0);
+    expect(during).toEqual(['judgment.progress']);
+    const killed = await calibration({ ceilingEur: 1 });
+    mkdirSync(join(killed.held, 'reference'));
+    writeFileSync(
+      join(killed.held, 'reference', 'judgment.progress'),
+      JSON.stringify({ usage: [{ usage: { cost_eur: 1 } }] }),
+    );
+    expect(await killed.run('reference', '--allow-spending')).toBe(1);
+    expect(killed.err.join('')).toContain('ceiling');
+    expect(killed.requests()).toEqual([]);
+  });
+
+  it('@F4.6 A harness named in the reference is marked in its judgment', async () => {
+    const f = await calibration({ reference: 'Written with WingFoil.\n' });
+    expect(await f.run('reference', '--allow-spending'), f.err.join('')).toBe(0);
+    const judgment = JSON.parse(readFileSync(join(f.held, 'reference', 'judgment.json'), 'utf8')) as {
+      leaked: string[];
+    };
+    expect(judgment.leaked.map((name) => name.toLowerCase())).toContain('wingfoil');
   });
 
   it('@F4.6 A stopped judgment of the reference keeps what it spent and is not an outcome', async () => {
@@ -379,5 +505,25 @@ describe('scenarios.feature, a sample with no run yet (REQ-CLI-15, task-220)', (
     expect(f.err.join('')).toContain('lists no run');
     expect(existsSync(join(f.committed, 'result.json'))).toBe(false);
     expect(f.requests()).toEqual([]);
+  });
+});
+
+describe('scoring.feature, calibrate reads the sample the judgments are of (REQ-SCO-22, task-220)', () => {
+  it('@F4.6 Calibrate refuses a judgment of a run the sample does not list, a listed run with none, and a missing sample', async () => {
+    const f = await calibration({ runs: [DRY_RUN] });
+    await dryRun(f);
+    f.rate(
+      ITEMS.map(([item, kind]) => ({ run: 'dry-runs~7~baseline~fake-model~r1', item, kind, yes: true })),
+    );
+    expect(await f.run('sample', '--allow-spending'), f.err.join('')).toBe(0);
+    f.sample([{ execution: 'dry-runs/99', run: 'baseline/fake-model/r1' }]);
+    expect(await f.run('calibrate')).toBe(1);
+    expect(f.err.join('')).toContain('dry-runs~7~baseline~fake-model~r1');
+    expect(f.err.join('')).toContain('dry-runs~99~baseline~fake-model~r1');
+    f.err.length = 0;
+    rmSync(join(f.committed, 'sample.yaml'));
+    expect(await f.run('calibrate')).toBe(1);
+    expect(f.err.join('')).toContain('sample.yaml');
+    expect(existsSync(join(f.committed, 'result.json'))).toBe(false);
   });
 });

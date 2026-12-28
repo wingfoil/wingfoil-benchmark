@@ -1844,12 +1844,14 @@ rows' own text is not edited.
     ambiguity not flagged is named and does not fail it. No other command is blocked by its outcome: what to correct is
     the approver's decision.
   - It prints ids, kinds and counts only. The judgment is written to the hold-out's
-    `calibration/<id>/<version>/<judge-version>/reference/`, never in `judgments/`, with the reference's SHA-256 and the
-    oracle's digest. A launch on the same reference, oracle and models makes no call and gives the stored outcome again;
-    when one of them changed a new judgment is written, and the one before is kept.
-- **REQ-CLI-15, REQ-SCO-22 (a sample with no run)**: `runs` may be an empty list, which is what the reference is judged
-  with. `bench judge sample` and `bench judge calibrate` refuse it, saying that it lists no run; `calibrate` also refuses
-  a version with no readable `sample.yaml`, as the gate does.
+    `calibration/<id>/<version>/<judge-version>/reference/`, never in `judgments/`, with the reference's SHA-256 and
+    the oracle's digest. A launch on the same reference, oracle, items by kind and models (a panel in either order is
+    the same) makes no call and gives the stored outcome again, an `unsettled` one included; when one of them changed a
+    new judgment is written, and the one before is kept.
+- **REQ-CLI-15, REQ-SCO-22 (the sample `calibrate` reads)**: `runs` may be an empty list, which is what the reference is
+  judged with. `bench judge sample` and `bench judge calibrate` refuse it, saying that it lists no run. `calibrate` also
+  refuses a version with no readable `sample.yaml`, as the gate does, a judgment of a run the sample does not list and a
+  listed run with no judgment: `result.json` is of the sample committed beside it.
 - **REQ-CLI-10**: `bench judge reference` joins the commands that read the hold-out and the judges' keys.
 
 Acceptance: `scenarios.feature` (task-220's scenarios), `test/acceptance/judge-reference.test.ts`,

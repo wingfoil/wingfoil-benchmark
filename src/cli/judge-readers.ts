@@ -13,7 +13,13 @@ import {
   prepareWorkspace,
   privateRunDir,
 } from '../scenario/index.js';
-import { calibrationDirOf, heldCalibrationDir, rebuildSnapshots, readSample } from '../scoring/index.js';
+import {
+  calibrationDirOf,
+  heldCalibrationDir,
+  rebuildSnapshots,
+  readSample,
+  sampleRunKey,
+} from '../scoring/index.js';
 import type { AskedQuestion, JudgedFile } from '../scoring/index.js';
 
 import { heldOutDigestIssues, runDigestIssues } from './held-out-digests.js';
@@ -25,8 +31,8 @@ import { variableValue } from './preflight.js';
 import { HOLDOUT_VARIABLE } from './scenario.js';
 
 /**
- * The default readers of `bench judge`, `bench judge sample` and `bench judge reference` (REQ-CLI-15, REQ-SCO-20, task-213, the approver's
- * rulings on N-145 and N-146): a stored execution or a calibration's sample read into the plans the commands take. The
+ * The default readers of `bench judge`, `bench judge sample` and `bench judge reference` (REQ-CLI-15, REQ-SCO-20,
+ * task-213, the approver's rulings on N-145 and N-146): a stored execution or a calibration's sample read into the plans the commands take. The
  * judged file is rebuilt from the run's stored patches (`rebuildSnapshots`, which checks each tree against the recorded
  * one) in a scratch directory, and what REQ-RUN-21 strips is stripped; the run is read from its private copy when its
  * scenario is held out in full. Only the judges' clients are left to a port.
@@ -125,7 +131,7 @@ function judgedCost(directory: string, pattern: RegExp): Result<number> {
   return ok(total);
 }
 
-/** What a judge version's calibration spent: its sample's judgments and its reference's, under one ceiling (task-220). */
+/** What a judge version's calibration spent on its sample's judgments and its reference's: one ceiling (task-220). */
 function calibrationCost(held: string): Result<number> {
   let total = 0;
   for (const directory of ['judgments', 'reference']) {
@@ -394,8 +400,7 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
     for (const entry of spec.runs) {
       const runDir = join(root, 'results', entry.execution, 'runs', `${id}@${version}`, entry.run);
       const label = `${entry.execution} ${id}@${version} ${entry.run}`;
-      // `~` is in no segment of a run path (RUN_PATH) nor of an execution: two runs never share a key (N-147, point 3)
-      const key = `${entry.execution.replace('/', '~')}~${entry.run.replaceAll('/', '~')}`;
+      const key = sampleRunKey(entry);
       if (keys.has(key)) {
         issues.push({ path: label, message: 'is listed twice in the sample' });
         continue;
@@ -512,7 +517,7 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
       referenceDir: join(held, 'reference'),
       of: {
         reference_sha256: createHash('sha256')
-          .update(file.content ?? '')
+          .update(readFileSync(join(holdout, where)))
           .digest('hex'),
         oracle_digest: scenario.heldOut?.digest?.oracle ?? scenario.hash,
       },

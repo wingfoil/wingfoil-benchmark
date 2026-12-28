@@ -275,7 +275,9 @@ describe('scoring.feature, bench judge calibrate (REQ-CLI-15, REQ-SCO-22)', () =
     const committed = join(root, 'calibration', 'S5', '1.0', 'j1');
     mkdirSync(join(held, 'judgments'), { recursive: true });
     mkdirSync(committed, { recursive: true });
-    const ratings = JSON.stringify([{ run: 'run-0', item: 'R1', kind: 'requirement', yes: true }]);
+    const ratings = JSON.stringify([
+      { run: 'abcdef012345~1~r1', item: 'R1', kind: 'requirement', yes: true },
+    ]);
     writeFileSync(join(held, 'ratings.json'), edit ? `${ratings} ` : ratings);
     writeFileSync(join(committed, 'ratings.sha256'), createHash('sha256').update(ratings).digest('hex'));
     // The sample the ratings are of: calibrate refuses a version without one, or with no run in it (task-220)
@@ -296,7 +298,7 @@ describe('scoring.feature, bench judge calibrate (REQ-CLI-15, REQ-SCO-22)', () =
       ].join('\n'),
     );
     writeFileSync(
-      join(held, 'judgments', 'run-0.json'),
+      join(held, 'judgments', 'abcdef012345~1~r1.json'),
       JSON.stringify({
         judge_version: 'j1',
         judges: [{ model: 'judge-a' }, { model: 'judge-b' }],

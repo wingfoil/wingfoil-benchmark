@@ -731,3 +731,33 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given a sample.yaml with an empty list of runs
     When the maintainer runs "bench judge sample" or "bench judge calibrate"
     Then it is refused saying that the sample lists no run, and no judge is called
+
+  @F4.6 @error
+  Scenario: Calibrate refuses a judgment of a run the sample does not list, a listed run with none, and a missing sample
+    Given a sample.yaml edited after its runs were judged, or removed
+    When the maintainer runs "bench judge calibrate"
+    Then it is refused naming the judgments that differ or the missing file, and no result is written
+
+  @F4.6
+  Scenario: A stored judgment is not the outcome of a card that asks for other items
+    Given a stored judgment of the reference, and a card that then makes one of its ambiguities a requirement
+    When the maintainer runs "bench judge reference" again
+    Then the reference is judged again on the items the card now asks for
+
+  @F4.6 @error
+  Scenario: A reference whose ledger line cannot be written fails, its judgment and outcome kept
+    Given a ledger that can no longer be written once the judging started
+    When the maintainer runs "bench judge reference" with "--allow-spending"
+    Then it exits 1 naming the ledger, and the judgment is stored and its outcome printed
+
+  @F4.6
+  Scenario: What a killed judging of the reference may have spent counts against the shared ceiling
+    Given the progress file a killed judging of the reference left
+    When the maintainer runs "bench judge reference" again
+    Then its cost is counted against the ceiling
+
+  @F4.6
+  Scenario: A harness named in the reference is marked in its judgment
+    Given a reference specification that names a harness
+    When the maintainer runs "bench judge reference" with "--allow-spending"
+    Then the judgment lists the name as leaked

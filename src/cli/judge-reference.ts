@@ -55,21 +55,40 @@ export interface ReferenceOf {
 
 type StoredReference = Judgment & Partial<ReferenceOf>;
 
-/** The newest stored judgment made from the plan's reference, oracle and models, if any. */
+/** The third pass's model after the panel's, whose order does not matter: the same panel is the same judge. */
+const modelsOf = (panel: readonly { readonly model: string }[], third: { readonly model: string }) =>
+  [...panel.map((entry) => entry.model).sort(), third.model].join('\n');
+
+const kindsOf = (items: readonly { readonly id: string; readonly kind: string }[]) =>
+  items
+    .map((item) => `${item.kind} ${item.id}`)
+    .sort()
+    .join('\n');
+
+/** The items the plan asks for, by kind: the card alone says which are requirements, and no digest covers it. */
+const askedOf = (run: JudgedRun) =>
+  kindsOf([
+    ...run.expected.map(({ id }) => ({ id, kind: 'requirement' })),
+    ...run.ambiguities.map(({ id }) => ({ id, kind: 'ambiguity' })),
+  ]);
+
+/** The newest stored judgment of the plan's reference, oracle, items and models, if any. */
 function storedOutcome(plan: ReferencePlan): { name: string; judgment: StoredReference } | undefined {
   if (!existsSync(plan.referenceDir)) return undefined;
   const numberOf = (name: string) => Number(/^judgment-(\d+)\.json$/.exec(name)?.[1] ?? 1);
   const names = readdirSync(plan.referenceDir)
     .filter((name) => /^judgment(?:-\d+)?\.json$/.test(name))
     .sort((a, b) => numberOf(b) - numberOf(a));
-  const models = [...plan.judge.panel, plan.judge.third].map((entry) => entry.model).join('\n');
+  const models = modelsOf(plan.judge.panel, plan.judge.third);
+  const asked = askedOf(plan.run);
   for (const name of names) {
     // The plan's reader has already refused a file that is not a judgment, since it cannot be counted
     const judgment = JSON.parse(readFileSync(join(plan.referenceDir, name), 'utf8')) as StoredReference;
     if (
       judgment.reference_sha256 === plan.of.reference_sha256 &&
       judgment.oracle_digest === plan.of.oracle_digest &&
-      [...judgment.judges, judgment.third].map((entry) => entry.model).join('\n') === models
+      kindsOf(judgment.items) === asked &&
+      modelsOf(judgment.judges, judgment.third) === models
     )
       return { name, judgment };
   }
@@ -114,7 +133,7 @@ export async function referenceCommand(
   if (holdout === undefined) return report([holdoutIssue(COMMAND)], io);
   const unflagged = spendingIssues(COMMAND, args);
   if (unflagged.length > 0) return report(unflagged, io);
-  if (ports.reference === undefined || ports.sampleClients === undefined) {
+  if (ports.reference === undefined) {
     return report([{ path: COMMAND, message: 'no judge client is configured' }], io);
   }
   const planned = ports.reference(scenario, judgeVersion, holdout);
@@ -128,7 +147,8 @@ export async function referenceCommand(
     return outcome(plan.run.label, stored.judgment, io);
   }
   if (args.dry) return listDry([plan.run], io);
-  const clients = ports.sampleClients(plan);
+  const clients = ports.sampleClients?.(plan);
+  if (clients === undefined) return report([{ path: COMMAND, message: 'no judge client is configured' }], io);
   if (!clients.ok) return report(clients.issues, io);
   mkdirSync(plan.referenceDir, { recursive: true });
   let judged: Judgment | undefined;

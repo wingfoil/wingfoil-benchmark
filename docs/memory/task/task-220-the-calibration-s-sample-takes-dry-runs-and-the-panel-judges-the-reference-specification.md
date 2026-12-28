@@ -100,9 +100,8 @@ already would.
 
 ## Execution notes
 
-**Build (the approver's session, 2026-12-28).** Red first: the 14 tests of
-`test/acceptance/judge-reference.test.ts` failed
-before the code, and pass after it.
+**Build (the approver's session, 2026-12-28).** Red first: the 14 tests of `test/acceptance/judge-reference.test.ts`
+failed before the code, and pass after it.
 
 - **Criteria 1 to 4**: as the design says. The command line of `judge sample` and `judge reference` is read by one
   function (`calibrationArguments`), and the check of the hold-out's digests by one with `bench score`
@@ -112,7 +111,22 @@ before the code, and pass after it.
 - **Two tests changed besides the new ones**: `judge-cli.test.ts` gives its calibration a `sample.yaml`, which
   `calibrate` now reads, and `requirement-rows.test.ts` runs the new command without each of its variables.
 - **Criterion 5**: requirements 1.84, traceability 1.24, `scenarios.feature`, the README and S5's page §10. The
-  experiment
-  design is unchanged: its §4.8 takes the outputs "from S5's spike and dry runs, each rated against the same oracle",
-  and the spike's run had another oracle, so the check applies that sentence.
-- **Criterion 6**: `bash scripts/pre-review.sh main` is green. No paid call was made.
+  experiment design is unchanged: its §4.8 takes the outputs "from S5's spike and dry runs, each rated against the same
+  oracle", and the spike's run had another oracle, so the check applies that sentence.
+- **Criterion 6**: `bash scripts/pre-review.sh main`, run on the committed branch. No paid call was made.
+
+**Review round 1 (independent, at d7dd505a): changes needed**, no blocker, 4 should-fix, 7 nits. All fixed, tests first:
+
+- **S1**: a stored judgment of the reference stood after the card made an ambiguity a requirement, since no digest of
+  the hold-out covers the card. It is given again only when its items, by kind, are the ones the card asks for.
+- **S2**: the pre-review was red on two long lines. It had been run before the commit, and its markdown stage reads the
+  committed diff: it is now run after.
+- **S3**: tests for the guards whose mutants survived: the oracle's change, the `inputs` digest, a ledger line that
+  cannot be written, the `.progress` file's place, the leak scan, and a missing `sample.yaml`.
+- **S4**: `calibrate` also refuses a judgment of a run the sample does not list and a listed run with no judgment. No
+  criterion asked for it: it is in 1.84.
+- **Nits**: the panel's order does not make a new judgment; `--dry` needs no client; the reference is hashed as bytes;
+  the README's warning covers the shared ceiling, and says that an unflagged ambiguity does not fail; long comment
+  lines.
+- **Left as designed**: an `unsettled` outcome is given again too, until the reference, the oracle or a model changes
+  (1.84 says so).

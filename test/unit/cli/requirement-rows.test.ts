@@ -92,8 +92,8 @@ function stubMachine(): void {
 const JUDGE_KEYS: readonly string[] = Object.values(JUDGE_KEY_VARIABLES);
 
 /**
- * `bench judge`, `bench judge sample` or `bench judge reference` with priced models and the command's own clients (task-217). Both vendors are
- * in every panel, so the key the row blanks stops the command before any call.
+ * `bench judge`, `bench judge sample` or `bench judge reference` with priced models and the command's
+ * own clients (task-217). Both vendors are in every panel, so the key the row blanks stops the command before any call.
  */
 async function judging(command: BenchCommand): Promise<Invocation> {
   const fixture = await judgeFixture({ models: ['claude-opus-5-6', 'gpt-6.2-sol', 'claude-sonnet-5-6'] });

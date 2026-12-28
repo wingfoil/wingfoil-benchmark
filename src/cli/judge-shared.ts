@@ -20,8 +20,8 @@ import { EXIT, report, SPENDING_FLAG, withInterrupt } from './shared.js';
 import type { Io } from './shared.js';
 
 /**
- * What `bench judge`, `bench judge sample` and `bench judge reference` share (REQ-CLI-15, REQ-CLI-03): the spending guard, the `--dry` listing
- * and the loop that judges each run under the ceiling. One code, so the commands cannot guard differently.
+ * What `bench judge`, `bench judge sample` and `bench judge reference` share (REQ-CLI-15, REQ-CLI-03): the
+ * spending guard, the `--dry` listing and the loop that judges each run under the ceiling. One code, so the commands cannot guard differently.
  */
 
 /** What a run's judgment is made from: the same for a campaign's run and a calibration sample's. */
@@ -89,7 +89,7 @@ const SCENARIO_TARGET = /^([A-Za-z0-9]+)@(\d+\.\d+)$/;
 export interface CalibrationArguments {
   readonly scenario: string;
   readonly judgeVersion: string;
-  /** The option's, or the variable's as for the other commands that read it (REQ-CLI-10); absent when neither is given. */
+  /** The option's, or the variable's as for the other commands that read it (REQ-CLI-10); absent with neither. */
   readonly holdout?: string;
   readonly allowSpending: boolean;
   readonly dry: boolean;

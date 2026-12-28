@@ -32,6 +32,12 @@ export const sampleSchema = z.strictObject({
   element: z.string().min(1),
 });
 
+/** A sample run's name: its judgment's file, without `.json`, and its `run` in `ratings.json`. */
+export function sampleRunKey(entry: { readonly execution: string; readonly run: string }): string {
+  // `~` is in no segment of a run path (RUN_PATH) nor of an execution: two runs never share a key (N-147, point 3)
+  return `${entry.execution.replace('/', '~')}~${entry.run.replaceAll('/', '~')}`;
+}
+
 /** A sample as parsed. */
 export type Sample = z.infer<typeof sampleSchema>;
 

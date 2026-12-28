@@ -9,6 +9,7 @@ import {
   heldCalibrationDir,
   NO_RUN,
   readSample,
+  sampleRunKey,
   writeJudgment,
 } from '../scoring/index.js';
 import type { CalibrationJudgment, PinnedJudge, RatedJudgment } from '../scoring/index.js';
@@ -272,6 +273,18 @@ function calibrateCommand(argv: readonly string[], io: Io, root: string): number
         issues.push({ path: `judgments/${name}`, message: 'is not a JSON file' });
       }
     }
+  }
+  if (!sample.ok || issues.length > 0) return report(issues, io);
+  // The result must be of the sample committed beside it: each listed run judged, and no other judgment read
+  const listed = new Set(sample.value.runs.map(sampleRunKey));
+  const judged = new Set(judgments.map((entry) => entry.run));
+  for (const run of judged) {
+    if (!listed.has(run))
+      issues.push({ path: `judgments/${run}.json`, message: 'is of no run of sample.yaml' });
+  }
+  for (const run of listed) {
+    if (!judged.has(run))
+      issues.push({ path: `judgments/${run}.json`, message: 'is missing: sample.yaml lists the run' });
   }
   if (issues.length > 0) return report(issues, io);
   const record = calibrate({ judgeVersion, ratingsText, recordedSha256, judgments });
