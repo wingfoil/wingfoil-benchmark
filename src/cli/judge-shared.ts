@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { canonicalJson } from '../core/index.js';
+import { canonicalJson, JUDGE_VERSION } from '../core/index.js';
 import type { Issue, JudgedItem } from '../core/index.js';
 import { inputsOf, judgeRun } from '../scoring/index.js';
 import type {
@@ -14,13 +14,15 @@ import type {
 } from '../scoring/index.js';
 
 import { appendJudgingLine, judgingLedgerIssue } from './campaign-gates.js';
+import { variableValue } from './preflight.js';
 import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
 import { EXIT, report, SPENDING_FLAG, withInterrupt } from './shared.js';
 import type { Io } from './shared.js';
 
 /**
- * What `bench judge` and `bench judge sample` share (REQ-CLI-15, REQ-CLI-03): the spending guard, the `--dry` listing
- * and the loop that judges each run under the ceiling. One code, so the two commands cannot guard differently.
+ * What `bench judge`, `bench judge sample` and `bench judge reference` share (REQ-CLI-15, REQ-CLI-03): the spending
+ * guard, the `--dry` listing and the loop that judges each run under the ceiling. One code, so the commands cannot
+ * guard differently.
  */
 
 /** What a run's judgment is made from: the same for a campaign's run and a calibration sample's. */
@@ -82,6 +84,42 @@ export function holdoutIssue(command: string): Issue {
   };
 }
 
+const SCENARIO_TARGET = /^([A-Za-z0-9]+)@(\d+\.\d+)$/;
+
+/** What `bench judge sample` and `bench judge reference` are given: the same command line. */
+export interface CalibrationArguments {
+  readonly scenario: string;
+  readonly judgeVersion: string;
+  /** The option's, or the variable's as for the other commands that read it (REQ-CLI-10); absent with neither. */
+  readonly holdout?: string;
+  readonly allowSpending: boolean;
+  readonly dry: boolean;
+}
+
+/**
+ * `<id>@<version> <judge-version> [--holdout <path>] [--allow-spending] [--dry]`: undefined for anything else. The judge
+ * version names a directory under the hold-out and the committed calibration: a path never fits it.
+ */
+export function calibrationArguments(argv: readonly string[]): CalibrationArguments | undefined {
+  const [scenario, judgeVersion, ...rest] = argv;
+  if (scenario === undefined || !SCENARIO_TARGET.test(scenario)) return undefined;
+  if (judgeVersion === undefined || !JUDGE_VERSION.test(judgeVersion)) return undefined;
+  let holdout: string | undefined;
+  let allowSpending = false;
+  let dry = false;
+  for (let index = 0; index < rest.length; index += 1) {
+    const argument = rest[index];
+    if (argument === SPENDING_FLAG && !allowSpending) allowSpending = true;
+    else if (argument === '--dry' && !dry) dry = true;
+    else if (argument === HOLDOUT_OPTION && holdout === undefined && rest[index + 1] !== undefined) {
+      holdout = rest[index + 1];
+      index += 1;
+    } else return undefined;
+  }
+  holdout ??= variableValue(HOLDOUT_VARIABLE);
+  return { scenario, judgeVersion, ...(holdout === undefined ? {} : { holdout }), allowSpending, dry };
+}
+
 /** `--dry`: what each run to judge would be sent and the most calls it makes; nothing is called. */
 export function listDry(runs: readonly JudgedRun[], io: Io): number {
   for (const run of runs) {
@@ -121,6 +159,8 @@ export interface JudgingContext {
   readonly command: string;
   readonly root: string;
   readonly version: string;
+  /** What is judged when it is not runs, as the ledger's line names it (task-220). */
+  readonly what?: string;
   readonly ceilingEur: number;
   readonly usdToEur: number;
   /** The element whose recorded consent covers the judging. */
@@ -320,7 +360,7 @@ function closeJudging(runs: number, context: JudgingContext, done: Judging, io: 
     date: new Date((io.now ?? Date.now)()).toISOString().slice(0, 10),
     element: context.element,
     kind:
-      `judging of ${runsOf(runs)}, judge version ${context.version} (${done.judged} judged, ` +
+      `judging of ${context.what ?? runsOf(runs)}, judge version ${context.version} (${done.judged} judged, ` +
       `${callsOf(done.usage.length)}${done.stopped === undefined ? '' : `; stopped: ${done.stopped}`})`,
     models: [...context.clients.panel, context.clients.third].map((client) => client.model),
     ceilingEur: context.ceilingEur,

@@ -167,7 +167,8 @@ export type BenchCommand =
   | 'images prune'
   | 'judge'
   | 'judge calibrate'
-  | 'judge sample';
+  | 'judge sample'
+  | 'judge reference';
 
 /**
  * One row of what a machine provides through a variable (bug-014): the variable, what it names (`kind`, as `validate`
@@ -279,6 +280,7 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
       'judge',
       'judge calibrate',
       'judge sample',
+      'judge reference',
     ],
     without: 'refused',
     neededBy: 'run',
@@ -288,7 +290,7 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     variable: JUDGE_KEY_VARIABLES[vendor],
     kind: `${JUDGE_VENDORS[vendor]} API key file`,
     names: `the file holding the ${JUDGE_VENDORS[vendor]} API key, mode 600, outside every git checkout`,
-    commands: ['judge', 'judge sample'],
+    commands: ['judge', 'judge sample', 'judge reference'],
     without: 'refused',
     neededBy: 'judge',
     when: `a judge of vendor \`${vendor}\`, except with \`--dry\``,

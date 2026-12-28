@@ -14,7 +14,7 @@ import {
   writeExecutionRecord,
 } from '../results/index.js';
 import { addHeldOut } from '../runner/index.js';
-import { checkHoldoutRoot, heldOutDigests, loadHoldoutAdditions, loadScenario } from '../scenario/index.js';
+import { checkHoldoutRoot, loadHoldoutAdditions, loadScenario } from '../scenario/index.js';
 import {
   PRIVATE_SCORE_FILE,
   publicScore,
@@ -26,6 +26,7 @@ import {
 } from '../scoring/index.js';
 import type { Census, HoldoutInput } from '../scoring/index.js';
 
+import { heldOutDigestIssues } from './held-out-digests.js';
 import { executionJudgeCalibrated } from './judge-gate.js';
 import { variableValue } from './preflight.js';
 import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
@@ -278,27 +279,6 @@ async function scoreOne(
     addHeldOut(runDir, scenario.value, root, [PRIVATE_SCORE_FILE]);
   }
   return { ok: true, line: scoreSummary(score.value) };
-}
-
-/**
- * A full hold-out version whose hold-out no longer digests to its card's (requirements 1.70): scoring reads the oracle
- * and, for M-D3 and M-Q2, the held-out seed, so either one changed since the runs were made would measure something
- * other than what they ran. It is refused, naming each field that differs.
- */
-function heldOutDigestIssues(scenario: Scenario): Issue[] {
-  const heldOut = scenario.heldOut;
-  if (heldOut === undefined) return [];
-  const name = `${scenario.id}@${scenario.version}`;
-  if (heldOut.digest === undefined)
-    return [{ path: 'holdout_digest', message: `is missing from ${name}'s card` }];
-  const card = heldOut.digest;
-  const found = heldOutDigests(heldOutPaths(heldOut).dir);
-  return (['inputs', 'oracle'] as const)
-    .filter((part) => found[part] !== card[part])
-    .map((part) => ({
-      path: `holdout_digest.${part}`,
-      message: `is ${card[part]} in ${name}'s card, and the hold-out's ${part} digest to ${found[part]}`,
-    }));
 }
 
 /**

@@ -118,9 +118,9 @@ It then lists what the campaign's runs need from the machine, one `requires` lin
 | `BENCH_WINGFOIL_REPO` | the local WingFoil clone the harness is built from | `campaign run`, `scenario dry-run`, `scenario configure` | a `wingfoil` harness |
 | `BENCH_SPECKIT_REPO` | the local Spec Kit clone (`github/spec-kit`) the harness is built from | `campaign run`, `scenario dry-run`, `scenario configure` | a `speckit` harness |
 | `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `score` | a scenario that declares hold-out additions, which are not scored without it |
-| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `campaign validate`, `scenario validate`, `campaign run`, `scenario dry-run`, `score`, `judge`, `judge calibrate`, `judge sample` | a scenario held out in full (`holdout: full`) |
-| `BENCH_JUDGE_ANTHROPIC_KEY_FILE` | the file holding the Anthropic API key, mode 600, outside every git checkout | `judge`, `judge sample` | a judge of vendor `anthropic`, except with `--dry` |
-| `BENCH_JUDGE_OPENAI_KEY_FILE` | the file holding the OpenAI API key, mode 600, outside every git checkout | `judge`, `judge sample` | a judge of vendor `openai`, except with `--dry` |
+| `BENCH_HOLDOUT_PATH` | the hold-out (or `--holdout`) | `campaign validate`, `scenario validate`, `campaign run`, `scenario dry-run`, `score`, `judge`, `judge calibrate`, `judge sample`, `judge reference` | a scenario held out in full (`holdout: full`) |
+| `BENCH_JUDGE_ANTHROPIC_KEY_FILE` | the file holding the Anthropic API key, mode 600, outside every git checkout | `judge`, `judge sample`, `judge reference` | a judge of vendor `anthropic`, except with `--dry` |
+| `BENCH_JUDGE_OPENAI_KEY_FILE` | the file holding the OpenAI API key, mode 600, outside every git checkout | `judge`, `judge sample`, `judge reference` | a judge of vendor `openai`, except with `--dry` |
 
 `run` refuses, before its estimate and naming every one, when a variable it needs is not set, or names the wrong
 kind of path.
@@ -350,9 +350,9 @@ npm run test:docker  # W1's to W3's runs, a dry run, bug-003's, W6's scoring, th
 
 ### The judges' keys
 
-`bench judge` and `bench judge sample` ask two vendors' models for the judged figures (experiment design §4.8), over
-their APIs: each call is billed. Create one API key on each vendor's site, set a spending limit there, and save each key
-in a file of its own, outside every git checkout:
+`bench judge`, `bench judge sample` and `bench judge reference` ask two vendors' models for the judged figures
+(experiment design §4.8), over their APIs: each call is billed. Create one API key on each vendor's site, set a spending
+limit there, and save each key in a file of its own, outside every git checkout:
 
 ```bash
 install -d -m 700 <private-dir>
@@ -372,7 +372,14 @@ export BENCH_JUDGE_ANTHROPIC_KEY_FILE=<private-dir>/anthropic BENCH_JUDGE_OPENAI
 A command refuses a file that others can read, that is inside a checkout or that holds anything but one key. `--dry`
 lists the calls and needs no key. The judging prints the highest cost before its first call; one call's highest cost is
 its whole output limit, so the ceiling needs that margin free for the last call.
-Run one judging of the same runs at a time: two would each count the whole ceiling as their own.
+Run one judging of the same runs, or of the same judge version's calibration, at a time: two would each count the whole
+ceiling as their own.
+
+`bench judge reference` judges the author's reference specification before a calibration's runs exist (T20), and exits
+`1` unless every requirement is covered; an ambiguity not flagged is only named. It prints ids and counts, and the
+reasons stay in the hold-out. It shares the ceiling of `bench judge sample`. S5's page lists a calibration's steps in
+order:
+[S5, §10](docs/02_specification/scenarios/S5.md#10-what-the-calibration-needs).
 
 ## License
 

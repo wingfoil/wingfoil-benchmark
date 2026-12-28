@@ -1,7 +1,7 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.23
-**Date:** 2026-12-26
+**Version:** 1.24
+**Date:** 2026-12-28
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
 
@@ -338,3 +338,10 @@ Requirements 1.83. **REQ-SCO-20, REQ-RUN-09** (the vendors' clients, a failed ca
 `test/unit/scoring/judge-clients.test.ts`. **REQ-CLI-15, REQ-NFR-01, REQ-NFR-06, REQ-CLI-10** (the ceiling's margin, the
 keys, the costs printed, the ledger line): `scenarios.feature`, `test/acceptance/judge-clients.test.ts`,
 `test/unit/cli/requirement-rows.test.ts`. Source: [task-217](../memory/task/task-217-the-judge-s-real-clients-one-per-vendor-its-prompt-its-priced-usage-and-its-credentials.md).
+
+## Amendment 1.24 (v0.4, W23 task-220, 2026-12-28)
+
+Requirements 1.84. **REQ-CLI-15, REQ-SCO-20, REQ-SCO-22, REQ-FMT-04** (dry runs in the sample, one content for every
+judgment, `bench judge reference`, a sample with no run): `scenarios.feature`,
+`test/acceptance/judge-reference.test.ts`. **REQ-CLI-10** (the command's variables):
+`test/unit/cli/requirement-rows.test.ts`. Source: [task-220](../memory/task/task-220-the-calibration-s-sample-takes-dry-runs-and-the-panel-judges-the-reference-specification.md).

@@ -3,7 +3,15 @@ import { join } from 'node:path';
 
 import { canonicalJson, JUDGE_VERSION, judgePinIssues } from '../core/index.js';
 import type { Issue, Result } from '../core/index.js';
-import { calibrate, calibrationDirOf, heldCalibrationDir, writeJudgment } from '../scoring/index.js';
+import {
+  calibrate,
+  calibrationDirOf,
+  heldCalibrationDir,
+  NO_RUN,
+  readSample,
+  sampleRunKey,
+  writeJudgment,
+} from '../scoring/index.js';
 import type { CalibrationJudgment, PinnedJudge, RatedJudgment } from '../scoring/index.js';
 
 import { gateIssues } from './judge-gate.js';
@@ -11,6 +19,8 @@ import { holdoutIssue, judgeRuns, keepStopped, listDry, spendingIssues } from '.
 import type { JudgeClients, JudgedRun } from './judge-shared.js';
 import { sampleCommand } from './judge-sample.js';
 import type { SampleClients, SamplePlan } from './judge-sample.js';
+import { referenceCommand } from './judge-reference.js';
+import type { ReferencePlan } from './judge-reference.js';
 import { variableValue } from './preflight.js';
 import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
 import { EXIT, report, SPENDING_FLAG, USAGE } from './shared.js';
@@ -70,7 +80,10 @@ export interface JudgePorts {
     judgeVersion: string,
     holdout: string,
   ) => Result<SamplePlan> | Promise<Result<SamplePlan>>;
-  readonly sampleClients?: (plan: SamplePlan) => Result<SampleClients>;
+  /** The judge clients of a calibration: its sample's and its reference's. */
+  readonly sampleClients?: (plan: Pick<SamplePlan, 'judge' | 'usdToEur'>) => Result<SampleClients>;
+  /** `bench judge reference`: the plan of the reference specification's judgment. */
+  readonly reference?: (scenario: string, judgeVersion: string, holdout: string) => Result<ReferencePlan>;
 }
 
 const TARGET = /^[0-9a-f]{12}\/[1-9]\d*$/;
@@ -119,6 +132,7 @@ export async function judgeCommand(
 ): Promise<number> {
   if (argv[0] === 'calibrate') return calibrateCommand(argv.slice(1), io, root);
   if (argv[0] === 'sample') return sampleCommand(argv.slice(1), io, ports, root);
+  if (argv[0] === 'reference') return referenceCommand(argv.slice(1), io, ports, root);
   const args = parse(argv);
   if (args === undefined) {
     io.stderr(USAGE);
@@ -241,6 +255,9 @@ function calibrateCommand(argv: readonly string[], io: Io, root: string): number
   // The ratings are hashed as bytes, as `bench judge sample` hashes them: never as a decoded text
   const ratingsText = read(join(held, 'ratings.json'), 'ratings.json');
   const recordedSha256 = read(join(committed, 'ratings.sha256'), 'ratings.sha256').toString('utf8').trim();
+  const sample = readSample(committed);
+  if (!sample.ok) issues.push(...sample.issues);
+  else if (sample.value.runs.length === 0) return report([NO_RUN], io);
   const judgmentsDir = join(held, 'judgments');
   const judgments: RatedJudgment[] = [];
   if (!existsSync(judgmentsDir)) issues.push({ path: 'judgments', message: 'is missing' });
@@ -256,6 +273,22 @@ function calibrateCommand(argv: readonly string[], io: Io, root: string): number
         issues.push({ path: `judgments/${name}`, message: 'is not a JSON file' });
       }
     }
+  }
+  if (!sample.ok || issues.length > 0) return report(issues, io);
+  // The result must be of the sample committed beside it: each listed run judged, and no other judgment read
+  const listed = new Set(sample.value.runs.map(sampleRunKey));
+  const judged = new Set(judgments.map((entry) => entry.run));
+  for (const run of judged) {
+    if (!listed.has(run))
+      issues.push({
+        path: `judgments/${run}.json`,
+        message:
+          'is of no run of sample.yaml: list the run again, or use a new judge version (its cost stays counted)',
+      });
+  }
+  for (const run of listed) {
+    if (!judged.has(run))
+      issues.push({ path: `judgments/${run}.json`, message: 'is missing: sample.yaml lists the run' });
   }
   if (issues.length > 0) return report(issues, io);
   const record = calibrate({ judgeVersion, ratingsText, recordedSha256, judgments });

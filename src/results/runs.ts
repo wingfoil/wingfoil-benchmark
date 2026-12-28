@@ -65,6 +65,7 @@ const storedRunSchema = z.object({
   // Whether the run is held out is `heldOutMark`'s to say, from the record and not from this list's shape.
   holdout: z.unknown().optional(),
   held_out: z.unknown().optional(),
+  holdout_digest: z.object({ inputs: z.string(), oracle: z.string() }).optional(),
   steps: z.array(
     z.object({
       n: z.number().int(),
@@ -101,6 +102,8 @@ export interface StoredRun {
   readonly expectedFailure?: { readonly missing: readonly string[] };
   /** Set for a run of a full hold-out version (REQ-RES-06 as amended in 1.70): its `run.json` marks it, whatever it lists. */
   readonly heldOut?: true;
+  /** The hold-out's digests the run recorded, for a full hold-out version: the content it was made on (task-220). */
+  readonly holdoutDigest?: { readonly inputs: string; readonly oracle: string };
   readonly steps: readonly StoredStep[];
 }
 
@@ -152,6 +155,7 @@ export function readStoredRun(runDir: string): Result<StoredRun> {
       ...(run.configured === undefined ? {} : { configuredEur: run.configured.cost_eur }),
       ...(run.expected_failure === undefined ? {} : { expectedFailure: run.expected_failure }),
       ...(heldOutMark(data).held ? { heldOut: true as const } : {}),
+      ...(run.holdout_digest === undefined ? {} : { holdoutDigest: run.holdout_digest }),
       steps: run.steps.map((step) => ({
         n: step.n,
         ...(step.tree === undefined ? {} : { tree: step.tree }),

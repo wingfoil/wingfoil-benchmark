@@ -644,3 +644,120 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given a ledger or a private copy that cannot be written
     When the maintainer runs "bench judge" with "--allow-spending"
     Then it is refused and no judge is called
+
+  # What a calibration needs (REQ-CLI-15 as amended in 1.84, task-220): dry runs, one content, the reference, no run yet
+  @F4.6
+  Scenario: A dry run of the sample is judged, and its judgment is paired with the ratings
+    Given a sample that names a run of "dry-runs/<n>" and its ratings
+    When the maintainer runs "bench judge sample" and then "bench judge calibrate"
+    Then the run is judged from its private copy and its items are pairs of the result
+
+  @F4.6 @error
+  Scenario: An execution that is neither a campaign's nor a dry run's is refused when the sample is read
+    Given a sample.yaml whose execution is neither "<campaign-id>/<n>" nor "dry-runs/<n>"
+    When it is read
+    Then it is refused naming the two forms
+
+  @F4.6 @error
+  Scenario: A run made on another content of the hold-out is refused before any call, naming it
+    Given a stored run whose recorded hold-out digests are not the card's, or that records none
+    When the maintainer runs "bench judge sample" or "bench judge"
+    Then it is refused naming the run and the digest, and no judge is called
+
+  @F4.6 @error
+  Scenario: A hold-out that no longer digests to the card's is refused by the judge's commands before any call
+    Given a hold-out whose oracle was edited after the card recorded its digest
+    When the maintainer runs "bench judge", "bench judge sample" or "bench judge reference"
+    Then it is refused naming the digest and no judge is called
+
+  @F4.6
+  Scenario: The reference passes when every requirement is covered, and its judgment is in the hold-out only
+    Given a reference specification in the hold-out and judges that find every item covered or flagged
+    When the maintainer runs "bench judge reference" with "--allow-spending"
+    Then it exits 0 and prints the counts by kind
+    And the judgment is in the hold-out's "reference/" and nowhere else, and its cost is a line of the ledger
+
+  @F4.6 @error
+  Scenario: A requirement the panel finds not covered fails the command, naming ids and never a text or a reason
+    Given judges that find one requirement of the reference not covered
+    When the maintainer runs "bench judge reference" with "--allow-spending"
+    Then it exits 1 naming the item's id, and prints no item's text and no reason
+
+  @F4.6
+  Scenario: An ambiguity the reference does not flag is named and does not fail the command
+    Given judges that find every requirement covered and one ambiguity not flagged
+    When the maintainer runs "bench judge reference" with "--allow-spending"
+    Then it exits 0 and names the ambiguity's id
+
+  @F4.6 @error
+  Scenario: A requirement no judge settles is not covered
+    Given two judges that differ on a requirement and a third pass that fails twice
+    When the maintainer runs "bench judge reference" with "--allow-spending"
+    Then it exits 1 naming the requirement as unsettled
+
+  @F4.6 @error
+  Scenario: The reference is refused before any call without its flag, its consent, its file or a judge apart from the runs' models
+    Given a missing flag, an element with no consent, a reference that is missing, empty or a link, or a judge with the model of a run
+    When the maintainer runs "bench judge reference"
+    Then it is refused naming what is wrong and no judge is called
+
+  @F4.6
+  Scenario: The dry option lists the reference's calls and calls nothing
+    Given a reference specification in the hold-out
+    When the maintainer runs "bench judge reference" with "--dry"
+    Then its items, the input's size and the most calls are listed, and no judge is called nor a file written
+
+  @F4.6 @error
+  Scenario: The reference and the sample share one ceiling, in both orders
+    Given a ceiling that one of the two judgings spends
+    When the maintainer runs "bench judge reference" and "bench judge sample", in either order
+    Then the second is refused naming the ceiling
+
+  @F4.6
+  Scenario: A reference judged already is not judged again until it, the oracle or a model changes
+    Given a stored judgment of the reference
+    When the maintainer runs "bench judge reference" again
+    Then the stored outcome is given with no call
+    And after the reference, the oracle or a model changed, a new judgment is written and the one before is kept
+
+  @F4.6 @error
+  Scenario: A stopped judgment of the reference keeps what it spent and is not an outcome
+    Given a ceiling spent before the reference's judgment ends
+    When the maintainer runs "bench judge reference" with "--allow-spending"
+    Then its usage is kept in a ".stopped" file and no outcome is printed
+
+  @F4.6 @error
+  Scenario: A sample that lists no run serves the reference, and is refused by judge sample and judge calibrate
+    Given a sample.yaml with an empty list of runs
+    When the maintainer runs "bench judge sample" or "bench judge calibrate"
+    Then it is refused saying that the sample lists no run, and no judge is called
+
+  @F4.6 @error
+  Scenario: Calibrate refuses a judgment of a run the sample does not list, a listed run with none, and a missing sample
+    Given a sample.yaml edited after its runs were judged, or removed
+    When the maintainer runs "bench judge calibrate"
+    Then it is refused naming the judgments that differ or the missing file, and no result is written
+
+  @F4.6
+  Scenario: A stored judgment is not the outcome of a card that asks for other items
+    Given a stored judgment of the reference, and a card that then makes one of its ambiguities a requirement
+    When the maintainer runs "bench judge reference" again
+    Then the reference is judged again on the items the card now asks for
+
+  @F4.6 @error
+  Scenario: A reference whose ledger line cannot be written fails, its judgment and outcome kept
+    Given a ledger that can no longer be written once the judging started
+    When the maintainer runs "bench judge reference" with "--allow-spending"
+    Then it exits 1 naming the ledger, and the judgment is stored and its outcome printed
+
+  @F4.6
+  Scenario: What a killed judging of the reference may have spent counts against the shared ceiling
+    Given the progress file a killed judging of the reference left
+    When the maintainer runs "bench judge reference" again
+    Then its cost is counted against the ceiling
+
+  @F4.6
+  Scenario: A harness named in the reference is marked in its judgment
+    Given a reference specification that names a harness
+    When the maintainer runs "bench judge reference" with "--allow-spending"
+    Then the judgment lists the name as leaked
