@@ -59,7 +59,42 @@ task, which records the approver's consent (dl-022).
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+Confirmed by the approver in chat on 2026-12-28, the three decisions at the end included.
+
+**1. Dry runs in the sample** (`src/scoring/sample.ts`). `execution` is `<campaign-id>/<n>` or `dry-runs/<n>`. Nothing else
+changes: a dry run's private copy has the layout of a campaign's run (REQ-RES-06), and a judgment's file name takes the
+execution with `~` for `/`, as today.
+
+**2. One content for every judgment** (`src/cli/judge-readers.ts`). Before a plan is returned, for a version held out in
+full:
+
+- the hold-out's `inputs` and `oracle` digests, recomputed, must be the card's (the check `bench score` makes, moved to a
+  module both use);
+- the `holdout_digest` that a run's `run.json` records must be the card's; a run that records none is refused too. The
+  refusal names the run and the part that differs. So dry run 266, made on the draft, is in no sample.
+
+**3. `bench judge reference <id>@<version> <judge-version>`** (`src/cli/judge-reference.ts`, new).
+
+- The document is `<holdout>/reference/<id>/<version>/<judged_file>`; the items are the oracle's; there are no questions, so
+  a counting ambiguity is judged on the document alone. It must be a regular file, never reached through a link.
+- It goes through `judgeRuns`, so the guards, the ceiling, the progress file, the interrupt and the ledger line are those of
+  `bench judge sample`. The ratings' digest is not asked for: the reference is judged before the ratings exist.
+- The judgment is written to `<holdout>/calibration/<id>/<version>/<judge-version>/reference/judgment.json` (`-2`, `-3` for the
+  next ones), with the SHA-256 of the reference and the oracle's digest beside the judgment's own fields.
+- `bench judge sample` and `bench judge reference` both count `judgments/` and `reference/` against the one ceiling.
+- It prints each kind's counts and the ids that are not positive, and exits 0 only when every requirement is settled
+  covered; an unsettled one is not.
+
+**4. A sample with no run.** `runs` may be empty (the key stays required). `bench judge sample` and `bench judge calibrate`
+refuse it; `calibrate`, which did not read `sample.yaml`, now does, and refuses a missing one as the gate already would.
+
+**Decisions**
+
+- An ambiguity the reference does not flag is printed and does not fail the command: T20 asks for the requirements.
+- A second launch with the same reference, oracle and models makes no call and prints the stored outcome again. When one
+  of them changed it makes a new judgment and keeps the one before.
+- The check of the hold-out's digests is added to `bench judge`, `judge sample` and `judge reference`: S5's page (§10) says
+  that the judge's commands make it, and none did.
 
 ## Execution notes
 
