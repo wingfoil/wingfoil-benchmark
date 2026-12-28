@@ -3,7 +3,7 @@ id: bug-072-neither-the-ci-nor-the-full-suites-run-npm-run-typecheck-so-a-type-e
 type: bug
 title: "Neither the CI nor the full suites run npm run typecheck, so a type error in scripts/ reaches main unseen"
 status: approved
-# fixed_by: task-…   # set by hand, with the fixing task's id, just before `approved → fixed`
+fixed_by: task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck
 tags: ["v0.4","review-practice","ci"]
 ---
 
