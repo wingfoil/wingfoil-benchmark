@@ -11,11 +11,12 @@ tags: ["v0.4","review-practice","ci"]
 
 Found on 2026-12-22 by the review of task-208 (the fix of bug-058), looking for the other cases of bug-058's class: a
 type error that reaches `main` because no gate on the way runs the project-wide typecheck. `npm run typecheck`
-(`tsc --noEmit`, `checkJs` and `strict` over `scripts/` too) runs only in `scripts/pre-review.sh`, which an agent runs
-by hand. `.github/workflows/ci.yml` runs `npm run lint`, `npm test`, `npm run build`, `test:bin`, `test:runner` and
-`test:docker`; `scripts/full-suites.sh` runs the same stages (LINT TEST BUILD BIN DOCKER RUNNER). `npm run build`
-compiles `tsconfig.build.json` (`src/` only), so a type error in `scripts/` passes both, as bug-058 did from
-2026-12-01 to 2026-12-22.
+(`tsc --noEmit`; it reads `src`, `test`, `eslint` and `*.config.ts`, and 5 of the 34 files in `scripts/`: the others are
+[bug-073](bug-073-the-typecheck-covers-5-of-the-34-files-in-scripts-so-a-type-error-in-the-others-is-seen-by-no-gate.md)'s)
+runs only in `scripts/pre-review.sh`, which an agent runs by hand. `.github/workflows/ci.yml` runs `npm run lint`, `npm
+test`, `npm run build`, `test:bin`, `test:runner` and `test:docker`; `scripts/full-suites.sh` runs the same stages (LINT
+TEST BUILD BIN DOCKER RUNNER). `npm run build` compiles `tsconfig.build.json` (`src/` only), so a type error in
+`scripts/` passes both, as bug-058 did from 2026-12-01 to 2026-12-22.
 
 ## Expected
 
