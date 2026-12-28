@@ -280,7 +280,11 @@ function calibrateCommand(argv: readonly string[], io: Io, root: string): number
   const judged = new Set(judgments.map((entry) => entry.run));
   for (const run of judged) {
     if (!listed.has(run))
-      issues.push({ path: `judgments/${run}.json`, message: 'is of no run of sample.yaml' });
+      issues.push({
+        path: `judgments/${run}.json`,
+        message:
+          'is of no run of sample.yaml: list the run again, or use a new judge version (its cost stays counted)',
+      });
   }
   for (const run of listed) {
     if (!judged.has(run))

@@ -32,10 +32,10 @@ import { HOLDOUT_VARIABLE } from './scenario.js';
 
 /**
  * The default readers of `bench judge`, `bench judge sample` and `bench judge reference` (REQ-CLI-15, REQ-SCO-20,
- * task-213, the approver's rulings on N-145 and N-146): a stored execution or a calibration's sample read into the plans the commands take. The
- * judged file is rebuilt from the run's stored patches (`rebuildSnapshots`, which checks each tree against the recorded
- * one) in a scratch directory, and what REQ-RUN-21 strips is stripped; the run is read from its private copy when its
- * scenario is held out in full. Only the judges' clients are left to a port.
+ * task-213, the approver's rulings on N-145 and N-146): a stored execution or a calibration's sample read into the
+ * plans the commands take. The judged file is rebuilt from the run's stored patches (`rebuildSnapshots`, which checks
+ * each tree against the recorded one) in a scratch directory, and what REQ-RUN-21 strips is stripped; the run is read
+ * from its private copy when its scenario is held out in full. Only the judges' clients are left to a port.
  */
 
 /** The files that say what a run's judging spent: a judgment, a stopped one, one whose process was killed. */

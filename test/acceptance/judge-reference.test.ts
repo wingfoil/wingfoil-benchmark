@@ -335,6 +335,8 @@ describe('scenarios.feature, bench judge reference (REQ-CLI-15, T20, task-220)',
 
   it("@F4.6 The dry option lists the reference's calls and calls nothing", async () => {
     const f = await calibration();
+    // It needs no judge client
+    delete (f.ports.judge as { sampleClients?: unknown }).sampleClients;
     expect(await f.run('reference', '--dry'), f.err.join('')).toBe(0);
     expect(f.out.join('')).toMatch(/4 items, 4 with an input of [1-9]\d* characters.*up to 6 calls/);
     expect(f.requests()).toEqual([]);
@@ -508,7 +510,7 @@ describe('scenarios.feature, a sample with no run yet (REQ-CLI-15, task-220)', (
   });
 });
 
-describe('scoring.feature, calibrate reads the sample the judgments are of (REQ-SCO-22, task-220)', () => {
+describe('scenarios.feature, calibrate reads the sample the judgments are of (REQ-SCO-22, task-220)', () => {
   it('@F4.6 Calibrate refuses a judgment of a run the sample does not list, a listed run with none, and a missing sample', async () => {
     const f = await calibration({ runs: [DRY_RUN] });
     await dryRun(f);

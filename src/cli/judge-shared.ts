@@ -20,8 +20,9 @@ import { EXIT, report, SPENDING_FLAG, withInterrupt } from './shared.js';
 import type { Io } from './shared.js';
 
 /**
- * What `bench judge`, `bench judge sample` and `bench judge reference` share (REQ-CLI-15, REQ-CLI-03): the
- * spending guard, the `--dry` listing and the loop that judges each run under the ceiling. One code, so the commands cannot guard differently.
+ * What `bench judge`, `bench judge sample` and `bench judge reference` share (REQ-CLI-15, REQ-CLI-03): the spending
+ * guard, the `--dry` listing and the loop that judges each run under the ceiling. One code, so the commands cannot
+ * guard differently.
  */
 
 /** What a run's judgment is made from: the same for a campaign's run and a calibration sample's. */

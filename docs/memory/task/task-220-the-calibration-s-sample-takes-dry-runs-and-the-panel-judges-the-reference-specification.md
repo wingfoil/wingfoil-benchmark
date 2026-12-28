@@ -130,3 +130,7 @@ failed before the code, and pass after it.
   lines.
 - **Left as designed**: an `unsettled` outcome is given again too, until the reference, the oracle or a model changes
   (1.84 says so).
+
+**Review round 2 (independent, the fix's diff at c74ff1fc): approve**, with 5 nits, all taken: a test that `--dry` needs
+no client, two long comments, a test group's name, what to do about a judgment of a run no longer listed, and 1.84's
+wording on a judged run without ratings. `bash scripts/pre-review.sh main` was green at c74ff1fc.
