@@ -16,14 +16,16 @@ import {
 import { calibrationDirOf, heldCalibrationDir, rebuildSnapshots, readSample } from '../scoring/index.js';
 import type { AskedQuestion, JudgedFile } from '../scoring/index.js';
 
+import { heldOutDigestIssues, runDigestIssues } from './held-out-digests.js';
 import { elementsOfCampaign, pastSpendingGate, workElementConsent } from './campaign-gates.js';
 import type { JudgePlan, JudgePorts, JudgeRunPlan } from './judge.js';
+import type { ReferencePlan } from './judge-reference.js';
 import type { SamplePlan, SampleRunPlan } from './judge-sample.js';
 import { variableValue } from './preflight.js';
 import { HOLDOUT_VARIABLE } from './scenario.js';
 
 /**
- * The default readers of `bench judge` and `bench judge sample` (REQ-CLI-15, REQ-SCO-20, task-213, the approver's
+ * The default readers of `bench judge`, `bench judge sample` and `bench judge reference` (REQ-CLI-15, REQ-SCO-20, task-213, the approver's
  * rulings on N-145 and N-146): a stored execution or a calibration's sample read into the plans the commands take. The
  * judged file is rebuilt from the run's stored patches (`rebuildSnapshots`, which checks each tree against the recorded
  * one) in a scratch directory, and what REQ-RUN-21 strips is stripped; the run is read from its private copy when its
@@ -123,8 +125,19 @@ function judgedCost(directory: string, pattern: RegExp): Result<number> {
   return ok(total);
 }
 
+/** What a judge version's calibration spent: its sample's judgments and its reference's, under one ceiling (task-220). */
+function calibrationCost(held: string): Result<number> {
+  let total = 0;
+  for (const directory of ['judgments', 'reference']) {
+    const cost = judgedCost(join(held, directory), /\.(?:json|stopped|progress)$/);
+    if (!cost.ok) return cost;
+    total += cost.value;
+  }
+  return ok(total);
+}
+
 /** The readers, over the repository at `root` and `git`. */
-export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan' | 'sample'> {
+export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan' | 'sample' | 'reference'> {
   /** The harness names a judge's input is scanned for; a declarations file that cannot be read is refused, never empty. */
   const leakNames = (): Result<string[]> => {
     const declarations = loadLeakScanDeclarations(join(root, 'scenarios', 'leak-scan.yaml'));
@@ -144,6 +157,11 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
         ...(holdout === undefined ? {} : { holdout }),
         read: 'all',
       });
+      // The oracle that judges, and the content the runs were made on, are the card's (REQ-FMT-04, task-220)
+      if (loaded.ok) {
+        const changed = heldOutDigestIssues(loaded.value);
+        if (changed.length > 0) loaded = fail(changed);
+      }
       scenarios.set(name, loaded);
     }
     return loaded;
@@ -171,6 +189,8 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
     const scenario = loaded.value;
     const { expected, ambiguities, judgedFile } = scenario.oracle;
     if (expected.length + ambiguities.length === 0) return ok(undefined);
+    const other = runDigestIssues(scenario, run.holdoutDigest);
+    if (other.length > 0) return fail(other);
     if (judgedFile === undefined) {
       return fail([{ path: name, message: 'declares judged items and no oracle.judged_file' }]);
     }
@@ -348,7 +368,7 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
       ? createHash('sha256').update(readFileSync(ratingsFile)).digest('hex')
       : undefined;
     const judgmentsDir = join(held, 'judgments');
-    const stored = judgedCost(judgmentsDir, /\.(?:json|stopped|progress)$/);
+    const stored = calibrationCost(held);
     if (!stored.ok) return stored;
     // A run in the sample of another judge version of the same scenario (a run is in one sample only)
     const elsewhere = new Map<string, string>();
@@ -449,5 +469,64 @@ export function judgeReaders(root: string, git: GitPort): Pick<JudgePorts, 'plan
     return ok(value);
   };
 
-  return { plan, sample };
+  const reference: JudgePorts['reference'] = (scenarioTarget, judgeVersion, holdout) => {
+    const match = SCENARIO_TARGET.exec(scenarioTarget);
+    const [id, version] = [match?.[1] ?? '', match?.[2] ?? ''];
+    const read = readSample(join(calibrationDirOf(root, id, version), judgeVersion));
+    if (!read.ok) return read;
+    const spec = read.value;
+    const loaded = scenarioOf({ scenario: id, version }, holdout, new Map());
+    if (!loaded.ok) return loaded;
+    const scenario = loaded.value;
+    const { expected, ambiguities, judgedFile } = scenario.oracle;
+    if (expected.length === 0 || judgedFile === undefined) {
+      return fail([{ path: scenarioTarget, message: 'has no requirement to judge its reference on' }]);
+    }
+    const held = join(heldCalibrationDir(holdout, id, version), judgeVersion);
+    const spent = calibrationCost(held);
+    if (!spent.ok) return spent;
+    const names = leakNames();
+    if (!names.ok) return names;
+    // The author's reference: a regular file of the hold-out, never one a link leads to
+    const where = `reference/${id}/${version}/${judgedFile}`;
+    const file = readJudgedFile(holdout, where, new Set());
+    if (file.state !== 'read') return fail([{ path: where, message: 'is not a file of the hold-out' }]);
+    if ((file.content ?? '').trim() === '') return fail([{ path: where, message: 'is empty' }]);
+    const runModels: { at: string; model: string }[] = [];
+    for (const entry of spec.runs) {
+      const runDir = join(root, 'results', entry.execution, 'runs', scenarioTarget, entry.run);
+      if (!existsSync(join(runDir, 'run.json'))) continue;
+      const stored = readStoredRun(runDir);
+      if (!stored.ok) return stored;
+      runModels.push({ at: `run ${entry.execution} ${entry.run}`, model: stored.value.model });
+    }
+    const value: ReferencePlan = {
+      scenario: scenarioTarget,
+      judgeVersion,
+      judge: spec.judge,
+      ceilingEur: Math.max(0, spec.ceiling_eur - spent.value),
+      usdToEur: spec.currency.usd_to_eur,
+      element: spec.element,
+      consent: workElementConsent(root, spec.element)?.consent ?? false,
+      runModels,
+      referenceDir: join(held, 'reference'),
+      of: {
+        reference_sha256: createHash('sha256')
+          .update(file.content ?? '')
+          .digest('hex'),
+        oracle_digest: scenario.heldOut?.digest?.oracle ?? scenario.hash,
+      },
+      run: {
+        label: `${scenarioTarget} reference`,
+        expected,
+        ambiguities,
+        file,
+        questions: [],
+        leakNames: names.value,
+      },
+    };
+    return ok(value);
+  };
+
+  return { plan, sample, reference };
 }

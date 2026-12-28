@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { judgeSchema, parseWith, readYamlFile } from '../core/index.js';
-import type { Result } from '../core/index.js';
+import type { Issue, Result } from '../core/index.js';
 
 /**
  * The calibration's sample (REQ-CLI-15, REQ-SCO-22, task-213): `calibration/<id>/<version>/<judge-version>/
@@ -15,15 +15,17 @@ export const RUN_PATH = /^[A-Za-z0-9][A-Za-z0-9._-]*(?:\/[A-Za-z0-9][A-Za-z0-9._
 
 export const sampleSchema = z.strictObject({
   judge: judgeSchema.omit({ version: true }),
-  runs: z
-    .array(
-      z.strictObject({
-        execution: z.string().regex(/^[0-9a-f]{12}\/[1-9]\d*$/, 'must be <campaign-id>/<n>'),
-        // A run's path under its scenario's runs, `<arm>/<model>/r<n>`, whose segments name a file: no `..`, no root.
-        run: z.string().regex(RUN_PATH, 'must be a run path such as baseline/model/r1'),
-      }),
-    )
-    .min(1),
+  // Empty until the runs exist: the reference specification is judged before them (T20, task-220)
+  runs: z.array(
+    z.strictObject({
+      // A campaign's execution or a dry run's: §4.8 takes the sample from a scenario's dry runs (task-220)
+      execution: z
+        .string()
+        .regex(/^(?:[0-9a-f]{12}|dry-runs)\/[1-9]\d*$/, 'must be <campaign-id>/<n> or dry-runs/<n>'),
+      // A run's path under its scenario's runs, `<arm>/<model>/r<n>`, whose segments name a file: no `..`, no root.
+      run: z.string().regex(RUN_PATH, 'must be a run path such as baseline/model/r1'),
+    }),
+  ),
   ceiling_eur: z.number().positive(),
   // The rate the judges' prices in USD are counted against the ceiling with, as a campaign pins its own
   currency: z.strictObject({ usd_to_eur: z.number().positive() }),
@@ -32,6 +34,12 @@ export const sampleSchema = z.strictObject({
 
 /** A sample as parsed. */
 export type Sample = z.infer<typeof sampleSchema>;
+
+/** Why a sample cannot be judged or calibrated when it lists no run (REQ-CLI-15, task-220). */
+export const NO_RUN: Issue = {
+  path: 'sample.yaml',
+  message: 'lists no run: add the runs to judge before the sample is judged or calibrated',
+};
 
 /** The sample of a judge version, read from its committed directory. */
 export function readSample(directory: string): Result<Sample> {

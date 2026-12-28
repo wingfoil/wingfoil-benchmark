@@ -1,14 +1,20 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { canonicalJson, JUDGE_VERSION, judgePinIssues } from '../core/index.js';
+import { canonicalJson, judgePinIssues } from '../core/index.js';
 import type { Issue } from '../core/index.js';
+import { NO_RUN } from '../scoring/index.js';
 
-import { holdoutIssue, judgeRuns, keepStopped, listDry, spendingIssues } from './judge-shared.js';
+import {
+  calibrationArguments,
+  holdoutIssue,
+  judgeRuns,
+  keepStopped,
+  listDry,
+  spendingIssues,
+} from './judge-shared.js';
 import type { JudgeClients, JudgedRun } from './judge-shared.js';
-import { variableValue } from './preflight.js';
-import { HOLDOUT_OPTION, HOLDOUT_VARIABLE } from './scenario.js';
-import { EXIT, report, SPENDING_FLAG, USAGE } from './shared.js';
+import { EXIT, report, USAGE } from './shared.js';
 import type { Io } from './shared.js';
 import type { JudgePorts } from './judge.js';
 
@@ -61,10 +67,10 @@ export interface SamplePlan {
 /** The judge clients of a sample: the same shape as `bench judge`'s. */
 export type SampleClients = JudgeClients;
 
-const SCENARIO_TARGET = /^([A-Za-z0-9]+)@(\d+\.\d+)$/;
-
 /** The guards that need the plan, before any call (REQ-CLI-15): the ratings' digest, the pin and the runs. */
 function guards(plan: SamplePlan): Issue[] {
+  // The runs come first: the ratings are of them, so without one there is nothing else to say
+  if (plan.runs.length === 0) return [NO_RUN];
   const issues: Issue[] = [];
   if (plan.ratings.recorded === undefined) {
     issues.push({
@@ -111,31 +117,12 @@ export async function sampleCommand(
   ports: Partial<Pick<JudgePorts, 'sample' | 'sampleClients'>>,
   root: string,
 ): Promise<number> {
-  const [scenario, judgeVersion, ...rest] = argv;
-  let holdout: string | undefined;
-  let allowSpending = false;
-  let dry = false;
-  // The version names a directory under the hold-out and the committed scenario: a path never fits it.
-  let bad =
-    scenario === undefined ||
-    !SCENARIO_TARGET.test(scenario) ||
-    judgeVersion === undefined ||
-    !JUDGE_VERSION.test(judgeVersion);
-  for (let index = 0; index < rest.length; index += 1) {
-    const argument = rest[index];
-    if (argument === SPENDING_FLAG && !allowSpending) allowSpending = true;
-    else if (argument === '--dry' && !dry) dry = true;
-    else if (argument === HOLDOUT_OPTION && holdout === undefined && rest[index + 1] !== undefined) {
-      holdout = rest[index + 1];
-      index += 1;
-    } else bad = true;
-  }
-  if (bad || scenario === undefined || judgeVersion === undefined) {
+  const args = calibrationArguments(argv);
+  if (args === undefined) {
     io.stderr(USAGE);
     return EXIT.usage;
   }
-  // The hold-out is the option's, or the variable's as for the other commands that read it (REQ-CLI-10)
-  holdout ??= variableValue(HOLDOUT_VARIABLE);
+  const { scenario, judgeVersion, holdout, allowSpending, dry } = args;
   if (holdout === undefined) return report([holdoutIssue('judge sample')], io);
   const unflagged = spendingIssues('judge sample', { allowSpending, dry });
   if (unflagged.length > 0) return report(unflagged, io);

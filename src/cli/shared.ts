@@ -81,6 +81,7 @@ export const USAGE =
   '       bench judge <campaign-id>/<n> [--holdout <path>] [--allow-spending] [--dry]\n' +
   '       bench judge calibrate <id>@<version> <judge-version> --holdout <path>\n' +
   '       bench judge sample <id>@<version> <judge-version> --holdout <path> [--allow-spending] [--dry]\n' +
+  '       bench judge reference <id>@<version> <judge-version> --holdout <path> [--allow-spending] [--dry]\n' +
   '       bench run show <run> [--full]\n' +
   '       bench run compare <run> <run>\n' +
   '       bench finding <campaign-id>/<n> --scenario <id>@<version> --metric <metric> --arms <arm>,… --as bug|decision-log\n' +

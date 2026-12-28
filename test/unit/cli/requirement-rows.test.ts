@@ -8,7 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -39,7 +39,7 @@ import {
   hxHoldout,
   hxRepository,
 } from '../../support/held-out-fixture.js';
-import { judgeFixture, rateSample } from '../../support/judge-fixture.js';
+import { ANSWER, judgeFixture, rateSample } from '../../support/judge-fixture.js';
 import { repoPath } from '../../support/paths.js';
 import { doubles } from '../../support/runner-doubles.js';
 import { CANCEL, EXECUTION, scoringDocker, storedRun } from '../../support/score-fixture.js';
@@ -92,7 +92,7 @@ function stubMachine(): void {
 const JUDGE_KEYS: readonly string[] = Object.values(JUDGE_KEY_VARIABLES);
 
 /**
- * `bench judge` or `bench judge sample` with priced models and the command's own clients (task-217). Both vendors are
+ * `bench judge`, `bench judge sample` or `bench judge reference` with priced models and the command's own clients (task-217). Both vendors are
  * in every panel, so the key the row blanks stops the command before any call.
  */
 async function judging(command: BenchCommand): Promise<Invocation> {
@@ -102,6 +102,16 @@ async function judging(command: BenchCommand): Promise<Invocation> {
   if (command === 'judge')
     return { root: fixture.repo.root, argv: ['judge', fixture.execution, '--allow-spending'], ports };
   rateSample(fixture.repo.root, fixture.judged.holdout);
+  if (command === 'judge reference') {
+    const reference = join(fixture.judged.holdout, 'reference', HX.id, '1.0', ANSWER);
+    mkdirSync(dirname(reference), { recursive: true });
+    writeFileSync(reference, 'The reference.\n');
+    return {
+      root: fixture.repo.root,
+      argv: ['judge', 'reference', `${HX.id}@1.0`, 'j1', '--allow-spending'],
+      ports,
+    };
+  }
   return {
     root: fixture.repo.root,
     argv: ['judge', 'sample', `${HX.id}@1.0`, 'j1', '--allow-spending'],
@@ -294,6 +304,11 @@ async function invocationOf(row: RequirementRow, command: BenchCommand): Promise
       return {
         root: tempDir('bench-rows-judge-'),
         argv: ['judge', 'calibrate', `${HX.id}@${HX.version}`, 'j1'],
+      };
+    if (command === 'judge reference')
+      return {
+        root: tempDir('bench-rows-judge-'),
+        argv: ['judge', 'reference', `${HX.id}@${HX.version}`, 'j1', '--allow-spending'],
       };
     if (command === 'judge sample')
       return {

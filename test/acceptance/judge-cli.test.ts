@@ -278,6 +278,23 @@ describe('scoring.feature, bench judge calibrate (REQ-CLI-15, REQ-SCO-22)', () =
     const ratings = JSON.stringify([{ run: 'run-0', item: 'R1', kind: 'requirement', yes: true }]);
     writeFileSync(join(held, 'ratings.json'), edit ? `${ratings} ` : ratings);
     writeFileSync(join(committed, 'ratings.sha256'), createHash('sha256').update(ratings).digest('hex'));
+    // The sample the ratings are of: calibrate refuses a version without one, or with no run in it (task-220)
+    writeFileSync(
+      join(committed, 'sample.yaml'),
+      [
+        'judge:',
+        '  panel:',
+        '    - { vendor: anthropic, model: judge-a }',
+        '    - { vendor: openai, model: judge-b }',
+        '  third: { vendor: anthropic, model: judge-c }',
+        'runs:',
+        '  - { execution: abcdef012345/1, run: r1 }',
+        'ceiling_eur: 5',
+        'currency: { usd_to_eur: 0.9 }',
+        'element: task-900-the-calibration',
+        '',
+      ].join('\n'),
+    );
     writeFileSync(
       join(held, 'judgments', 'run-0.json'),
       JSON.stringify({
@@ -302,7 +319,7 @@ describe('scoring.feature, bench judge calibrate (REQ-CLI-15, REQ-SCO-22)', () =
     expect(record.pairs).toBe(1);
     // One pair is below every threshold of the sample's size
     expect(record.result).toBe('failed');
-    expect(readdirSync(committed).sort()).toEqual(['ratings.sha256', 'result.json']);
+    expect(readdirSync(committed).sort()).toEqual(['ratings.sha256', 'result.json', 'sample.yaml']);
   });
 
   it('@F4.6 calibrate refuses ratings edited after the digest was recorded and writes nothing', async () => {
@@ -310,6 +327,6 @@ describe('scoring.feature, bench judge calibrate (REQ-CLI-15, REQ-SCO-22)', () =
     const code = await judgeCommand(['calibrate', 'S5@1.0', 'j1', '--holdout', holdout], f.io, f.ports, root);
     expect(code).toBe(1);
     expect(f.err.join('')).toContain('differs from the recorded SHA-256');
-    expect(readdirSync(committed)).toEqual(['ratings.sha256']);
+    expect(readdirSync(committed).sort()).toEqual(['ratings.sha256', 'sample.yaml']);
   });
 });
