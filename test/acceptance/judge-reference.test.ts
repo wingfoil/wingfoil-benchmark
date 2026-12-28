@@ -161,7 +161,7 @@ describe('scenarios.feature, a calibration takes dry runs (REQ-CLI-15, REQ-SCO-2
     expect(result.pairs).toBe(4);
   });
 
-  it('@F4.6 An execution that is neither a campaign’s nor a dry run’s is refused when the sample is read', async () => {
+  it("@F4.6 An execution that is neither a campaign's nor a dry run's is refused when the sample is read", async () => {
     const f = await calibration();
     for (const execution of ['dry-runs/0', 'dry-runs/7/runs', 'dry-run/7', '../dry-runs/7', 'dry-runs']) {
       f.sample([{ execution, run: 'baseline/fake-model/r1' }]);
@@ -171,7 +171,7 @@ describe('scenarios.feature, a calibration takes dry runs (REQ-CLI-15, REQ-SCO-2
     expect(readSample(f.committed).ok).toBe(true);
   });
 
-  it('@F4.6 @error A run made on another content of the hold-out is refused before any call, naming it', async () => {
+  it('@F4.6 A run made on another content of the hold-out is refused before any call, naming it', async () => {
     for (const part of ['inputs', 'oracle'] as const) {
       const f = await calibration({ runs: [DRY_RUN] });
       const stored = await dryRun(f);
@@ -196,7 +196,7 @@ describe('scenarios.feature, a calibration takes dry runs (REQ-CLI-15, REQ-SCO-2
     expect(await none.judge(none.execution, '--holdout', none.judged.holdout, '--dry')).toBe(1);
   });
 
-  it('@F4.6 @error A hold-out that no longer digests to the card’s is refused by the judge’s commands before any call', async () => {
+  it("@F4.6 A hold-out that no longer digests to the card's is refused by the judge's commands before any call", async () => {
     const f = await calibration({ runs: [DRY_RUN] });
     await dryRun(f);
     f.rate([]);
@@ -237,7 +237,7 @@ describe('scenarios.feature, bench judge reference (REQ-CLI-15, T20, task-220)',
     expect(ledger).not.toContain(SECRET_REASON);
   });
 
-  it('@F4.6 @error A requirement the panel finds not covered fails the command, naming ids and never a text or a reason', async () => {
+  it('@F4.6 A requirement the panel finds not covered fails the command, naming ids and never a text or a reason', async () => {
     const f = await calibration({ no: ['R2'] });
     expect(await f.run('reference', '--allow-spending')).toBe(1);
     expect(f.printed()).toContain('requirements 1 of 2 covered');
@@ -257,7 +257,7 @@ describe('scenarios.feature, bench judge reference (REQ-CLI-15, T20, task-220)',
     expect(f.out.join('')).toMatch(/not flagged: A1/);
   });
 
-  it('@F4.6 @error A requirement no judge settles is not covered', async () => {
+  it('@F4.6 A requirement no judge settles is not covered', async () => {
     const f = await calibration();
     (f.ports.judge as { sampleClients: JudgePorts['sampleClients'] }).sampleClients = () => {
       const failing = judge('judge-c');
@@ -273,7 +273,7 @@ describe('scenarios.feature, bench judge reference (REQ-CLI-15, T20, task-220)',
     expect(f.printed()).toMatch(/unsettled: R1/);
   });
 
-  it('@F4.6 @error The reference is refused before any call without its flag, its consent, its file or a judge apart from the runs’ models', async () => {
+  it("@F4.6 The reference is refused before any call without its flag, its consent, its file or a judge apart from the runs' models", async () => {
     const unflagged = await calibration();
     expect(await unflagged.run('reference')).toBe(1);
     expect(unflagged.err.join('')).toContain('--allow-spending');
@@ -307,7 +307,7 @@ describe('scenarios.feature, bench judge reference (REQ-CLI-15, T20, task-220)',
       expect(refused.requests()).toEqual([]);
   });
 
-  it('@F4.6 The dry option lists the reference’s calls and calls nothing', async () => {
+  it("@F4.6 The dry option lists the reference's calls and calls nothing", async () => {
     const f = await calibration();
     expect(await f.run('reference', '--dry'), f.err.join('')).toBe(0);
     expect(f.out.join('')).toMatch(/4 items, 4 with an input of [1-9]\d* characters.*up to 6 calls/);
@@ -367,7 +367,7 @@ describe('scenarios.feature, bench judge reference (REQ-CLI-15, T20, task-220)',
 });
 
 describe('scenarios.feature, a sample with no run yet (REQ-CLI-15, task-220)', () => {
-  it('@F4.6 @error A sample that lists no run serves the reference, and is refused by judge sample and judge calibrate', async () => {
+  it('@F4.6 A sample that lists no run serves the reference, and is refused by judge sample and judge calibrate', async () => {
     const f = await calibration();
     f.rate([]);
     mkdirSync(join(f.held, 'judgments'), { recursive: true });
