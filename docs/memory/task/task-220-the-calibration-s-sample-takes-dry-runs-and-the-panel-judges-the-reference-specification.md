@@ -134,3 +134,6 @@ failed before the code, and pass after it.
 **Review round 2 (independent, the fix's diff at c74ff1fc): approve**, with 5 nits, all taken: a test that `--dry` needs
 no client, two long comments, a test group's name, what to do about a judgment of a run no longer listed, and 1.84's
 wording on a judged run without ratings. `bash scripts/pre-review.sh main` was green at c74ff1fc.
+
+**CI (2026-12-28):** green at dcc0d33a, run 52282283706, both jobs (the full suites and docker), and
+`bash scripts/pre-review.sh main` green at the same commit. The commits after it touch only this file.
