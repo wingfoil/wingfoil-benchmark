@@ -53,10 +53,11 @@ built in the approver's session (dl-048's exception: it changes the runner itsel
   command run through npm whose arguments hold the words of a verb (a title such as "the workflow ends early"). The
   agent words it differently.
 - **The denies stop at the forms known today.** They match the text of a command. Quotes inside the verb or around the
-  script's name, two spaces between its words, and a script that builds the verb are not covered; the runner's audit
-  finds the first two after the run, when the verb has been executed.
+  script's name, two spaces between its words, and a script that builds the verb are not covered. The
+  runner's audit of a run's commands does not find them either: it reads no command of a Claude Code launch, the only
+  agent of this line (1.2.31 and 1.2.32). For these forms what is left is WingFoil's own check of the role.
 - **`memory submit` without `--` stays a gap.** The runner denies the verb to a step that may not submit, but not in
-  this form. It is found after the run, and waits for 1.2.33.
+  this form, and its audit does not see it, as above. It waits for a later runner version.
 - **Stopping the loop.** With `run.mjs --line trunk --stop`, never with a signal (Ctrl-C, `kill`, a closed terminal),
   until 1.2.33. Before a restart, check that no agent of an earlier run is alive.
 - **Later updates** still go through `governance-evolution` and one task.
