@@ -46,3 +46,20 @@ W23, before task-221. Built in the approver's session, since the loop stays off 
 
 Any paid call, the judges' prompt, items and thresholds, another transport for OpenAI's models, and the calibration
 (task-221). A later panel with an OpenAI judge is a new judge version, with a calibration of its own.
+
+## Execution notes
+
+**Build (2026-12-29).** Tests first (34d06197: the pin, the sample, the key, the aggregate, S5's page and the method page
+red), then the code.
+
+- **Criterion 1**: `judgePinIssues` (`src/core/campaign.ts`), which a campaign and a sample share, no longer asks for one
+  model of each vendor. The refusal of a model used twice, or by a run, is unchanged.
+- **Criterion 2**: no code was needed: the clients were already made for the pinned vendors only. A test holds it.
+- **Criterion 3**: `aggregate.json` records the vendors of the panel and of the third pass from the execution's own pin
+  (`src/results/aggregate.ts`), and S5's page names them per arm (`src/site/render.ts`). When only the third pass is of
+  another vendor, the page says that it read the disputed items alone. The method page (`site-content/method.md`) names
+  `j1`'s vendors.
+- **Criterion 4**: experiment design 1.24, features 1.11, requirements 1.85, traceability 1.25, the four acceptance files,
+  S5's page and the README.
+- **An assumption, not a measure**: that a judge's favour for its own vendor weighs alike on arms that run one model. The
+  experiment design says so.

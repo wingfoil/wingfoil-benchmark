@@ -1,7 +1,7 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.24
-**Date:** 2026-12-28
+**Version:** 1.25
+**Date:** 2026-12-29
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
 
@@ -107,7 +107,7 @@ design 1.2: no scenario scheduled), G-B (v0.4 from sequencer 1.2) and G-G (v1.0)
 | T2 category bias | no overall score; outcome-based governance | REQ-RES-03; REQ-SCO-05, 06 |
 | T3 more context, not harness | a docs control per harness, generated mechanically; each harness compared with its own; manual size recorded | REQ-RUN-11, 12; v0.2: REQ-FMT-14, REQ-SCO-14; v0.3: REQ-RUN-11 (1.50), the configured docs controls |
 | T4 prompt leakage or asymmetry | identical prompts; leak scan | REQ-FMT-08; runner.feature @F2.7 |
-| T5 training contamination | hold-out additions; purpose-written seeds (S2, S3, S8); v0.4 (experiment design 1.17): S5's interview, answers and expected list held out, the judges' two vendors the residual (T19) | REQ-SCO-09; scenario specs; v0.4: REQ-FMT-15, REQ-RUN-24, REQ-SCO-20, 22 (1.73) |
+| T5 training contamination | hold-out additions; purpose-written seeds (S2, S3, S8); v0.4 (experiment design 1.17): S5's interview, answers and expected list held out, the judges' vendors the residual (T19) | REQ-SCO-09; scenario specs; v0.4: REQ-FMT-15, REQ-RUN-24, REQ-SCO-20, 22 (1.73) |
 | T6 model non-determinism | repetitions; `n` on every value | REQ-FMT-07; REQ-SCO-07 |
 | T7 model or agent drift | model id and agent version pinned; baseline rerun per campaign | REQ-FMT-01 (baseline mandatory, 1.1); REQ-RUN-16 |
 | T8 small n | preliminary labels | REQ-RES-03 |
@@ -120,7 +120,7 @@ design 1.2: no scenario scheduled), G-B (v0.4 from sequencer 1.2) and G-G (v1.0)
 | T15 tool drift (v0.2) | every harness pinned, assessed at that version and its artifact published; the version beside every value; across campaigns only deltas | REQ-FMT-03, 11, 12; REQ-RES-03 (as amended in 1.26); REQ-SCO-13 |
 | T16 reviewer kinship (v0.3) | one reviewer, model and prompt for every arm; M-V values marked across models | REQ-RUN-21; REQ-RES-02 |
 | T17 stripping limits (v0.3) | every path the setup added, the reserved names and the run's history stripped from the reviewer's copy | REQ-RUN-21 |
-| T19 judge bias (v0.4; traceability 1.16) | two vendors, never the evaluated model; item-by-item binary verdicts; a stripped input; a third pass; a calibration gate; each judge's figures shown apart and marked | REQ-SCO-20, 21, 22; REQ-FMT-15; REQ-RES-13 (1.73) |
+| T19 judge bias (v0.4; traceability 1.16) | two vendors preferred, a panel of one declared (1.25), never the evaluated model; item-by-item binary verdicts; a stripped input; a third pass; a calibration gate; each judge's figures shown apart and marked | REQ-SCO-20, 21, 22; REQ-FMT-15; REQ-RES-13 (1.73) |
 | T20 invented-interview ambiguity (v0.4; traceability 1.16) | the hold-out; a second reader; a reference specification judged before a version is frozen; a new version for an item found wrong | REQ-FMT-15; REQ-RUN-24; REQ-SCO-22 (1.73); scenarios/S5.md |
 
 ## 4. Findings
@@ -345,3 +345,12 @@ Requirements 1.84. **REQ-CLI-15, REQ-SCO-20, REQ-SCO-22, REQ-FMT-04** (dry runs 
 judgment, `bench judge reference`, a sample with no run): `scenarios.feature`,
 `test/acceptance/judge-reference.test.ts`. **REQ-CLI-10** (the command's variables):
 `test/unit/cli/requirement-rows.test.ts`. Source: [task-220](../memory/task/task-220-the-calibration-s-sample-takes-dry-runs-and-the-panel-judges-the-reference-specification.md).
+
+## Amendment 1.25 (v0.4, W23 task-222, 2026-12-29)
+
+Requirements 1.85. **REQ-FMT-15** (a panel of one vendor): `campaign.feature`, `test/acceptance/judge-pin.test.ts`;
+`scenarios.feature`, `test/acceptance/judge-sample.test.ts`. **REQ-CLI-10** (one vendor's key alone):
+`scenarios.feature`, `test/acceptance/judge-clients.test.ts`. **REQ-RES-13** (the vendors recorded and shown):
+`scoring.feature`, `test/acceptance/s5-scoring.test.ts`; `results.feature`, `test/acceptance/results.test.ts`. **§3**:
+T5 and T19 reworded. Source:
+[task-222](../memory/task/task-222-a-judge-s-panel-may-hold-two-models-of-one-vendor-and-the-results-say-so.md).

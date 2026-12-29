@@ -350,9 +350,10 @@ npm run test:docker  # W1's to W3's runs, a dry run, bug-003's, W6's scoring, th
 
 ### The judges' keys
 
-`bench judge`, `bench judge sample` and `bench judge reference` ask two vendors' models for the judged figures
-(experiment design §4.8), over their APIs: each call is billed. Create one API key on each vendor's site, set a spending
-limit there, and save each key in a file of its own, outside every git checkout:
+`bench judge`, `bench judge sample` and `bench judge reference` ask the pinned models of one or two vendors, Anthropic
+and OpenAI, for the judged figures (experiment design §4.8), over their APIs: each call is billed. Create one API key
+on the site of each vendor the judges are of, set a spending limit there, and save each key in a file of its own,
+outside every git checkout:
 
 ```bash
 install -d -m 700 <private-dir>
@@ -363,7 +364,7 @@ install -d -m 700 <private-dir>
 ```
 
 The second command reads the key without showing it or leaving it in the shell's history; run it again with `openai`
-for the other key. Then name the two files:
+when a judge is OpenAI's. Then name the files, only those of the judges' vendors:
 
 ```bash
 export BENCH_JUDGE_ANTHROPIC_KEY_FILE=<private-dir>/anthropic BENCH_JUDGE_OPENAI_KEY_FILE=<private-dir>/openai
