@@ -81,3 +81,18 @@ before the wave's first launched task: the loop starts again on the new version.
 **Review of the draft (2026-12-29, an independent read-only agent at abfc04d1):** no blocker, 6 should-fix, 6 nits,
 all taken before the submit: git's `--am`, the limits of a rule that matches text, `memory submit` without `--`, "not
 denied" in place of "open", criterion 8's expected warning, and the signal defect, which 1.2.31 has too.
+
+### Build (2026-12-29, in the approver's session)
+
+- **AC1, AC2.** The approver ran `run.mjs --update` in the home with the patch and the digest: 00906436 on
+  `origin/main` (fe317560), 5 files under `scripts/runner/`, the same `git patch-id` as the patch; merged here as
+  e6948cfb. `node scripts/runner/manifest.mjs --check --digest sha256:e596a3cd…8f3c5b`: "ok: runner 1.2.32, the 19
+  common files match the manifest, 1 machine file(s) left out: scripts/setup/codex-apparmor.sh".
+- **AC3.** `node --test scripts/runner/runner.test.mjs`: 253 passed, 0 failed, 1 skipped.
+- **AC4 to AC6.** The red tests at 34356c24 (9 red cases, 42 green: `npx --no-install vitest run
+  test/unit/docs/runner-config.test.ts test/unit/docs/agent-permissions.test.ts`), green with the patch, the rules of
+  `config/runner.yaml` and D8. The test that no needed command is denied was green from the start, as criterion 5
+  says. A test of its own pins the eight verbs of the runner's `FORBIDDEN_WF`.
+- **AC9, so far.** `npx --no-install vitest run test/unit/docs`: 101 passed; Prettier and `npm run -s typecheck` clean.
+- **Not done yet.** AC7 (the live check, with the approver's consent), AC8 (`--check-config`, the approver's), the full
+  suites on the CI, the independent review, AC10.

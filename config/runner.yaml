@@ -98,6 +98,9 @@ roles:
 # What a launched agent may do: the runner's own list for its role, plus these. Since runner-1.2.31 a launch passes
 # --setting-sources user and reads nothing of .claude/settings.json, neither its allows nor its denials (dl-049,
 # task-216): a rule added there for the sessions may be needed here too (test/unit/docs/agent-permissions.test.ts).
+# Since runner-1.2.32 the runner denies by itself runner.local.yaml, `--no-index`, the edits under scripts/runner/ and
+# the approver's verbs in the forms of the CLI it knows. dl-049's rules on the first three stay below: they cost
+# nothing and hold if the runner's own list changes (dl-050, task-223).
 permissions:
   extra:
     - Bash(npm ci:*)
@@ -128,11 +131,21 @@ permissions:
     - Bash(git diff * --no-index*)
     - Bash(git grep --no-index*)
     - Bash(git grep * --no-index*)
-    - Bash(git commit --amend*)
+    # An amended commit wherever the option stands; git takes --am, --ame and --amen for it too (dl-050).
+    - Bash(git commit *--am*)
     - Bash(git rebase*)
     - Bash(npm run -s test:docker*)
     - Bash(npm run test:docker*)
     - Bash(nice -n 19 npx --no-install vitest run *docker*)
+    # The verbs the runner forbids, through npm run without the `--`, which its own rules miss; weighed again at 1.2.33.
+    - Bash(npm *run* wingfoil *memory approve*)
+    - Bash(npm *run* wingfoil *memory reject*)
+    - Bash(npm *run* wingfoil *memory amend*)
+    - Bash(npm *run* wingfoil *memory deprecate*)
+    - Bash(npm *run* wingfoil *workflow finalize*)
+    - Bash(npm *run* wingfoil *workflow start*)
+    - Bash(npm *run* wingfoil *workflow end*)
+    - Bash(npm *run* wingfoil *workflow rekey*)
   # Tools for one role only (runner-1.2.11, task-183, dl-041), added before the runner's denials: N-066 (a developer
   # step refused chmod +x) and N-069 (no WebFetch to re-read a source at its origin). The reviewer checks it there.
   extra_by_role:
@@ -148,7 +161,9 @@ permissions:
 # on_approver: wait (1.2.31, dl-049, task-216) it sleeps too on a notice that holds the whole line (origin, branch,
 # diverged, security, budget, lock, uncommitted, amend) and on a round that leaves only the approver's steps, and goes
 # on by itself once they are settled. It ends at max_hours, --max-steps, the stop file or a signal, when nothing is left
-# to do, and on a run that stops on the home or the configuration (exit 2 or 3); the approver starts it again.
+# to do, and on a run that stops on the home or the configuration (exit 2 or 3); the approver starts it again. Until
+# 1.2.33 stop it with `run.mjs --line trunk --stop`, never with a signal (Ctrl-C, kill, a closed terminal), which
+# frees the line's lock while the launched agent may live on (dl-050).
 loop:
   max_hours: 8
   stop_on: line
