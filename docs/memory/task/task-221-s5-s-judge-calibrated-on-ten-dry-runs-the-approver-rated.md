@@ -74,3 +74,15 @@ ceilings. The confirmation registers the task; it is not the consent to spend.
 gpt-6.3-astra. The approver cannot create an OpenAI key now and chose Anthropic's models only. The new models have the
 same list prices, so the estimate and the ceilings stay. The approver's amendment of this task is the consent for the
 new panel; no call was made under the first one.
+
+## Execution notes
+
+- **The reference, judged first (2026-12-29):** 14 of 14 requirements covered, 9 of 9 ambiguities flagged, no
+  disagreement, no third pass; 0.0857 EUR in 2 calls, against an upper bound of 4.5883 EUR printed before the calls.
+- **The ten dry runs (2026-12-29):** `dry-runs/267` to `276` with `campaigns/s5-calibration.dry-run.yaml`, one after
+  another; ten completed, none failed, 2.4465 EUR in all of the 5 EUR (0.0987 to 0.3771 EUR a run). Three runs asked
+  no question (270, 273, 274). They are repetitions of the same arms, so the ledger's lines leave out the
+  "superseded by" that `scripts/ledger-lines.mjs` writes for a dry run followed by one of the same arm.
+- **The approver's sheet:** one page in the hold-out, the ten specifications in a random order with no arm and no
+  verdict of a judge shown. No run is judged before `ratings.sha256` is committed: `bench judge sample` refuses, tried
+  with `--dry`.

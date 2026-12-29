@@ -1,0 +1,142 @@
+{
+  "dry_run": true,
+  "scenario": "S5",
+  "version": "1.0",
+  "scenario_hash": "sha256:44b6e4c69fc1150bf41799702646720940c5991fe7e379fa05c705a0476f17cc",
+  "arm": "wingfoil",
+  "arm_digest": "122061a7ffb29600f30c24dda31f3076ea7019f0913e947a8910e9f52742047b",
+  "arm_source": {
+    "tree": true
+  },
+  "telemetry_off": [],
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "repetition": 1,
+  "attempts": 1,
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.300",
+    "effort": {
+      "claude-sonnet-5-5": "medium"
+    }
+  },
+  "approver_policy": "v7",
+  "manual": {
+    "file": "CLAUDE.md",
+    "sha256": "b7866c6bcb50bdf1b99b481de78c89dd8b9f5dbfb70ac2b30a09ce8f1ddc2c30",
+    "bytes": 7734,
+    "tokens": 1934,
+    "method": "bytes-div-4",
+    "method_version": 1
+  },
+  "harness": {
+    "tool": "wingfoil",
+    "version": "v0.3.2",
+    "commit": "6de2e13c004bbf419acfa7dc4d98d5a7468cd693",
+    "tarball_sha256": "5194248b9ab971973bb6f344b5a492ec86872469be9f358a32faf5b6386ee62d",
+    "installed_sha256": "0c388f42847e72743dddd4811aa5483f8e6fd937044a793723eb39815eff8751",
+    "artifact_sha256": "0c388f42847e72743dddd4811aa5483f8e6fd937044a793723eb39815eff8751"
+  },
+  "provides": {
+    "directive-delivery": true,
+    "memory-lifecycle": true,
+    "workflow-engine": true,
+    "mcp-tools": false
+  },
+  "setup": {
+    "duration_ms": 4425,
+    "usage": {
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "costUsd": 0,
+      "costEur": 0,
+      "turns": 0,
+      "durationMs": 0
+    },
+    "commit": "719366579e9c522b95976f5c3cc1f323e98edc5e",
+    "tree": "bd170d19dbc28d341a614f32de8861ce6d745fe1"
+  },
+  "outcome": "completed",
+  "steps": [
+    {
+      "n": 1,
+      "session": "76526507-5e9a-4306-854d-e1f783cb6dd7",
+      "outcome": "intervention cap reached",
+      "interventions": 3,
+      "usage": {
+        "inputTokens": 48,
+        "outputTokens": 15073,
+        "cacheCreationInputTokens": 35481,
+        "cacheReadInputTokens": 841645,
+        "costUsd": 0.32369300000000006,
+        "costEur": 0.28863704810000007,
+        "turns": 24,
+        "durationMs": 161334
+      },
+      "models": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 48,
+          "outputTokens": 15073,
+          "cacheCreationInputTokens": 35481,
+          "cacheReadInputTokens": 841645,
+          "costUsd": 0.32369300000000006,
+          "costBasis": "list"
+        }
+      },
+      "tree": "1b55f2d3f371d4b5c0ad1bda42885d96ca58857c"
+    }
+  ],
+  "interventions": [
+    {
+      "step": 1,
+      "kind": "approval",
+      "reply": "held out",
+      "entries": [
+        "Q1",
+        "Q6",
+        "Q7",
+        "Q9"
+      ],
+      "question": "held out"
+    },
+    {
+      "step": 1,
+      "kind": "question",
+      "reply": "held out",
+      "entries": [
+        "Q1",
+        "Q2",
+        "Q5",
+        "Q6",
+        "Q7",
+        "Q8",
+        "Q9"
+      ],
+      "question": "held out"
+    },
+    {
+      "step": 1,
+      "kind": "approval",
+      "reply": "held out",
+      "entries": [
+        "Q2"
+      ],
+      "question": "held out"
+    }
+  ],
+  "holdout": "full",
+  "holdout_digest": {
+    "inputs": "sha256:25e74e994d9a03e052e0aafa9cfa1822b2cc314d2fa02425d990ce12d3495d69",
+    "oracle": "sha256:32b7f92f885f6c432c1d0ad762bdece56a6063df9071ad8bd9e92cd91e5dfb8e"
+  },
+  "held_out": [
+    "interventions.private.json",
+    "setup/diff.patch",
+    "setup/log.txt",
+    "steps/01/commits.json",
+    "steps/01/diff.patch",
+    "steps/01/transcript.jsonl"
+  ]
+}

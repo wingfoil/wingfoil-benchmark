@@ -1,0 +1,16 @@
+# The dry-run profile of the calibration of S5's judge j1 (task-221, criterion 2): ten dry runs of S5@1.0, three in the
+# baseline arm, three in baseline-docs and four in wingfoil, whose specifications the approver rates and the judges read.
+# The pins are S5's spike's (s5-spike.dry-run.yaml) with approver policy v7, which answers the questions sent with an
+# approval request (task-218). No review loop and no judge: a dry run is judged through the calibration's sample.
+# Spending: run_cost_eur is a cap, not a consent; the approver's consent is task-221's gate, 5 EUR for the ten (dl-022).
+harnesses:
+  wingfoil: { tool: wingfoil, version: v0.3.2 }
+agent:
+  name: claude-code
+  version: 2.1.300
+  effort: { claude-sonnet-5-5: medium }
+models: { default: claude-sonnet-5-5 }
+approver_policy: v7
+caps: { step_time_s: 1800, step_tokens: 10000000, run_cost_eur: 1 }
+currency: { usd_to_eur: 0.8917 } # the rate of v0.3's dry runs, so that costs compare
+arm_digests: { baseline: 964b1354526c, baseline-docs: 64e37c838830, wingfoil: 122061a7ffb2 }
