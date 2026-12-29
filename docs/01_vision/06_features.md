@@ -1,7 +1,7 @@
 # Features — WingFoil Benchmark
 
-**Version:** 1.10
-**Date:** 2026-12-23
+**Version:** 1.11
+**Date:** 2026-12-29
 **Status:** Approved
 **Traces to:** [05_journeys.md](05_journeys.md), [03_is-isnot.md](03_is-isnot.md); input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md)
 
@@ -62,7 +62,7 @@ decision in the experiment design.
 | F4.3 | **Cost metrics**: tokens, money, wall time, turns and interventions, per step and per run. | J2.5 | H | L | L |
 | F4.4 | **Setup / step split and break-even**: separates setup cost from step cost and computes the per-scenario break-even. | J5.3 | M | L | M |
 | F4.5 | **Determinism metric**: agreement between repeated runs of the same arm, and across agents when more than one is available (for example agreement on hidden tests, and structural similarity of the result). No harness in the input landscape measures this, so it is an original metric, and it needs an operational definition. | J2.6 | H | M | **H** |
-| F4.6 | **Blind rubric judge** (v0.4, W23, arrives with S5; proposal 2 of the external-benchmarks triage): two LLM judges from two vendors (Anthropic and OpenAI), never the evaluated model, each saying covered yes or no for every item of the scenario's expected list, item by item and not as a holistic score; the harness's files stripped from what they read so that they cannot tell the arms apart; a disagreement recorded and settled by a third pass whose rule is fixed before any run; used only after the approver's human-rated calibration sample clears a threshold fixed before the sample is rated (amended in 1.9). | J2.5 | M | M | **H** |
+| F4.6 | **Blind rubric judge** (v0.4, W23, arrives with S5; proposal 2 of the external-benchmarks triage): two LLM judges, preferably from two vendors (Anthropic and OpenAI) and declared when they are from one (amended in 1.11), never the evaluated model, each saying covered yes or no for every item of the scenario's expected list, item by item and not as a holistic score; the harness's files stripped from what they read so that they cannot tell the arms apart; a disagreement recorded and settled by a third pass whose rule is fixed before any run; used only after the approver's human-rated calibration sample clears a threshold fixed before the sample is rated (amended in 1.9). | J2.5 | M | M | **H** |
 | F4.8 | **Tool-neutral governance metrics**: governance is measured by outcomes that any harness can achieve, for example "is an illegal state transition prevented?" or "can who approved what, and why, be reconstructed from the repository?", and never by the presence of one tool's file or commit format. | J5.2, J6.1 | H | M | M |
 | F4.7 | **Continuity metrics**: maintainability as **next-change cost** (M-F2), the cost and success of the later steps of a scenario attributed to the code produced by the earlier ones; and **decision consistency** (M-F1), whether earlier decisions are respected or explicitly revised (extended in 1.2). | vision | H | L | M |
 | F4.9 | **Review loop per arm** (v0.3): the code an arm produced is reviewed by the same independent reviewer in every arm, with the same severities (blocker, should-fix, nit) and the same closing rule (a re-review of the fix's diff after a blocker or a should-fix; a nit-only round closes); measured per arm: rounds to a clean review, the share of later findings induced by fixes, and the review's cost. | J2.5 | M | M | H |
@@ -231,3 +231,9 @@ phase. The IDs below are the candidates from the brief.
     which defines them once: the seed, the step prompts and the answers file) and no longer lists them. Source:
     [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md)
     (experiment design 1.18, requirements 1.74).
+
+16. **Amendment 1.11 (v0.4, W23, 2026-12-29) — F4.6's vendors.** The panel may hold two models of one vendor, and the
+    results say so: no OpenAI key can be created now (the approver's choice of 2026-12-29). Two vendors stay preferred.
+    Source:
+    [task-222](../memory/task/task-222-a-judge-s-panel-may-hold-two-models-of-one-vendor-and-the-results-say-so.md)
+    (experiment design 1.24, requirements 1.85).

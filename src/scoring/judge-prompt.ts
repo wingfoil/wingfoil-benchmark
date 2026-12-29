@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import type { ItemInput, JudgeRequest, Verdict } from './judge.js';
 
 /**
- * What a judge is asked (REQ-SCO-20, §4.8, task-217; the approver's choice of 2026-12-26): the prompt, the same for the
- * two vendors and for the third pass, the answer's form, the effort and the output limit. They are constants of the
+ * What a judge is asked (REQ-SCO-20, §4.8, task-217; the approver's choice of 2026-12-26): the prompt, the same for
+ * every vendor and for the third pass, the answer's form, the effort and the output limit. They are constants of the
  * judge version: a change of any of them is a new version, with its own calibration (REQ-SCO-22).
  */
 

@@ -738,7 +738,8 @@ function passKHtml(model: SiteModel, scenario: ScenarioRow): string {
  * and whether its calibration stands, M-A1 and M-A2 with their counts and the unsettled items counted beside, M-A3, the
  * share of disputed items, and each judge's own figures apart with its count of `unanswered` items, the judge of the
  * run's vendor marked (T19). A judged value whose judge version has no passed calibration is `not calibrated`, a run with
- * no judgment `not judged`, never a result. Counts and ids only: no item's text, no reason, no verdict by item.
+ * no judgment `not judged`, never a result. The panel's vendors are named, and a panel of one vendor is said to be so
+ * (task-222). Counts and ids only: no item's text, no reason, no verdict by item.
  */
 function judgedHtml(model: SiteModel, scenario: ScenarioRow): string {
   const groups = scenario.groups.filter((group) => group.metrics.m_a !== undefined);
@@ -797,7 +798,7 @@ function judgedHtml(model: SiteModel, scenario: ScenarioRow): string {
   }
   const judged = groups.filter((group) => (group.metrics.m_a?.judges.length ?? 0) > 0);
   if (judged.length > 0) {
-    html += "<h3>Each judge apart (the judge of the run's vendor is marked)</h3>\n<ul>\n";
+    html += "<h3>Each judge apart (a judge of the run's vendor is marked)</h3>\n<ul>\n";
     for (const group of judged) {
       for (const judge of group.metrics.m_a?.judges ?? []) {
         const mark = judge.shares_vendor ? " (shares the run's vendor)" : '';
@@ -808,7 +809,24 @@ function judgedHtml(model: SiteModel, scenario: ScenarioRow): string {
     }
     html += '</ul>\n';
   }
+  const panels = groups.flatMap((group) => {
+    const panel = group.metrics.m_a?.panel;
+    return panel === undefined ? [] : [`<li>${armHtml(model, group.arm)}: ${e(panelText(panel))}</li>\n`];
+  });
+  if (panels.length > 0) html += `<h3>Whose models judged</h3>\n<ul>\n${panels.join('')}</ul>\n`;
   return html;
+}
+
+const VENDOR_NAMES: Readonly<Record<string, string>> = { anthropic: 'Anthropic', openai: 'OpenAI' };
+
+/** The vendors of a panel in words, and what one vendor alone leaves unguarded (T19, task-222). */
+function panelText(panel: { readonly vendors: readonly string[]; readonly third: string }): string {
+  const name = (vendor: string | undefined) => VENDOR_NAMES[vendor ?? ''] ?? String(vendor);
+  const [first, second] = panel.vendors;
+  const third = `third pass of ${name(panel.third)}`;
+  if (first !== second) return `one judge of ${name(first)} and one of ${name(second)}, ${third}`;
+  const except = panel.third === first ? '' : ', except on the disputed items';
+  return `two judges of ${name(first)}, ${third}: no judge of a vendor other than ${name(first)} read the output${except} (T19)`;
 }
 
 /**

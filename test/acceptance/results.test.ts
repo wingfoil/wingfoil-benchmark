@@ -1311,7 +1311,9 @@ describe("results.feature, S7's metrics on D's page (task-198, requirements 1.70
 
 describe("results.feature, S5's page and the judge's figures (task-213, requirements 1.80, REQ-RES-13)", () => {
   /** TD's groups given S5's figures as `bench score` aggregates them: the wingfoil arm calibrated, the others not. */
-  async function pageWith(over: { notJudged?: boolean } = {}): Promise<string> {
+  async function pageWith(
+    over: { notJudged?: boolean; panel?: { vendors: string[]; third: string } } = {},
+  ): Promise<string> {
     const { root, executionDir } = await siteExecution();
     const file = join(executionDir, 'aggregate.json');
     const aggregate = JSON.parse(readFileSync(file, 'utf8')) as {
@@ -1334,6 +1336,7 @@ describe("results.feature, S5's page and the judge's figures (task-213, requirem
               m_a2: share(2),
               m_a3: value([3]),
               disputed: value([{ passed: 1, total: 4 }]),
+              ...(over.panel === undefined ? {} : { panel: over.panel }),
               judges: [
                 {
                   model: 'judge-a',
@@ -1390,6 +1393,22 @@ describe("results.feature, S5's page and the judge's figures (task-213, requirem
     expect(page).not.toContain('judge-b (shares');
   });
 
+  it("@F6.5 @F4.6 S5's page names the panel's vendors, and says when no judge of another vendor read the output", async () => {
+    const alone = 'no judge of a vendor other than';
+    const one = await pageWith({ panel: { vendors: ['anthropic', 'anthropic'], third: 'anthropic' } });
+    expect(one).toMatch(/wingfoil[^<]*: two judges of Anthropic, third pass of Anthropic/);
+    expect(one).toContain(`${alone} Anthropic read the output (T19)`);
+    // A third model of another vendor reads the disputed items only
+    const third = await pageWith({ panel: { vendors: ['openai', 'openai'], third: 'anthropic' } });
+    expect(third).toMatch(/two judges of OpenAI, third pass of Anthropic/);
+    expect(third).toContain(`${alone} OpenAI read the output, except on the disputed items (T19)`);
+    const two = await pageWith({ panel: { vendors: ['anthropic', 'openai'], third: 'anthropic' } });
+    expect(two).toMatch(/one judge of Anthropic and one of OpenAI, third pass of Anthropic/);
+    expect(two).not.toContain(alone);
+    // An aggregate written before the panel was recorded names none
+    expect(await pageWith()).not.toContain('third pass of');
+  });
+
   it('@F6.5 @F4.6 A judged value whose judge version is not calibrated is shown as not calibrated, a run with no judgment as not judged', async () => {
     const page = await pageWith();
     expect(page).toContain('not calibrated');
@@ -1404,7 +1423,11 @@ describe("results.feature, S5's page and the judge's figures (task-213, requirem
     const method = readFileSync(repoPath('site-content/method.md'), 'utf8');
     expect(method).toContain('blind rubric judge');
     expect(method).toContain('third pass');
-    expect(method).toContain('one Anthropic and one OpenAI');
+    // The panel in use, and what one vendor leaves unguarded (T19)
+    const text = method.replace(/\s+/g, ' ');
+    expect(text).toContain('one Anthropic and one OpenAI');
+    expect(text).toContain('Judge version `j1` has three Anthropic models');
+    expect(text).toContain('no judge of a vendor other than Anthropic');
     expect(method).toContain('kappa');
   });
 

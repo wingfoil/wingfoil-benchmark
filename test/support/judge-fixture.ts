@@ -54,8 +54,11 @@ export const ANSWER = 'out/answer.md';
 export const ANSWER_TEXT = 'The scaled recipe keeps every ingredient, in whole grams.\n';
 export const QUESTION = 'Should servings be allowed to be zero? Please say.';
 /** A judge's panel and third pass, as a pin and a sample.yaml write them. */
-const panelOf = ([a, b, c]: readonly [string, string, string]) =>
-  `  panel:\n    - { vendor: anthropic, model: ${a} }\n    - { vendor: openai, model: ${b} }\n  third: { vendor: anthropic, model: ${c} }\n`;
+const panelOf = (
+  [a, b, c]: readonly [string, string, string],
+  [va, vb, vc]: readonly [string, string, string] = ['anthropic', 'openai', 'anthropic'],
+) =>
+  `  panel:\n    - { vendor: ${va}, model: ${a} }\n    - { vendor: ${vb}, model: ${b} }\n  third: { vendor: ${vc}, model: ${c} }\n`;
 const FAKE_MODELS = ['judge-a', 'judge-b', 'judge-c'] as const;
 export const PIN = `judge:\n  version: j1\n${panelOf(FAKE_MODELS)}`;
 
@@ -70,6 +73,8 @@ export interface JudgeFixtureOptions {
   readonly calibrated?: boolean;
   /** The panel's two models and the third pass's (task-217's priced ones); names no vendor has by default. */
   readonly models?: readonly [string, string, string];
+  /** Those models' vendors: one Anthropic, one OpenAI and an Anthropic third by default. */
+  readonly vendors?: readonly [string, string, string];
 }
 
 export async function judgeFixture(options: JudgeFixtureOptions = {}) {
@@ -96,7 +101,7 @@ export async function judgeFixture(options: JudgeFixtureOptions = {}) {
   const campaignFile = join(run.executionDir, 'campaign.yaml');
   writeFileSync(
     campaignFile,
-    `${readFileSync(repo.file, 'utf8')}${options.pin === false ? '' : `judge:\n  version: j1\n${panelOf(models)}`}`,
+    `${readFileSync(repo.file, 'utf8')}${options.pin === false ? '' : `judge:\n  version: j1\n${panelOf(models, options.vendors)}`}`,
   );
   // The question the answers file replied to, in the run's held-out files and its private copy (REQ-RUN-24, 1.80)
   writeFileSync(
@@ -120,7 +125,7 @@ export async function judgeFixture(options: JudgeFixtureOptions = {}) {
     );
     writeFileSync(
       join(where, 'sample.yaml'),
-      `judge:\n${panelOf(models)}runs:\n  - { execution: ${execution}, run: baseline/fake-model/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
+      `judge:\n${panelOf(models, options.vendors)}runs:\n  - { execution: ${execution}, run: baseline/fake-model/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
     );
   }
   const clients = {

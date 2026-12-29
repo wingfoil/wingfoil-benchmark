@@ -411,6 +411,22 @@ describe('scenarios.feature, the judges’ keys (REQ-NFR-01)', () => {
     expect(pending.err.join('')).not.toContain('BENCH_JUDGE');
   });
 
+  it("@F4.6 A panel of one vendor asks for that vendor's key alone", async () => {
+    const models = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-fable-5-2'] as const;
+    const f = await fixture({}, { models, vendors: ['anthropic', 'anthropic', 'anthropic'] });
+    vi.stubEnv(JUDGE_KEY_VARIABLES.openai, '');
+    expect(await f.judge('--allow-spending'), f.err.join('')).toBe(0);
+    expect(f.servers.anthropic.seen).toHaveLength(2);
+    expect(f.servers.openai.seen).toHaveLength(0);
+    const without = await fixture({}, { models, vendors: ['anthropic', 'anthropic', 'anthropic'] });
+    vi.stubEnv(JUDGE_KEY_VARIABLES.anthropic, '');
+    vi.stubEnv(JUDGE_KEY_VARIABLES.openai, '');
+    expect(await without.judge('--allow-spending')).toBe(1);
+    expect(without.err.join('')).toContain(JUDGE_KEY_VARIABLES.anthropic);
+    expect(without.err.join('')).not.toContain(JUDGE_KEY_VARIABLES.openai);
+    expect(without.seen()).toBe(0);
+  });
+
   it('@F4.6 A model with no price row is refused before a key is read', async () => {
     const f = await fixture({}, { models: ['claude-opus-5-6', 'gpt-unpriced', 'claude-sonnet-5-6'] });
     for (const variable of Object.values(JUDGE_KEY_VARIABLES)) vi.stubEnv(variable, '');

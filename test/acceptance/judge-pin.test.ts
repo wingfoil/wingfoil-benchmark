@@ -39,14 +39,26 @@ describe('campaign.feature, the campaign judge pin (REQ-FMT-15)', () => {
     expect(result.ok && result.value.spec.judge).toBeUndefined();
   });
 
-  it('@F4.6 A panel that is not one Anthropic and one OpenAI model is refused', () => {
-    const panel = [
-      { vendor: 'anthropic', model: 'judge-claude-1' },
-      { vendor: 'anthropic', model: 'judge-claude-2' },
-    ];
+  it('@F4.6 A panel of two models of one vendor is accepted', () => {
+    for (const vendor of ['anthropic', 'openai']) {
+      const panel = [
+        { vendor, model: 'judge-one-1' },
+        { vendor, model: 'judge-one-2' },
+      ];
+      const result = loadCampaign(writeRepo(withJudge({ ...JUDGE, panel })).file);
+      expect(result.ok ? [] : result.issues, vendor).toEqual([]);
+      expect(result.ok && result.value.spec.judge?.panel).toEqual(panel);
+    }
+  });
+
+  it('@F4.6 A panel of one vendor with the same model twice is refused', () => {
+    const panel = [JUDGE.panel[0], JUDGE.panel[0]];
     expect(issues(withJudge({ ...JUDGE, panel }))).toEqual([
-      'judge.panel: must hold one anthropic model and one openai model',
+      "judge.panel[1].model: is 'judge-claude-1', the model of judge.panel[0]: the three judges differ",
     ]);
+  });
+
+  it('@F4.6 A panel that is not two models of Anthropic or OpenAI is refused', () => {
     expect(issues(withJudge({ ...JUDGE, panel: [JUDGE.panel[0]] })).length).toBeGreaterThan(0);
     const other = [JUDGE.panel[0], { vendor: 'google', model: 'judge-other-1' }];
     expect(issues(withJudge({ ...JUDGE, panel: other })).length).toBeGreaterThan(0);

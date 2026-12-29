@@ -542,6 +542,13 @@ Feature: Scoring runs with defined, reproducible metrics
     When the maintainer scores the run
     Then its score holds the disputed count over all the items, beside the settled figures
 
+  # task-222 (requirements 1.85)
+  @F4.6
+  Scenario: The aggregate names the vendors of the panel its judgments were made with (REQ-RES-13)
+    Given a judged run and the judge its campaign pins, of one vendor or of two
+    When the execution is aggregated
+    Then the group's figures name the vendors of the two panel judges and of the third pass, and none when no run is judged
+
   @F4.6
   Scenario: The group's aggregate carries the settled and per-judge figures, the disputed share and the vendor kinship (REQ-RES-13)
     Given scored runs of a judged scenario and a campaign that pins a judge

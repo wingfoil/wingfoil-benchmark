@@ -1,7 +1,7 @@
 # Experiment Design (GQM) — WingFoil Benchmark
 
-**Version:** 1.23
-**Date:** 2026-12-26
+**Version:** 1.24
+**Date:** 2026-12-29
 **Status:** Approved
 **Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)); [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md) (1.17); [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md) (1.18: a run's hold-out inputs include the answers file); [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md) (1.19: task-207's follow-ups and what the judge reads); [task-215](../memory/task/task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order.md) (1.20: the scripted approver answers with every matching entry)
 
@@ -539,10 +539,18 @@ the held-out text never is.
 
 **F4.6's judge** (decision 3, proposal 2 of the external-benchmarks triage):
 
-- **The panel.** Two judges from two vendors, one **Anthropic** and one **OpenAI**, each a model id the campaign pins
-  (REQ-FMT-01). A judge's model id is never the model id of a run of the campaign: a campaign whose judge equals a
-  run's model is refused. Same-vendor kinship is not removed by that rule, since one of the two judges shares a vendor
-  with a Claude or a Codex run; T19 says what is reported about it.
+- **The panel.** Two judges, each a model id the campaign pins (REQ-FMT-01), of **Anthropic** or **OpenAI**. One of each
+  vendor is preferred; two models of one vendor are allowed (1.24), and the results then say that no judge of another
+  vendor read the output. A judge's model id is never the model id of a run of the campaign: a campaign whose judge
+  equals a run's model is refused. Same-vendor kinship is not removed by that rule: with one judge of each vendor, one
+  of the two shares it with a Claude or a Codex run, and with a panel of one vendor both do or neither does; T19 says
+  what is reported about it.
+- **What a panel of one vendor can be used for** (1.24). The arms of a campaign run the same model, so a judge's
+  favour for its own vendor's output is expected to weigh on them alike: this is an assumption, not a measure. The
+  figures compare arms that run the same model. They are not used to compare runs of different vendors' models, where
+  the favour would weigh on one side. The calibration's thresholds do not change. Judge version `j1` is to be
+  calibrated with Anthropic's models only, since no OpenAI key can be created now; a panel with an OpenAI judge is a
+  new version.
 - **The rubric is item by item.** Each judge gets the stripped output (below) and the oracle's items, and returns for
   every item `covered` or `not covered` (for an ambiguity, `flagged` or `not flagged`) with a reason of at most one
   sentence. There is no holistic score and no scale. A call that fails, or leaves an item without a verdict, is
@@ -626,13 +634,13 @@ the held-out text never is.
   so each calibration and each campaign waits for the approver's consent and ceiling (dl-022). The budget pressure
   F4.6 puts on repetitions (features, review notes) is answered by judging once per run, all items in a call, and by
   judging S5 only.
-- **How a judge is asked** (1.23). The prompt is one text for the two vendors and the third pass, with a fixed
+- **How a judge is asked** (1.23). The prompt is one text for every judge and the third pass, with a fixed
   reasoning effort and output limit: all are part of the judge version (REQ-SCO-20 as amended in 1.83). It tells a judge
   to go by meaning, to require every part of an item's evidence and to give the negative verdict when it cannot point
   to the place that meets it. The approver rates the calibration's sample by the same rule.
-- **Held-out text reaches the two vendors.** A judge reads the oracle's items, which are hold-out text, and the run's
-  output, which the agent's own vendor already holds. This is a cost of the approver's choice 3, accepted as T5's
-  residual; a judge's reasons stay in the run's private copy (REQ-RES-06).
+- **Held-out text reaches the judges' vendors.** A judge reads the oracle's items, which are hold-out text, and the
+  run's output, which the agent's own vendor already holds. This is a cost of the approver's choice 3, accepted as
+  T5's residual; a judge's reasons stay in the run's private copy (REQ-RES-06).
 
 **S5's hypotheses**, written before any run (T1), lettered here and numbered when the scenario is calibrated; the
 direction is fixed now and the margin at calibration, before the first campaign run:
@@ -675,7 +683,7 @@ quote with its location is in the task's notes; appendix text seen only as a sum
 | T2 | **Category bias:** WingFoil's unique features sit in category E | construct | E is one category among seven, with no overall score; M-E2 and M-E3 (deferred, 1.2) measure outcomes, not formats |
 | T3 | **More context, not harness** | internal | a docs control per harness, generated mechanically, each harness compared with its own (1.2); operating-manual size reported |
 | T4 | **Prompt leakage or asymmetry** | internal | identical prompts, a leak scan, and published operating manuals |
-| T5 | **Training contamination:** public seeds and specs may be known to the model | external | the hold-out repository; fictional domains (S4); conformance suites used as oracles, not as seeds; from 1.16, S4's and S7's seeds and step prompts too are held out and written for the benchmark, and what their runs record that would repeat them is not published (§4.1); from 1.17, S5's interview, answers file and expected list too, written for the benchmark and held out (§4.8), with the residual that the judges' two vendors read the expected items (T19) |
+| T5 | **Training contamination:** public seeds and specs may be known to the model | external | the hold-out repository; fictional domains (S4); conformance suites used as oracles, not as seeds; from 1.16, S4's and S7's seeds and step prompts too are held out and written for the benchmark, and what their runs record that would repeat them is not published (§4.1); from 1.17, S5's interview, answers file and expected list too, written for the benchmark and held out (§4.8), with the residual that the judges' vendors, one or two, read the expected items (T19) |
 | T6 | **Model non-determinism** | conclusion | repetitions where affordable; n shown on every number; preliminary labels |
 | T7 | **Model or agent drift over time** | conclusion | model id and agent version pinned; the baseline is rerun in every campaign; only deltas are compared across campaigns |
 | T8 | **Small n from the budget** | conclusion | preliminary labels; no claim of significance in v0.1 |
@@ -689,7 +697,7 @@ quote with its location is in the task's notes; appendix text seen only as a sum
 | T16 | **Reviewer kinship (1.13):** the review loop's reviewer may run the model that wrote the code it reviews, and judge it more leniently | construct | one reviewer for every arm, so within one model the bias is the same across arms; it differs by the run's model (a model slice, another agent, the weak-and-strong comparison), where M-V values are marked; another reviewer model a later choice |
 | T17 | **Stripping limits (1.13):** the reviewer's copy loses the harness's files, but the code may still carry its traces (a task id in a comment, a record's name) | internal | every path the setup added (even one a step changed: its template would show the tool), the reserved names and the run's history stripped; what else the agent wrote, its records included, stays in every arm alike, read as the arm's own output; the S5 judge reads only the one file `oracle.judged_file` names (§4.8), so what else the agent wrote never reaches it |
 | T18 | **Invented-domain and invented-legacy ambiguity (1.16):** S4's rules and S7's legacy behaviour are written for the benchmark; a gap or a contradiction in them fails a correct answer, or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to learn or look up; S4's and S7's seeds and hidden tests in the hold-out); a reference solution written by the scenario's author passes every hidden check before a version is frozen; a second reader checks the rules against the checks; an ambiguity found in calibration makes a new scenario version, never an edit of a frozen one |
-| T19 | **Judge bias (1.17):** the blind judge may favour output written by a model of its own vendor, a longer or more confident specification, or a style one arm's harness leaves; it may drift between versions; and held-out items go to two vendors | construct, internal | two vendors, never the evaluated model; binary item-by-item verdicts, so length and style earn no score; the harness's files, the transcript and the arm's name stripped, and one file read, the same for every arm (T17, §4.8); a disagreement settled by a third pass fixed before any run; each judge's agreement with the approver measured by item kind on a human-rated sample before any figure is used, a failing panel unused; the judge version and each judge's own verdicts recorded and shown per run, and each judge's M-A figures shown apart, the one of the run's own vendor marked as such (T16), since with one Anthropic and one OpenAI judge one of them shares it for a Claude or a Codex run; the third model and the judges pinned by the campaign |
+| T19 | **Judge bias (1.17):** the blind judge may favour output written by a model of its own vendor, a longer or more confident specification, or a style one arm's harness leaves; it may drift between versions; and held-out items go to the judges' vendors | construct, internal | two vendors preferred, never the evaluated model; a panel of one vendor (1.24) declared beside its figures, which then compare only arms that run the same model, and the approver's ratings its only outside check; binary item-by-item verdicts, so length and style earn no score; the harness's files, the transcript and the arm's name stripped, and one file read, the same for every arm (T17, §4.8); a disagreement settled by a third pass fixed before any run; each judge's agreement with the approver measured by item kind on a human-rated sample before any figure is used, a failing panel unused; the judge version and each judge's own verdicts recorded and shown per run, and each judge's M-A figures shown apart, the one of the run's own vendor marked as such (T16), since with one Anthropic and one OpenAI judge one of them shares it for a Claude or a Codex run; the third model and the judges pinned by the campaign |
 | T20 | **Invented-interview ambiguity (1.17):** S5's transcript, answers file and expected list are written by one author for the benchmark; an expected item the transcript does not support, a deliberate ambiguity that is not one, or an answer that settles a point it should leave open, fails a correct specification or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to look up; the transcript, answers and list in the hold-out); a second reader checks every expected item and ambiguity against the transcript; a reference specification written by the author is judged by the panel before a version is frozen and must cover every expected item; an item found wrong in calibration makes a new scenario version, never an edit of a frozen one |
 
 ---
@@ -988,3 +996,10 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     first paid calls, not by S5's spike, which closed on an estimate (task-210); §4.8 says how a judge is asked (one
     prompt, effort and output limit, constants of the judge version, the approver's choice of 2026-12-26). Source:
     [task-217](../memory/task/task-217-the-judge-s-real-clients-one-per-vendor-its-prompt-its-priced-usage-and-its-credentials.md) (requirements 1.83).
+
+28. **Amendment 1.24 (v0.4, W23, 2026-12-29).** §4.8, T5 and T19: a panel may hold two models of one vendor, which the
+    results declare; its figures do not compare runs of different vendors' models. No OpenAI key can be created now, and
+    the approver chose on 2026-12-29 to go on with Anthropic's models for the time being. This narrows the choice of
+    2026-12-22 (two vendors, entry 21), which stays the preferred one. Source:
+    [task-222](../memory/task/task-222-a-judge-s-panel-may-hold-two-models-of-one-vendor-and-the-results-say-so.md)
+    (requirements 1.85).

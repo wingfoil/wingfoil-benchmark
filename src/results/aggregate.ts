@@ -302,6 +302,12 @@ export interface MAShare {
   readonly unsettled: number;
 }
 
+/** Who made a judgment's three judges: what says whether a second vendor read the output (T19). */
+export interface JudgePanelVendors {
+  readonly vendors: readonly string[];
+  readonly third: string;
+}
+
 /**
  * S5's figures across a group (REQ-RES-13, task-213), from `score.json`'s `m_a`: M-A1 and M-A2 over the runs whose judged
  * values stand, M-A3 over every run, the share of disputed items, and each judge's own figures with the count of its
@@ -316,6 +322,8 @@ export interface MAAggregate {
   readonly m_a2?: MAShare;
   readonly m_a3: Value<number>;
   readonly disputed?: Value<Tally>;
+  /** The vendors of the two panel judges, sorted, and of the third pass, as the campaign pins them (task-222, T19). */
+  readonly panel?: JudgePanelVendors;
   readonly judges: readonly {
     readonly model: string;
     readonly shares_vendor: boolean;
@@ -803,6 +811,8 @@ interface ScoredRun {
   readonly loop?: StoredLoop;
   /** The vendor of each judge of its execution's pin, by model (REQ-FMT-15): what marks the judge of the run's vendor. */
   readonly judgeVendors?: ReadonlyMap<string, string>;
+  /** The vendors of its execution's pinned panel and third pass, when it pins a judge. */
+  readonly judgePanel?: JudgePanelVendors;
   /** The vendor of the agent its execution's campaign pins (`agent.name`), when it has one: the run's own vendor. */
   readonly agentVendor?: string;
 }
@@ -1082,7 +1092,7 @@ const AGENT_VENDORS: Readonly<Record<string, string>> = { 'claude-code': 'anthro
  * `campaign.yaml` pin, by model, and the vendor of the agent the same file pins, which is what the run records of
  * who made it. Empty when the file pins none.
  */
-function vendorsOf(executionDir: string): Pick<ScoredRun, 'judgeVendors' | 'agentVendor'> {
+function vendorsOf(executionDir: string): Pick<ScoredRun, 'judgeVendors' | 'judgePanel' | 'agentVendor'> {
   const file = readYamlFile(join(executionDir, 'campaign.yaml'));
   const pinned = file.ok ? (file.value as { judge?: unknown; agent?: { name?: unknown } } | null) : undefined;
   const pin = judgeSchema.safeParse(pinned?.judge);
@@ -1094,6 +1104,14 @@ function vendorsOf(executionDir: string): Pick<ScoredRun, 'judgeVendors' | 'agen
         ? [...pin.data.panel, pin.data.third].map((judge) => [judge.model, judge.vendor] as const)
         : [],
     ),
+    ...(pin.success
+      ? {
+          judgePanel: {
+            vendors: pin.data.panel.map((judge) => judge.vendor).sort(),
+            third: pin.data.third.vendor,
+          },
+        }
+      : {}),
     ...(agentVendor === undefined ? {} : { agentVendor }),
   };
 }
@@ -1549,6 +1567,7 @@ function judgedOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_a'> {
   const m_a1 = share('m_a1');
   const m_a2 = share('m_a2');
   const version = scored.find(({ m }) => m.judge_version !== undefined)?.m.judge_version;
+  const panel = withJudgment.find(({ run }) => run.judgePanel !== undefined)?.run.judgePanel;
   return {
     m_a: {
       ...(version === undefined ? {} : { judge_version: version }),
@@ -1561,6 +1580,7 @@ function judgedOf(runs: readonly ScoredRun[]): Pick<Group['metrics'], 'm_a'> {
         (a, b) => a - b,
       ),
       ...(disputed.length === 0 ? {} : { disputed: valueOf(disputed, byRatio) }),
+      ...(panel === undefined ? {} : { panel }),
       judges: models.map((judge) => {
         const own = withJudgment.flatMap(({ run, m }) => {
           const found = m.judges?.find((candidate) => candidate.model === judge);

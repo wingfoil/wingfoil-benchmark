@@ -272,6 +272,13 @@ Feature: Stored results, run detail, finding notes and the published site
     When the site is built
     Then each judge's M-A1 and M-A2 are shown apart with its count of unanswered items, and the Anthropic judge is marked as sharing the run's vendor
 
+  # task-222 (requirements 1.85, T19)
+  @F6.5 @F4.6
+  Scenario: S5's page names the panel's vendors, and says when no judge of another vendor read the output
+    Given the aggregate of a judged scenario whose two panel judges are of one vendor
+    When the site is built
+    Then the page names the vendors of the panel and of the third pass, and says that no judge of another vendor read the output
+
   @F6.5 @F4.6
   Scenario: A judged value whose judge version is not calibrated is shown as not calibrated, a run with no judgment as not judged
     Given an arm whose judge version has no passed calibration, and an arm whose runs have no judgment
@@ -282,7 +289,7 @@ Feature: Stored results, run detail, finding notes and the published site
   Scenario: The method page states the judge's panel, its blindness, its third-pass rule and the thresholds
     Given the method page
     When it is read
-    Then it states the blind rubric judge, its panel of one Anthropic and one OpenAI judge, the third pass and the thresholds of the calibration
+    Then it states the blind rubric judge, its panel and the vendors of the version in use, the third pass and the thresholds of the calibration
 
   @F6.5
   Scenario: The page of a scenario with no judged items shows no S5 figure

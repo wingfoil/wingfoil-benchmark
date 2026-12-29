@@ -334,6 +334,19 @@ Feature: Campaign definition, cost estimate and budget guard
     When the maintainer validates the campaign
     Then validation passes and the campaign's identity differs from that of the same campaign without a judge
 
+  # task-222 (requirements 1.85): the panel may be of one vendor
+  @F4.6
+  Scenario: A panel of two models of one vendor is accepted
+    Given a campaign whose judge panel holds two different models of Anthropic, or two of OpenAI
+    When the maintainer validates the campaign
+    Then validation passes
+
+  @F4.6 @error
+  Scenario: A panel of one vendor with the same model twice is refused
+    Given a campaign whose judge panel holds one model twice
+    When the maintainer validates the campaign
+    Then it is refused, naming both judges
+
   @F4.6
   Scenario: A campaign with no judge runs and its judged figures are not judged
     Given a campaign with no judge
@@ -341,8 +354,8 @@ Feature: Campaign definition, cost estimate and budget guard
     Then validation passes
 
   @F4.6 @error
-  Scenario: A panel that is not one Anthropic and one OpenAI model is refused
-    Given a campaign whose judge panel holds two Anthropic models, one model, or a vendor that is neither
+  Scenario: A panel that is not two models of Anthropic or OpenAI is refused
+    Given a campaign whose judge panel holds one model, or a model of a vendor that is neither
     When the maintainer validates the campaign
     Then it is refused, naming "judge.panel"
 

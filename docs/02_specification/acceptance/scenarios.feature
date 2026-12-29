@@ -457,11 +457,11 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     When the maintainer runs "bench judge sample" with "--allow-spending"
     Then it is refused naming the judge's model as the model of a run and no judge is called
 
-  @F4.6 @error
-  Scenario: A sample judge panel of one vendor is refused before any call
+  @F4.6
+  Scenario: A sample judge panel of one vendor is judged
     Given a calibration sample whose panel holds two models of one vendor
     When the maintainer runs "bench judge sample" with "--allow-spending"
-    Then it is refused naming "judge.panel" and no judge is called
+    Then the sample's runs are judged
 
   @F4.6 @error
   Scenario: A run already in the sample of another judge version is refused before any call
@@ -613,6 +613,13 @@ Feature: Scenario format, hygiene and the v0.1 scenario content
     Given a vendor that refuses the key, or a maintainer who interrupts a call
     When the maintainer runs "bench judge" with "--allow-spending"
     Then the run has no judgment, and what was spent is kept and written in the ledger
+
+  # task-222 (requirements 1.85): a panel of one vendor
+  @F4.6
+  Scenario: A panel of one vendor asks for that vendor's key alone
+    Given a campaign whose three judges are models of one vendor
+    When the maintainer runs "bench judge" with "--allow-spending" and that vendor's key file only
+    Then the run is judged, and with no key file only that vendor's variable is named
 
   @F4.6 @error
   Scenario: A judge's key is refused unless its file is private, and is found in nothing written

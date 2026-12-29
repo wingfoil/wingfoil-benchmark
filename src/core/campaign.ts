@@ -172,7 +172,7 @@ export const reviewLoopSchema = z
     }
   });
 
-/** The vendors a judge may be of (REQ-FMT-15): the panel holds one of each. */
+/** The vendors a judge may be of (REQ-FMT-15): a panel holds one of each, or two models of one (task-222). */
 export const JUDGE_VENDORS = ['anthropic', 'openai'] as const;
 
 const judgeModel = z.strictObject({ vendor: z.enum(JUDGE_VENDORS), model: modelId });
@@ -181,7 +181,7 @@ const judgeModel = z.strictObject({ vendor: z.enum(JUDGE_VENDORS), model: modelI
 export const JUDGE_VERSION = /^[a-z0-9][a-z0-9.-]*$/;
 
 /**
- * REQ-FMT-15 (F4.6): the blind rubric judge a campaign pins: its version, a panel of two models of two vendors, and
+ * REQ-FMT-15 (F4.6): the blind rubric judge a campaign pins: its version, a panel of two models, and
  * the third model that settles a difference. The ids' distinctness and their difference from the runs' models are
  * {@link campaignConsistency}'s.
  */
@@ -341,8 +341,8 @@ export function campaignConsistency(campaign: CampaignFile): Issue[] {
 }
 
 /**
- * REQ-FMT-15: the judge's panel holds one `anthropic` and one `openai` model, the three ids differ from each other and
- * from every run's model of the campaign (the default and the slices'); each refusal names the field and both ids.
+ * REQ-FMT-15: the judge's three model ids differ from each other and from every run's model of the campaign (the default
+ * and the slices'); each refusal names the field and both ids. The panel may be of one vendor (task-222).
  */
 function judgeIssues(campaign: CampaignFile): Issue[] {
   if (campaign.judge === undefined) return [];
@@ -361,19 +361,12 @@ function judgeIssues(campaign: CampaignFile): Issue[] {
  */
 export function judgePinIssues(
   judge: Readonly<{
-    panel: readonly [
-      { readonly vendor: string; readonly model: string },
-      { readonly vendor: string; readonly model: string },
-    ];
+    panel: readonly [{ readonly model: string }, { readonly model: string }];
     third: { readonly model: string };
   }>,
   runs: readonly { readonly at: string; readonly model: string }[],
 ): Issue[] {
   const issues: Issue[] = [];
-  const vendors = judge.panel.map((entry) => entry.vendor).sort();
-  if (vendors[0] !== 'anthropic' || vendors[1] !== 'openai') {
-    issues.push({ path: 'judge.panel', message: 'must hold one anthropic model and one openai model' });
-  }
   const judges = [
     { at: 'judge.panel[0]', model: judge.panel[0].model },
     { at: 'judge.panel[1]', model: judge.panel[1].model },

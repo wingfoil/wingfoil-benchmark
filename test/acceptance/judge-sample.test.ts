@@ -159,7 +159,7 @@ describe('scenarios.feature, bench judge sample (REQ-CLI-15)', () => {
     expect(f.calls()).toBe(0);
   });
 
-  it('@F4.6 A sample judge panel of one vendor is refused before any call', async () => {
+  it('@F4.6 A sample judge panel of one vendor is judged', async () => {
     const f = fixture({
       plan: {
         judge: {
@@ -171,9 +171,8 @@ describe('scenarios.feature, bench judge sample (REQ-CLI-15)', () => {
         },
       },
     });
-    expect(await f.sample('--allow-spending')).toBe(1);
-    expect(f.err.join('')).toContain('judge.panel');
-    expect(f.calls()).toBe(0);
+    expect(await f.sample('--allow-spending'), f.err.join('')).toBe(0);
+    expect(f.calls()).toBeGreaterThan(0);
   });
 
   it('@F4.6 A run already in the sample of another judge version is refused before any call', async () => {

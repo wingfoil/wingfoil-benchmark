@@ -230,6 +230,8 @@ const groupShape = z.object({
         m_a2: z.object({ share: tally, unsettled: z.number() }).optional(),
         m_a3: number,
         disputed: tally.optional(),
+        // Absent in an aggregate written before task-222
+        panel: z.object({ vendors: z.array(z.string()), third: z.string() }).optional(),
         judges: z.array(
           z.object({
             model: z.string(),
