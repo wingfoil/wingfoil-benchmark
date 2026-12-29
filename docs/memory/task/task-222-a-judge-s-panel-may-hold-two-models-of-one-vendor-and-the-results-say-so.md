@@ -73,3 +73,6 @@ are fixed:
 - **Nits**: the page and the method say "no judge of a vendor other than Anthropic", clear for a Codex run too; "a judge
   of the run's vendor", since both may be; pointers to 1.85 in three requirement rows; one paragraph re-wrapped.
 - **Left**: plan-006's W23 row says "two vendors". It records what was planned.
+
+**Review round 2 (independent, the fix's diff at 244c2f37): approve**, no new finding; the two mutations that had
+survived are caught. `bash scripts/pre-review.sh main` is green at 244c2f37. No paid call was made.
