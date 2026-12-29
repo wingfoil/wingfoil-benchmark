@@ -38,19 +38,23 @@ wave's first launched task: the loop starts again on the new version.
 4. **The version** (red first). `test/unit/docs/runner-config.test.ts` pins `scripts/runner/VERSION` at `1.2.32` and
    dl-050's digest. D8 of `docs/pack-deviations.md` names runner-1.2.32, its digest and what the runner now denies by
    itself. The wingfoil-runner arm's pins stay where they are.
-5. **The denies** (red first). The same test pins `permissions.deny` as dl-050 lists it.
-   `test/unit/docs/agent-permissions.test.ts` checks, on the arguments of a launched developer and reviewer, that:
+5. **The denies** (red first, but for the last point, a characterization). The same test pins `permissions.deny` as
+   dl-050 lists it. `test/unit/docs/agent-permissions.test.ts` checks, on the arguments of a launched developer and
+   reviewer, that:
    - each verb the runner forbids is denied through `npm run`, with `-s` or `--silent` or neither, with `--` and without;
-   - `git commit` is denied with `--amend` first and after another option;
-   - `memory submit`, `memory show`, `workflow status`, a plain `git commit -m` and `git stash pop` stay allowed.
+   - `git commit` is denied with `--amend` first and after another option, and with `--am`;
+   - no rule denies `memory submit`, `memory show`, `workflow status`, a plain `git commit -m` or `git stash pop` (the
+     runner's per-step denies of `memory submit` are added at the launch and are outside this test).
 6. **The user-level exceptions** (red first). The test's list of denials left to the approver's user settings is removed:
    every deny of `.claude/settings.json` is covered by the runner or by `permissions.deny`.
 7. **The denies in a real launch** (a live check, with the approver's consent for the launch). One Claude Code launch
    with the runner's arguments, in a throwaway repository whose `wingfoil` script only prints its arguments, is refused
-   `npm run wingfoil memory approve x` and `git commit -q --amend`, and is allowed `npm run wingfoil memory show x`. The
-   notes hold the outcome.
-8. **The configuration** (characterization, the approver's command). `run.mjs --check-config` answers ok, and lists no
-   deny of the project as uncovered, or the notes say why each one listed is covered.
+   `npm run wingfoil memory approve x` and `git commit -q --amend`, and is allowed `npm run wingfoil memory show x`. A
+   refusal counts when Claude Code records it as a permission denial, not when the model declines by itself. The approver
+   confirms that their user settings hold no rule for the two refused forms, or the forms are changed.
+8. **The configuration** (characterization, the approver's command). `run.mjs --check-config` answers ok. A warning on
+   denies of the project that do not reach a launch is expected: it reads neither the scripts of `package.json` nor a `*`
+   inside a rule (23 by the review's count). The proof of coverage is criterion 6; the notes hold the warning's count.
 9. **Checks.** Prettier, `npm run -s typecheck`, `scripts/checks/governance-valid.mjs`, the full suites green on the CI
    at the branch's final head, and an independent review (dl-020).
 10. **After the merge and the push** (observation, in the notes). No agent of an earlier run is alive; from the home,
@@ -64,7 +68,13 @@ wave's first launched task: the loop starts again on the new version.
   edits under `scripts/runner/`.
 - **The verbs' rules** are written out in `config/runner.yaml`, one per verb. The test reads the verbs from the runner's
   `FORBIDDEN_WF`, so a verb added by a later version turns it red.
-- **Comments.** The one above `permissions:` says which denies the runner now adds by itself and why dl-049's stay; D8
-  no longer says that three verbs are left to the approver's user settings.
+- **Comments.** In `config/runner.yaml`, the one above `permissions:` says which denies the runner now adds by itself and
+  why dl-049's stay, and the one above `loop:` says to stop it with `--stop`, not with a signal. D8 and the header of
+  `agent-permissions.test.ts` no longer say that three verbs are left to the approver's user settings. The titles and
+  comments of `runner-config.test.ts` that name 1.2.31 or dl-049 follow.
 
 ## Execution notes
+
+**Review of the draft (2026-12-29, an independent read-only agent at abfc04d1):** no blocker, 6 should-fix, 6 nits, all
+taken before the submit: git's `--am`, the limits of a rule that matches text, `memory submit` without `--`, "not denied"
+in place of "open", criterion 8's expected warning, and the signal defect, which 1.2.31 has too.

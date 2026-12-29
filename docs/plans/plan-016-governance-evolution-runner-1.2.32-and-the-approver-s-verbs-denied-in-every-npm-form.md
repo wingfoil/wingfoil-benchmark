@@ -21,32 +21,38 @@ after task-221 and before the loop starts again. The loop has been off since tas
 - a red amendment is launched even when the frontier step lacks its `state` evidence; before, it never was;
 - `--watch` goes on after a step closed by records written by hand, as this session writes them;
 - `memory amend`, `memory deprecate` and `workflow rekey` are refused to a launched agent as `approve` and `reject` are;
-- no launched role edits `scripts/runner/`, reads `runner.local.yaml` or uses `--no-index`, whatever the project says;
+- no launched role reads `runner.local.yaml` or uses `--no-index`, whatever the project says, nor edits
+  `scripts/runner/` unless `permissions.runner_files` is true;
 - a `*` inside a Bash rule of `permissions.deny` counts at any point, in the audit after a run too;
 - a check that runs longer than 30 seconds says so in the log; a decision already in the register is not asked again.
 
-A check with both `ci:` and `run:` now waits for the CI. No check here has a `run:`, so nothing changes.
+Three changes have no effect here: a check with both `ci:` and `run:` waits for the CI (no check has a `run:`); a
+`start` phase with `element.set_state` launches and submits (no workflow has one); npm scripts that run the runner are
+denied (`package.json` has none).
 
-**2. What stays open.** The denies of a launched developer and reviewer, computed with the runner's own
-`permissionArgs` on 1.2.31 and on 1.2.32:
+**2. What stays open.** Whether a rule of the launch denies a command to a developer and to a reviewer, computed from
+the runner's own `permissionArgs` on 1.2.31 and on 1.2.32, by matching the rules' text (not in a real Claude Code):
 
 | Command | 1.2.31 | 1.2.32 | 1.2.32 with dl-050's rules |
 | --- | --- | --- | --- |
-| `npx --no-install wingfoil memory amend x`, `workflow rekey x` | open | denied | denied |
-| `npm run -s wingfoil -- memory amend x`, `workflow rekey x` | open | denied | denied |
-| `npm run wingfoil memory approve x` (no `--`) | open | open | denied |
-| `npm run wingfoil memory amend x`, `workflow finalize x` (no `--`) | open | open | denied |
+| `npx --no-install wingfoil memory amend x`, `workflow rekey x` | not denied, on no allow list | denied | denied |
+| `npm run -s wingfoil -- memory amend x`, `workflow rekey x` | not denied | denied | denied |
+| `npm run wingfoil memory approve x` (no `--`) | not denied | not denied | denied |
+| `npm run wingfoil memory amend x`, `workflow finalize x` (no `--`) | not denied | not denied | denied |
 | `git commit --amend` | denied | denied | denied |
-| `git commit -q --amend` | open | open | denied |
-| `memory submit`, `memory show`, `workflow status`, `git commit -m x`, `git stash pop` | open | open | open |
+| `git commit -q --amend`, `git commit --am` (git takes a unique prefix) | not denied | not denied | denied |
+| `memory show`, `workflow status`, `git commit -m x` | not denied | not denied | not denied |
 
-"Open" is what `config/runner.yaml` and the runner leave to a launch; the approver's user settings, which a launch still
-reads, deny some of these forms on this machine. npm passes the arguments on without `--`. The runner's audit finds a
+`npm run` and `git commit` are on both roles' allow lists, so there "not denied" means open. The approver's user
+settings, which a launch still reads, may deny some of these forms on this machine. npm passes the arguments on without
+`--`. The runner's audit finds a
 forbidden verb only after the run, when it has already been executed. Its maintainers know the form without `--` and
-plan it for 1.2.33.
+plan it for 1.2.33. The same form escapes the runner's own per-step denies of `memory submit`: a step that may not submit
+is caught only by the audit. No rule of ours closes this, since a developer's step needs the verb.
 
-**3. A known defect of 1.2.32.** A Ctrl-C on the loop drops its lock while the launched agent may live on. The fix is
-planned for 1.2.33; until then the loop is stopped with `run.mjs --line trunk --stop`.
+**3. A known defect, in 1.2.31 as well.** A signal to the loop (Ctrl-C, a `kill`, probably a closed terminal) drops its
+lock while the launched agent may live on. The fix is planned for 1.2.33; until then the loop is stopped with `run.mjs
+--line trunk --stop`.
 
 **4. A probe on a disposable clone, 2026-12-29, at `fe317560`.**
 - `from-1.2.31-to-1.2.32.patch` applies cleanly: 5 files under `scripts/runner/`. There is no machine patch: the machine

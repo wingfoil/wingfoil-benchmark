@@ -18,7 +18,7 @@ default.
 [plan-016](../../plans/plan-016-governance-evolution-runner-1.2.32-and-the-approver-s-verbs-denied-in-every-npm-form.md)
 assesses the version for this line. It found two forms that the runner still leaves open to a launched agent: the
 approver's verbs through `npm run wingfoil <verb>` without `--`, and `git commit` with `--amend` after another option,
-which dl-049's review had left for the approver.
+which task-216's review had left for the approver.
 
 ## Options
 
@@ -35,8 +35,8 @@ built in the approver's session (dl-048's exception: it changes the runner itsel
 1. **The patch.** `from-1.2.31-to-1.2.32.patch` (file sha256
    `d787d292d9f73bb2063a208bfa498e6d5a9639a735c16ab63a5a889a52c831cc`), through the approver's `run.mjs --update`.
 2. **The digest.** `sha256:e596a3cd3275bc4620714d5862f2ec5718aff62d680ea6705b41a729118f3c5b`.
-3. **`git commit --amend` in any position.** `Bash(git commit *--amend*)` takes the place of
-   `Bash(git commit --amend*)` in `permissions.deny`.
+3. **`git commit --amend` in any position.** `Bash(git commit *--am*)` takes the place of `Bash(git commit --amend*)` in
+   `permissions.deny`. git takes `--am`, `--ame` and `--amen` for `--amend`.
 4. **The approver's verbs without `--`.** `permissions.deny` gains one rule per verb the runner forbids, in the form
    `Bash(npm *run* wingfoil *<verb>*)`: `memory approve`, `memory reject`, `memory amend`, `memory deprecate`,
    `workflow finalize`, `workflow start`, `workflow end`, `workflow rekey`. They are weighed again at 1.2.33.
@@ -49,10 +49,14 @@ built in the approver's session (dl-048's exception: it changes the runner itsel
 
 ## Consequences
 
-- **A commit message that contains `--amend` is refused** to a launched agent, as is a `wingfoil` command run through
-  npm whose arguments quote one of the verbs. The agent words it differently.
-- **The denies stop at the forms known today.** They match the text of a command: a script that builds the verb is not
-  seen (the runner's audit reads the commands after the run).
-- **Stopping the loop.** With `run.mjs --line trunk --stop`, never Ctrl-C, until 1.2.33. Before a restart, check that no
-  agent of an earlier run is alive.
+- **Some harmless commands are refused** to a launched agent: a commit message that contains `--am`, and a `wingfoil`
+  command run through npm whose arguments hold the words of a verb (a title such as "the workflow ends early"). The
+  agent words it differently.
+- **The denies stop at the forms known today.** They match the text of a command. Quotes inside the verb or around the
+  script's name, two spaces between its words, and a script that builds the verb are not covered; the runner's audit
+  finds the first two after the run, when the verb has been executed.
+- **`memory submit` without `--` stays a gap.** The runner denies the verb to a step that may not submit, but not in this
+  form. It is found after the run, and waits for 1.2.33.
+- **Stopping the loop.** With `run.mjs --line trunk --stop`, never with a signal (Ctrl-C, `kill`, a closed terminal), until
+  1.2.33. Before a restart, check that no agent of an earlier run is alive.
 - **Later updates** still go through `governance-evolution` and one task.
