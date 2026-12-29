@@ -131,7 +131,10 @@ type LaunchArgs = (access: {
   deny: string[];
 }) => string[];
 
-/** Whether a Bash rule of Claude Code matches a command: `<words>:*` a prefix, `*` a wildcard, else the exact text. */
+/**
+ * Whether a Bash rule of Claude Code matches a command: `<words>:*` a prefix, `*` a wildcard, else the exact text. A
+ * final ` *` that is the rule's only wildcard matches the words alone too, as `:*` does.
+ */
 function matchesBash(rule: string, command: string): boolean {
   const text = /^Bash\((.*)\)$/s.exec(rule)?.[1];
   if (text === undefined) return false;
@@ -139,6 +142,8 @@ function matchesBash(rule: string, command: string): boolean {
     const words = text.slice(0, -2);
     return command === words || command.startsWith(words.endsWith('/') ? words : `${words} `);
   }
+  if (text.endsWith(' *') && text.indexOf('*') === text.length - 1 && command === text.slice(0, -2))
+    return true;
   const pattern = text.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
   return new RegExp(`^${pattern}$`, 's').test(command);
 }
@@ -263,6 +268,8 @@ describe('what the settings deny a session is denied to a launched agent too (ta
   it('tells a rule that matches a command from one that does not', () => {
     expect(matchesBash('Bash(npm run:*)', 'npm run publish')).toBe(true);
     expect(matchesBash('Bash(npm run:*)', 'npm runner')).toBe(false);
+    expect(matchesBash('Bash(git push *)', 'git push')).toBe(true);
+    expect(matchesBash('Bash(git -C * push *)', 'git -C x push')).toBe(false);
     expect(matchesBash('Bash(git diff * --no-index*)', 'git diff --stat --no-index a b')).toBe(true);
     expect(matchesBash('Bash(git diff --no-index*)', 'git diff --stat')).toBe(false);
   });

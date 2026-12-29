@@ -218,10 +218,10 @@ describe('the runner launches only what spends nothing and the release does not 
   });
 
   it("denies a launched agent what the project's settings no longer deny it (task-216, task-223)", () => {
-    // Since runner-1.2.31 a launch runs Claude Code with --setting-sources user: .claude/settings.json no longer reaches the
-    // agent. agent-permissions.test.ts checks that each of its denials is covered; this pins the list itself. The
-    // runner adds some of dl-049's rules by itself since 1.2.32: dl-050 keeps them here. Its last eight rules deny the
-    // approver's verbs through npm run without the `--`, and git takes --am, --ame and --amen for --amend.
+    // Since runner-1.2.31 a launch runs Claude Code with --setting-sources user: .claude/settings.json no longer
+    // reaches the agent. agent-permissions.test.ts checks that each of its denials is covered; this pins the list
+    // itself. The runner adds some of dl-049's rules by itself since 1.2.32: dl-050 keeps them here. Its last eight
+    // rules deny the approver's verbs through npm run without the `--`. git takes --am, --ame and --amen for --amend.
     expect(config.permissions?.deny, 'permissions.deny').toEqual([
       'Edit(/scripts/runner/**)',
       'Write(/scripts/runner/**)',

@@ -96,3 +96,20 @@ denied" in place of "open", criterion 8's expected warning, and the signal defec
 - **AC9, so far.** `npx --no-install vitest run test/unit/docs`: 101 passed; Prettier and `npm run -s typecheck` clean.
 - **Not done yet.** AC7 (the live check, with the approver's consent), AC8 (`--check-config`, the approver's), the full
   suites on the CI, the independent review, AC10.
+
+### Review round 1 (2026-12-29, an independent read-only agent at 5978691a): accept, one should-fix outside the diff
+
+1. **should-fix, a premise of dl-050 and plan-016.** Both said that the runner's audit finds, after the run, the forms
+   the denies miss. For a Claude Code launch it finds none: `run.mjs` audits `parseOutput(launch.stdout).commands`,
+   which `lib.mjs` fills from Codex's and opencode's events only. Reproduced here: a synthetic `stream-json` output with
+   two Bash calls, a verb with two spaces and a `git push`, gives `commands: []`, while `forbiddenCommands` finds both
+   when handed them. The same in 1.2.31. The launch's denies are therefore the control on the command's text, and the
+   rules of this task weigh more. plan-016 is corrected on `main`; dl-050 is the approver's to amend. For the runner's
+   maintainers, with one request: an audit that reads Claude Code's calls must leave out those it refused, or a
+   harmless commit whose message holds `--am` halts the line.
+2. **nit, `matchesBash`**: a final ` *` that is a rule's only wildcard matches the bare command too, as Claude Code
+   documents. Done, with two assertions.
+3. **nit**, a comment over 120 columns in `runner-config.test.ts`. Done.
+
+The reviewer's mutations (a verb's rule dropped, the old `--amend*` rule back, an uncovered deny in the settings, a
+deny of `memory submit`, VERSION at 1.2.31, a verb taken out of `FORBIDDEN_WF`) all turn the tests red.
