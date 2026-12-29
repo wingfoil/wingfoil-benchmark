@@ -34,6 +34,7 @@ interface MAGroup {
   m_a2?: { share: { values: unknown[] }; unsettled: number };
   m_a3: { values: number[] };
   disputed: { values: unknown[] };
+  panel?: { vendors: string[]; third: string };
   judges: { model: string; shares_vendor: boolean; unanswered: number; m_a1: { values: unknown[] } }[];
 }
 
@@ -59,6 +60,8 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     model?: string;
     /** The agent the campaign pins (`agent.name`); none by default. */
     agent?: 'claude-code' | 'codex';
+    /** The vendor of the panel's second judge, judge-b: `openai` by default. */
+    second?: 'anthropic' | 'openai';
   }) {
     const judged = options.judged === false ? undefined : judgedHX();
     const holdout = judged?.holdout ?? hxHoldout();
@@ -88,13 +91,14 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
         `${readFileSync(campaignFile, 'utf8')}agent:\n  name: ${options.agent}\n  version: 1.0.0\n`,
       );
     }
+    const secondVendor = options.second ?? 'openai';
     // The campaign's pin, and the calibration of the judge version beside the scenario (REQ-SCO-22's gate in score)
     const calibration = options.calibration ?? 'passed';
     if (calibration !== 'no pin') {
       const campaignFile = join(root, 'results', EXECUTION, 'campaign.yaml');
       writeFileSync(
         campaignFile,
-        `${readFileSync(campaignFile, 'utf8')}judge:\n  version: j1\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\n`,
+        `${readFileSync(campaignFile, 'utf8')}judge:\n  version: j1\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: ${secondVendor}, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\n`,
       );
     }
     if (calibration === 'passed' || calibration === 'other models') {
@@ -112,7 +116,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       );
       writeFileSync(
         join(where, 'sample.yaml'),
-        `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: openai, model: judge-b }\n  third: { vendor: anthropic, model: ${third} }\nruns:\n  - { execution: abcdef012345/1, run: baseline/m/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
+        `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: ${secondVendor}, model: judge-b }\n  third: { vendor: anthropic, model: ${third} }\nruns:\n  - { execution: abcdef012345/1, run: baseline/m/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
       );
     }
     // A judgment of a run held out in full is read from the run's private copy only (REQ-RES-06, REQ-SCO-20)
@@ -293,6 +297,30 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       .map((name) => readFileSync(join(run.fixture.root, 'site', 'abcdef012345', '1', name), 'utf8'));
     expect(pages.some((page) => page.includes('M-A1'))).toBe(true);
     for (const page of pages) for (const text of texts) expect(page).not.toContain(text);
+  });
+
+  it('@F4.6 The aggregate names the vendors of the panel its judgments were made with (REQ-RES-13)', async () => {
+    const aggregated = async (options: Partial<Parameters<typeof scored>[0]>) => {
+      const run = await scored({
+        interventions: [],
+        model: 'claude-sonnet-5',
+        agent: 'claude-code',
+        ...options,
+      });
+      const { slices } = JSON.parse(
+        readFileSync(join(run.fixture.executionDir, 'aggregate.json'), 'utf8'),
+      ) as { slices: { metrics: { m_a?: MAGroup } }[] };
+      return slices[0]?.metrics.m_a;
+    };
+    const judgment = { ...judgmentOf(ALL_SETTLED), judges: [{ model: 'judge-a' }, { model: 'judge-b' }] };
+    const one = await aggregated({ judgment, second: 'anthropic' });
+    expect(one?.panel).toEqual({ vendors: ['anthropic', 'anthropic'], third: 'anthropic' });
+    // Each judge of the run's vendor is marked
+    expect(one?.judges.map((judge) => judge.shares_vendor)).toEqual([true, true]);
+    const two = await aggregated({ judgment });
+    expect(two?.panel).toEqual({ vendors: ['anthropic', 'openai'], third: 'anthropic' });
+    // With no judgment there is no panel to name
+    expect(await aggregated({})).not.toHaveProperty('panel');
   });
 
   it("@F4.6 The vendor of a run is its agent's, not a guess from its model id (REQ-RES-13)", async () => {
