@@ -2,7 +2,7 @@
 id: task-223-runner-1.2.32-for-line-trunk-the-patch-its-digest-and-the-denies-it-leaves-to-us-dl-050
 type: task
 title: "Runner-1.2.32 for line trunk: the patch, its digest and the denies it leaves to us (dl-050)"
-status: in-review
+status: approved
 release: v0.4
 wave: W24
 features: []
