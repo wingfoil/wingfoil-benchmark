@@ -37,8 +37,8 @@ W23, before task-221. Built in the approver's session, since the loop stays off 
    vendor, they say that no judge of another vendor checked the output (T19). The mark on a judge that shares the run's
    vendor stays, on each judge it applies to.
 4. Documents, by amendment: experiment design §4.8, T5 and T19 (two vendors are preferred, one is allowed and declared; a
-   one-vendor panel's figures are not used to compare runs of different vendors' models); requirements REQ-FMT-15,
-   REQ-SCO-20 and REQ-RES-13; F4.6 in the features; traceability; the two acceptance files; S5's page; the README.
+   one-vendor panel's figures are not used to compare runs of different vendors' models); requirements
+   REQ-FMT-15, REQ-SCO-20 and REQ-RES-13; F4.6 in the features; traceability; the two acceptance files; S5's page; the README.
 5. Checks: `scripts/pre-review.sh main`, the CI green before the review, an independent review (dl-020).
 
 ## Out of scope
