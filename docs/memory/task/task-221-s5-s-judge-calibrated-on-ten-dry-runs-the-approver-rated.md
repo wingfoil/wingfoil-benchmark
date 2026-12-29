@@ -164,3 +164,9 @@ fresh read-only agent then read all the fixes: no blocker, one should-fix, three
 1's paragraph said that the pass does not rest on the correction of the votes. It does, and the paragraph now says so,
 with the two conditions the first votes would have failed. The nits: those conditions named, the script's command
 beside its figures, and whose verdicts the M-A2 ranges are.
+
+**The last fix, read by another fresh agent (`95f26a9b..b833f992`): approve**, no finding. `bash scripts/pre-review.sh
+main` is green at b833f992.
+
+**CI (2026-12-29):** green at b833f992, run 52561773917, both jobs (the full suites and docker). The commits after it
+touch only this file.
