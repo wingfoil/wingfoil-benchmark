@@ -86,3 +86,13 @@ new panel; no call was made under the first one.
 - **The approver's sheet:** one page in the hold-out, the ten specifications in a random order with no arm and no
   verdict of a judge shown. No run is judged before `ratings.sha256` is committed: `bench judge sample` refuses, tried
   with `--dry`.
+- **The first sheet left out some messages (2026-12-29).** It showed the interventions of kind `question` only, while a
+  judge also reads the approval requests that put questions (`questionsOf`, `src/cli/judge-readers.ts`). Four
+  specifications (`dry-runs/269`, 272, 275 and 276) were rated without them. Found before any rating was frozen and
+  before any judge read a run. A second sheet showed those four with every message and the approver looked at their 36
+  ambiguity votes again: 14 changed, all from no to yes. Both sets of votes are in the hold-out.
+- **Three more dry runs (2026-12-29, the approver in chat).** The votes were 216 yes and 14 no, one no short of the 15
+  criterion 3 asks. Three runs were added, one an arm so that no arm is chosen by its votes: `dry-runs/277`
+  (`baseline`), 278 (`baseline-docs`) and 279 (`wingfoil`), same profile, all completed, 0.7029 EUR; 3.1493 EUR in all
+  of the 5 EUR. The 230 votes stay as they are; the approver rates the three on a sheet of their own. The sample is
+  now 13 runs.

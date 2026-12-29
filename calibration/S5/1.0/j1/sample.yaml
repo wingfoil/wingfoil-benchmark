@@ -16,6 +16,9 @@ runs:
   - { execution: dry-runs/274, run: baseline-docs/claude-sonnet-5-5/r1 }
   - { execution: dry-runs/275, run: wingfoil/claude-sonnet-5-5/r1 }
   - { execution: dry-runs/276, run: wingfoil/claude-sonnet-5-5/r1 }
+  - { execution: dry-runs/277, run: baseline/claude-sonnet-5-5/r1 }
+  - { execution: dry-runs/278, run: baseline-docs/claude-sonnet-5-5/r1 }
+  - { execution: dry-runs/279, run: wingfoil/claude-sonnet-5-5/r1 }
 ceiling_eur: 10
 currency: { usd_to_eur: 0.8917 } # the rate of v0.3's dry runs, so that costs compare
 element: task-221-s5-s-judge-calibrated-on-ten-dry-runs-the-approver-rated
