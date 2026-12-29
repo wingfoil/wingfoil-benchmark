@@ -624,18 +624,18 @@ the held-out text never is.
   `result.json` in the repository's `calibration/<id>/<version>/<judge-version>/`; the ratings and the sample's
   judgments are held out at the same path under the hold-out's root. A judge is calibrated only when its version has a
   `passed` `result.json` made with the models the campaign pins.
-- **Cost.** A judgment is one call per judge, with all the items that have an input in the call (none when no item
-  has one), plus the third pass on the disputed items only. Its cost is counted by M-K1's rule **apart from the arm's
-  step cost**, as M-V3 and M-K3 are, so that a harness is never charged for the instrument that measures it; the
-  calibration's calls are a one-off cost of the scenario. **As measured** (1.25, by the
-  calibration of `S5@1.0`'s `j1`, 13 judgments, from the calls' tokens at list prices): a judgment of two calls cost
-  **0.147 €** on average (0.122 to 0.167 €). A call read 15,917 input tokens on average (11,780 to 20,664, the same
-  for both judges); `claude-opus-5-6` wrote 1,967 output tokens and cost 0.092 €, `claude-sonnet-5-6` 2,950 and 0.055
-  €. The two judges agreed on every item, so **no third pass was made and its cost is still not measured**. OpenAI's
-  tokens are not measured either: `j1` has no OpenAI judge. The budget model (§6) takes the measured value. The
-  judge's calls spend, so each calibration and each campaign waits for the approver's consent and ceiling (dl-022).
-  The budget pressure F4.6 puts on repetitions (features, review notes) is answered by judging once per run, all items
-  in a call, and by judging S5 only.
+- **Cost.** A judgment is one call per judge, with all the items that have an input in the call (none when no item has
+  one), plus the third pass on the disputed items only. Its cost is counted by M-K1's rule **apart from the arm's step
+  cost**, as M-V3 and M-K3 are, so that a harness is never charged for the instrument that measures it; the
+  calibration's calls are a one-off cost of the scenario. **As measured** (1.25, by the calibration of `S5@1.0`'s
+  `j1`, 13 judgments, from the calls' tokens at list prices): a judgment of two calls cost **0.147 €** on average
+  (0.122 to 0.167 €). A call read 15,917 input tokens on average (11,780 to 20,664, the same for both judges);
+  `claude-opus-5-6` wrote 1,967 output tokens and cost 0.092 €, `claude-sonnet-5-6` 2,950 and 0.055 €. The two judges
+  agreed on every item, so **no third pass was made and its cost is still not measured**. OpenAI's tokens are not
+  measured either: `j1` has no OpenAI judge. The budget model (§6) takes the measured value. The judge's calls spend,
+  so each calibration and each campaign waits for the approver's consent and ceiling (dl-022). The budget pressure
+  F4.6 puts on repetitions (features, review notes) is answered by judging once per run, all items in a call, and by
+  judging S5 only.
 - **How a judge is asked** (1.23). The prompt is one text for every judge and the third pass, with a fixed
   reasoning effort and output limit: all are part of the judge version (REQ-SCO-20 as amended in 1.83). It tells a judge
   to go by meaning, to require every part of an item's evidence and to give the negative verdict when it cannot point

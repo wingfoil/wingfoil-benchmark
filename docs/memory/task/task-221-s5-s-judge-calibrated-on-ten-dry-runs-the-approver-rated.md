@@ -145,3 +145,10 @@ It recomputed the figures from the stored records and found them right. All eigh
   criterion 3's, and both ceilings are unchanged and held.
 - **The other corrections:** features 1.12 names the calibration, not the spike, as the source of the judge's cost;
   the profile's comment counts 13 runs; the design says the cost is tokens at list prices.
+
+### Review round 2 (2026-12-29, the same agent on `e8922326..7622149f`): one should-fix, two nits
+
+Round 1's eight points are resolved. The should-fix: the figures above and amendment 1.25's averages had no script
+beside them. They come from `python3 -I <hold-out>/calibration/S5/1.0/j1/sheet/figures.py`, which reads the votes, the
+ratings and the judgments and prints ids and figures only; its output equals what is written here and in 1.25. The two
+nits (long comment lines, uneven wrapping) are fixed.
