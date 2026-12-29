@@ -76,3 +76,6 @@ are fixed:
 
 **Review round 2 (independent, the fix's diff at 244c2f37): approve**, no new finding; the two mutations that had
 survived are caught. `bash scripts/pre-review.sh main` is green at 244c2f37. No paid call was made.
+
+**CI (2026-12-29):** green at eee697b4, run 52484863698, both jobs (the full suites and docker). The commits after it
+touch only this file.
