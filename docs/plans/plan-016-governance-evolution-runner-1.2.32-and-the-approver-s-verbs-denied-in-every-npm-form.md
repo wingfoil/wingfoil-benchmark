@@ -45,9 +45,10 @@ the runner's own `permissionArgs` on 1.2.31 and on 1.2.32, by matching the rules
 
 `npm run` and `git commit` are on both roles' allow lists, so there "not denied" means open. The approver's user
 settings, which a launch still reads, may deny some of these forms on this machine. npm passes the arguments on
-without `--`. The runner's audit finds a forbidden verb only after the run, when it has already been executed. Its
+without `--`. The runner's audit after a run does not find a forbidden verb of a Claude Code launch: it reads the
+commands of Codex and opencode only (corrected on 2026-12-29, from task-223's review). Its
 maintainers know the form without `--` and plan it for 1.2.33. The same form escapes the runner's own per-step denies
-of `memory submit`: a step that may not submit is caught only by the audit. No rule of ours closes this, since a
+of `memory submit`: a step that may not submit is not caught. No rule of ours closes this, since a
 developer's step needs the verb.
 
 **3. A known defect, in 1.2.31 as well.** A signal to the loop (Ctrl-C, a `kill`, probably a closed terminal) drops its
