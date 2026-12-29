@@ -44,11 +44,11 @@ the runner's own `permissionArgs` on 1.2.31 and on 1.2.32, by matching the rules
 | `memory show`, `workflow status`, `git commit -m x` | not denied | not denied | not denied |
 
 `npm run` and `git commit` are on both roles' allow lists, so there "not denied" means open. The approver's user
-settings, which a launch still reads, may deny some of these forms on this machine. npm passes the arguments on without
-`--`. The runner's audit finds a
-forbidden verb only after the run, when it has already been executed. Its maintainers know the form without `--` and
-plan it for 1.2.33. The same form escapes the runner's own per-step denies of `memory submit`: a step that may not submit
-is caught only by the audit. No rule of ours closes this, since a developer's step needs the verb.
+settings, which a launch still reads, may deny some of these forms on this machine. npm passes the arguments on
+without `--`. The runner's audit finds a forbidden verb only after the run, when it has already been executed. Its
+maintainers know the form without `--` and plan it for 1.2.33. The same form escapes the runner's own per-step denies
+of `memory submit`: a step that may not submit is caught only by the audit. No rule of ours closes this, since a
+developer's step needs the verb.
 
 **3. A known defect, in 1.2.31 as well.** A signal to the loop (Ctrl-C, a `kill`, probably a closed terminal) drops its
 lock while the launched agent may live on. The fix is planned for 1.2.33; until then the loop is stopped with `run.mjs

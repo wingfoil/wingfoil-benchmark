@@ -55,8 +55,8 @@ built in the approver's session (dl-048's exception: it changes the runner itsel
 - **The denies stop at the forms known today.** They match the text of a command. Quotes inside the verb or around the
   script's name, two spaces between its words, and a script that builds the verb are not covered; the runner's audit
   finds the first two after the run, when the verb has been executed.
-- **`memory submit` without `--` stays a gap.** The runner denies the verb to a step that may not submit, but not in this
-  form. It is found after the run, and waits for 1.2.33.
-- **Stopping the loop.** With `run.mjs --line trunk --stop`, never with a signal (Ctrl-C, `kill`, a closed terminal), until
-  1.2.33. Before a restart, check that no agent of an earlier run is alive.
+- **`memory submit` without `--` stays a gap.** The runner denies the verb to a step that may not submit, but not in
+  this form. It is found after the run, and waits for 1.2.33.
+- **Stopping the loop.** With `run.mjs --line trunk --stop`, never with a signal (Ctrl-C, `kill`, a closed terminal),
+  until 1.2.33. Before a restart, check that no agent of an earlier run is alive.
 - **Later updates** still go through `governance-evolution` and one task.
