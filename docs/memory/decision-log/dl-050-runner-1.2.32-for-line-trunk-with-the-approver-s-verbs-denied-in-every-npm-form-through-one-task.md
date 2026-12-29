@@ -55,7 +55,10 @@ built in the approver's session (dl-048's exception: it changes the runner itsel
 - **The denies stop at the forms known today.** They match the text of a command. Quotes inside the verb or around the
   script's name, two spaces between its words, and a script that builds the verb are not covered. The
   runner's audit of a run's commands does not find them either: it reads no command of a Claude Code launch, the only
-  agent of this line (1.2.31 and 1.2.32). For these forms what is left is WingFoil's own check of the role.
+  agent of this line (1.2.31 and 1.2.32). For these forms what is left is WingFoil's own check of the approver role,
+  which reads the git identity. In 0.3.2 it covers `memory approve`, `reject` and `amend`, `workflow rekey`, and
+  `workflow finalize` on a phase with an approval. It does not cover `memory deprecate`, `workflow start`, `workflow
+  end` or any other `finalize`: only the history and the run's journal show those.
 - **`memory submit` without `--` stays a gap.** The runner denies the verb to a step that may not submit, but not in
   this form, and its audit does not see it, as above. It waits for a later runner version.
 - **Stopping the loop.** With `run.mjs --line trunk --stop`, never with a signal (Ctrl-C, `kill`, a closed terminal),
