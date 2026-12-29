@@ -108,7 +108,8 @@ test('permissionArgs lists what a role may run, and never publishing or the appr
   assert.ok(!lib.permissionArgs({ command: 'claude', role: 'tester', cli, sources: ['src/'] }).includes('Edit(/src/**)'));
   // Anchored at the worktree root (1.2.7): a nested test/src/ is not covered, whatever the spelling.
   const spelled = lib.runnerDenies({ role: 'qa', cli, sources: ['server', './server/', '/server'], readDeny: ['dist/'] });
-  assert.deepEqual(spelled.filter((r) => /^(Edit|Write|Read)\(/.test(r)), ['Edit(/server/**)', 'Write(/server/**)', 'Edit(/server/**)', 'Write(/server/**)', 'Edit(/server/**)', 'Write(/server/**)', 'Read(/dist/**)']);
+  const always = [...lib.COMMON_DENIES, ...lib.RUNNER_FILE_DENIES]; // every launch's (1.2.32)
+  assert.deepEqual(spelled.filter((r) => /^(Edit|Write|Read)\(/.test(r) && !always.includes(r)), ['Edit(/server/**)', 'Write(/server/**)', 'Edit(/server/**)', 'Write(/server/**)', 'Edit(/server/**)', 'Write(/server/**)', 'Read(/dist/**)']);
   assert.ok(!spelled.some((r) => /\((?!\/)[^)]*server/.test(r)), 'no rule that matches at any depth');
   assert.deepEqual(lib.settings({}).sourcesReadOnly, ['reviewer', 'qa']);
 });
@@ -2218,7 +2219,7 @@ test('1.2.8: source denies reach the line checkout and each --add-dir by absolut
   for (const rule of ['Edit(/server/**)', 'Write(/server/**)', 'Edit(//w/line/server/**)', 'Write(//w/line/server/**)', 'Edit(//w/extra/server/**)', 'Read(/dist/**)', 'Read(//w/line/dist/**)', 'Read(//w/extra/dist/**)']) assert.ok(denies.includes(rule), rule);
   assert.equal(denies.filter((d) => d === 'Edit(//w/line/server/**)').length, 1, 'one rule per root');
   assert.ok(!denies.some((d) => d.includes('relative/skipped')));
-  assert.ok(!lib.runnerDenies({ role: 'developer', cli, sources: ['server'], roots: ['/w/line'] }).some((d) => d.startsWith('Edit(')));
+  assert.ok(!lib.runnerDenies({ role: 'developer', cli, sources: ['server'], roots: ['/w/line'] }).some((d) => d.startsWith('Edit(') && !lib.RUNNER_FILE_DENIES.includes(d)));
   const args = lib.permissionArgs({ command: 'claude', role: 'reviewer', cli, sources: ['server'], roots: ['/w/line'] });
   assert.ok(args.includes('Edit(//w/line/server/**)'));
   assert.deepEqual(lib.addedDirs(['-p', 'x', '--add-dir', '/w/line', '--add-dir=/w/two', '--add-dir']), ['/w/line', '/w/two']);
@@ -2788,7 +2789,7 @@ test('1.2.17: the agent name in the trailer, and directives named only when the 
   assert.equal(lib.directiveRef(new Set(), 'x'), '');
   // memory amend: refused by the CLI in an agent session, so not offered.
   const tools = lib.permissionArgs({ command: 'claude', role: 'developer', cli: ['npx', 'wingfoil'] });
-  assert.ok(!tools.some((t) => /memory amend/.test(t)));
+  assert.ok(!tools.slice(0, tools.indexOf('--disallowedTools')).some((t) => /memory amend/.test(t)));
   const run = readFileSync(new URL('run.mjs', import.meta.url), 'utf8');
   assert.match(run, /coAuthor: ctx\.set\.coAuthor === 'agent' \? agent : null/);
   assert.equal(lib.settings({}).coAuthor, 'self');
@@ -3466,16 +3467,18 @@ test('1.2.23: an agent whose login failed halts the line on the first error, wit
 
 test('1.2.23: the prompt of a step names the stash an interrupted run left in its worktree', () => {
   const list = 'stash@{0}\tOn task-7: wingfoil-runner interrupted 2026-12-11T10:00:00.000Z\nstash@{1}\tOn task-7: my own\nstash@{2}\tOn task-7: wingfoil-runner interrupted 2026-12-10T09:00:00.000Z\n';
-  const stashes = lib.interruptedStashes(list);
+  const stashes = lib.interruptedStashes(list, 'task-7');
+  assert.deepEqual(lib.interruptedStashes(list, 'task-70'), [], 'another task\'s stash (1.2.32)');
+  assert.deepEqual(lib.interruptedStashes(list, 'task'), []);
   assert.deepEqual(stashes, [{ ref: 'stash@{0}', at: '2026-12-11T10:00:00.000Z' }, { ref: 'stash@{2}', at: '2026-12-10T09:00:00.000Z' }]);
-  assert.deepEqual(lib.interruptedStashes(''), []);
+  assert.deepEqual(lib.interruptedStashes('', 'task-7'), []);
   const note = lib.interruptedNote(stashes);
   assert.match(note, /git stash show -p stash@\{0\}/);
   assert.match(note, /git stash pop stash@\{0\}/);
   assert.match(note, /if not, leave the stash as it is/);
   assert.equal(lib.interruptedNote([]), '');
   const run = readFileSync(new URL('scripts/runner/run.mjs', root), 'utf8');
-  assert.match(run, /interrupted: worktree\.path === line\.checkout \? \[\] : lib\.interruptedStashes\(sh\('git', \['-C', worktree\.path, 'stash', 'list', '--format=%gd%x09%s'\]\)\.stdout\)/);
+  assert.match(run, /interrupted: worktree\.path === line\.checkout \? \[\] : lib\.interruptedStashes\(sh\('git', \['-C', worktree\.path, 'stash', 'list', '--format=%gd%x09%s'\]\)\.stdout, worktree\.branch\)/);
   const lib2 = readFileSync(new URL('scripts/runner/lib.mjs', root), 'utf8');
   assert.match(lib2, /interruptedNote\(interrupted\),/);
 });
@@ -4091,7 +4094,7 @@ test('1.2.27: a check waits on the project\'s CI for the commit the step reads',
   assert.deepEqual(lib.ciSettingsProblems({ workflows: [], timeout_minutes: 0, other: 1 }, 'x.ci'), ['x.ci.other is not a key the runner reads', 'x.ci.workflows must be a list of workflow names', 'x.ci.timeout_minutes must be a positive number']);
   assert.deepEqual(lib.ciSettingsProblems(true, 'x.ci'), []);
   assert.equal(lib.checkBindingKind({ ci: true }), 'ci');
-  assert.equal(lib.checkBindingKind({ run: ['x'], ci: true }), 'run');
+  assert.equal(lib.checkBindingKind({ run: ['x'], ci: true }), 'ci', 'ci before run (1.2.32)');
   // The verdicts.
   const sha = 'a'.repeat(40);
   const run = (name, status, conclusion, extra = {}) => ({ id: extra.id ?? 1, name, head_sha: sha, status, conclusion, run_attempt: extra.attempt ?? 1, html_url: `https://github.com/acme/kanban/actions/runs/${extra.id ?? 1}` });
@@ -4161,7 +4164,7 @@ test('1.2.28: memory submit only for a step whose actions hold it, denied otherw
   assert.match(lib.exitLine({ ...writer, evidence: { missing: ['state'] } }, element, 'in-review'), /post:post-1 must reach in-review, but no action of this phase moves it: do not run memory submit/);
   const text = readFileSync(new URL('./run.mjs', import.meta.url), 'utf8');
   assert.match(text, /\.\.\.policy\.denies,/);
-  assert.match(text, /const strayed = scripted \? \[\] : lib\.straySubmits\(out\.commands, policy, \{ element, scripts: cliScripts, existed \}\);/);
+  assert.match(text, /const strayed = scripted \? \[\] : lib\.straySubmits\(out\.commands, policy, \{ element, scripts: cliScripts, existed, typeOf: \(id\) => fileOf\(id\)\?\.type \?\? null \}\);/);
   assert.match(text, /key: `halt-\$\{line\.name\}-submit-/);
 });
 
@@ -4220,7 +4223,7 @@ test('1.2.28: a loop stopped by its stop file settles the line first: complete r
   assert.match(run, /const SETTLE = process\.argv\.includes\('--settle'\);/);
   assert.match(run, /if \(!SETTLE\) \{\n {4}startDue\(ctx, week\);\n {4}startRequest\(ctx\);\n {2}\}/, 'no weekly run, no request');
   // The settle point: after the complete runs are ended and the ruled gates closed, before the halts and any launch.
-  const ended = run.indexOf("wingfoil(line.checkout, ['workflow', 'end', id], lineEnv)");
+  const ended = run.indexOf("runnerCli(ctx, line.checkout, ['workflow', 'end', id], lineEnv)");
   const settle = run.indexOf('if (SETTLE) { waitLine(ctx, ');
   const halts = run.indexOf("const halts = lib.openNoticeKeys(noticesText(ctx), `halt-${line.name}-`);");
   const closed = run.indexOf("'the approver ruled the gate'");
@@ -4271,7 +4274,7 @@ test('1.2.29: a start phase whose element.set_state is a plain submit keeps memo
   assert.deepEqual(lib.handRecordsProblems({ launch_after: ['start'] }), []);
   assert.ok(lib.handRecordsProblems({ launch_after: 'start' }).some((p) => /launch_after/.test(p)));
   const text = readFileSync(new URL('./run.mjs', import.meta.url), 'utf8');
-  assert.match(text, /const policy = lib\.submitPolicy\(\{ step, element, memoryYaml, approval: approvalOf, handSet, cli: CLI, scripts: cliScripts, sync: syncIds \}\);/);
+  assert.match(text, /const policy = lib\.submitPolicy\(\{ step, element, memoryYaml, approval: approvalOf, handSet, cli: CLI, scripts: cliScripts, sync: syncIds, types: lib\.submitTypes\(ctx\.set\.submits, step\) \}\);/);
   assert.match(text, /if \(lib\.unreachableState\(step, \{ submits: policy\.own, handSet \}\)\) \{\n\s+notice\(ctx, \{ key: `state-\$\{line\.name\}-/);
   assert.ok(text.indexOf('const policy = lib.submitPolicy(') < text.indexOf('const exit = lib.exitLine('), 'the policy before the prompt');
   assert.ok(text.indexOf('const policy = lib.submitPolicy(') < text.indexOf('const worktree = worktreeFor(ctx, element);'), 'held before a worktree is made');
@@ -4313,8 +4316,8 @@ test('1.2.29: a reviewer submits what its sync_state names, a step its own eleme
   assert.ok(lib.permissionArgs({ command: 'claude', role: 'developer', cli, scripts }).includes('Bash(npm run mem -- reject:*)'));
   assert.deepEqual(lib.forbiddenCommands(['npm run -s wf -- memory approve task-1', 'npm run -s wf -- memory add x'], scripts), ['npm run -s wf -- memory approve task-1']);
   const text = readFileSync(new URL('./run.mjs', import.meta.url), 'utf8');
-  assert.match(text, /const strayed = scripted \? \[\] : lib\.straySubmits\(out\.commands, policy, \{ element, scripts: cliScripts, existed \}\);/, 'every CLI, Claude Code included');
-  assert.match(text, /lib\.forbiddenCommands\(out\.commands, cliScripts\)/);
+  assert.match(text, /const strayed = scripted \? \[\] : lib\.straySubmits\(out\.commands, policy, \{ element, scripts: cliScripts, existed, typeOf: \(id\) => fileOf\(id\)\?\.type \?\? null \}\);/, 'every CLI, Claude Code included');
+  assert.match(text, /lib\.forbiddenCommands\(out\.commands, cliScripts, runnerScripts\)/);
   assert.match(text, /reason: `\$\{step\.key\} ran memory submit \$\{strayed\.map\(/, 'the notice names the element submitted');
   // (2): the review's syncs after the runner's submit, on accept.
   assert.match(text, /writeHandRecords\(ctx, step, element, \{ sync: !lib\.runnerSubmits\(step\), vars:/);
@@ -4333,7 +4336,7 @@ test('1.2.29: checks stopped by a limit or a signal blame the machine; ci_push; 
   assert.ok(lib.limitProblems({ limits: { environment_retries: -1 } }).some((p) => /environment_retries/.test(p)));
   assert.ok(lib.limitProblems({ limits: { check_timeout_minutes: 0 } }).some((p) => /check_timeout_minutes/.test(p)));
   const text = readFileSync(new URL('./run.mjs', import.meta.url), 'utf8');
-  assert.match(text, /const run = sh\(argv\[0\], argv\.slice\(1\), \{ cwd, env, timeout: lib\.checkTimeoutMinutes\(ctx\.config\.limits\) \* 60000 \}\);/, 'a bound check has a limit');
+  assert.match(text, /const timeoutMs = lib\.checkTimeoutMinutes\(ctx\.config\.limits\) \* 60000;\n\s+const run = DRY \? sh\(argv\[0\], argv\.slice\(1\), \{ cwd, env, timeout: timeoutMs \}\) : runWatched\(/, 'a bound check has a limit');
   assert.match(text, /if \(!environment \|\| attempt >= retry\.tries\) break;/);
   // (7) _ in a branch name, read from the record's notes.
   assert.deepEqual(lib.askedMergeInNotes('reject:_merge_first:_git_merge_--no-ff_feature_v1'), ['feature_v1', 'feature']);
@@ -4515,7 +4518,8 @@ test('1.2.31: the loop waits on the approver\'s steps, on line notices, and a st
   assert.match(run, /if \(lib\.stallMoved\(\{ text: stall\.text, taskHead, lineHead \}\)\) closeNotices/);
 });
 
-test('1.2.31: the --watch loop as a user service a reboot starts again, installed disabled', () => {
+const WATCH_FILES = ['./systemd/runner-watch@.service', './install-schedule.sh'].every((f) => existsSync(new URL(f, import.meta.url)));
+test('1.2.31: the --watch loop as a user service a reboot starts again, installed disabled', { skip: WATCH_FILES ? false : 'this project leaves out the machine files' }, () => {
   const unit = readFileSync(new URL('./systemd/runner-watch@.service', import.meta.url), 'utf8');
   assert.match(unit, /^ExecStart=@NODE@ @REPO@\/scripts\/runner\/run\.mjs --line %i --watch$/m);
   assert.match(unit, /^Restart=on-abnormal$/m, 'an end the loop chose is not restarted');
@@ -4669,4 +4673,141 @@ test('1.2.31: the agent\'s WingFoil CLI commits get the attribution pair (co_aut
     assert.match(g('log', '-1', '--format=%B', 'HEAD~1'), /WingFoil-Verb: memory add\nCo-Authored-By: Codex <c@x>\nAI-Model: m/);
     assert.doesNotMatch(g('log', '-1', '--format=%B', 'HEAD'), /Co-Authored-By/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('1.2.32: a red amendment is launched whatever state the frontier step still misses, and keeps its notes', () => {
+  const step = { key: 'dev-loop.refactor@task:task-1', phase: 'refactor', role: 'developer', actions: lib.cutActions(['element.set_state(in-review)']), scope: { element: { type: 'task', id: 'task-1' } }, evidence: { kinds: ['state'], missing: ['state', 'record'] } };
+  assert.equal(lib.unreachableState({ ...step, actions: [] }), true, 'the step on its own');
+  const amend = lib.amendmentStep(step);
+  assert.deepEqual(amend.evidence.missing, ['record']);
+  assert.equal(lib.unreachableState(amend), false);
+  assert.deepEqual(step.evidence.missing, ['state', 'record'], 'the frontier step is left as it was');
+  const prompt = lib.buildPrompt({ project: 'p', step: { ...amend, workflow: 'dev-loop', instance: 'i' }, element: { ref: 'task:task-1', id: 'task-1' }, line: { name: 'trunk', branch: 'main' }, worktree: '/w/task-1', checkout: '/c', branch: 'x/task-1', elementPath: '/c/docs/task-1.md', amend: { decision: 'dl-1', files: ['test/a.mjs'] } });
+  assert.match(prompt, /That limit is for the files of the worktree\. The entry of your phase and round in the Execution Notes of \S+ \(\/c\/docs\/task-1\.md\) is still due/);
+});
+
+test('1.2.32: a loop goes on after a step its hand records closed', () => {
+  const base = { watch: true, launches: 0, maxSteps: 0, startedMs: 0, nowMs: 1, maxHours: 0, pollMinutes: 5 };
+  const run = { exit: 0, wait: 'none', recorded: true, classes: [{ kind: 'left-out', why: 'closed by its hand records' }] };
+  assert.equal(lib.watchNext({ ...base, run }).action, 'again');
+  assert.equal(lib.watchNext({ ...base, watch: false, run }).action, 'again');
+  assert.equal(lib.watchNext({ ...base, run: { ...run, recorded: false } }).why, 'nothing left to do');
+  assert.equal(lib.watchNext({ ...base, run: { ...run, exit: 11, wait: 'line' }, onHalt: 'wait' }).action, 'sleep', 'a halt still holds');
+  assert.equal(lib.untilIdleNext({ untilIdle: true, launched: false, recorded: true, runs: 1, most: 9 }).next, true);
+});
+
+test('1.2.32: the real binding of element.set_state is a plain submit; a manual one of the project is a person\'s', () => {
+  const memoryYaml = { types: { task: { states: { sequence: ['backlog', 'in-progress', 'in-review', 'done'], gates: { 'in-review': { reject: 'in-progress' } } } } } };
+  const element = { type: 'task', id: 'task-1', ref: 'task:task-1', status: 'backlog' };
+  // As `workflow next` of WingFoil 0.3.2 gives it.
+  const action = (binding) => ({ role: 'developer', actions: [{ token: 'element.set_state', text: 'element.set_state(in-progress)', target: 'bound', binding }], evidence: { kinds: ['state'], missing: ['state'] } });
+  const real = action({ kind: 'manual', expectedCommit: 'wf(task): start task-1 [backlog → in-progress]' });
+  assert.equal(lib.submitEdge(real, element, memoryYaml), 'in-progress');
+  const policy = lib.submitPolicy({ step: real, element, memoryYaml, cli: ['npx', 'wingfoil'] });
+  assert.deepEqual([policy.own, policy.denies], [true, []]);
+  assert.equal(lib.unreachableState(real, { submits: policy.own }), false);
+  assert.match(lib.exitLine(real, element, 'in-progress', { submits: policy.own }), /run npx wingfoil memory submit task-1/);
+  assert.equal(lib.submitEdge(action({ kind: 'manual' }), element, memoryYaml), null);
+});
+
+test('1.2.32: --update takes the machine patch for the machine files a project keeps', () => {
+  assert.equal(lib.machinePatchOf('/p/from-1.2.30-to-1.2.31.patch'), '/p/from-1.2.30-to-1.2.31.machine.patch');
+  const row = (path, machine) => `${'a'.repeat(64)}  ${path}${machine ? '  machine' : ''}`;
+  const manifest = [row('scripts/runner/run.mjs'), row('scripts/runner/install-schedule.sh', true), row('scripts/runner/systemd/new@.service', true), row('scripts/setup/codex-apparmor.sh', true)].join('\n');
+  assert.deepEqual(lib.machineFilesKept(manifest, () => null), []);
+  assert.deepEqual(lib.machineFilesKept(manifest, () => 'a'.repeat(64)), [], 'already at the new version');
+  const old = (end) => (p) => (p.endsWith(end) ? 'b'.repeat(64) : null);
+  assert.deepEqual(lib.machineFilesKept(manifest, old('install-schedule.sh')), ['scripts/runner/install-schedule.sh', 'scripts/runner/systemd/new@.service'], 'a new unit comes with its script');
+  assert.deepEqual(lib.machineFilesKept(manifest, old('apparmor.sh')), ['scripts/setup/codex-apparmor.sh']);
+});
+
+test('1.2.32: an open notice the ledger already ruled closes; a ruled question is not asked twice', () => {
+  const open = [{ open: true, id: 'N-1', key: 'decision-trunk-task-1/red/1' }, { open: true, id: 'N-2', key: 'blocked-trunk-task-2/red/1' }, { open: true, id: 'N-3', key: 'gate-trunk-x' }];
+  const ledger = [{ kind: 'decision', line: 'trunk', notice: 'N-1', run: 'task-1/red/1', ruling: 'approve', reason: 'use A' }, { kind: 'close', line: 'trunk', notice: 'N-2', key: 'blocked-trunk-task-2/red/1', how: 'input named' }, { kind: 'gate', line: 'trunk', notice: 'N-3' }];
+  assert.deepEqual(lib.ruledOpenNotices(open, ledger, 'trunk'), [{ key: open[0].key, how: 'approved by the approver: use A' }, { key: open[1].key, how: 'input named' }]);
+  assert.deepEqual(lib.ruledOpenNotices(open, ledger, 'other'), []);
+  assert.deepEqual(lib.ruledOpenNotices(open, [{ ...ledger[0], run: 'task-9/red/1' }], 'trunk'), [], 'the same N-id on another run');
+  const decisions = [{ id: 'N-1', question: 'Use A or B?', ruling: 'approve', reason: 'A' }];
+  assert.equal(lib.ruledQuestion(decisions, 'use A or B')?.id, 'N-1');
+  assert.equal(lib.ruledQuestion(decisions, 'use C?'), null);
+  assert.equal(lib.ruledQuestion(decisions, ''), null);
+});
+
+test('1.2.32: the approver\'s other verbs, the scripts that run the runner, options anywhere, rules at every root', () => {
+  const cli = ['npx', '--no-install', 'wingfoil'];
+  const scripts = { wingfoil: [] };
+  for (const verb of ['memory amend', 'memory deprecate', 'workflow rekey']) {
+    assert.equal(lib.forbiddenCommands([`npm run -s wingfoil -- ${verb} t-1`, `npx wingfoil ${verb} t-1`], scripts).length, 2, verb);
+    assert.ok(lib.runnerDenies({ role: 'developer', cli, scripts }).includes(`Bash(npm run -s wingfoil -- ${verb}:*)`), verb);
+  }
+  const names = lib.runnerScriptNames({ scripts: { go: 'node scripts/runner/run.mjs --line trunk', rule: 'npm run lint && node ./scripts/runner/gate.mjs', test: 'node --test scripts/runner/runner.test.mjs && node scripts/runner/run.mjs --check-config', lint: 'eslint .' } });
+  assert.deepEqual(names, ['go', 'rule'], 'a check of the configuration is no run');
+  assert.deepEqual(lib.forbiddenCommands(['npm run go', 'npm run -s rule -- N-1', 'npm test', 'npm run lint'], {}, names), ['npm run go', 'npm run -s rule -- N-1']);
+  assert.ok(lib.runnerDenies({ role: 'qa', cli, runnerScripts: names }).includes('Bash(npm run --silent go:*)'));
+  const deny = ['Bash(git commit *--amend*)', 'Bash(git stash:*)', 'Bash(rm *)', 'Bash(cat a.b*)'];
+  assert.deepEqual(lib.deniedCommands(['git commit --amend', 'git commit -m "x" --amend', 'git commit -a --amend --no-edit', 'git commit -m x', 'git stash list', 'rm', 'rm -r x', 'rmdir x', 'cat a.bc', 'cat axb'], deny),
+    ['git commit --amend', 'git commit -m "x" --amend', 'git commit -a --amend --no-edit', 'git stash list', 'rm', 'rm -r x', 'cat a.bc']);
+  assert.deepEqual(lib.anchoredDeny('Edit(/docs/**)', ['/c/', '/x']), ['Edit(/docs/**)', 'Edit(//c/docs/**)', 'Edit(//x/docs/**)']);
+  assert.deepEqual(lib.anchoredDeny('Read(.env)', ['/c']), ['Read(.env)', 'Read(//c/**/.env)']);
+  for (const rule of ['Edit(//**/docs/**)', 'Read(~/x)', 'Bash(git stash:*)', 'WebFetch']) assert.deepEqual(lib.anchoredDeny(rule, ['/c']), [rule]);
+  const denies = lib.runnerDenies({ role: 'developer', cli });
+  for (const rule of ['Edit(//**/scripts/runner/**)', 'Write(//**/scripts/runner/**)', 'Read(//**/runner.local.yaml)', 'Bash(git diff *--no-index*)']) assert.ok(denies.includes(rule), rule);
+  assert.ok(!lib.runnerDenies({ role: 'developer', cli, runnerFiles: true }).some((d) => /scripts\/runner\/\*\*/.test(d)));
+  assert.deepEqual(lib.uncoveredDenies(['Bash(git push:*)', 'Bash(git push --force *)', 'Bash(git pushx)', 'Edit(/a/**)', 'Bash(curl *)'], ['Bash(git push:*)', 'Edit(/a/**)']), ['Bash(git pushx)', 'Bash(curl *)']);
+});
+
+test('1.2.32: a budget warning informs and stops nothing; ci before run is said; launch.submits', () => {
+  const line = { name: 'l', weekly_token_budget: 100 };
+  const records = (n) => [{ tokens: { input: n, output: 0 }, notes: 'line=l week=2026-W52' }];
+  const warn = (n) => lib.budgetWarning({ line, records: records(n), week: '2026-W52', warnAt: 0.8 });
+  assert.equal(warn(79), null);
+  assert.equal(warn(80).key, 'spend-l-2026-W52');
+  assert.match(warn(85).reason, /^85% of the weekly token budget/);
+  assert.equal(warn(100), null, 'then the budget\'s own notice');
+  assert.equal(lib.budgetWarning({ line, records: records(90), week: '2026-W52' }), null, 'off by default');
+  for (const stopOn of ['line', 'open']) assert.equal(lib.noticeStop({ open: [{ id: 'N-1', key: 'spend-l-2026-W52' }], stopOn }), null, stopOn);
+  assert.match(lib.doubleBindingLine({ a: { run: ['x'], ci: true }, b: { run: ['x'] } }), /does not run the command: a$/);
+  assert.equal(lib.doubleBindingLine({ b: { run: ['x'] } }), null);
+  assert.ok(lib.configProblems({ budget: { warn_at: 80 } }).problems.some((p) => /warn_at/.test(p)));
+  assert.ok(lib.configProblems({ launch: { submits: { x: 'release' } } }).problems.some((p) => /launch\.submits/.test(p)));
+  const step = { workflow: 'release-flow', phase: 'open-next', role: 'developer', actions: lib.cutActions(['agent.execute']), evidence: { kinds: ['record'], missing: ['record'] } };
+  assert.deepEqual(lib.submitTypes({ 'release-flow.open-next': ['release'], 'other.x': ['task'] }, step), ['release']);
+  const element = { type: 'release', id: 'release-1', ref: 'release:release-1' };
+  const policy = lib.submitPolicy({ step, element, cli: ['npx', 'wingfoil'], types: ['release'] });
+  assert.ok(policy.denies.length && policy.denies.every((d) => / release-1:\*\)$/.test(d)), 'only its own element is denied');
+  const typeOf = (id) => (id.startsWith('release') ? 'release' : 'task');
+  assert.deepEqual(lib.straySubmits(['npx wingfoil memory submit release-2', 'npx wingfoil memory submit release-1', 'npx wingfoil memory submit task-1'], policy, { element, typeOf }).map((s) => s.id), ['release-1', 'task-1']);
+});
+
+test('1.2.32: a run started on origin\'s main stays the trunk\'s after the merge of origin is pushed', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'starts-'));
+  const g = (...a) => execFileSync('git', ['-C', dir, '-c', 'user.name=a', '-c', 'user.email=a@x', ...a], { encoding: 'utf8' }).trim();
+  try {
+    g('init', '-q', '-b', 'main');
+    g('commit', '-q', '--allow-empty', '-m', 'base');
+    g('checkout', '-q', '-b', 'theirs');
+    g('commit', '-q', '--allow-empty', '-m', 'start');
+    const start = g('rev-parse', 'HEAD');
+    g('checkout', '-q', 'main');
+    g('commit', '-q', '--allow-empty', '-m', 'ours');
+    g('merge', '-q', '--no-ff', '-m', "Merge remote-tracking branch 'origin/main'", 'theirs');
+    const head = g('rev-list', '--first-parent', 'HEAD');
+    assert.equal(lib.trunkStarts(head, head).has(start), false, 'on neither chain once pushed');
+    const pairs = lib.originMergeParents(g('log', '--first-parent', '--merges', '--format=%P%x09%s', 'HEAD'), 'main');
+    assert.equal(pairs.length, 1);
+    assert.equal(g('rev-list', '--first-parent', pairs[0][1], '--not', pairs[0][0]), start);
+    assert.deepEqual(lib.originMergeParents("a b\tmerge: origin/main into the line's checkout\na b\tMerge branch 'claude/task-1'\na b\tMerge remote-tracking branch 'origin/main-2'", 'main'), [['a', 'b']]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('1.2.32: run.mjs wires them', () => {
+  const run = readFileSync(new URL('./run.mjs', import.meta.url), 'utf8');
+  assert.match(run, /const end = runnerCli\(ctx, line\.checkout, \['workflow', 'end', id\], lineEnv\);/);
+  assert.match(run, /if \(CHECK_GIT\) problems = problems\.filter\(/);
+  assert.match(run, /'cat-file', '-e', `\$\{checkoutBase\}:/, 'existed reads the commit before the launch');
+  assert.match(run, /ctx\.recorded = true;/);
+  assert.match(run, /model: modelFrom \? expected : out\.model/);
+  assert.match(run, /JOURNAL\.events\.every\(\(e\) => e\.kind === 'load'\)/);
+  assert.match(run, /quietMs: CHECK_QUIET_MS/);
+  assert.match(run, /if \(!quietMs\) log\(ctx, `\$\{label\}: started, at most/);
 });
