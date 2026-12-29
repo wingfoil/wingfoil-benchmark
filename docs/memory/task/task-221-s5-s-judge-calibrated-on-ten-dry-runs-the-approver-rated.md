@@ -131,11 +131,15 @@ It recomputed the figures from the stored records and found them right. All eigh
   | the first votes, and the three added runs | 299 | 0.9465 | 0.6660 | 0.8632 |
   | the final ratings, frozen before the judges | 299 | 0.9866 | 0.8876 | 0.9658 |
 
-  On the 13 runs the thresholds hold with either set, so the pass does not rest on the correction; its margin does. On
-  the ten runs alone the first votes would have failed.
+  (`python3 -I <hold-out>/calibration/S5/1.0/j1/sheet/figures.py` prints these figures and those below.)
+
+  On the 13 runs the thresholds hold with either set, but the three runs were added only because the second look left
+  14 no. With the first votes (28 no) the sample would have stayed at ten runs, and the panel would have failed on
+  kappa and on the ambiguities. **The pass therefore depends on the second look**, which was made before any rating was
+  frozen and before any judge read a run.
 - **The disagreements by arm**, on the ambiguities: `baseline` 0 of 36, `baseline-docs` 1 of 36, `wingfoil` 3 of 45.
-- **M-A1 did not separate the arms:** all 14 requirements are covered in all 13 runs. M-A2 varied: 7 to 8 of 9 in
-  `baseline`, 8 to 9 in `baseline-docs`, 5 to 8 in `wingfoil`. S5's specification (K6) says so, as an observation on
+- **M-A1 did not separate the arms:** all 14 requirements are covered in all 13 runs. M-A2 varied, as the panel judged:
+  7 to 8 of 9 in `baseline`, 8 to 9 in `baseline-docs`, 5 to 8 in `wingfoil`. S5's specification (K6) says so, as an observation on
   dry runs.
 - **The rating was not wholly blind:** 275's text holds the harness's name, which the approver could read as the judges
   did.
@@ -152,3 +156,11 @@ Round 1's eight points are resolved. The should-fix: the figures above and amend
 beside them. They come from `python3 -I <hold-out>/calibration/S5/1.0/j1/sheet/figures.py`, which reads the votes, the
 ratings and the judgments and prints ids and figures only; its output equals what is written here and in 1.25. The two
 nits (long comment lines, uneven wrapping) are fixed.
+
+### Review round 3 (2026-12-29): the same agent on the last fix, then a fresh one on `e8922326..95f26a9b`
+
+The same agent found nothing in the content, and noted that the directive asks a fresh reviewer for a fix's diff. A
+fresh read-only agent then read all the fixes: no blocker, one should-fix, three nits, all taken. The should-fix: round
+1's paragraph said that the pass does not rest on the correction of the votes. It does, and the paragraph now says so,
+with the two conditions the first votes would have failed. The nits: those conditions named, the script's command
+beside its figures, and whose verdicts the M-A2 ranges are.
