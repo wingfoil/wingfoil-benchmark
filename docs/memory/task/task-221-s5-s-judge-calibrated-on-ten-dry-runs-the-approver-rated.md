@@ -2,7 +2,7 @@
 id: task-221-s5-s-judge-calibrated-on-ten-dry-runs-the-approver-rated
 type: task
 title: "S5's judge calibrated on ten dry runs the approver rated"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W23
 features: [F4.6, F6.5]
