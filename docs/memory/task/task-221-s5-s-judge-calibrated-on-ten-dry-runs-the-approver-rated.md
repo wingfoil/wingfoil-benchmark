@@ -13,6 +13,7 @@ tags: ["judge","calibration","s5","spending","v0.4"]
 depends_on:
   - task-218-approver-policy-v7-the-questions-sent-with-an-approval-request-are-answered-from-the-answers-file
   - task-220-the-calibration-s-sample-takes-dry-runs-and-the-panel-judges-the-reference-specification
+  - task-222-a-judge-s-panel-may-hold-two-models-of-one-vendor-and-the-results-say-so
 ---
 
 ## Context
@@ -32,10 +33,11 @@ before it there is no paid call and no run.
 | Item | Runs or calls | Models | Ceiling |
 |---|---|---|---|
 | Dry runs of `S5@1.0`, policy v7 | 10: `baseline` 3, `baseline-docs` 3, `wingfoil` 4 | claude-sonnet-5-5, effort medium | 5 € in all, 1 € a run; on the subscription |
-| Judgments | 11: the reference and 10 outputs | claude-opus-5-6 and gpt-6.2-sol; third pass gpt-6.3-astra | 10 €, billed by the two vendors |
+| Judgments | 11: the reference and 10 outputs | claude-opus-5-6 and claude-sonnet-5-6; third pass claude-fable-5-2 | 10 €, billed by Anthropic |
 
 The arms are the ones S5's hypotheses compare. A campaign with another arm needs at least one output of that arm in a
-sample, and one that evaluates a judge's model cannot use this panel.
+sample, and one that evaluates a judge's model cannot use this panel. All three judges are Anthropic's, because no
+OpenAI key can be created now (task-222): the figures say so, and do not compare runs of different vendors' models.
 
 ## Acceptance criteria
 
@@ -53,8 +55,8 @@ sample, and one that evaluates a judge's model cannot use this panel.
 5. **The result.** `bench judge calibrate S5@1.0 j1` writes `result.json`, committed whatever it says. A `failed`
    panel is not used, and no threshold, rating or sample is changed after the verdicts are read: another attempt is a
    new judge version on a fresh sample, in a task of its own.
-6. **The measures.** The real cost per judgment and both vendors' tokens replace the estimate in experiment design
-   §4.8 and §6, by an amendment.
+6. **The measures.** The real cost per judgment and the judges' tokens replace the estimate in experiment design §4.8
+   and §6, by an amendment.
 7. **Checks.** Nothing held out is printed or committed in this repository: ids and figures only. No key is read,
    printed or committed. `scripts/pre-review.sh main`, the CI green before the review, an independent review (dl-020).
 
@@ -66,4 +68,9 @@ calibration phase.
 ## Execution notes
 
 **The plan, confirmed by the approver in chat on 2026-12-28:** the arms, the runs' model, the panel and the two
-ceilings above. The confirmation registers the task; it is not the consent to spend.
+ceilings. The confirmation registers the task; it is not the consent to spend.
+
+**The panel changed (2026-12-29).** The panel confirmed and approved was claude-opus-5-6 and gpt-6.2-sol, third pass
+gpt-6.3-astra. The approver cannot create an OpenAI key now and chose Anthropic's models only. The new models have the
+same list prices, so the estimate and the ceilings stay. The approver's amendment of this task is the consent for the
+new panel; no call was made under the first one.
