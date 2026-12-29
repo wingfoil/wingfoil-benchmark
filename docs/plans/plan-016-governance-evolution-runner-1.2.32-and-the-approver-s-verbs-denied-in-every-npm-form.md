@@ -2,7 +2,7 @@
 id: plan-016-governance-evolution-runner-1.2.32-and-the-approver-s-verbs-denied-in-every-npm-form
 type: plan
 title: "governance-evolution — runner-1.2.32 and the approver's verbs denied in every npm form"
-status: draft
+status: active
 workflow: governance-evolution
 phase: assess
 tags: ["governance","runner","permissions","v0.4"]
