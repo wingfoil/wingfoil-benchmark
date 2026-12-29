@@ -637,9 +637,9 @@ the held-out text never is.
   reasoning effort and output limit: all are part of the judge version (REQ-SCO-20 as amended in 1.83). It tells a judge
   to go by meaning, to require every part of an item's evidence and to give the negative verdict when it cannot point
   to the place that meets it. The approver rates the calibration's sample by the same rule.
-- **Held-out text reaches the judges' vendors.** A judge reads the oracle's items, which are hold-out text, and the run's
-  output, which the agent's own vendor already holds. This is a cost of the approver's choice 3, accepted as T5's
-  residual; a judge's reasons stay in the run's private copy (REQ-RES-06).
+- **Held-out text reaches the judges' vendors.** A judge reads the oracle's items, which are hold-out text, and the
+  run's output, which the agent's own vendor already holds. This is a cost of the approver's choice 3, accepted as
+  T5's residual; a judge's reasons stay in the run's private copy (REQ-RES-06).
 
 **S5's hypotheses**, written before any run (T1), lettered here and numbered when the scenario is calibrated; the
 direction is fixed now and the margin at calibration, before the first campaign run:
