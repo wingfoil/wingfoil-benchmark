@@ -98,3 +98,20 @@ new panel; no call was made under the first one.
   now 13 runs.
 - **The ratings, frozen (2026-12-29):** 299 pairs of 13 runs, 279 yes and 20 no; the 182 requirement pairs are all
   yes, the 20 no are ambiguities. `ratings.sha256` is committed before any judge reads a run of the sample.
+- **The judgments (2026-12-29):** 13 of 13 runs judged, 26 calls, no repeat, no third pass; 1.9052 EUR, 1.9909 EUR
+  with the reference, of the 10 EUR. `dry-runs/275` is marked `leaked`: the harness's name is in the judge's input.
+  Its verdicts count, marked (§4.8).
+- **The result: `j1` passed.** Settled agreement 0.9866 (0.85 asked), kappa 0.8876 (0.60), each judge 0.9866 (0.80);
+  requirements 1.0000 over 182 pairs, ambiguities 0.9658 over 117. The four disagreements: 268 and 275 on `Gap4`, 276
+  on `Gap9` (the judges flagged, the approver did not), 276 on `Gap8` (the reverse).
+- **What the pass does not show:**
+  - every requirement was rated covered, so the judges' recognition of a missing requirement is not tested;
+  - the two judges gave the same verdict on all 299 pairs. They are one vendor's, so the second adds no independent
+    check here (T19), and the approver's ratings are the only outside one;
+  - the third pass never ran, in the reference or in the sample;
+  - only 20 pairs are a no, so kappa rests on few of them.
+- **The approver's remark on the method**, for a later version of the oracle or of the judge: the rating separates
+  poorly an ambiguity left open from one the author settled with the client and did not document as such. Nothing is
+  changed here (criterion 5).
+- **The measures (criterion 6):** experiment design 1.25, §4.8 and §6.
+- **`result.json` is kept as the command writes it**, on one line: `.prettierignore` names the calibrations' records.

@@ -17,6 +17,8 @@ test/fixtures/approver/corpus.json
 scenarios/*/*/
 # The fixture hold-out of task-197 is digested over its bytes (REQ-FMT-04 as amended in 1.70) as a hold-out is.
 test/fixtures/holdout/
+# A judge's calibration record, kept as `bench judge calibrate` writes it (REQ-SCO-22, task-221).
+/calibration/**/result.json
 # The external workflow runner's common files, copied unchanged at their tag; their manifest is their check (task-177).
 scripts/runner/
 scripts/checks/
