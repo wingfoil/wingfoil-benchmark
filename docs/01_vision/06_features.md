@@ -1,6 +1,6 @@
 # Features — WingFoil Benchmark
 
-**Version:** 1.11
+**Version:** 1.12
 **Date:** 2026-12-29
 **Status:** Approved
 **Traces to:** [05_journeys.md](05_journeys.md), [03_is-isnot.md](03_is-isnot.md); input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md)
@@ -121,7 +121,8 @@ phase. The IDs below are the candidates from the brief.
     what a fixed policy says.
   - **F4.5 (determinism metric):** what "substantially equivalent" means in numbers.
   - **F4.6 (blind judge):** its cost against the budget, and its bias. Shaped in 1.9 (experiment design 1.17, §4.8);
-    its cost per run is measured by S5's spike, never estimated here.
+    its cost per run is measured by the calibration of judge version `j1` (experiment design 1.25, §4.8), never
+    estimated here.
   - **F2.8 (step B)** and **F6.14 (S11)**, added in 1.7: whether the external runner can take the benchmark's needs
     (R1–R6 of dl-037), and whether Spec Kit and OpenSpec can bind a rule to a role (dl-036). Each starts with a spike.
 
@@ -237,3 +238,8 @@ phase. The IDs below are the candidates from the brief.
     Source:
     [task-222](../memory/task/task-222-a-judge-s-panel-may-hold-two-models-of-one-vendor-and-the-results-say-so.md)
     (experiment design 1.24, requirements 1.85).
+
+17. **Amendment 1.12 (v0.4, W23, 2026-12-29) — where F4.6's cost is measured.** The calibration of judge version `j1`
+    measured it, not S5's spike, which closed on an estimate. Source:
+    [task-221](../memory/task/task-221-s5-s-judge-calibrated-on-ten-dry-runs-the-approver-rated.md)
+    (experiment design 1.25).

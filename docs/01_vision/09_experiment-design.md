@@ -1,6 +1,6 @@
 # Experiment Design (GQM) — WingFoil Benchmark
 
-**Version:** 1.24
+**Version:** 1.25
 **Date:** 2026-12-29
 **Status:** Approved
 **Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)); [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md) (1.17); [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md) (1.18: a run's hold-out inputs include the answers file); [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md) (1.19: task-207's follow-ups and what the judge reads); [task-215](../memory/task/task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order.md) (1.20: the scripted approver answers with every matching entry)
@@ -548,7 +548,7 @@ the held-out text never is.
 - **What a panel of one vendor can be used for** (1.24). The arms of a campaign run the same model, so a judge's
   favour for its own vendor's output is expected to weigh on them alike: this is an assumption, not a measure. The
   figures compare arms that run the same model. They are not used to compare runs of different vendors' models, where
-  the favour would weigh on one side. The calibration's thresholds do not change. Judge version `j1` is to be
+  the favour would weigh on one side. The calibration's thresholds do not change. Judge version `j1` is
   calibrated with Anthropic's models only, since no OpenAI key can be created now; a panel with an OpenAI judge is a
   new version.
 - **The rubric is item by item.** Each judge gets the stripped output (below) and the oracle's items, and returns for
@@ -624,13 +624,15 @@ the held-out text never is.
   `result.json` in the repository's `calibration/<id>/<version>/<judge-version>/`; the ratings and the sample's
   judgments are held out at the same path under the hold-out's root. A judge is calibrated only when its version has a
   `passed` `result.json` made with the models the campaign pins.
-- **Cost.** A judgment is one call per judge, with all the items that have an input in the call (none when no item
-  has one), plus the third pass on the disputed items only. Its cost is counted by M-K1's rule **apart from the arm's
-  step cost**, as M-V3 and M-K3 are, so that a harness is never charged for the instrument that measures it; the
-  calibration's calls are a one-off cost of the scenario. The cost per judgment is **not measured yet**: the
-  calibration's first paid calls measure it, OpenAI's tokens included, and the budget model (§6) takes that value.
-  Until then only task-210's estimate exists: 0.10 to 0.28 USD for three full calls of S5's input at 2 and 10 USD per
-  million tokens. The judge's real-agent calls spend,
+- **Cost.** A judgment is one call per judge, with all the items that have an input in the call (none when no item has
+  one), plus the third pass on the disputed items only. Its cost is counted by M-K1's rule **apart from the arm's step
+  cost**, as M-V3 and M-K3 are, so that a harness is never charged for the instrument that measures it; the
+  calibration's calls are a one-off cost of the scenario. **As measured** (1.25, by the calibration of `S5@1.0`'s
+  `j1`, 13 judgments, from the calls' tokens at list prices): a judgment of two calls cost **0.147 €** on average
+  (0.122 to 0.167 €). A call read 15,917 input tokens on average (11,780 to 20,664, the same for both judges);
+  `claude-opus-5-6` wrote 1,967 output tokens and cost 0.092 €, `claude-sonnet-5-6` 2,950 and 0.055 €. The two judges
+  agreed on every item, so **no third pass was made and its cost is still not measured**. OpenAI's tokens are not
+  measured either: `j1` has no OpenAI judge. The budget model (§6) takes the measured value. The judge's calls spend,
   so each calibration and each campaign waits for the approver's consent and ceiling (dl-022). The budget pressure
   F4.6 puts on repetitions (features, review notes) is answered by judging once per run, all items in a call, and by
   judging S5 only.
@@ -708,7 +710,8 @@ The estimated campaign cost is the sum, over scenarios, arms and repetitions, of
 the cost of every step.
 
 From 1.17, a campaign that judges S5 adds the judge's cost per run (§4.8), counted apart from the arm's steps; its
-value is the one the calibration's first paid calls measure; until then it is task-210's estimate (§4.8, dl-022).
+value is the measured one, tokens at list prices, **0.147 € a judged run** with judge version `j1` and no third pass
+(1.25, §4.8). The third pass, on the disputed items only, comes on top and has no measure yet.
 
 **v0.1 campaign shape** (sequencer decision 2, experiment-design decision 1):
 
@@ -1003,3 +1006,8 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     2026-12-22 (two vendors, entry 21), which stays the preferred one. Source:
     [task-222](../memory/task/task-222-a-judge-s-panel-may-hold-two-models-of-one-vendor-and-the-results-say-so.md)
     (requirements 1.85).
+
+29. **Amendment 1.25 (v0.4, W23, 2026-12-29).** §4.8 and §6: the cost per judgment is measured, 0.147 € on average over
+    the 13 judgments of `S5@1.0`'s judge version `j1`, in place of task-210's estimate. The third pass's cost and an
+    OpenAI judge's are not measured: the two judges agreed on every item. No threshold, rule or prompt changes. Source:
+    [task-221](../memory/task/task-221-s5-s-judge-calibrated-on-ten-dry-runs-the-approver-rated.md).

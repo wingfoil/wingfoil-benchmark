@@ -1,0 +1,119 @@
+{
+  "dry_run": true,
+  "scenario": "S5",
+  "version": "1.0",
+  "scenario_hash": "sha256:44b6e4c69fc1150bf41799702646720940c5991fe7e379fa05c705a0476f17cc",
+  "arm": "baseline",
+  "arm_digest": "964b1354526c4b69a6856b3af6fb50780c3da723e4c0e7195356886172eeea47",
+  "arm_source": {
+    "tree": true
+  },
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "repetition": 1,
+  "attempts": 1,
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.300",
+    "effort": {
+      "claude-sonnet-5-5": "medium"
+    }
+  },
+  "approver_policy": "v7",
+  "manual": {
+    "file": "CLAUDE.md",
+    "sha256": "e34085986b59ce327ea5ef3b8488c383b3e80a9a3f6c5cade954db8ce3d3659a",
+    "bytes": 479,
+    "tokens": 120,
+    "method": "bytes-div-4",
+    "method_version": 1
+  },
+  "setup": {
+    "duration_ms": 158,
+    "usage": {
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "cacheReadInputTokens": 0,
+      "costUsd": 0,
+      "costEur": 0,
+      "turns": 0,
+      "durationMs": 0
+    },
+    "commit": "14e862fe60a59aacab7a4813af7ea337d13c71f1",
+    "tree": "31334826e60cb6b0664bcb826092e4a0cbea0339"
+  },
+  "outcome": "completed",
+  "steps": [
+    {
+      "n": 1,
+      "session": "d65304b4-2a06-471f-846b-118d249a9d05",
+      "outcome": "completed",
+      "interventions": 2,
+      "usage": {
+        "inputTokens": 24,
+        "outputTokens": 19553,
+        "cacheCreationInputTokens": 47884,
+        "cacheReadInputTokens": 388359,
+        "costUsd": 0.35412390000000005,
+        "costEur": 0.31577228163000004,
+        "turns": 13,
+        "durationMs": 157300
+      },
+      "models": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 24,
+          "outputTokens": 19553,
+          "cacheCreationInputTokens": 47884,
+          "cacheReadInputTokens": 388359,
+          "costUsd": 0.35412390000000005,
+          "costBasis": "list"
+        }
+      },
+      "tree": "c2b359eb3429a29b1049e85bf5631c3cc5e55d0a"
+    }
+  ],
+  "interventions": [
+    {
+      "step": 1,
+      "kind": "question",
+      "reply": "held out",
+      "entries": [
+        "Q1",
+        "Q2",
+        "Q6",
+        "Q7",
+        "Q8",
+        "Q9"
+      ],
+      "question": "held out"
+    },
+    {
+      "step": 1,
+      "kind": "question",
+      "reply": "held out",
+      "entries": [
+        "Q1",
+        "Q2",
+        "Q6",
+        "Q7",
+        "Q8",
+        "Q9"
+      ],
+      "question": "held out"
+    }
+  ],
+  "holdout": "full",
+  "holdout_digest": {
+    "inputs": "sha256:25e74e994d9a03e052e0aafa9cfa1822b2cc314d2fa02425d990ce12d3495d69",
+    "oracle": "sha256:32b7f92f885f6c432c1d0ad762bdece56a6063df9071ad8bd9e92cd91e5dfb8e"
+  },
+  "held_out": [
+    "interventions.private.json",
+    "setup/diff.patch",
+    "setup/log.txt",
+    "steps/01/commits.json",
+    "steps/01/diff.patch",
+    "steps/01/transcript.jsonl"
+  ]
+}
