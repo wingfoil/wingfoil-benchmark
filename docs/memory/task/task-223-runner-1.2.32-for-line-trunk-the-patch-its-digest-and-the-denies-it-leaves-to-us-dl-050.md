@@ -144,3 +144,9 @@ It read the fix of round 1, and on `main` plan-016's correction (78872363) and d
 2. **nit, kept.** The second new assertion of the matcher (`git -C * push *`) was true before the fix too: it documents
    the case and does not guard it.
 3. **nits on round 1's text** (dl-050 already amended; "fails the step", not "halts the line"). Done above.
+
+### The CI (2026-12-29)
+
+- **AC9.** The full suites on the CI at 8fb1d379, workflow `ci` run 52608088777: both jobs green (lint, typecheck, test,
+  build, bin, runner; docker). The commits after it touch this file only.
+- **AC10** follows the merge and the push.
