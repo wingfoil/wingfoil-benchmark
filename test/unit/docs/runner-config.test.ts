@@ -100,8 +100,8 @@ const workflows = new Map(
 
 /** The workflows the runner must never launch: those that spend (campaign-cycle) or that the release owns. */
 const OWNED = new Set(['campaign-cycle', 'release']);
-/** runner-1.2.31's manifest digest, as dl-049 approved it and its tag publishes it. */
-const RUNNER_DIGEST = 'sha256:b4a4edcb73c8699b827356abf7c1b18ff65f07dbbbc46ce53f6ba8ed8143a727';
+/** runner-1.2.32's manifest digest, as dl-050 approved it and its tag publishes it. */
+const RUNNER_DIGEST = 'sha256:e596a3cd3275bc4620714d5862f2ec5718aff62d680ea6705b41a729118f3c5b';
 /** The CI the review and the integration wait for (task-205, dl-047 C): the workflow of .github/workflows/ci.yml. */
 const CI_WAIT = { workflows: ['ci'], timeout_minutes: 40 };
 
@@ -217,9 +217,11 @@ describe('the runner launches only what spends nothing and the release does not 
     });
   });
 
-  it("denies a launched agent what the project's settings no longer deny it (task-216, dl-049)", () => {
-    // runner-1.2.31 launches Claude Code with --setting-sources user: .claude/settings.json no longer reaches the
-    // agent. agent-permissions.test.ts checks that each of its denials is covered; this pins the list itself.
+  it("denies a launched agent what the project's settings no longer deny it (task-216, task-223)", () => {
+    // Since runner-1.2.31 a launch runs Claude Code with --setting-sources user: .claude/settings.json no longer
+    // reaches the agent. agent-permissions.test.ts checks that each of its denials is covered; this pins the list
+    // itself. The runner adds some of dl-049's rules by itself since 1.2.32: dl-050 keeps them here. Its last eight
+    // rules deny the approver's verbs through npm run without the `--`. git takes --am, --ame and --amen for --amend.
     expect(config.permissions?.deny, 'permissions.deny').toEqual([
       'Edit(/scripts/runner/**)',
       'Write(/scripts/runner/**)',
@@ -233,11 +235,19 @@ describe('the runner launches only what spends nothing and the release does not 
       'Bash(git diff * --no-index*)',
       'Bash(git grep --no-index*)',
       'Bash(git grep * --no-index*)',
-      'Bash(git commit --amend*)',
+      'Bash(git commit *--am*)',
       'Bash(git rebase*)',
       'Bash(npm run -s test:docker*)',
       'Bash(npm run test:docker*)',
       'Bash(nice -n 19 npx --no-install vitest run *docker*)',
+      'Bash(npm *run* wingfoil *memory approve*)',
+      'Bash(npm *run* wingfoil *memory reject*)',
+      'Bash(npm *run* wingfoil *memory amend*)',
+      'Bash(npm *run* wingfoil *memory deprecate*)',
+      'Bash(npm *run* wingfoil *workflow finalize*)',
+      'Bash(npm *run* wingfoil *workflow start*)',
+      'Bash(npm *run* wingfoil *workflow end*)',
+      'Bash(npm *run* wingfoil *workflow rekey*)',
     ]);
     // The resume after an interrupted run asks the agent for git stash show -p and git stash pop.
     expect(config.permissions?.deny?.filter((rule) => rule.includes('stash'))).toEqual([]);
@@ -327,13 +337,13 @@ describe('the runner launches only what spends nothing and the release does not 
     expect(config.lines?.trunk?.weekly_token_budget, 'lines.trunk.weekly_token_budget').toBe(30000000);
   });
 
-  it("runs runner-1.2.31, whose common files match dl-049's digest (task-216)", () => {
+  it("runs runner-1.2.32, whose common files match dl-050's digest (task-223)", () => {
     // The runner's tag and patch are checked once, at the update; this pins what was checked, so that a file changed
     // under scripts/runner/ without a new update is a red test. A later version goes through governance-evolution.
     expect(
       readFileSync(repoPath('scripts', 'runner', 'VERSION'), 'utf8').trim(),
       'scripts/runner/VERSION',
-    ).toBe('1.2.31');
+    ).toBe('1.2.32');
     const check = execFileSync(
       process.execPath,
       [repoPath('scripts', 'runner', 'manifest.mjs'), '--check', '--digest', RUNNER_DIGEST],

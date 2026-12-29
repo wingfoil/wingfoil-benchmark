@@ -1,9 +1,8 @@
 // task-206 — the agents' shared permissions (dl-048, C). The tracked .claude/settings.json holds the common base for
 // the software projects (the approver's coordination keeps it; 100 rules on 2026-12-21) and this repository's extras;
 // .claude/settings.local.json holds only this machine's paths. The file is the sessions': since runner-1.2.31 a launch
-// passes --setting-sources user and reads none of it (task-216, dl-049), so what it denies is denied again, where the
-// runner's own lists leave it open, by permissions.deny in config/runner.yaml or, for the verbs of USER_LEVEL, by the
-// approver's user settings.
+// passes --setting-sources user and reads none of it (task-216, dl-049), so what it denies is denied again by the
+// runner's own lists or, where they leave it open, by permissions.deny in config/runner.yaml (task-223, dl-050).
 import { existsSync, readFileSync } from 'node:fs';
 
 import { pathToFileURL } from 'node:url';
@@ -132,12 +131,10 @@ type LaunchArgs = (access: {
   deny: string[];
 }) => string[];
 
-/** The settings' denials that only the approver's user settings hold for a launch, until the runner denies them. */
-const USER_LEVEL = CLI.filter((form) => form.startsWith('npm run')).flatMap((form) =>
-  ['memory deprecate', 'memory amend', 'workflow rekey'].map((verb) => `Bash(${form} ${verb} *)`),
-);
-
-/** Whether a Bash rule of Claude Code matches a command: `<words>:*` a prefix, `*` a wildcard, else the exact text. */
+/**
+ * Whether a Bash rule of Claude Code matches a command: `<words>:*` a prefix, `*` a wildcard, else the exact text. A
+ * final ` *` that is the rule's only wildcard matches the words alone too, as `:*` does.
+ */
 function matchesBash(rule: string, command: string): boolean {
   const text = /^Bash\((.*)\)$/s.exec(rule)?.[1];
   if (text === undefined) return false;
@@ -145,6 +142,8 @@ function matchesBash(rule: string, command: string): boolean {
     const words = text.slice(0, -2);
     return command === words || command.startsWith(words.endsWith('/') ? words : `${words} `);
   }
+  if (text.endsWith(' *') && text.indexOf('*') === text.length - 1 && command === text.slice(0, -2))
+    return true;
   const pattern = text.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
   return new RegExp(`^${pattern}$`, 's').test(command);
 }
@@ -179,7 +178,7 @@ function leavesOpen(rule: string, allowed: string[], denied: string[]): boolean 
   return examples(rule).some((command) => !denied.some((other) => matchesBash(other, command)));
 }
 
-describe('what the settings deny a session is denied to a launched agent too (task-216, dl-049)', async () => {
+describe('what the settings deny a session is denied to a launched agent too (task-216, task-223)', async () => {
   const runner = parse(readFileSync(repoPath('config', 'runner.yaml'), 'utf8')) as {
     permissions?: { extra?: string[]; extra_by_role?: Record<string, string[]>; deny?: string[] };
   };
@@ -189,9 +188,11 @@ describe('what the settings deny a session is denied to a launched agent too (ta
   const lib = (await import(pathToFileURL(repoPath('scripts', 'runner', 'lib.mjs')).href)) as {
     permissionArgs: LaunchArgs;
     cliScripts: (pkg: { scripts: Record<string, string> }) => Record<string, string[]>;
+    FORBIDDEN_WF: readonly string[];
   };
 
-  it.each(['developer', 'reviewer'])('leaves a %s nothing open but the listed user-level denials', (role) => {
+  /** What a launch of the role allows and denies. */
+  function launch(role: string): { allowed: string[]; denied: string[] } {
     const args = lib.permissionArgs({
       command: 'claude',
       role,
@@ -201,14 +202,74 @@ describe('what the settings deny a session is denied to a launched agent too (ta
       deny: runner.permissions?.deny ?? [],
     });
     const at = args.indexOf('--disallowedTools');
-    const [allowed, denied] = [args.slice(1, at), args.slice(at + 1)];
-    const open = deny.filter((rule) => leavesOpen(rule, allowed, denied));
-    expect(open.filter((rule) => !USER_LEVEL.includes(rule))).toEqual([]);
+    return { allowed: args.slice(1, at), denied: args.slice(at + 1) };
+  }
+  /** The commands that no denial of the role's launch matches. */
+  const notDenied = (role: string, commands: string[]) => {
+    const { denied } = launch(role);
+    return commands.filter((command) => !denied.some((rule) => matchesBash(rule, command)));
+  };
+
+  it("reads from the runner every verb that is the approver's (task-223, dl-050)", () => {
+    expect([...lib.FORBIDDEN_WF].sort()).toEqual([
+      'memory amend',
+      'memory approve',
+      'memory deprecate',
+      'memory reject',
+      'workflow end',
+      'workflow finalize',
+      'workflow rekey',
+      'workflow start',
+    ]);
+  });
+
+  describe.each(['developer', 'reviewer'])('launched as %s', (role) => {
+    it('is left nothing open', () => {
+      const { allowed, denied } = launch(role);
+      expect(deny.filter((rule) => leavesOpen(rule, allowed, denied))).toEqual([]);
+    });
+
+    it("is denied the approver's verbs through npm run, silent or not, with -- or without (dl-050)", () => {
+      const commands = lib.FORBIDDEN_WF.flatMap((verb) =>
+        ['', ' -s', ' --silent'].flatMap((silent) =>
+          ['', ' --'].map((dashes) => `npm run${silent} wingfoil${dashes} ${verb} x`),
+        ),
+      );
+      expect(notDenied(role, commands)).toEqual([]);
+    });
+
+    it('is denied an amended commit wherever the option stands, shortened too (dl-050)', () => {
+      expect(
+        notDenied(role, [
+          'git commit --amend',
+          'git commit --amend --no-edit',
+          'git commit -q --amend',
+          'git commit -m x --amend --no-edit',
+          'git commit --am',
+          'git commit -q --am',
+        ]),
+      ).toEqual([]);
+    });
+
+    it('is not denied the commands its steps use (dl-050)', () => {
+      const commands = [
+        ...['memory submit x', 'memory show x', 'workflow status'].flatMap((verb) => [
+          `npm run -s wingfoil -- ${verb}`,
+          `npm run wingfoil ${verb}`,
+          `npx --no-install wingfoil ${verb}`,
+        ]),
+        'git commit -m x',
+        'git stash pop',
+      ];
+      expect(notDenied(role, commands)).toEqual(commands);
+    });
   });
 
   it('tells a rule that matches a command from one that does not', () => {
     expect(matchesBash('Bash(npm run:*)', 'npm run publish')).toBe(true);
     expect(matchesBash('Bash(npm run:*)', 'npm runner')).toBe(false);
+    expect(matchesBash('Bash(git push *)', 'git push')).toBe(true);
+    expect(matchesBash('Bash(git -C * push *)', 'git -C x push')).toBe(false);
     expect(matchesBash('Bash(git diff * --no-index*)', 'git diff --stat --no-index a b')).toBe(true);
     expect(matchesBash('Bash(git diff --no-index*)', 'git diff --stat')).toBe(false);
   });
