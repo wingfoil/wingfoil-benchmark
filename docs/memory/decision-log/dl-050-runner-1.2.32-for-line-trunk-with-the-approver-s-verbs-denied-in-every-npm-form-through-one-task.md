@@ -2,7 +2,7 @@
 id: dl-050-runner-1.2.32-for-line-trunk-with-the-approver-s-verbs-denied-in-every-npm-form-through-one-task
 type: decision-log
 title: "Runner-1.2.32 for line trunk, with the approver's verbs denied in every npm form, through one task"
-status: draft
+status: pending
 tags: ["governance","runner","permissions","v0.4"]
 ---
 
