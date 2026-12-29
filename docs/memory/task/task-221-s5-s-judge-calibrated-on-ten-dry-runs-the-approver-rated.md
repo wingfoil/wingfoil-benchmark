@@ -120,8 +120,8 @@ new panel; no call was made under the first one.
 
 It recomputed the figures from the stored records and found them right. All eight points are taken:
 
-- **The second look touched one arm only.** The four runs rated again are the first four of `wingfoil`: the one arm
-  whose agents put their questions in approval requests. The page showed the first votes already selected and marked
+- **The second look touched one arm only.** The four runs rated again are the first four of `wingfoil`: the only arm
+  where an approval request held questions the answers file answered. The page showed the first votes already selected and marked
   the added messages, so it was not a blind second rating. Of the 14 changed votes 13 equal the verdicts the judges
   gave later. The same judgments against each set of votes:
 

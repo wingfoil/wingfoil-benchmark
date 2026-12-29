@@ -628,8 +628,8 @@ the held-out text never is.
   has one), plus the third pass on the disputed items only. Its cost is counted by M-K1's rule **apart from the arm's
   step cost**, as M-V3 and M-K3 are, so that a harness is never charged for the instrument that measures it; the
   calibration's calls are a one-off cost of the scenario. **As measured** (1.25, by the
-  calibration of `S5@1.0`'s `j1`, 13 judgments, from the calls' tokens at list prices): a judgment of two calls cost **0.147 €** on average (0.122 to
-  0.167 €). A call read 15,917 input tokens on average (11,780 to 20,664, the same for both judges);
+  calibration of `S5@1.0`'s `j1`, 13 judgments, from the calls' tokens at list prices): a judgment of two calls cost
+  **0.147 €** on average (0.122 to 0.167 €). A call read 15,917 input tokens on average (11,780 to 20,664, the same for both judges);
   `claude-opus-5-6` wrote 1,967 output tokens and cost 0.092 €, `claude-sonnet-5-6` 2,950 and 0.055 €. The two
   judges agreed on every item, so **no third pass was made and its cost is still not measured**. OpenAI's tokens are
   not measured either: `j1` has no OpenAI judge. The budget model (§6) takes the measured value. The judge's calls
@@ -710,8 +710,8 @@ The estimated campaign cost is the sum, over scenarios, arms and repetitions, of
 the cost of every step.
 
 From 1.17, a campaign that judges S5 adds the judge's cost per run (§4.8), counted apart from the arm's steps; its
-value is the measured one, tokens at list prices, **0.147 € a judged run** with judge version `j1` and no third pass (1.25, §4.8). The third
-pass, on the disputed items only, comes on top and has no measure yet.
+value is the measured one, tokens at list prices, **0.147 € a judged run** with judge version `j1` and no third pass
+(1.25, §4.8). The third pass, on the disputed items only, comes on top and has no measure yet.
 
 **v0.1 campaign shape** (sequencer decision 2, experiment-design decision 1):
 
