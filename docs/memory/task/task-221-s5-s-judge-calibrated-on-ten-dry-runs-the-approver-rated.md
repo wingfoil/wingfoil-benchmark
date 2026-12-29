@@ -96,3 +96,5 @@ new panel; no call was made under the first one.
   (`baseline`), 278 (`baseline-docs`) and 279 (`wingfoil`), same profile, all completed, 0.7029 EUR; 3.1493 EUR in all
   of the 5 EUR. The 230 votes stay as they are; the approver rates the three on a sheet of their own. The sample is
   now 13 runs.
+- **The ratings, frozen (2026-12-29):** 299 pairs of 13 runs, 279 yes and 20 no; the 182 requirement pairs are all
+  yes, the 20 no are ambiguities. `ratings.sha256` is committed before any judge reads a run of the sample.
