@@ -6,5 +6,53 @@ status: draft
 tags: ["governance","runner","permissions","v0.4"]
 ---
 
-<!-- decision-log body. `wingfoil memory add` copies this scaffold verbatim; `memory submit` replaces
-     these placeholder comments with real content and fills the required frontmatter fields. -->
+## Context
+
+Line `trunk` runs runner-1.2.31 since task-216
+([dl-049](dl-049-runner-1.2.31-for-line-trunk-with-the-loop-that-waits-and-the-denies-a-launched-agent-no-longer-reads-through-one-task.md)).
+Runner-1.2.32 (tag `runner-1.2.32`, 2026-12-23) corrects defects of 1.2.31 that touch this line: a red amendment never
+launched, a loop that ended after a step closed by hand, and three of the approver's verbs (`memory amend`,
+`memory deprecate`, `workflow rekey`) that the runner did not refuse to a launched agent. Its new keys are off by
+default.
+
+[plan-016](../../plans/plan-016-governance-evolution-runner-1.2.32-and-the-approver-s-verbs-denied-in-every-npm-form.md)
+assesses the version for this line. It found two forms that the runner still leaves open to a launched agent: the
+approver's verbs through `npm run wingfoil <verb>` without `--`, and `git commit` with `--amend` after another option,
+which dl-049's review had left for the approver.
+
+## Options
+
+1. **Adopt 1.2.32 now, with the two gaps closed in `config/runner.yaml`.** The loop is off already, so the line is not
+   stopped for it.
+2. **Adopt 1.2.32 as it is.** The two gaps stay open until 1.2.33 for the first, and with no date for the second.
+3. **Wait for 1.2.33.** It has no date. The loop would restart on 1.2.31, with its defects, or stay off.
+
+## Proposal
+
+Option 1, through [task-223](../task/task-223-runner-1.2.32-for-line-trunk-the-patch-its-digest-and-the-denies-it-leaves-to-us-dl-050.md),
+built in the approver's session (dl-048's exception: it changes the runner itself and the permissions).
+
+1. **The patch.** `from-1.2.31-to-1.2.32.patch` (file sha256
+   `d787d292d9f73bb2063a208bfa498e6d5a9639a735c16ab63a5a889a52c831cc`), through the approver's `run.mjs --update`.
+2. **The digest.** `sha256:e596a3cd3275bc4620714d5862f2ec5718aff62d680ea6705b41a729118f3c5b`.
+3. **`git commit --amend` in any position.** `Bash(git commit *--amend*)` takes the place of
+   `Bash(git commit --amend*)` in `permissions.deny`.
+4. **The approver's verbs without `--`.** `permissions.deny` gains one rule per verb the runner forbids, in the form
+   `Bash(npm *run* wingfoil *<verb>*)`: `memory approve`, `memory reject`, `memory amend`, `memory deprecate`,
+   `workflow finalize`, `workflow start`, `workflow end`, `workflow rekey`. They are weighed again at 1.2.33.
+5. **Kept.** dl-049's rules on `scripts/runner/`, `runner.local.yaml` and `--no-index`, which the runner now adds by
+   itself: they cost nothing and hold if the runner's own list changes. The loop's keys do not change.
+6. **Left off:** `budget.warn_at` (a weekly notice at a share of the budget), `launch.submits` and
+   `permissions.runner_files`. Each is a later choice.
+
+`.claude/settings.json` does not change.
+
+## Consequences
+
+- **A commit message that contains `--amend` is refused** to a launched agent, as is a `wingfoil` command run through
+  npm whose arguments quote one of the verbs. The agent words it differently.
+- **The denies stop at the forms known today.** They match the text of a command: a script that builds the verb is not
+  seen (the runner's audit reads the commands after the run).
+- **Stopping the loop.** With `run.mjs --line trunk --stop`, never Ctrl-C, until 1.2.33. Before a restart, check that no
+  agent of an earlier run is alive.
+- **Later updates** still go through `governance-evolution` and one task.

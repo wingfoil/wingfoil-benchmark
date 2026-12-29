@@ -3,29 +3,68 @@ id: task-223-runner-1.2.32-for-line-trunk-the-patch-its-digest-and-the-denies-it
 type: task
 title: "Runner-1.2.32 for line trunk: the patch, its digest and the denies it leaves to us (dl-050)"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+release: v0.4
+wave: W24
+features: []
+acceptance: []
+requirements: [REQ-NFR-02, REQ-NFR-01]
+fixes: []
 tags: ["process","runner","governance","permissions","v0.4"]
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+The apply step of [plan-016](../../plans/plan-016-governance-evolution-runner-1.2.32-and-the-approver-s-verbs-denied-in-every-npm-form.md),
+which carries [dl-050](../decision-log/dl-050-runner-1.2.32-for-line-trunk-with-the-approver-s-verbs-denied-in-every-npm-form-through-one-task.md): line
+`trunk`'s external workflow runner moves from runner-1.2.31 (task-216) to runner-1.2.32, with two gaps in a launched
+agent's denies closed. It waits for dl-050's approval. It changes the runner's files and the agents' permissions, so it is
+built in the approver's session (dl-048's exception). It is governance, outside W24's "Ends with", and comes before the
+wave's first launched task: the loop starts again on the new version.
+
+**Done** means:
+- the home runs runner-1.2.32 with dl-050's rules;
+- its `--doctor` and `--check-config` answer `ok`;
+- the loop's first round opens no notice that the move caused.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+1. **The patch** (characterization). `from-1.2.31-to-1.2.32.patch` (file sha256
+   `d787d292d9f73bb2063a208bfa498e6d5a9639a735c16ab63a5a889a52c831cc`) is applied by the approver with `run.mjs
+   --update`, and changes only the 5 files under `scripts/runner/` of plan-016's probe.
+2. **The digest** (characterization). `node scripts/runner/manifest.mjs --check --digest
+   sha256:e596a3cd3275bc4620714d5862f2ec5718aff62d680ea6705b41a729118f3c5b` answers ok.
+3. **The runner's tests** (characterization). `node --test scripts/runner/runner.test.mjs` is green, with its counts in
+   the notes (253 passed, 1 skipped in the probe).
+4. **The version** (red first). `test/unit/docs/runner-config.test.ts` pins `scripts/runner/VERSION` at `1.2.32` and
+   dl-050's digest. D8 of `docs/pack-deviations.md` names runner-1.2.32, its digest and what the runner now denies by
+   itself. The wingfoil-runner arm's pins stay where they are.
+5. **The denies** (red first). The same test pins `permissions.deny` as dl-050 lists it.
+   `test/unit/docs/agent-permissions.test.ts` checks, on the arguments of a launched developer and reviewer, that:
+   - each verb the runner forbids is denied through `npm run`, with `-s` or `--silent` or neither, with `--` and without;
+   - `git commit` is denied with `--amend` first and after another option;
+   - `memory submit`, `memory show`, `workflow status`, a plain `git commit -m` and `git stash pop` stay allowed.
+6. **The user-level exceptions** (red first). The test's list of denials left to the approver's user settings is removed:
+   every deny of `.claude/settings.json` is covered by the runner or by `permissions.deny`.
+7. **The denies in a real launch** (a live check, with the approver's consent for the launch). One Claude Code launch
+   with the runner's arguments, in a throwaway repository whose `wingfoil` script only prints its arguments, is refused
+   `npm run wingfoil memory approve x` and `git commit -q --amend`, and is allowed `npm run wingfoil memory show x`. The
+   notes hold the outcome.
+8. **The configuration** (characterization, the approver's command). `run.mjs --check-config` answers ok, and lists no
+   deny of the project as uncovered, or the notes say why each one listed is covered.
+9. **Checks.** Prettier, `npm run -s typecheck`, `scripts/checks/governance-valid.mjs`, the full suites green on the CI
+   at the branch's final head, and an independent review (dl-020).
+10. **After the merge and the push** (observation, in the notes). No agent of an earlier run is alive; from the home,
+    `--doctor` and `--check-config` answer ok at 1.2.32; the loop's first round opens no notice the move caused.
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+- **Order of the commits.** The red tests of criteria 4 to 6; the approver's update branch merged into the task's; then
+  the two rules and D8.
+- **Who applies the patch.** The approver: `run.mjs` refuses an agent, and `.claude/settings.json` denies an agent the
+  edits under `scripts/runner/`.
+- **The verbs' rules** are written out in `config/runner.yaml`, one per verb. The test reads the verbs from the runner's
+  `FORBIDDEN_WF`, so a verb added by a later version turns it red.
+- **Comments.** The one above `permissions:` says which denies the runner now adds by itself and why dl-049's stay; D8
+  no longer says that three verbs are left to the approver's user settings.
 
 ## Execution notes
-
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
