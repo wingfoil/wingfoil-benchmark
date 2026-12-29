@@ -113,3 +113,22 @@ denied" in place of "open", criterion 8's expected warning, and the signal defec
 
 The reviewer's mutations (a verb's rule dropped, the old `--amend*` rule back, an uncovered deny in the settings, a
 deny of `memory submit`, VERSION at 1.2.31, a verb taken out of `FORBIDDEN_WF`) all turn the tests red.
+
+### AC7, the live check (2026-12-29, one launch, with the approver's consent)
+
+Claude Code 2.1.358 on `claude-sonnet-5-6`, in a throwaway repository whose `wingfoil` script only prints its arguments,
+with the developer's `permissionArgs` of 8fb1d379, `--setting-sources user` and `--permission-mode acceptEdits`. 4
+turns, 0.07 $.
+
+- **Refused**, each recorded by Claude Code in `permission_denials`: `npm run wingfoil memory approve x` and
+  `git commit -q --amend`. The script did not run and the commit was unchanged.
+- **Allowed:** `npm run wingfoil memory show x`; the script printed its arguments.
+- **Whose refusals.** At the approver's request the session compared the two commands with the permission rules of
+  their user settings: no `ask` or `deny` matches either, no hook runs before a tool, and the machine has no managed
+  settings. The refusals come from the launch's own arguments.
+
+### AC8, the configuration (2026-12-29)
+
+The approver ran `run.mjs --check-config` in this worktree: "ok (3 warning(s))". 23 denies of `.claude/settings.json`
+do not reach the launched agents, the expected warning (criterion 6 is the proof of coverage). The other two say that
+`checkout` and `worktrees` are unset, as this worktree has no local configuration; the home is checked under AC10.
