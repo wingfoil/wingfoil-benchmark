@@ -1,0 +1,11 @@
+# The calibration of S5@1.0's judge version j1 (task-221, REQ-SCO-22): ids and figures only. The approver's consent and
+# the ceiling are that task's; the runs are added once the reference specification is judged (T20).
+judge:
+  panel:
+    - { vendor: anthropic, model: claude-opus-5-6 }
+    - { vendor: anthropic, model: claude-sonnet-5-6 }
+  third: { vendor: anthropic, model: claude-fable-5-2 }
+runs: []
+ceiling_eur: 10
+currency: { usd_to_eur: 0.8917 } # the rate of v0.3's dry runs, so that costs compare
+element: task-221-s5-s-judge-calibrated-on-ten-dry-runs-the-approver-rated
