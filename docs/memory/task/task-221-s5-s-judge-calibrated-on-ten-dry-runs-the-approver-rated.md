@@ -138,9 +138,9 @@ It recomputed the figures from the stored records and found them right. All eigh
   kappa and on the ambiguities. **The pass therefore depends on the second look**, which was made before any rating was
   frozen and before any judge read a run.
 - **The disagreements by arm**, on the ambiguities: `baseline` 0 of 36, `baseline-docs` 1 of 36, `wingfoil` 3 of 45.
-- **M-A1 did not separate the arms:** all 14 requirements are covered in all 13 runs. M-A2 varied, as the panel judged:
-  7 to 8 of 9 in `baseline`, 8 to 9 in `baseline-docs`, 5 to 8 in `wingfoil`. S5's specification (K6) says so, as an observation on
-  dry runs.
+- **M-A1 did not separate the arms:** all 14 requirements are covered in all 13 runs. M-A2 varied, as the panel
+  judged: 7 to 8 of 9 in `baseline`, 8 to 9 in `baseline-docs`, 5 to 8 in `wingfoil`. S5's specification (K6) says so,
+  as an observation on dry runs.
 - **The rating was not wholly blind:** 275's text holds the harness's name, which the approver could read as the judges
   did.
 - **The approver knew that one no was missing** when rating the three added runs, and the page shows the running
