@@ -62,6 +62,9 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     agent?: 'claude-code' | 'codex';
     /** The vendor of the panel's second judge, judge-b: `openai` by default. */
     second?: 'anthropic' | 'openai';
+    /** The vendors of the panel's first judge and of the third pass: `anthropic` by default. */
+    first?: 'anthropic' | 'openai';
+    third?: 'anthropic' | 'openai';
   }) {
     const judged = options.judged === false ? undefined : judgedHX();
     const holdout = judged?.holdout ?? hxHoldout();
@@ -92,13 +95,15 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       );
     }
     const secondVendor = options.second ?? 'openai';
+    const firstVendor = options.first ?? 'anthropic';
+    const thirdVendor = options.third ?? 'anthropic';
     // The campaign's pin, and the calibration of the judge version beside the scenario (REQ-SCO-22's gate in score)
     const calibration = options.calibration ?? 'passed';
     if (calibration !== 'no pin') {
       const campaignFile = join(root, 'results', EXECUTION, 'campaign.yaml');
       writeFileSync(
         campaignFile,
-        `${readFileSync(campaignFile, 'utf8')}judge:\n  version: j1\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: ${secondVendor}, model: judge-b }\n  third: { vendor: anthropic, model: judge-c }\n`,
+        `${readFileSync(campaignFile, 'utf8')}judge:\n  version: j1\n  panel:\n    - { vendor: ${firstVendor}, model: judge-a }\n    - { vendor: ${secondVendor}, model: judge-b }\n  third: { vendor: ${thirdVendor}, model: judge-c }\n`,
       );
     }
     if (calibration === 'passed' || calibration === 'other models') {
@@ -116,7 +121,7 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
       );
       writeFileSync(
         join(where, 'sample.yaml'),
-        `judge:\n  panel:\n    - { vendor: anthropic, model: judge-a }\n    - { vendor: ${secondVendor}, model: judge-b }\n  third: { vendor: anthropic, model: ${third} }\nruns:\n  - { execution: abcdef012345/1, run: baseline/m/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
+        `judge:\n  panel:\n    - { vendor: ${firstVendor}, model: judge-a }\n    - { vendor: ${secondVendor}, model: judge-b }\n  third: { vendor: ${thirdVendor}, model: ${third} }\nruns:\n  - { execution: abcdef012345/1, run: baseline/m/r1 }\nceiling_eur: 5\ncurrency: { usd_to_eur: 0.9 }\nelement: task-900-the-calibration\n`,
       );
     }
     // A judgment of a run held out in full is read from the run's private copy only (REQ-RES-06, REQ-SCO-20)
@@ -319,6 +324,11 @@ describe('scoring.feature, M-A1 to M-A3 from a stored judgment (task-211, REQ-SC
     expect(one?.judges.map((judge) => judge.shares_vendor)).toEqual([true, true]);
     const two = await aggregated({ judgment });
     expect(two?.panel).toEqual({ vendors: ['anthropic', 'openai'], third: 'anthropic' });
+    // The third pass's vendor is its own, not a panel judge's, and the panel's order in the pin says nothing
+    const apart = await aggregated({ judgment, second: 'anthropic', third: 'openai' });
+    expect(apart?.panel).toEqual({ vendors: ['anthropic', 'anthropic'], third: 'openai' });
+    const turned = await aggregated({ judgment, first: 'openai', second: 'anthropic' });
+    expect(turned?.panel).toEqual({ vendors: ['anthropic', 'openai'], third: 'anthropic' });
     // With no judgment there is no panel to name
     expect(await aggregated({})).not.toHaveProperty('panel');
   });

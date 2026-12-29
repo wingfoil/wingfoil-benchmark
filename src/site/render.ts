@@ -798,7 +798,7 @@ function judgedHtml(model: SiteModel, scenario: ScenarioRow): string {
   }
   const judged = groups.filter((group) => (group.metrics.m_a?.judges.length ?? 0) > 0);
   if (judged.length > 0) {
-    html += "<h3>Each judge apart (the judge of the run's vendor is marked)</h3>\n<ul>\n";
+    html += "<h3>Each judge apart (a judge of the run's vendor is marked)</h3>\n<ul>\n";
     for (const group of judged) {
       for (const judge of group.metrics.m_a?.judges ?? []) {
         const mark = judge.shares_vendor ? " (shares the run's vendor)" : '';
@@ -826,7 +826,7 @@ function panelText(panel: { readonly vendors: readonly string[]; readonly third:
   const third = `third pass of ${name(panel.third)}`;
   if (first !== second) return `one judge of ${name(first)} and one of ${name(second)}, ${third}`;
   const except = panel.third === first ? '' : ', except on the disputed items';
-  return `two judges of ${name(first)}, ${third}: no judge of another vendor read the output${except} (T19)`;
+  return `two judges of ${name(first)}, ${third}: no judge of a vendor other than ${name(first)} read the output${except} (T19)`;
 }
 
 /**

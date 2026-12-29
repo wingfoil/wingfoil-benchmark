@@ -63,3 +63,13 @@ page red), then the code.
   files, S5's page and the README.
 - **An assumption, not a measure**: that a judge's favour for its own vendor weighs alike on arms that run one model.
   The experiment design says so.
+
+**Review round 1 (independent, at bb0ef0cf): changes needed**, no blocker, 2 should-fix, 7 nits. The two, and six nits,
+are fixed:
+
+- **S1**: experiment design §4.8 said that `j1` was calibrated. It is to be calibrated, in task-221.
+- **S2**: the third pass's vendor, taken from a panel judge by mistake, passed the aggregate's test. The test now has a
+  third pass of another vendor, and a pin that names OpenAI first.
+- **Nits**: the page and the method say "no judge of a vendor other than Anthropic", clear for a Codex run too; "a judge
+  of the run's vendor", since both may be; pointers to 1.85 in three requirement rows; one paragraph re-wrapped.
+- **Left**: plan-006's W23 row says "two vendors". It records what was planned.

@@ -545,11 +545,12 @@ the held-out text never is.
   equals a run's model is refused. Same-vendor kinship is not removed by that rule: with one judge of each vendor, one
   of the two shares it with a Claude or a Codex run, and with a panel of one vendor both do or neither does; T19 says
   what is reported about it.
-- **What a panel of one vendor can be used for** (1.24). The arms of a campaign run the same model, so a judge's favour
-  for its own vendor's output is expected to weigh on them alike: this is an assumption, not a measure. The figures
-  compare arms that run the same model. They are not used to compare runs of different vendors' models, where the
-  favour would weigh on one side. The calibration's thresholds do not change. Judge version `j1` is of Anthropic
-  only, since no OpenAI key could be created when it was calibrated; a panel with an OpenAI judge is a new version.
+- **What a panel of one vendor can be used for** (1.24). The arms of a campaign run the same model, so a judge's
+  favour for its own vendor's output is expected to weigh on them alike: this is an assumption, not a measure. The
+  figures compare arms that run the same model. They are not used to compare runs of different vendors' models, where
+  the favour would weigh on one side. The calibration's thresholds do not change. Judge version `j1` is to be
+  calibrated with Anthropic's models only, since no OpenAI key can be created now; a panel with an OpenAI judge is a
+  new version.
 - **The rubric is item by item.** Each judge gets the stripped output (below) and the oracle's items, and returns for
   every item `covered` or `not covered` (for an ambiguity, `flagged` or `not flagged`) with a reason of at most one
   sentence. There is no holistic score and no scale. A call that fails, or leaves an item without a verdict, is

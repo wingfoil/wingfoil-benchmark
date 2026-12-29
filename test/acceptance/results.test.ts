@@ -1394,14 +1394,14 @@ describe("results.feature, S5's page and the judge's figures (task-213, requirem
   });
 
   it("@F6.5 @F4.6 S5's page names the panel's vendors, and says when no judge of another vendor read the output", async () => {
-    const alone = 'no judge of another vendor';
+    const alone = 'no judge of a vendor other than';
     const one = await pageWith({ panel: { vendors: ['anthropic', 'anthropic'], third: 'anthropic' } });
     expect(one).toMatch(/wingfoil[^<]*: two judges of Anthropic, third pass of Anthropic/);
-    expect(one).toContain(`${alone} read the output (T19)`);
+    expect(one).toContain(`${alone} Anthropic read the output (T19)`);
     // A third model of another vendor reads the disputed items only
     const third = await pageWith({ panel: { vendors: ['openai', 'openai'], third: 'anthropic' } });
     expect(third).toMatch(/two judges of OpenAI, third pass of Anthropic/);
-    expect(third).toContain(`${alone} read the output, except on the disputed items (T19)`);
+    expect(third).toContain(`${alone} OpenAI read the output, except on the disputed items (T19)`);
     const two = await pageWith({ panel: { vendors: ['anthropic', 'openai'], third: 'anthropic' } });
     expect(two).toMatch(/one judge of Anthropic and one of OpenAI, third pass of Anthropic/);
     expect(two).not.toContain(alone);
@@ -1427,7 +1427,7 @@ describe("results.feature, S5's page and the judge's figures (task-213, requirem
     const text = method.replace(/\s+/g, ' ');
     expect(text).toContain('one Anthropic and one OpenAI');
     expect(text).toContain('Judge version `j1` has three Anthropic models');
-    expect(text).toContain('no judge of another vendor');
+    expect(text).toContain('no judge of a vendor other than Anthropic');
     expect(method).toContain('kappa');
   });
 
