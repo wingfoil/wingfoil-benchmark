@@ -104,9 +104,9 @@ denied" in place of "open", criterion 8's expected warning, and the signal defec
    which `lib.mjs` fills from Codex's and opencode's events only. Reproduced here: a synthetic `stream-json` output with
    two Bash calls, a verb with two spaces and a `git push`, gives `commands: []`, while `forbiddenCommands` finds both
    when handed them. The same in 1.2.31. The launch's denies are therefore the control on the command's text, and the
-   rules of this task weigh more. plan-016 is corrected on `main`; dl-050 is the approver's to amend. For the runner's
-   maintainers, with one request: an audit that reads Claude Code's calls must leave out those it refused, or a
-   harmless commit whose message holds `--am` halts the line.
+   rules of this task weigh more. plan-016 is corrected on `main` (78872363), dl-050 amended by the approver (1eea99d4).
+   For the runner's maintainers, with one request: an audit that reads Claude Code's calls must leave out those it
+   refused, or a harmless commit whose message holds `--am` fails the step.
 2. **nit, `matchesBash`**: a final ` *` that is a rule's only wildcard matches the bare command too, as Claude Code
    documents. Done, with two assertions.
 3. **nit**, a comment over 120 columns in `runner-config.test.ts`. Done.
@@ -132,3 +132,15 @@ turns, 0.07 $.
 The approver ran `run.mjs --check-config` in this worktree: "ok (3 warning(s))". 23 denies of `.claude/settings.json`
 do not reach the launched agents, the expected warning (criterion 6 is the proof of coverage). The other two say that
 `checkout` and `worktrees` are unset, as this worktree has no local configuration; the home is checked under AC10.
+
+### Review round 2 (2026-12-29, a fresh read-only agent at 8fb1d379): accept, one should-fix outside the diff
+
+It read the fix of round 1, and on `main` plan-016's correction (78872363) and dl-050's amendment (1eea99d4).
+
+1. **should-fix, dl-050 as amended.** It said that WingFoil's check of the role is left for the forms the denies miss.
+   In 0.3.2 (`node_modules/wingfoil/dist/core/`) that check covers `memory approve`, `reject` and `amend`, `workflow
+   rekey`, and `workflow finalize` on a phase with an approval; `memory deprecate`, `workflow start`, `workflow end` and
+   any other `finalize` have none. The text is corrected on `main`, for the approver to amend again.
+2. **nit, kept.** The second new assertion of the matcher (`git -C * push *`) was true before the fix too: it documents
+   the case and does not guard it.
+3. **nits on round 1's text** (dl-050 already amended; "fails the step", not "halts the line"). Done above.
