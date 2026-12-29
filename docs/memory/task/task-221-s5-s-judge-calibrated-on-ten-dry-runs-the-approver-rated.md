@@ -115,3 +115,33 @@ new panel; no call was made under the first one.
   changed here (criterion 5).
 - **The measures (criterion 6):** experiment design 1.25, §4.8 and §6.
 - **`result.json` is kept as the command writes it**, on one line: `.prettierignore` names the calibrations' records.
+
+### Review round 1 (2026-12-29, an independent read-only agent at e8922326): no blocker, 3 should-fix, 5 nits
+
+It recomputed the figures from the stored records and found them right. All eight points are taken:
+
+- **The second look touched one arm only.** The four runs rated again are the first four of `wingfoil`: the one arm
+  whose agents put their questions in approval requests. The page showed the first votes already selected and marked
+  the added messages, so it was not a blind second rating. Of the 14 changed votes 13 equal the verdicts the judges
+  gave later. The same judgments against each set of votes:
+
+  | Votes | Pairs | Settled agreement | Kappa | Ambiguities |
+  |---|---|---|---|---|
+  | the first votes of the ten runs | 230 | 0.9304 | 0.5685 | 0.8222 |
+  | the first votes, and the three added runs | 299 | 0.9465 | 0.6660 | 0.8632 |
+  | the final ratings, frozen before the judges | 299 | 0.9866 | 0.8876 | 0.9658 |
+
+  On the 13 runs the thresholds hold with either set, so the pass does not rest on the correction; its margin does. On
+  the ten runs alone the first votes would have failed.
+- **The disagreements by arm**, on the ambiguities: `baseline` 0 of 36, `baseline-docs` 1 of 36, `wingfoil` 3 of 45.
+- **M-A1 did not separate the arms:** all 14 requirements are covered in all 13 runs. M-A2 varied: 7 to 8 of 9 in
+  `baseline`, 8 to 9 in `baseline-docs`, 5 to 8 in `wingfoil`. S5's specification (K6) says so, as an observation on
+  dry runs.
+- **The rating was not wholly blind:** 275's text holds the harness's name, which the approver could read as the judges
+  did.
+- **The approver knew that one no was missing** when rating the three added runs, and the page shows the running
+  totals. The three gave 6 no.
+- **13 runs and 14 judgments**, the reference included, where the table above says 10 and 11: the added runs are
+  criterion 3's, and both ceilings are unchanged and held.
+- **The other corrections:** features 1.12 names the calibration, not the spike, as the source of the judge's cost;
+  the profile's comment counts 13 runs; the design says the cost is tokens at list prices.
