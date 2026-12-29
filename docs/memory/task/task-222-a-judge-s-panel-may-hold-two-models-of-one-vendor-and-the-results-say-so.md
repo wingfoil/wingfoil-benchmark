@@ -2,7 +2,7 @@
 id: task-222-a-judge-s-panel-may-hold-two-models-of-one-vendor-and-the-results-say-so
 type: task
 title: "A judge's panel may hold two models of one vendor, and the results say so"
-status: in-review
+status: approved
 release: v0.4
 wave: W23
 features: [F4.6]
