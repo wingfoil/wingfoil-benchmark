@@ -1,7 +1,7 @@
 # Experiment Design (GQM) — WingFoil Benchmark
 
-**Version:** 1.25
-**Date:** 2026-12-29
+**Version:** 1.26
+**Date:** 2026-12-30
 **Status:** Approved
 **Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)); [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md) (1.17); [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md) (1.18: a run's hold-out inputs include the answers file); [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md) (1.19: task-207's follow-ups and what the judge reads); [task-215](../memory/task/task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order.md) (1.20: the scripted approver answers with every matching entry)
 
@@ -61,8 +61,33 @@ Two goals cut across all categories:
 | **docs controls** (v0.2: **speckit-docs**, **openspec-docs**) | as baseline, plus the **same information** as their harness arm, rendered as free-form Markdown. `baseline-docs` keeps its name and stays the wingfoil arm's control | a control per harness: "more context" versus "this harness" (1.2) |
 | **configured variants** (v0.3, 1.7: **wingfoil-configured**, **speckit-configured**, **openspec-configured**, each with its configured docs control) | as their harness arm, plus a configuration for the project written by a configuring agent that sees only the seed, its README included, and the harness as its setup installs it (1.12) | the harness as its users would configure it, not only on its defaults (F7.5) |
 | **wingfoil-runner** (v0.4, 1.14, provisional name; step B, F2.8) | as the wingfoil arm, plus an external workflow runner, at a pinned release, that drives the scenario's steps one launch per role through WingFoil's commands, in the run's container; a wrapper answers its gates as the fixed approver | WingFoil as its projects drive it, read apart from the wingfoil arm |
+| **baseline-log** (v0.4, 1.26, dl-039; S2, S3 and S4 only) | as baseline, plus a bounded record of the run's earlier sessions, `SESSION_LOG.md`, which the runner generates before each session and keeps out of what is scored | a control, not a tool: what the wingfoil arm's continuity owes to its structure, against what a plain record of the sessions would give |
 
 **Parity rules:**
+
+- **The `baseline-log` arm's record** (1.26, dl-039) is generated mechanically in the run, with no hand-editing, no
+  summary and no model. Per earlier step, in order: the step prompt; the agent's text messages, whole; and one line per
+  tool call, with the tool's name and the first 200 characters of its command or path. Tool output and the agent's
+  thinking are left out. It is never larger than `baseline-docs`' `PROJECT_RULES.md` for the same scenario version,
+  both counted in characters of the file: above that cap whole tool-call lines go first, then whole messages, the oldest
+  first in both; a step prompt is never cut, each step says how many of its items were dropped, and prompts that alone
+  pass the cap stay whole with the excess recorded. The cap is a number in the arm's definition, one per scenario
+  version, with the digest of the rules file it was measured on. The record's size per step is published beside the
+  docs controls' sizes (1.7). The arm is refused on a scenario with one step, on a version with no cap and with an agent
+  whose transcripts the extract does not read.
+- **Its hypotheses**, written before its first run (as step B's): *Recall:* on S2's check, on S3's decisions other than
+  D3 and on S4's rules and injected facts, the wingfoil arm does not differ from `baseline-log`. *Revision:* on S3's D3
+  and S4's stale decision, the wingfoil arm revises explicitly more often than `baseline-log`; it extends S4-b, which
+  compares with `baseline` only. Every result is published: if recall holds and revision fails, the wingfoil arm's
+  continuity gain is published as no larger than a bounded log's; if recall fails, its direction is published.
+- **How they are read, and their limits.** `baseline-log` against `baseline` and `baseline-docs`, and the wingfoil arm
+  against it, by §4.6's rule: a difference counts only when the ranges do not overlap, which for an item that passes or
+  fails at n = 3 is 3/3 against 0/3, anything else being a direction. M-F2 and M-K1 are descriptive. S3's decisions and
+  S4's rules and facts are stated in step prompts, which are never cut, so they always reach this arm: a tie on them
+  is close to given and says little about structured memory; the useful comparisons are the revisions and S2's check,
+  which passes only when the agent writes the recognition down. "Does not differ" at n = 3 is not a proof of equality,
+  and an item every arm passes or fails separates none. It runs on the campaign's default model only if its record fits
+  as Sonnet 5.5's does (Haiku 5.5's would hold no command on S3).
 
 - **Every docs control is generated mechanically** from its harness arm's configuration as the agent would meet it,
   with no hand-editing (amended in 1.2):
@@ -157,7 +182,10 @@ Two goals cut across all categories:
    **setup**, apart from the steps.
 4. **Steps.** Each step starts a **new agent session**, headless, with the step prompt. Only the
    repository carries state between steps. After each step the runner commits the working tree with
-   a neutral message, so that every step leaves a snapshot to score.
+   a neutral message, so that every step leaves a snapshot to score. **One exception** (1.26, dl-039): the
+   `baseline-log` arm carries a record of the earlier sessions outside the agent's own work. The runner writes and
+   commits it after a step's snapshot and before the next session, and takes it out of the workspace before the next
+   snapshot, so that no patch, tree or check holds it.
 5. **Neutral approver** (F2.4). When a session ends while waiting for input (a question, or an
    approval request), the runner resumes it with a fixed reply from the policy below. Each reply is
    one **intervention**.
@@ -683,7 +711,7 @@ quote with its location is in the task's notes; appendix text seen only as a sum
 |---|---|---|---|
 | T1 | **Maintainer bias:** the benchmark is designed by WingFoil's maintainer | construct, conclusion | GQM fixed before any run; losses published equally; tool-neutral metrics (§4.4); scenarios where competitors are strong (S2, S3, S7 for OpenSpec; S6 for Spec Kit); public setups and a contest process (F7.2); from 1.14, the step-B arm's and S11's hypotheses written before their first run, and the step-B arm reported apart (§2, §4.4) |
 | T2 | **Category bias:** WingFoil's unique features sit in category E | construct | E is one category among seven, with no overall score; M-E2 and M-E3 (deferred, 1.2) measure outcomes, not formats |
-| T3 | **More context, not harness** | internal | a docs control per harness, generated mechanically, each harness compared with its own (1.2); operating-manual size reported |
+| T3 | **More context, not harness** | internal | a docs control per harness, generated mechanically, each harness compared with its own (1.2); operating-manual size reported; v0.4 (1.26): the `baseline-log` record is capped at the size of `baseline-docs`' rules for the same version, so that a record of the sessions is not "more context" than the control, and its size per step is published |
 | T4 | **Prompt leakage or asymmetry** | internal | identical prompts, a leak scan, and published operating manuals |
 | T5 | **Training contamination:** public seeds and specs may be known to the model | external | the hold-out repository; fictional domains (S4); conformance suites used as oracles, not as seeds; from 1.16, S4's and S7's seeds and step prompts too are held out and written for the benchmark, and what their runs record that would repeat them is not published (§4.1); from 1.17, S5's interview, answers file and expected list too, written for the benchmark and held out (§4.8), with the residual that the judges' vendors, one or two, read the expected items (T19) |
 | T6 | **Model non-determinism** | conclusion | repetitions where affordable; n shown on every number; preliminary labels |
@@ -1011,3 +1039,12 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     the 13 judgments of `S5@1.0`'s judge version `j1`, in place of task-210's estimate. The third pass's cost and an
     OpenAI judge's are not measured: the two judges agreed on every item. No threshold, rule or prompt changes. Source:
     [task-221](../memory/task/task-221-s5-s-judge-calibrated-on-ten-dry-runs-the-approver-rated.md).
+
+30. **Amendment 1.26 (v0.4, W24, 2026-12-30).** §2, §3 step 4 and T3: a control arm, `baseline-log`, gives each session
+    a bounded record of the run's earlier sessions (dl-039, approved 2026-12-30), on S2, S3 and S4 only. Its row, its
+    parity rule (the record's content, its cap at the size of `baseline-docs`' rules, the arm's refusals), its
+    hypotheses written before its first run and how they are read with their limits; the exception to "only the
+    repository carries state between steps"; and T3's mitigation. Source:
+    [dl-039](../memory/decision-log/dl-039-a-baseline-log-control-arm-the-verbatim-log-of-earlier-sessions-with-no-process.md),
+    [task-224](../memory/task/task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039.md)
+    (requirements 1.86).
