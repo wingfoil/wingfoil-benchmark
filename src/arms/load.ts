@@ -310,6 +310,7 @@ function toArm(spec: ArmFile, dir: string): Arm {
     provides: spec.provides,
     ...(spec.docs_of === undefined ? {} : { docsOf: spec.docs_of }),
     ...(spec.docs_directives === undefined ? {} : { docsDirectives: spec.docs_directives }),
+    ...(spec.session_record === undefined ? {} : { sessionRecord: spec.session_record }),
     ...(spec.telemetry_off === undefined ? {} : { telemetryOff: spec.telemetry_off }),
     ...(spec.verdict_hook === undefined ? {} : { verdictHook: spec.verdict_hook }),
     ...(spec.configuration === undefined ? {} : { configuration: spec.configuration }),

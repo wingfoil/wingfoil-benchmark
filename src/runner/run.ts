@@ -12,8 +12,8 @@ import {
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { agentProfile, codexMcpServers, foldModels, scrub } from '../agents/index.js';
-import type { AgentPort, ModelsUsage, SessionUsage, StepOutcome } from '../agents/index.js';
+import { agentProfile, buildSessionRecord, codexMcpServers, foldModels, scrub } from '../agents/index.js';
+import type { AgentPort, ModelsUsage, SessionUsage, StepOutcome, StoredStep } from '../agents/index.js';
 import {
   answerApproval,
   answerFromFile,
@@ -75,6 +75,15 @@ import { moveHeldOutAttempt, refuseUnsynced, sealHeldOut } from './held-out-reco
 import { executeReviewLoop, writeNoLoop } from './review-loop.js';
 import type { LoopSummary } from './review-loop.js';
 import { executeWorkflow } from './workflow-run.js';
+import {
+  capOf,
+  figuresOf,
+  RECORD_COPY,
+  RECORD_FILE,
+  sessionRecordRefusal,
+  takeRecord,
+} from './session-record.js';
+import type { SessionRecordFigures } from './session-record.js';
 
 export { combine, secretsNow };
 
@@ -222,6 +231,8 @@ export interface StepResult {
   readonly rateLimitWaits?: readonly RateLimitWait[];
   /** The message of the invocation that stopped at the usage limit, as the adapter classified it (dl-037 F). */
   readonly limitMessage?: string;
+  /** What the step recorded of the session record it was given (dl-039, task-224): sizes and counts, never text. */
+  readonly sessionRecord?: SessionRecordFigures;
 }
 
 /**
@@ -1261,6 +1272,9 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
     if (arm.configuredOf !== undefined && configuration === undefined) {
       throw new Error(`${scenario.id}@${scenario.version} holds no configuration for ${arm.name}`);
     }
+    // The campaign's check refuses the arm where its record cannot be given; the guard holds for any other path.
+    const refused = sessionRecordRefusal(arm, scenario, plan.pins.agent.name);
+    if (refused !== undefined) throw new Error(refused);
     await prepareWorkspace(workspace, scenario, options.git);
     // Every stored patch runs from one snapshot's tree to the next (task-027, bug-007).
     seedTree = await options.git.tree(workspace, 'HEAD');
@@ -1327,11 +1341,28 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
       }
       return await finish(record({ ...identity, setup, steps, outcome: ran.outcome }, plan));
     }
+    /** What the earlier steps said and were asked, as stored: the log arm's record is rebuilt from it before each step. */
+    const stored: StoredStep[] = [];
+    const recordCap = capOf(arm, scenario);
     for (const step of scenario.steps) {
       // No step starts after the maintainer's interrupt (REQ-RUN-19): the steps so far keep their outcomes.
       if (interrupted())
         return await finish(record({ ...identity, setup, steps, outcome: 'interrupted' }, plan));
       current = step.n;
+      // The log arm (dl-039): the record of the earlier steps, written and committed after the last snapshot and before
+      // this session. Its commit is the base of this step's commits, never of its patch, which starts at the snapshot.
+      let sessionRecord: StepContext['sessionRecord'];
+      if (recordCap !== undefined) {
+        const built = buildSessionRecord(stored, { step: step.n, cap: recordCap });
+        const text = scrub(built.text, secretsNow(options));
+        writeFileSync(join(workspace, RECORD_FILE), text);
+        const stepDir = join(outputDir, 'steps', stepNumber(step.n));
+        mkdirSync(stepDir, { recursive: true });
+        writeFileSync(join(stepDir, RECORD_COPY), text);
+        await options.git.commitAll(workspace, `session record before step ${stepNumber(step.n)}`);
+        previousCommit = await options.git.head(workspace);
+        sessionRecord = { text, figures: figuresOf(built, recordCap) };
+      }
       const result = await executeStep(
         step,
         {
@@ -1347,9 +1378,17 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
           previousTree,
           previousCommit,
           ...(mcpConfig === undefined ? {} : { mcpConfig }),
+          ...(sessionRecord === undefined ? {} : { sessionRecord }),
         },
         options,
       );
+      if (result !== CAP_REACHED && recordCap !== undefined) {
+        stored.push({
+          number: step.n,
+          prompt: readFileSync(step.promptPath, 'utf8'),
+          transcript: result.transcript,
+        });
+      }
       if (result !== CAP_REACHED && result.tree !== undefined) previousTree = result.tree;
       if (result !== CAP_REACHED && result.commit !== undefined) previousCommit = result.commit;
       // Nothing was left of the run's cost cap to start the step with (task-024).
@@ -1615,6 +1654,11 @@ export interface StepContext {
   /** The arm's MCP configuration in the container, on every invocation of the step. */
   readonly mcpConfig?: string;
   /**
+   * The record of earlier sessions written in the workspace before this step (dl-039, task-224): taken out before the
+   * snapshot, so that no patch, commit or tree holds it. Its figures are those the step records.
+   */
+  readonly sessionRecord?: { readonly text: string; readonly figures: SessionRecordFigures };
+  /**
    * A review loop's fixer session instead of a step (REQ-RUN-21, task-149): its prompt, the directory its records go
    * to (`review/<n>/`: `fix.patch`, `fixer.jsonl`, `verdicts.json`, no `commits.json`) and its commit's message. Its
    * caps are the loop's, given as `pins.caps`, and nothing of it reaches a step's records.
@@ -1698,6 +1742,7 @@ export async function executeStep(
     previousCommit,
     mcpConfig,
     session,
+    sessionRecord,
   } = context;
   // The verdicts delivered in the step, for a scenario with a separate approver (task-118): the ledger.
   const deliveries: Delivery[] = [];
@@ -2050,6 +2095,9 @@ export async function executeStep(
   // runner's own is never among them (task-035): a content check reads commit messages (REQ-SCO-06).
   const messages = await options.git.messagesSince(workspace, previousCommit);
   const authors = await options.git.commitsSince(workspace, previousCommit);
+  // The record of earlier sessions leaves the workspace before the snapshot, so that no patch, commit or tree holds it
+  // (dl-039, REQ-RUN-05 as amended); whether the agent changed it is recorded, never scored.
+  const recordEdited = sessionRecord === undefined ? undefined : takeRecord(workspace, sessionRecord.text);
   // Every step leaves a snapshot to score, including a step that changed nothing (REQ-RUN-05), and
   // only one, however many interventions it took.
   await options.git.commitAll(workspace, session?.commitMessage ?? `step ${number}`, { allowEmpty: true });
@@ -2093,6 +2141,9 @@ export async function executeStep(
     ...(costBoundUsd === undefined ? {} : { costBoundUsd }),
     ...(rateLimitWaits.length === 0 ? {} : { rateLimitWaits }),
     ...(limitMessage === undefined ? {} : { limitMessage }),
+    ...(sessionRecord === undefined
+      ? {}
+      : { sessionRecord: { ...sessionRecord.figures, edited: recordEdited === true } }),
   };
   return error === undefined ? { ...result, outcome } : { ...result, outcome: 'failed', error };
 }
@@ -2318,6 +2369,27 @@ function record(run: RunResult, plan: RunPlan): RunResult {
           // The models the agent reported using (task-054): the run's own, and any it called for its own work.
           ...(step.models === undefined ? {} : { models: step.models }),
           ...(step.tree === undefined ? {} : { tree: step.tree }),
+          // The record of earlier sessions the step was given (dl-039): sizes and counts, never its text; `edited` is
+          // whether the agent changed or removed the file, which no score reads.
+          ...(step.sessionRecord === undefined
+            ? {}
+            : {
+                session_record: {
+                  characters: step.sessionRecord.characters,
+                  cap: step.sessionRecord.cap,
+                  excess: step.sessionRecord.excess,
+                  dropped: {
+                    tool_calls: step.sessionRecord.dropped.toolCalls,
+                    messages: step.sessionRecord.dropped.messages,
+                  },
+                  dropped_by_step: step.sessionRecord.perStep.map((entry) => ({
+                    n: entry.n,
+                    tool_calls: entry.toolCalls,
+                    messages: entry.messages,
+                  })),
+                  edited: step.sessionRecord.edited,
+                },
+              }),
           // A step killed at its time cap reported no cost: what it can have cost at most (task-024).
           ...(step.costBoundUsd === undefined
             ? {}

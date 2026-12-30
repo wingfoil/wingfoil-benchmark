@@ -83,6 +83,24 @@ export const armSchema = z.strictObject({
   configuration: z.array(placeSchema).optional(),
   /** Where the tool keeps its state and records: state even inside a configuration place. Required beside it. */
   state: z.array(placeSchema).optional(),
+  /**
+   * dl-039 (task-224): the control arm that gives each session a bounded record of the run's earlier sessions. The cap
+   * is one number of characters per scenario version (`<id>@<version>`), with the first 12 hex digits of the SHA-256 of
+   * the `PROJECT_RULES.md` it was measured on (what `baseline-docs` renders for that version).
+   */
+  session_record: z
+    .strictObject({
+      caps: z
+        .record(
+          z.string().regex(/^[A-Z][A-Za-z0-9]*@\d+\.\d+$/, 'must be <scenario>@<version>, such as S2@1.1'),
+          z.strictObject({
+            characters: z.number().int().positive(),
+            rules_sha256: z.string().regex(/^[0-9a-f]{12}$/, 'must be 12 lower-case hex digits'),
+          }),
+        )
+        .refine((caps) => Object.keys(caps).length > 0, 'must hold at least one scenario version'),
+    })
+    .optional(),
 });
 
 /**
@@ -121,6 +139,11 @@ export const CONFIGURED_ARM_FIELDS: readonly string[] = ['name', 'configured_of'
 /** An `arm.yaml` as parsed, with relative paths. */
 export type ArmFile = z.infer<typeof armSchema>;
 
+/** An arm's session record: the cap in characters per scenario version, with the digest it was measured on. */
+export interface SessionRecordSpec {
+  readonly caps: Readonly<Record<string, { readonly characters: number; readonly rules_sha256: string }>>;
+}
+
 /** A loaded arm, with every path resolved to an absolute one. */
 export interface Arm {
   readonly name: string;
@@ -152,6 +175,8 @@ export interface Arm {
   readonly workflowRunner?: typeof WORKFLOW_RUNNER;
   /** The directives a docs control renders: every role's, labelled, or, absent, the developer's and global ones. */
   readonly docsDirectives?: 'every-role';
+  /** The record of earlier sessions the arm writes before each session, and its cap per scenario version (dl-039). */
+  readonly sessionRecord?: SessionRecordSpec;
   /** The settings that turn the arm's tool's telemetry off, `NAME=value` (REQ-RUN-18). */
   readonly telemetryOff?: readonly string[];
   /** The verdict hook, relative to {@link dir} (task-118); absent for an arm with no approval mechanism. */

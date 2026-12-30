@@ -21,6 +21,7 @@ import type { LoadOptions } from '../scenario/index.js';
 import { configuredIssues } from './configured-pins.js';
 import { harnessPinIssues } from './harness-pins.js';
 import { loadPinnedArm, pinnedDigestIssue } from './pinned-arm.js';
+import { sessionRecordRefusal } from './session-record.js';
 
 /** A valid campaign with every scenario and every arm it names loaded, in the campaign's order. */
 export interface CheckedCampaign {
@@ -95,6 +96,14 @@ export function checkCampaign(file: string, options: LoadOptions = {}): Result<C
           `includes ${arm.name}, whose steps a workflow runner launches, and ${scenario.id}@${scenario.version}, ` +
           "which has a separate approver: the runner's gates are ruled by the Benchmark's fixed approver alone",
       });
+    }
+  }
+  // dl-039 (task-224): the log arm's record is given where an earlier session exists, a cap bounds it and the extract
+  // reads the agent's transcripts; refused here, by name, before an image is built.
+  for (const arm of arms.filter((candidate) => candidate.sessionRecord !== undefined)) {
+    for (const scenario of scenarios) {
+      const refused = sessionRecordRefusal(arm, scenario, campaign.spec.agent.name);
+      if (refused !== undefined) issues.push({ path: 'arms', message: `includes ${refused}` });
     }
   }
   if (arms.length === campaign.spec.arms.length) {
