@@ -2,7 +2,7 @@
 id: task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039
 type: task
 title: "The baseline-log control arm: a bounded record of the earlier sessions, outside what is scored (dl-039)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W24
 features: [F2.5]
@@ -60,6 +60,9 @@ the run's score is what it would be without the record's file.
 
 ## Design
 
+- **Classification of the criteria.** Characterization: 1 (docs and traceability tests), 9 (the plan's text) and 8
+  (a measure, met before the start). Red first: 2, 3, 4, 5, 6 and 7, each with a failing test written before its code.
+  Criterion 10 is the checks, neither kind. The task fixes no bug: `fixes` stays empty.
 - **The cap is a number in the arm's definition**, one per scenario version, with the digest of the `PROJECT_RULES.md`
   it was measured on. The campaign file that runs this arm holds `baseline` and need not hold `baseline-docs`, whose
   rendering needs the wingfoil arm and its harness, so the cap cannot be read from the campaign. Where a campaign does
