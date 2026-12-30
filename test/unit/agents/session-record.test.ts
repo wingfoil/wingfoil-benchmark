@@ -27,15 +27,19 @@ const transcript = (tag: string): string[] => [
 describe('the record of earlier sessions: the extract (task-224, dl-039)', () => {
   it('gives, per step in order, the prompt, the messages whole and one line per tool call', () => {
     const [step] = extractSteps([{ number: 1, prompt: 'Do A', transcript: transcript('a') }]);
-    expect(step!.prompt).toBe('Do A');
-    expect(step!.items.map((item) => item.kind)).toEqual(['message', 'tool', 'tool', 'message']);
-    expect(step!.items[0]!.text).toBe('message one a\nwith two lines');
-    expect(step!.items[2]!.text).toBe('Read /work/a.ts');
+    expect(step?.prompt).toBe('Do A');
+    expect(step?.items.map((item) => item.kind)).toEqual(['message', 'tool', 'tool', 'message']);
+    expect(step?.items.map((item) => item.text)).toEqual([
+      'message one a\nwith two lines',
+      expect.stringMatching(/^Bash echo /),
+      'Read /work/a.ts',
+      'message two a',
+    ]);
   });
 
   it('cuts a tool call to its name and the first 200 characters of its command or path', () => {
     const [step] = extractSteps([{ number: 1, prompt: 'p', transcript: transcript('a') }]);
-    expect(step!.items[1]!.text).toBe(`Bash ${`echo ${'x'.repeat(300)}`.slice(0, 200)}`);
+    expect(step?.items[1]?.text).toBe(`Bash ${`echo ${'x'.repeat(300)}`.slice(0, 200)}`);
   });
 
   it('leaves tool output and thinking out', () => {
@@ -103,12 +107,15 @@ describe('the record of earlier sessions: the cap (task-224, dl-039)', () => {
   });
 
   it('drops messages only once every tool-call line is gone', () => {
-    const noTools = buildSessionRecord(steps, { step: 3, cap: 0 });
-    // The size with every tool line gone and every message kept is the first size a message is dropped under.
-    const toolsGone = buildSessionRecord(steps, { step: 3, cap: noTools.size + 300 });
-    const firstMessageDropped = buildSessionRecord(steps, { step: 3, cap: toolsGone.size - 1 });
-    expect(firstMessageDropped.steps.map((s) => s.dropped.tools)).toEqual([2, 2]);
-    expect(firstMessageDropped.steps.map((s) => s.dropped.messages)).toEqual([1, 0]);
+    for (let cap = whole.size; cap >= 0; cap--) {
+      const record = buildSessionRecord(steps, { step: 3, cap });
+      if (record.steps.some((s) => s.dropped.messages > 0)) {
+        expect(record.steps.map((s) => s.dropped.tools)).toEqual([2, 2]);
+        expect(record.steps.map((s) => s.dropped.messages)).toEqual([1, 0]);
+        return;
+      }
+    }
+    throw new Error('no cap dropped a message');
   });
 
   it('never drops a prompt, and records the excess when the prompts alone pass the cap', () => {
