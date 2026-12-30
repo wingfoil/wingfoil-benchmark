@@ -3,29 +3,87 @@ id: task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-re
 type: task
 title: "W24's specification: S6 plan then execute, its question, hypotheses, requirements and acceptance"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+release: v0.4
+wave: W24
+features: [F6.6]
+acceptance: []
+requirements: [REQ-ARC-03]
+fixes: []
 tags: ["specification","scenario","v0.4"]
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+[plan-006](../../plans/plan-006-release-v0.4.md), Delivery order 3: each wave's specification first, then the scenario,
+and S6 starts with a spike (high uncertainty). W23 is closed. W24 is "Planning": F6.6, S6 (plan, then execute the plan
+in another session), under G-B Planning & Management, Q-B1 "Is the plan executable by a fresh session?". Its "Ends
+with" is "category B covered". The external-benchmarks triage in plan-006 gives S6 no proposal.
+
+**Decisions for the approver.** The approver chose all four on 2026-12-30:
+
+1. **What the executor receives:** only the request to carry out the plan. The requirements are given to the planning
+   session alone, so what the plan leaves in the repository is the only bridge. Not the requirements a second time:
+   more realistic, but a poor plan would not show.
+2. **The sessions:** one that plans and three that execute, so that the score also says whether the plan survives being
+   picked up again. Not a single execution.
+3. **The measure:** hidden tests on the result, and the cost. No judge of the plan's quality.
+4. **The confidentiality:** a held-out scenario with a domain invented for the benchmark, as S4 (T5, T13).
+
+**Done** means: the vision and the specification describe S6 well enough that the spike, then the scenario's own task,
+can build it, cite its feature, requirements and acceptance, and write its oracle before any run.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+<!-- Documentation: no code, so no red-first test; the docs and traceability tests are characterization. -->
+
+1. `docs/01_vision/06_features.md`: F6.6 names its release (v0.4), wave (W24) and goal, as decisions 1 to 4 shape it.
+2. `docs/01_vision/09_experiment-design.md`, with a version entry:
+   - S6 under G-B, with Q-B1 and its metrics: the downstream pass rate and the cost, the planning session's cost apart
+     from the executions';
+   - the rules that the Design below asks it to settle;
+   - S6's hypotheses, written before any run (T1), numbered when the scenario is calibrated, with what would refute
+     each and where another harness may win (Spec Kit's strength, `06_features.md`);
+   - the threats it answers or adds (T1, T5, T13, and the ceiling: a planner that copies the requirements whole).
+3. `docs/02_specification/requirements.md`, an amendment: the requirements S6 needs and the format lacks, each with its
+   acceptance scenario or test named for the task that implements it; `traceability.md` with them. If the format
+   already covers S6, the amendment says so and by which requirements.
+4. plan-006's wave table and [rel-v0.4](../release/rel-v0.4.md)'s W24 row agree with the specification. The spike and
+   the scenario task are named as the wave's next tasks, filed after this task's done. The spike's spending waits for
+   the approver's consent and ceiling (dl-022).
+5. Checks: `scripts/pre-review.sh main`, the docs and traceability tests at low priority; an independent review
+   (dl-020).
+
+## Classification of the acceptance criteria
+
+All five are **characterization**, none red-first: the task changes documents and no behaviour. Criteria 1 to 4 are
+held by the docs and traceability tests, which must stay green; criterion 5 is the pre-review script and the
+independent review.
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+Documentation only, in the order of the acceptance criteria, as task-207 did for W23. Each document takes the next free
+version when the build reads it. S6's seed, prompts and oracle are built by the scenario task, described here by their
+role and never published (T5). No real-agent run and no spending.
+
+The four decisions leave these points open. The specification settles each one, with its reason:
+
+- **Where the plan lives.** The prompts must be the same in every arm (parity), so they name no file and no tool's
+  command beyond what the arms' step protocol already allows. What a session finds is what the arm left in the
+  repository.
+- **How the work is split in three.** If the plan chose its own parts, a hidden test after each execution could not know
+  what to expect. Either the planning prompt fixes three deliverables and their order, or only the last state is scored
+  with progress reported. The first gives a score per session, the second leaves more of the planning to the agent.
+- **A planner that starts to build.** Code written in the planning session would carry the requirements over by another
+  way than the plan. The rule says whether that is allowed, how it is detected in the step's patch, and how such a run
+  is reported.
+- **What makes a plan insufficient.** Requirements that an executor cannot guess from the seed or from common sense, or
+  the score would not depend on the plan.
+- **The ceiling.** A planner may copy the requirements whole into its plan, and every arm would then pass. The spike
+  looks for this first; the specification says what is changed if it happens, before any campaign.
+- **An executor that finds no plan.** It is a result of the arm, not a failed run: the rule says how it is scored.
+- **The arms.** Every arm of the reference campaign. `baseline-log` stays out
+  ([dl-039](../decision-log/dl-039-a-baseline-log-control-arm-the-verbatim-log-of-earlier-sessions-with-no-process.md)
+  names S2, S3 and S4): its record keeps the prompts whole and would hand the requirements to the executors.
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
