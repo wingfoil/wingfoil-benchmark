@@ -54,9 +54,12 @@ thousands of characters, before each scenario's last step (4 characters are abou
 
 With the tool inputs in full, the record is 1.1 to 3.1 times the docs control: most of that text is the content of
 files, which the repository carries already. With the first 200 characters of each input it holds every call and stays
-within the control's size in S2, S3 and S8; in S1 two of three runs pass it. The full transcripts are 16 to 24 times
+within the control's size in S2, S3 and S8; in S1 it is at the size or above it. The full transcripts are 16 to 24 times
 the control, which would confound "a record of the sessions" with "more context" (T3). S4 is not measured: no real
 agent has run it yet.
+
+These sizes are Sonnet 5.5's. On Haiku 5.5, S3's prompts and messages alone take 8.8 to 10.9 thousand characters over
+its seven stored runs: the cap would drop every tool call and some messages. Codex's models are not measured.
 
 ## Options
 
@@ -89,10 +92,12 @@ Option 1, as a task of its own in W24, outside the wave's "Ends with" and done b
     cap, they stay whole and the excess is recorded.
   - The record's size per step is published beside the docs controls' sizes (1.7).
 - **Delivery, outside what is scored.** The agent meets the record as it meets `baseline-docs`' file: a Markdown file
-  in the workspace that its instruction file names, so the two controls differ only in what they carry.
+  in the workspace that its instruction file names. At the first step the file says that no session came before.
   - The runner writes and commits it after a step's snapshot and before the next session, outside every step's patch.
   - No check, diff or quality metric reads the file, even when the agent edits it. The content checks read the lines a
     step added (REQ-SCO-06), and a record that repeats a request or a message could satisfy one by itself.
+  - The instruction file says that the record is generated, is rewritten before each session and is not the place to
+    record anything, or a revision written there would be lost to the score. A run whose agent edits it is reported.
 - **Held-out scenarios.** S4's record repeats its step prompts, so it is a held-out file (REQ-RES-06): kept out of the
   public repository, written to the private copy, never packed. `run.json` holds its size per step and the number of
   items dropped by kind, never their text.
@@ -100,6 +105,8 @@ Option 1, as a task of its own in W24, outside the wave's "Ends with" and done b
   M-F2. S5 has one step, so there the arm would equal `baseline`. S1, S7 and S8 measure something else. S10's rejection
   (M-E4) crosses a session too, but its evidence is the approver's reply, which this record does not carry: adding it
   is a later decision. The specifications of S6 and S11 may add theirs, each by its own decision.
+- **On which model.** The campaign's default model, if its record fits as Sonnet 5.5's does. Haiku 5.5 is left out: its
+  record on S3 would hold no command. Another model is a later choice, with its record measured first.
 - **How it is read.** `baseline-log` against `baseline` and `baseline-docs`, and the wingfoil arm against it, by §4.6's
   rule: a difference counts only when the ranges do not overlap. For an item that passes or fails, at n = 3, that is
   3/3 against 0/3; anything else is reported as a direction. M-F2 and M-K1 are descriptive.
@@ -113,8 +120,9 @@ Option 1, as a task of its own in W24, outside the wave's "Ends with" and done b
   - Every result is published. If recall holds and revision fails, the wingfoil arm's continuity gain is published as
     no larger than a bounded log's. If recall fails, its direction is published.
 - **Its limits, on the method page.**
-  - S4's facts always reach this arm, since the prompts are never cut: a tie on them is close to given, and says little
-    about structured memory. S4's useful comparison is the stale decision.
+  - S3's decisions and S4's rules and facts are stated in step prompts, which are never cut, so they always reach this
+    arm: a tie on them is close to given, and says little about structured memory. The useful comparisons are the
+    revisions (S3's D3, S4's stale decision) and S2's check.
   - "Does not differ" at n = 3 is not a proof of equality, and an item that every arm passes or fails separates none.
   - S2's check passes only when the agent writes the recognition down, in a file or a commit message.
 
@@ -128,22 +136,21 @@ central claim, continuity across fresh sessions, without the control the externa
   state between steps outside the agent's own work), and T3 names the record's size. The method page names the arm as a
   control, not a tool, so it needs no eligibility entry.
 - **The requirements.** A new one for the record. Amended: REQ-FMT-05 (the arm's definition), REQ-RUN-05 (the record's
-  commit is outside the step patches), REQ-SCO-06 (no check reads it), REQ-RES-06 (held out, for S4) and REQ-SCO-18
-  (an injected fact may stand in this arm's record).
+  commit is outside the step patches), REQ-SCO-06 (no check reads it), REQ-FMT-06 (`run.json` gains its size and the
+  dropped counts), REQ-RES-06 (held out, for S4) and REQ-SCO-18 (an injected fact may stand in this arm's record).
 - **The task.** One task under W24, filed after this decision-log is approved. Its acceptance tests cover the extract,
   the cap and the drop order, the prompts kept whole, a held-out record never published, and a record that holds a
   check's words without passing the check. The task measures S4's docs control and prompts in the hold-out before the
   arm is built: if the prompts alone fill the cap, it comes back to the approver.
-- **The campaign.** A campaign file crosses all its arms with all its scenarios, so this arm runs in a file of its own
-  that extends the preset (dl-022, dl-023). plan-006's step 3 ("every v0.4 scenario in every arm") notes the exception.
-- **Cost.** A rough estimate: in v0.3 `baseline-docs` cost 1.39 € for one pass of S1, S2, S3 and S8 on Sonnet 5.5
-  (`docs/releases/v0.3.md`), about 0.35 € a scenario. Three scenarios at three repetitions are about 3 € for each
-  campaign model. S4's cost is unknown until its dry runs. The figure goes into the calibration estimate (plan-006
-  step 3). This decision spends nothing: every real run waits for the approver's consent (dl-022).
-- **What the record does not carry.** It leaves out tool output: test failures and file contents an earlier step saw
-  reach the next session only through the repository, as in every arm. The method page states this.
-- **The external figures** are cited with their grade, version and fold. DreamBench-SWE's B5 is never described as a
-  transcript log.
+- **The campaign.** On its default model a campaign file crosses all its arms with all its scenarios, so this arm runs
+  in a file of its own that extends the preset (dl-022, dl-023). That file also holds `baseline`, which every campaign
+  file must. To be read against the arms of the reference campaign it is joined to it at scoring (`--join`,
+  REQ-RES-03), on the same pins. plan-006's step 3 ("every v0.4 scenario in every arm") notes the exception.
+- **Cost.** A rough estimate, from v0.3 on Sonnet 5.5 (`docs/releases/v0.3.md`): one pass of S1, S2, S3 and S8 cost
+  1.39 € in `baseline-docs` and 1.10 € in `baseline`, about 0.35 and 0.28 € a scenario. Three scenarios at three
+  repetitions are about 3 € for this arm, and about 5.5 € with the `baseline` of its file. S4's cost is unknown until
+  its dry runs. The figure goes into the calibration estimate (plan-006 step 3). This decision spends nothing: every
+  real run waits for the approver's consent (dl-022).
 
 ## Revision
 
