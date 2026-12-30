@@ -52,27 +52,29 @@ covers M-F1 on S3, S2's defect recognised across a session boundary, and M-F2.
 | S3 (5) | 5.0k | 34.7k | 8.6k |
 | S8 (4) | 4.3k | 41.3k | 8.7k |
 
-The extract stays below the docs control's size at every step. The full transcript reaches four to six times that
-size, which would confound "a record of the sessions" with "more context" (T3).
+The first column counts the agent's text and the input of every tool call, without the step prompts; it was measured
+again on 2026-12-30 on the same transcripts, with the same values. The prompts add at most 0.6k. In S1–S3 and S8 the
+extract stays below the docs control's size at every step. S4 is not measured: no real agent has run it yet. The full
+transcript reaches four to six times that size, which would confound "a record of the sessions" with "more context"
+(T3).
 
 ## Options
 
 1. **Add `baseline-log` in v0.4 with a fixed extract.** It is `baseline` plus, at the start of each step's session,
-   the record of the run's earlier steps: each step's prompt, the agent's messages and the commands it ran. Tool
-   output is left out, and so are process, roles and Memory. The extract is capped at the size of `baseline-docs`'
-   rendered information for the same scenario.
+   the record of the run's earlier steps: each step's prompt, the agent's messages and the input of its tool calls.
+   Tool output is left out, and so are process, roles and Memory. The extract is capped at the size of
+   `baseline-docs`' rendered information for the same scenario, the step prompts never cut.
 2. **Add `baseline-log` in v0.4 with the full transcripts.** This is closer to MemoryArena's long-context arm, but four
    to six times the docs control's size. B1 and VibeMemBench's transcript systems show that this content does worse
    than no memory, so the arm would test volume rather than continuity.
-3. **Add it after v0.4**, once W21's repetitions
-   ([dl-023](dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)) and
-   [dl-033](dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)'s cost
-   reading are in place, so its first campaign reads at n = 3 with its costs decomposed.
+3. **Add it after v0.4.** The release is lighter by one task, and S4's first results are published without the control.
 4. **Do not add it**, and state the missing control as a limit on the method page.
 
 ## Proposal
 
-Option 1, delivered in W22 beside S4, at dl-023's n = 3:
+Option 1, as a task of its own in W24, outside the wave's "Ends with" and done before the release's calibration
+([plan-006](../../plans/plan-006-release-v0.4.md) step 3). It runs at the n = 3 of
+[dl-023](dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md).
 
 - **Content, generated mechanically in the run.**
   - After each step, the campaign runner writes the step's record from its transcript: the step prompt, the agent's
@@ -82,33 +84,53 @@ Option 1, delivered in W22 beside S4, at dl-023's n = 3:
   - No hand-editing, no summary, no model in the loop.
 - **Delivery.** The record reaches the agent through the same channel and position as `baseline-docs`' rendered
   information, so the two controls differ only in what they carry.
-- **Parity cap.** The record never exceeds `baseline-docs`' rendered size for the same scenario, as the external
-  sources equalise read budgets. If a record would exceed it, the oldest steps' messages are dropped first, and the
-  drop is recorded. The record's size per step is published beside the docs controls' sizes (1.7).
-- **Where it runs.** Every scenario, since every step is a session. It is read against `baseline` and `baseline-docs`
-  on M-F1, M-F2, S2's cross-session check and M-K1, and the wingfoil arm is read against it on the same metrics.
-- **Why W22.** W22's S4 takes DreamBench-SWE's injected facts that cannot be inferred from the code (triage row 4).
-  That is where a record of the sessions and a structured memory should differ most, and dl-023's repetitions are in
-  place by then.
-- **Its hypothesis, written before its first run** (as step B's, §2): *the wingfoil arm's M-F1 and S4's continuity
-  checks are above `baseline-log`'s beyond the variance.* If they are not, the wingfoil arm's continuity gain is
-  published as no larger than a bounded log's.
+- **Parity cap.** The record's target is at most `baseline-docs`' rendered size for the same scenario, as the external
+  sources equalise read budgets.
+  - A record above it loses the inputs of the tool calls first, then the agent's messages, the oldest step first in
+    both, and the drop is recorded.
+  - A step prompt is never cut. S4 states each injected fact once, in an early step's request: a cut that took the
+    oldest text first would remove the fact, and the arm would fail by construction. If the prompts alone exceed the
+    cap, they stay whole and the excess is recorded.
+  - The record's size per step is published beside the docs controls' sizes (1.7).
+- **Held-out scenarios.** S4's record repeats its step prompts, which are held out. It is treated as they are: it stays
+  in the run, and only its size and what was dropped are published.
+- **Where it runs.** S2, S3 and S4, where a check reads what crosses a session: S2's cross-session check, M-F1 and
+  M-F2. S5 has one step, so there the arm would equal `baseline`. S1, S7, S8 and S10 test something else. The
+  specifications of S6 and S11 may add theirs, each by its own decision.
+- **How it is read.** `baseline-log` against `baseline` and `baseline-docs`, and the wingfoil arm against it, on S2's
+  check, M-F1 with its share per kind on S4, M-F2 and M-K1.
+- **Its hypotheses, written before its first run** (as step B's, §2), in line with S4-a and S4-b (§4.3):
+  - *Recall:* on S2's check, S3's M-F1, and S4's rules and injected facts, the wingfoil arm does not differ from
+    `baseline-log` beyond the variance. The external work finds no gain from structure beyond a plain record.
+  - *Revision:* on S4's stale decision, the wingfoil arm revises it explicitly in more runs than `baseline-log`. A log
+    says what was done, not that a decision no longer applies.
+  - Either result is published. If the second one fails too, the wingfoil arm's continuity gain is published as no
+    larger than a bounded log's. At n = 3 "does not differ" is not a proof of equality, and the page says so.
 
-Option 2 is not taken: the sources show raw transcripts do worse than none, and the size breaks T3. Option 3 delays
-the control past the release whose S4 is built to need it. Option 4 leaves the method's central claim, continuity
-across fresh sessions, without the control the external work names.
+Option 2 is not taken: in the coding sources, raw transcripts score no better than no memory or harm the result, and
+the size breaks T3. Option 3 publishes S4's first results without the control they need. Option 4 leaves the method's
+central claim, continuity across fresh sessions, without the control the external work names.
 
 ## Consequences
 
 - **The experiment design.** §2 gains a `baseline-log` row and its parity rule, and T3 names the record's size. The
   method page names the arm as a control, not a tool, so it needs no eligibility entry.
 - **The campaign runner.** It gains a step hook that writes the record before each session of the arm, with a
-  requirement (alongside REQ-FMT-05 and REQ-RUN-11) and an acceptance test for the extract, the cap and the drop
-  order. A task is filed under W22 after this decision-log is approved.
-- **Cost.** About one more `baseline-docs` per campaign: 1.39 € per pass of S1–S8 on Sonnet 5.5 in v0.3, times three
-  repetitions and each campaign model. It goes into the calibration estimate (plan-006 step 3) and the approver's
-  spending consent.
+  requirement (alongside REQ-FMT-05 and REQ-RUN-11) and an acceptance test for the extract, the cap, the drop order,
+  the prompts kept whole and a held-out record never published. A task is filed under W24 after this decision-log is
+  approved.
+- **Cost.** A rough estimate: in v0.3 `baseline-docs` cost 1.39 € for one pass of S1, S2, S3 and S8 on Sonnet 5.5
+  (`docs/releases/v0.3.md`), about 0.35 € a scenario. Three scenarios at three repetitions are about 3 € for each
+  campaign model. S4's cost is unknown until its dry runs. The figure goes into the calibration estimate (plan-006
+  step 3). This decision spends nothing: every real run waits for the approver's consent (dl-022).
 - **What the record does not carry.** It leaves out tool output: test failures and file contents an earlier step saw
   reach the next session only through the repository, as in every arm. The method page states this.
 - **The external figures** are cited with their grade, version and fold. DreamBench-SWE's B5 is never described as a
   transcript log.
+
+## Revision
+
+2026-12-30, while pending, at the approver's request. The first text (2026-11-26) placed the arm in W22, which is
+closed, and in every scenario; it expected the wingfoil arm above the log on all of S4's continuity checks, against
+S4-a; and its cap could cut a step prompt. This text changes the wave, the scenarios, the hypotheses and the cap, and
+adds the rule for held-out scenarios.
