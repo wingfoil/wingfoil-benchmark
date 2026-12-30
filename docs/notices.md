@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:blocked-trunk-task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039/build/1 -->
 ### N-153 · 2026-12-30 · trunk:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039
 
-- **Status:** open
+- **Status:** closed 2026-12-30T17:50:14Z — Nothing blocks this step: go on with the build in the order the Execution notes list (the wiring of criteria 2 and 3, then 4, then 5 to 7, then 1 and 9), tests red first, one commit per part. Use the time the step has, and answer completed only when criteria 1 to 9 are done. Stop as blocked only for a real obstacle or when the time is nearly over, with the notes updated.
 - **Kind:** blocked
 - **Opened:** 2026-12-30T16:55:33Z
 - **Line:** trunk
 - **Element:** trunk:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039
 - **Reason:** blocked (run task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039/build/1): build is partial: criteria 2 and 3 have a tested pure core, committed on the branch. Criteria 1 and 4 to 10 remain, so the step needs another build session. The Execution notes list them.
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --close N-153 --how "<what solved it>"`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck -->
 ### N-152 · 2026-12-27 · trunk:task-219-fix-bug-072-the-ci-and-the-full-suites-run-the-typecheck
