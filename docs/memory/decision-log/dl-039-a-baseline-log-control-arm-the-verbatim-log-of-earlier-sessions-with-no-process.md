@@ -54,7 +54,7 @@ thousands of characters, before each scenario's last step (4 characters are abou
 
 With the tool inputs in full, the record is 1.1 to 3.1 times the docs control: most of that text is the content of
 files, which the repository carries already. With the first 200 characters of each input it holds every call and stays
-within the control's size in S2, S3 and S8; in S1 one of three runs passes it. The full transcripts are 16 to 24 times
+within the control's size in S2, S3 and S8; in S1 two of three runs pass it. The full transcripts are 16 to 24 times
 the control, which would confound "a record of the sessions" with "more context" (T3). S4 is not measured: no real
 agent has run it yet.
 
