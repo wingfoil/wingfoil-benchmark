@@ -1,7 +1,7 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.25
-**Date:** 2026-12-29
+**Version:** 1.26
+**Date:** 2026-12-30
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
 
@@ -354,3 +354,13 @@ Requirements 1.85. **REQ-FMT-15** (a panel of one vendor): `campaign.feature`, `
 `scoring.feature`, `test/acceptance/s5-scoring.test.ts`; `results.feature`, `test/acceptance/results.test.ts`. **§3**:
 T5 and T19 reworded. Source:
 [task-222](../memory/task/task-222-a-judge-s-panel-may-hold-two-models-of-one-vendor-and-the-results-say-so.md).
+
+## Amendment 1.26 (v0.4, W24 task-224, 2026-12-30)
+
+Requirements 1.86. **REQ-RUN-25** (the record of the `baseline-log` arm: its delivery outside the patches, its figures
+in `run.json`, its scope), **REQ-RUN-05, REQ-FMT-06, REQ-SCO-06** (no patch, commit list or check holds it):
+`runner.feature`, `scoring.feature`, `test/unit/runner/session-record-run.test.ts`. **REQ-RUN-25** (the extract and the
+cap): `test/unit/agents/session-record.test.ts`. **REQ-FMT-05** (`session_record`): the same tests and
+`arms/baseline-log/arm.yaml`. **REQ-RES-06** (a held-out version's record held out):
+`test/unit/runner/session-record-run.test.ts`. **REQ-SCO-18** (a fact in the record). **§3**: T3 reworded. Source:
+[task-224](../memory/task/task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039.md).
