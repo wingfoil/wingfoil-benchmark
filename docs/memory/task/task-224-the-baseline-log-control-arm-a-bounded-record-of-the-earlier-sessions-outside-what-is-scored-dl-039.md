@@ -3,29 +3,77 @@ id: task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessio
 type: task
 title: "The baseline-log control arm: a bounded record of the earlier sessions, outside what is scored (dl-039)"
 status: draft
-release: ""           # e.g. v0.1
-wave: ""              # e.g. W1
-features: []          # e.g. [F1.1, F3.1]
-acceptance: []        # e.g. [campaign.feature, scenarios.feature]
-requirements: []      # e.g. [REQ-FMT-01, REQ-FMT-02]
-fixes: []             # optional: the bugs this task fixes, e.g. [bug-005-a-bug-cannot-name-…]
+release: v0.4
+wave: W24
+features: [F2.5]
+acceptance: [runner.feature, scoring.feature]
+requirements: [REQ-FMT-05, REQ-FMT-06, REQ-RUN-05, REQ-SCO-06, REQ-SCO-18, REQ-RES-06]
+fixes: []
 tags: ["arms","runner","scoring","v0.4"]
 ---
 
 ## Context
 
-<!-- Why this task, which wave it belongs to, and what "done" means for the wave's "Ends with". -->
+[dl-039](../decision-log/dl-039-a-baseline-log-control-arm-the-verbatim-log-of-earlier-sessions-with-no-process.md)
+(approved 2026-12-30) adds `baseline-log`, a control arm: `baseline` plus a bounded record of the run's earlier
+sessions. It tells what the wingfoil arm's continuity owes to its structure from what a plain record would give. dl-039
+says what the record holds, its cap, its delivery and its limits; this task builds it and does not restate it.
+
+It is outside W24's "Ends with", and must be done before the release's calibration
+([plan-006](../../plans/plan-006-release-v0.4.md) step 3), which dry-runs the arm.
+
+**Done** means: a fake-agent run of S2, S3 and S4 in the arm gives each session the record that dl-039 describes, and
+the run's score is what it would be without the record's file.
 
 ## Acceptance criteria
 
-<!-- One line per criterion (Gherkin scenario or requirement), each classified as red-first
-     (new behaviour: a failing test precedes the code) or characterization (existing behaviour). -->
+1. **The specification** (characterization; the docs and traceability tests).
+   - `09_experiment-design.md`, a new version: §2's row and parity rule, §3.4's exception, T3, and dl-039's hypotheses,
+     how they are read and their limits.
+   - `requirements.md`, an amendment: a new requirement for the record, and REQ-FMT-05, REQ-FMT-06, REQ-RUN-05,
+     REQ-SCO-06, REQ-SCO-18 and REQ-RES-06 as dl-039's Consequences list them; `traceability.md` with them.
+   - The method page's text names the arm as a control and states its limits.
+2. **The extract** (red first). From stored transcripts of Claude Code, a pure function gives per earlier step, in
+   order: the prompt, the agent's text messages whole, and one line per tool call with the tool's name and the first 200
+   characters of its command or file path. Tool output and thinking are not in it. The same transcripts give the same
+   bytes. At the first step the record says that no session came before.
+3. **The cap** (red first). Above the scenario's cap whole tool-call lines go first, then whole messages, the oldest
+   first in both; a prompt never goes; each step says how many of its items were dropped. Prompts that alone pass the
+   cap stay whole, and the excess is recorded.
+4. **The delivery** (red first). The record is written and committed after a step's snapshot and before the next
+   session. No step's `diff.patch` and no `commits.json` holds it, also after a `--resume`. The arm's instruction file
+   names it and says that it is generated, rewritten before each session, and no place to record anything.
+5. **Outside the score** (red first). A run whose record holds the words of a content check does not pass that check by
+   it, nor when the agent edits the record; the quality metrics do not read the file. `run.json` says when the agent
+   edited it.
+6. **What a run records** (red first). `run.json` holds, per step, the record's size in characters and the items dropped
+   by kind, and the cap used. For a scenario version that declares `holdout: full`, the record itself is a held-out file:
+   never committed in the public repository, written to the private copy, never packed.
+7. **The scope** (red first). The arm is refused, naming the reason, on a scenario version with one step or with no cap,
+   and with an agent whose transcripts the extract does not read (Codex).
+8. **S4's size** (a measure, first of all, in the approver's session). S4's `baseline-docs` rendering is generated and
+   its size, with the prompts' own, goes in the notes as numbers only. The prompts before S4's last step are 4,734
+   characters (measured 2026-12-30). If they alone fill the cap, the task stops and dl-039 goes back to the approver.
+9. **The plan.** plan-006's step 3 notes that the arm runs on S2, S3 and S4 only.
+10. **Checks.** Prettier, `npm run -s typecheck`, `scripts/pre-review.sh main`, the full suites on the CI at the
+    branch's head, and an independent review (dl-020). No real agent runs in this task.
 
 ## Design
 
-<!-- Modules, interfaces, data formats touched; decisions taken and their reasons. -->
+- **The cap is a number in the arm's definition**, one per scenario version, with the digest of the `PROJECT_RULES.md`
+  it was measured on. The campaign file that runs this arm holds `baseline` and need not hold `baseline-docs`, whose
+  rendering needs the wingfoil arm and its harness, so the cap cannot be read from the campaign. Where a campaign does
+  render `baseline-docs`, a digest that differs from the recorded one is reported, not hidden.
+- **The figures to expect**, from dl-039, before the last step on Sonnet 5.5: about 5.9 thousand characters on S2 and
+  7.8 on S3, against a cap of 8.4.
+- **Where.** The extract beside the transcript readers (`src/agents/transcript.ts`), pure; its writing in the step loop
+  of `src/runner/run.ts`; the arm in `arms/baseline-log/`; the exclusion where the step's patch and the snapshots are
+  taken, so that the scorer needs no case of its own if possible.
+- **A resumed run** rebuilds the record from the stored transcripts: it is never a state of its own.
+- **Real transcripts in tests** come from public scenarios only (S2, S3), cut to what the test needs. S4's tests use a
+  made-up fixture that declares `holdout: full`.
+- **The campaign file and its spending** are not here: they belong to the calibration and the approver's consent
+  (dl-022).
 
 ## Execution notes
 
-<!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
-     here). For every `wingfoil` command: declared vs observed behaviour. -->
