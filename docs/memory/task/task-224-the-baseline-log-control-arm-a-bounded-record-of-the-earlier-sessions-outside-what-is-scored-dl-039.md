@@ -77,3 +77,14 @@ the run's score is what it would be without the record's file.
 
 ## Execution notes
 
+**S4's size (2026-12-30, before the start, criterion 8: met).** The `baseline-docs` rendering was generated with the
+runner's own functions, with no agent and no spending, on the WingFoil pins v0.3.1 and v0.3.2:
+
+| Scenario version | `PROJECT_RULES.md`, characters | SHA-256, first 12 | Prompts before the last step | Left for the rest |
+|---|---|---|---|---|
+| S2@1.1 | 8,410 | b9589d201849 | not measured here | |
+| S3@1.1 | 8,410 | b9589d201849 | not measured here | |
+| S4@1.0 | 8,410 | b9589d201849 | 4,734 | 3,676 |
+
+The file is the same on the three scenarios and the two pins, so the cap is 8,410 characters for all three. S4's
+prompts do not fill it: the task goes on. S4's messages and tool calls are unknown until its dry runs.
