@@ -2,7 +2,7 @@
 id: task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039
 type: task
 title: "The baseline-log control arm: a bounded record of the earlier sessions, outside what is scored (dl-039)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W24
 features: [F2.5]
@@ -134,3 +134,26 @@ and the plan.
   (`runner.feature`, `scoring.feature`) have no scenario of their own for the arm: its acceptance tests are the unit
   tests above, which the traceability names. The CI at the branch's head and the independent review (criterion 10) are
   the next steps of the workflow. The `baseline-log` campaign file and its spending are the calibration's (dl-022).
+
+**Review 1's findings, answered (2026-12-30).** On the task's branch, in two commits.
+
+- *S1, S6, S7 (docs).* The method page's baseline-log line is wrapped to 120. REQ-RES-06 (requirements 1.86) now says
+  that `steps/NN/session-record.md` is git-ignored (`results/**/steps/*/session-record.md`) and never packed (the pack
+  collects `transcript.jsonl` only), and that `session-record.lines` is committed. REQ-RUN-25's Acceptance and the
+  traceability name the unit tests and say no feature scenario was written. `scripts/pre-review.sh main` could not run
+  in this headless step (it needs approval); the width of the added lines was checked by search, and the full suite
+  (`npm test`: 234 files, 3,573 tests) and `npm run -s lint` and `typecheck` pass.
+- *S2, the class: a record line that reaches a file other than the record's.* Structural fix, by content and not by
+  name: the runner writes `steps/NN/session-record.lines`, the truncated SHA-256 of each trimmed non-blank line of the
+  record (no text); a content check (`contains` and `words`, patch lines and commit message lines) leaves a line with
+  such a key out of the agent's own text, as it leaves out the setup's lines; `run.json` counts them per step
+  (`session_record.copied_lines`). A copy, a `git mv` and an edit of the record itself are covered by one rule.
+- *S3, S4, S5 (tests).* `session-record-run.test.ts`: a copy of the record scored with and without the agent's own line
+  (both matches), the edit of the record, the keys file not read by other checks; a resume checked on every step's
+  `diff.patch` and `commits.json`; the private copy holds `session-record.md` and the keys of each step; the pack leaves
+  `session-record.*` out (`transcripts.test.ts`); `.gitignore` (`ignored-files.test.ts`).
+- *N1.* The figures take the size from the scrubbed text. *N2.* The 200 are code points; the size and the cap are in
+  UTF-16 units, said in the code and in REQ-RUN-25. *N3.* `excess` is the prompts' own length above the cap. *N4.* The
+  agent check is an allow-list (`claude-code`, `fake`). *N5.* A subagent's turns (`parent_tool_use_id`) are left out;
+  the call that started it is a line; stated in REQ-RUN-25. *N6.* The test asserts the record commit's SHA is the base of
+  `messagesSince` and `commitsSince`.
