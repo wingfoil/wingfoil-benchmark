@@ -2,6 +2,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { SessionRecord } from '../agents/index.js';
+import { recordLineKey } from '../core/index.js';
 import type { Arm, Scenario } from '../core/index.js';
 
 /** The record's file in the workspace (dl-039): the arm's instruction file names it. */
@@ -10,8 +11,11 @@ export const RECORD_FILE = 'SESSION_LOG.md';
 /** Where a step keeps the record it was given, in its directory of the run's output: a held-out file for a held-out version. */
 export const RECORD_COPY = 'session-record.md';
 
-/** The agents whose stored transcripts the extract does not read (dl-039: Codex). */
-const UNREAD_TRANSCRIPTS = new Set(['codex']);
+/**
+ * The agents whose stored transcripts the extract reads: Claude Code's, and the fake agent's, which writes the same
+ * shape. An allow-list, so that an agent added later is refused until the extract reads it (dl-039: Codex is not here).
+ */
+const READ_TRANSCRIPTS: ReadonlySet<string> = new Set(['claude-code', 'fake']);
 
 /** The cap of the arm on a scenario version, in characters, or `undefined` when the arm declares none. */
 export function capOf(
@@ -39,7 +43,7 @@ export function sessionRecordRefusal(
   if (capOf(arm, scenario) === undefined) {
     return `${arm.name} on ${version}: the arm declares no cap for the version (session_record.caps), and its record is bounded by one`;
   }
-  if (UNREAD_TRANSCRIPTS.has(agent)) {
+  if (!READ_TRANSCRIPTS.has(agent)) {
     return `${arm.name} with the ${agent} agent: the extract reads Claude Code's transcripts, not ${agent}'s`;
   }
   return undefined;
@@ -54,11 +58,24 @@ export interface SessionRecordFigures {
   readonly perStep: readonly { readonly n: number; readonly toolCalls: number; readonly messages: number }[];
   /** Whether the agent changed or removed the file during the step. */
   readonly edited: boolean;
+  /**
+   * How many lines the step added to files (its `diff.patch`) that are lines of the record: a copy or a move of the
+   * record into another file. The scorer leaves them out of the agent's own text; they are counted, never hidden.
+   */
+  readonly copiedLines: number;
 }
 
-export function figuresOf(record: SessionRecord, cap: number, edited = false): SessionRecordFigures {
+/**
+ * The figures of the record as written: its size is the file's, that is the scrubbed text's, in UTF-16 code units
+ * (the cap's unit).
+ */
+export function figuresOf(
+  record: SessionRecord,
+  cap: number,
+  written: string,
+): Omit<SessionRecordFigures, 'edited' | 'copiedLines'> {
   return {
-    characters: record.size,
+    characters: written.length,
     cap,
     excess: record.excess,
     dropped: {
@@ -70,8 +87,16 @@ export function figuresOf(record: SessionRecord, cap: number, edited = false): S
       toolCalls: step.dropped.tools,
       messages: step.dropped.messages,
     })),
-    edited,
   };
+}
+
+/** The lines a patch adds, in any file, that are lines of the record whose keys are given. */
+export function copiedLinesOf(patch: string, keys: ReadonlySet<string>): number {
+  return patch
+    .split('\n')
+    .filter(
+      (line) => line.startsWith('+') && !line.startsWith('+++ ') && keys.has(recordLineKey(line.slice(1))),
+    ).length;
 }
 
 /**

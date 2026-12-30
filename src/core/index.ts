@@ -143,3 +143,4 @@ export type { ConfiguringProfile } from './configuring.js';
 export { CONFIGURED_OUTCOMES, configuredRecordSchema, configuredRecordsSchema } from './configured.js';
 export type { ConfiguredRecord } from './configured.js';
 export { RUN_FILES } from './run-files.js';
+export { RECORD_LINES_FILE, recordLineKey, recordLineKeys } from './record-lines.js';

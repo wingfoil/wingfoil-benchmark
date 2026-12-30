@@ -41,9 +41,9 @@ export interface RecordStep {
 export interface SessionRecord {
   /** The file's text. */
   readonly text: string;
-  /** Its size in characters. */
+  /** Its size in UTF-16 code units (`String.length`, the unit the cap and its 8,410 measure use). */
   readonly size: number;
-  /** The characters above the cap that the prompts, never cut, leave: 0 when the record fits. */
+  /** The prompts' own length above the cap, in the same unit (they are never cut): 0 when the prompts alone fit. */
   readonly excess: number;
   readonly steps: readonly RecordStep[];
 }
@@ -70,19 +70,24 @@ function inputOf(input: unknown): string {
 function itemsOf(lines: readonly string[]): RecordItem[] {
   const items: RecordItem[] = [];
   for (const line of lines) {
-    let event: { type?: string; message?: { content?: unknown } } | undefined;
+    let event: { type?: string; parent_tool_use_id?: unknown; message?: { content?: unknown } } | undefined;
     try {
       event = JSON.parse(line) as typeof event;
     } catch {
       continue;
     }
     if (event?.type !== 'assistant' || !Array.isArray(event.message?.content)) continue;
+    // A subagent's own turns (`parent_tool_use_id`) are not in the record: the call that started it is the session's
+    // line, and the subagent's work is the cost of that call, as a tool's output is (dl-039's list leaves it out).
+    if (event.parent_tool_use_id !== undefined && event.parent_tool_use_id !== null) continue;
     for (const block of event.message.content as Block[]) {
       if (block.type === 'text' && typeof block.text === 'string' && block.text.trim() !== '') {
         items.push({ kind: 'message', text: block.text });
       } else if (block.type === 'tool_use') {
-        const input = inputOf(block.input)
+        // Characters are code points here: a cut never splits a surrogate pair.
+        const input = Array.from(inputOf(block.input))
           .slice(0, TOOL_INPUT_WIDTH)
+          .join('')
           .replace(/\s*\n\s*/g, ' ');
         items.push({ kind: 'tool', text: `${block.name ?? '?'} ${input}` });
       }
@@ -162,10 +167,12 @@ export function buildSessionRecord(
       }
     }
   }
+  // The excess is the prompts alone against the cap (REQ-FMT-06), not the headers and the notes of what was dropped.
+  const prompts = steps.reduce((sum, step) => sum + step.prompt.length, 0);
   return {
     text,
     size: text.length,
-    excess: Math.max(0, text.length - options.cap),
+    excess: Math.max(0, prompts - options.cap),
     steps: steps.map((step) => ({
       number: step.number,
       dropped: { tools: countDropped(step, 'tool'), messages: countDropped(step, 'message') },

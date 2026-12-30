@@ -1,7 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { dependenciesOf, fail, linesOf, ok, satisfies, satisfiesWords } from '../core/index.js';
+import {
+  dependenciesOf,
+  fail,
+  linesOf,
+  ok,
+  RECORD_LINES_FILE,
+  recordLineKey,
+  satisfies,
+  satisfiesWords,
+} from '../core/index.js';
 import type {
   AstCheck,
   AstRule,
@@ -177,10 +186,19 @@ function contentStep(check: ContentCheck, runDir: string, n: number): Result<Che
   if (messages.value === undefined) return fail([unrecordedCommits(number)]);
   const patchFile = join(runDir, 'steps', number, 'diff.patch');
   if (!existsSync(patchFile)) return fail([missing(`steps/${number}/diff.patch`)]);
-  for (const [file, added] of addedText(readFileSync(patchFile, 'utf8'))) {
-    if (satisfies(added, check.patterns)) return ok({ n, passed: true, where: { file } });
+  const record = recordLines(runDir, number);
+  for (const [file, added] of addedLines(readFileSync(patchFile, 'utf8'))) {
+    const own = added.filter((line) => !record.has(recordLineKey(line)));
+    if (satisfies(own.join('\n'), check.patterns)) return ok({ n, passed: true, where: { file } });
   }
-  const commit = messages.value.findIndex((message) => satisfies(message, check.patterns));
+  const commit = messages.value.findIndex((message) =>
+    satisfies(
+      linesOf(message)
+        .filter((line) => !record.has(recordLineKey(line)))
+        .join('\n'),
+      check.patterns,
+    ),
+  );
   return ok(commit === -1 ? { n, passed: false } : { n, passed: true, where: { commit: commit + 1 } });
 }
 
@@ -215,8 +233,9 @@ function wordsStep(
   if (messages.value === undefined) return fail([unrecordedCommits(number)]);
   const patchFile = join(runDir, 'steps', number, 'diff.patch');
   if (!existsSync(patchFile)) return fail([missing(`steps/${number}/diff.patch`)]);
+  const record = recordLines(runDir, number);
   for (const [file, added] of addedLines(readFileSync(patchFile, 'utf8'))) {
-    const own = added.filter((line) => !setup.has(line.trim()));
+    const own = added.filter((line) => !setup.has(line.trim()) && !record.has(recordLineKey(line)));
     if (satisfiesWords(own, check.patterns)) return ok({ n, passed: true, where: { file } });
   }
   let hook: ReadonlySet<string> = new Set();
@@ -238,9 +257,23 @@ function wordsStep(
     shas = made.value;
   }
   const commit = messages.value.findIndex(
-    (message, index) => !hook.has(shas[index] ?? '') && satisfiesWords(linesOf(message), check.patterns),
+    (message, index) =>
+      !hook.has(shas[index] ?? '') &&
+      satisfiesWords(
+        linesOf(message).filter((line) => !record.has(recordLineKey(line))),
+        check.patterns,
+      ),
   );
   return ok(commit === -1 ? { n, passed: false } : { n, passed: true, where: { commit: commit + 1 } });
+}
+
+/**
+ * The keys of the lines of the record the step was given (the baseline-log arm, dl-039): a line that the record carried
+ * into a file is not the agent's own text. Empty for a run of any other arm.
+ */
+function recordLines(runDir: string, number: string): ReadonlySet<string> {
+  const file = join(runDir, 'steps', number, RECORD_LINES_FILE);
+  return new Set(existsSync(file) ? linesOf(readFileSync(file, 'utf8')) : []);
 }
 
 function unrecordedCommits(number: string): Issue {

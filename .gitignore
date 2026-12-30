@@ -29,3 +29,5 @@ results/**/review/*/fixer.jsonl
 
 # Claude Code: this machine's paths only (task-206, dl-048); the shared permissions are .claude/settings.json.
 .claude/settings.local.json
+# The record the baseline-log arm gave a step (dl-039, task-224): derived from the transcripts, never committed or packed.
+results/**/steps/*/session-record.md

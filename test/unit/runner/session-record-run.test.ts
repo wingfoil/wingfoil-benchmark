@@ -1,9 +1,12 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 
+import { RECORD_LINES_FILE } from '../../../src/core/index.js';
+import type { Check } from '../../../src/core/index.js';
 import { checkCampaign, runCampaign } from '../../../src/runner/index.js';
+import { scoreChecks } from '../../../src/scoring/index.js';
 import { completeCampaignYaml, writeRepo } from '../../support/campaign-fixture.js';
 import { HX, hxHoldout } from '../../support/held-out-fixture.js';
 import { doubles } from '../../support/runner-doubles.js';
@@ -117,11 +120,41 @@ describe('the baseline-log arm: the delivery of the record (task-224, criterion 
     expect(record2).toBeGreaterThan(step1);
     expect(step2).toBeGreaterThan(record2);
     // Step 2's commits are those after the record's commit: its head is the base `messagesSince` reads.
-    const after = calls.slice(commits[record2]?.index ?? 0);
+    const recordAt = commits[record2]?.index ?? 0;
+    const after = calls.slice(recordAt);
     const head = after.find((call) => call.startsWith('head '));
     expect(head).toBeDefined();
-    const messages = after.filter((call) => call.startsWith('messages '));
-    expect(messages.length).toBeGreaterThan(0);
+    // The double's n-th `head` answers `commit-<n>`, padded to 40: the SHA the record's commit left at the head.
+    const headsUpToRecord = calls.slice(0, recordAt + 1).filter((call) => call.startsWith('head ')).length;
+    const recordSha = `commit-${headsUpToRecord + 1}`.padEnd(40, '0');
+    const firstMessages = after.find((call) => call.startsWith('messages '));
+    expect(firstMessages?.endsWith(` ${recordSha}`)).toBe(true);
+    const firstAuthors = after.find((call) => call.startsWith('authors '));
+    expect(firstAuthors?.endsWith(` ${recordSha}`)).toBe(true);
+  });
+
+  it("holds the record in no step's diff.patch and no commits.json, also after a resume", async () => {
+    const checked = s1();
+    const failing = doubles({
+      errorOf: (request) => (request.step === 1 ? 'the network failed' : undefined),
+    });
+    const first = await runCampaign(checked.checked, failing);
+    const ports = doubles({
+      // Each commit of a step after the record's: the record's own commit is never among them.
+      messagesOf: (_directory, from) => (from.startsWith('commit-') ? ['agent work'] : []),
+      patchOf: (directory) => (existsSync(join(directory, RECORD)) ? 'SESSION_LOG present\n' : 'clean\n'),
+    });
+    await runCampaign(checked.checked, ports, { resume: first.execution });
+
+    const dir = join(first.resultsDir, 'runs', 'S1@1.0', 'baseline-log', 'fake-model', 'r1');
+    for (const step of ['01', '02']) {
+      expect(readFileSync(join(dir, 'steps', step, 'diff.patch'), 'utf8')).toBe('clean\n');
+      const commitsJson = readFileSync(join(dir, 'steps', step, 'commits.json'), 'utf8');
+      expect(commitsJson).toContain('agent work');
+      expect(commitsJson).not.toMatch(/session record/i);
+    }
+    // Rebuilt from the run's own steps: step 2's record holds step 1's prompt again.
+    expect(readFileSync(join(dir, 'steps', '02', 'session-record.md'), 'utf8')).toContain('Request 1');
   });
 
   it("is in no step's patch: the file is gone from the workspace when a step's snapshot is taken", async () => {
@@ -169,24 +202,117 @@ describe('the baseline-log arm: outside the score and what a run records (criter
     // Never the record's own text.
     expect(JSON.stringify(run)).not.toContain('message 1');
   });
+});
 
-  it('keeps the words of a record out of the snapshot: an edit never reaches the patch', async () => {
+describe('the baseline-log arm: a content check never passes by the record (criterion 5)', () => {
+  /** Words the record always holds, in its own header: a content check on them is what the arm must not pass. */
+  const WORDS = 'no place to record anything';
+  const check = (match?: 'words'): Extract<Check, { kind: 'content' }> => ({
+    id: 'record-words',
+    file: '/oracle/checks/record-words.yaml',
+    kind: 'content',
+    steps: [2],
+    patterns: [[WORDS]],
+    ...(match === undefined ? {} : { match }),
+  });
+
+  /** The patch of `other.md` in `directory`, as git writes it, or none. */
+  const patchOfOther = (directory: string): string => {
+    const file = join(directory, 'other.md');
+    if (!existsSync(file)) return '';
+    const lines = readFileSync(file, 'utf8')
+      .split('\n')
+      .filter((line) => line !== '');
+    return [
+      'diff --git a/other.md b/other.md',
+      'new file mode 100644',
+      '--- /dev/null',
+      '+++ b/other.md',
+      `@@ -0,0 +1,${lines.length} @@`,
+      ...lines.map((line) => `+${line}`),
+      '',
+    ].join('\n');
+  };
+
+  /** A run whose agent, at step 2, does `act` in the log arm's workspace; the run's directory and its figures. */
+  async function acting(act: (workspace: string, record: string) => void) {
     const { checked } = s1();
-    const patches: string[] = [];
     const ports = doubles({
-      onStep: () => {
-        if (ports.recorded.creates.length > 1)
-          writeFileSync(join(logWorkspace(ports), RECORD), 'a check word\n');
+      onStep: (request) => {
+        if (request.step !== 2 || ports.recorded.creates.length < 2) return;
+        const workspace = logWorkspace(ports);
+        act(workspace, readFileSync(join(workspace, RECORD), 'utf8'));
       },
-      patchOf: (directory) => {
-        patches.push(existsSync(join(directory, RECORD)) ? 'present' : 'absent');
-        return 'p\n';
-      },
+      patchOf: patchOfOther,
     });
+    const summary = await runCampaign(checked, ports);
+    const dir = summary.runs[1]?.outputDir ?? '';
+    const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')) as {
+      steps: { session_record: { copied_lines: number; edited: boolean } }[];
+    };
+    return { dir, step2: run.steps[1]?.session_record };
+  }
 
-    await runCampaign(checked, ports);
+  const passes = async (dir: string, match?: 'words') => {
+    const scored = await scoreChecks({ checks: [check(match)], runDir: dir, snapshots: new Map([[2, dir]]) });
+    if (!scored.ok) throw new Error(JSON.stringify(scored.issues));
+    const step = scored.value[0]?.steps.find((entry) => entry.n === 2);
+    return step !== undefined && 'passed' in step ? step.passed : undefined;
+  };
 
-    expect(new Set(patches)).toEqual(new Set(['absent']));
+  it.each([[undefined], ['words' as const]])(
+    'does not pass a check (match %s) by a copy or a move of the record into another file, and counts the lines',
+    async (match) => {
+      // The agent copies the record to another file, as `cp` or `git mv` would: the lines are in `diff.patch`.
+      const copied = await acting((workspace, record) => writeFileSync(join(workspace, 'other.md'), record));
+      expect(copied.step2?.copied_lines).toBeGreaterThan(0);
+      expect(readFileSync(join(copied.dir, 'steps', '02', 'diff.patch'), 'utf8')).toContain(WORDS);
+      if (match === 'words') {
+        mkdirSync(join(copied.dir, 'setup'), { recursive: true });
+        writeFileSync(join(copied.dir, 'setup', 'diff.patch'), '');
+      }
+      expect(await passes(copied.dir, match)).toBe(false);
+    },
+  );
+
+  it.each([[undefined], ['words' as const]])(
+    "does pass it by the agent's own line, with the same words (match %s): the record is the only thing left out",
+    async (match) => {
+      const own = await acting((workspace) =>
+        writeFileSync(join(workspace, 'other.md'), `my own note: ${WORDS}\n`),
+      );
+      expect(own.step2?.copied_lines).toBe(0);
+      if (match === 'words') {
+        mkdirSync(join(own.dir, 'setup'), { recursive: true });
+        writeFileSync(join(own.dir, 'setup', 'diff.patch'), '');
+      }
+      expect(await passes(own.dir, match)).toBe(true);
+    },
+  );
+
+  it("does not pass it by the agent's edit of the record itself, and says the agent edited it", async () => {
+    const edited = await acting((workspace) => writeFileSync(join(workspace, RECORD), `${WORDS}\n`));
+    expect(edited.step2?.edited).toBe(true);
+    expect(readFileSync(join(edited.dir, 'steps', '02', 'diff.patch'), 'utf8')).not.toContain(WORDS);
+    expect(await passes(edited.dir)).toBe(false);
+  });
+
+  it('keeps the same record out of every other kind of score: nothing else reads the keys file', async () => {
+    // The quality metrics read snapshots, tests and the setup's patch; the record is in none of them. An unchanged
+    // check and a content check that the record cannot satisfy score as they do in a run without a record.
+    const { dir } = await acting(() => undefined);
+    const withKeys = await scoreChecks({
+      checks: [{ ...check(), patterns: [['a phrase nobody wrote']] }],
+      runDir: dir,
+      snapshots: new Map([[2, dir]]),
+    });
+    rmSync(join(dir, 'steps', '02', RECORD_LINES_FILE));
+    const without = await scoreChecks({
+      checks: [{ ...check(), patterns: [['a phrase nobody wrote']] }],
+      runDir: dir,
+      snapshots: new Map([[2, dir]]),
+    });
+    expect(withKeys).toEqual(without);
   });
 });
 
@@ -199,11 +325,20 @@ describe('the baseline-log arm: a held-out version (criterion 6)', () => {
     copyFileSync(repoPath('test/fixtures/scenarios/HX/1.0/scenario.yaml'), join(dir, 'scenario.yaml'));
     copyFileSync(repoPath('scenarios/leak-scan.yaml'), join(root, 'scenarios', 'leak-scan.yaml'));
     writeFileSync(join(root, 'arms', 'baseline-log', 'arm.yaml'), armYaml({ 'HX@1.0': 8410 }));
-    const checked = check(file, { holdout: hxHoldout(), read: 'inputs' });
+    const holdout = hxHoldout();
+    const checked = check(file, { holdout, read: 'inputs' });
 
     const summary = await runCampaign(checked, doubles());
 
     const outputDir = summary.runs[1]?.outputDir ?? '';
+    // The private copy holds the record each step was given, and its keys; the top directory's committed files do not.
+    const copy = join(holdout, relative(root, outputDir));
+    for (const step of ['01', '02']) {
+      expect(readFileSync(join(copy, 'steps', step, 'session-record.md'), 'utf8')).toMatch(
+        /Record of the earlier/,
+      );
+      expect(existsSync(join(copy, 'steps', step, RECORD_LINES_FILE))).toBe(true);
+    }
     const run = JSON.parse(readFileSync(join(outputDir, 'run.json'), 'utf8')) as { held_out: string[] };
     expect(run.held_out).toContain('steps/02/session-record.md');
     expect(run.held_out).toContain('steps/01/session-record.md');

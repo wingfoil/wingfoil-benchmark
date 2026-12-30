@@ -78,6 +78,17 @@ describe('bench transcripts pack (REQ-RES-06 as amended in 1.22, task-047)', () 
     );
   }, 120_000);
 
+  it("leaves out the record a baseline-log step was given, a transcript's excerpt (dl-039, task-224)", async () => {
+    const { root, executionDir } = await withTranscripts();
+    const dir = join(executionDir, RUN('TC', 'baseline'), 'steps', '01');
+    writeFileSync(join(dir, 'session-record.md'), 'sk-ant-api03-NOT-A-REAL-KEY in a prompt\n');
+    writeFileSync(join(dir, 'session-record.lines'), '0123456789abcdef\n');
+    const packed = await benchSite(root, 'transcripts', 'pack', EXECUTION);
+    expect(packed.code, packed.stderr).toBe(0);
+    const listed = execFileSync('tar', ['-tzf', join(root, ARCHIVE)], { encoding: 'utf8' });
+    expect(listed).not.toContain('session-record');
+  }, 120_000);
+
   it('refuses a transcript that holds a secret, naming where and never the value', async () => {
     const { root } = await withTranscripts('{"note":"sk-ant-api03-SECRETVALUE"}\n');
     const refused = await benchSite(root, 'transcripts', 'pack', EXECUTION);

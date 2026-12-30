@@ -42,6 +42,37 @@ describe('the record of earlier sessions: the extract (task-224, dl-039)', () =>
     expect(step?.items[1]?.text).toBe(`Bash ${`echo ${'x'.repeat(300)}`.slice(0, 200)}`);
   });
 
+  it('cuts at 200 characters, never in the middle of one (a surrogate pair is one character)', () => {
+    const command = `${'a'.repeat(199)}😀tail`;
+    const [step] = extractSteps([
+      {
+        number: 1,
+        prompt: 'p',
+        transcript: [assistant({ type: 'tool_use', id: 't', name: 'Bash', input: { command } })],
+      },
+    ]);
+    expect(step?.items[0]?.text).toBe(`Bash ${'a'.repeat(199)}😀`);
+  });
+
+  it("leaves a subagent's own turns out: the call that started it is the session's line", () => {
+    const [step] = extractSteps([
+      {
+        number: 1,
+        prompt: 'p',
+        transcript: [
+          assistant({ type: 'tool_use', id: 'task', name: 'Task', input: { prompt: 'look' } }),
+          event({
+            type: 'assistant',
+            parent_tool_use_id: 'task',
+            message: { content: [{ type: 'text', text: 'SUBAGENT-SAYS' }] },
+          }),
+          assistant({ type: 'text', text: 'main says' }),
+        ],
+      },
+    ]);
+    expect(step?.items.map((item) => item.text)).toEqual([expect.stringMatching(/^Task /), 'main says']);
+  });
+
   it('leaves tool output and thinking out', () => {
     const { text } = buildSessionRecord([{ number: 1, prompt: 'p', transcript: transcript('a') }], {
       step: 2,
@@ -124,7 +155,14 @@ describe('the record of earlier sessions: the cap (task-224, dl-039)', () => {
     expect(record.text).toContain('PROMPT-TWO');
     expect(record.steps.every((s) => s.dropped.tools === 2 && s.dropped.messages === 2)).toBe(true);
     expect(record.size).toBeGreaterThan(5);
-    expect(record.excess).toBe(record.size - 5);
+    // The prompts alone (REQ-FMT-06): not the headers and the notes of what was dropped.
+    expect(record.excess).toBe('PROMPT-ONE'.length + 'PROMPT-TWO'.length - 5);
+  });
+
+  it('records no excess while the prompts alone fit, though the file with its headers does not', () => {
+    const record = buildSessionRecord(steps, { step: 3, cap: 25 });
+    expect(record.size).toBeGreaterThan(25);
+    expect(record.excess).toBe(0);
   });
 
   it('says in the file how many items each step lost', () => {
