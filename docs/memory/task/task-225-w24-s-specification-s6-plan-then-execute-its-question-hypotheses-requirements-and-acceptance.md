@@ -2,7 +2,7 @@
 id: task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
 type: task
 title: "W24's specification: S6 plan then execute, its question, hypotheses, requirements and acceptance"
-status: draft
+status: pending
 release: v0.4
 wave: W24
 features: [F6.6]
