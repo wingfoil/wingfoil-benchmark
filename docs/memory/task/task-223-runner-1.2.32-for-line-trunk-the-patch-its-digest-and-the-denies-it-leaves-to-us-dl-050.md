@@ -157,3 +157,7 @@ Merged as 91ac65de and pushed by the approver; the home is at 1.2.32 on 91ac65de
 there, and the approver reports `--doctor` and `--check-config` ok from the home. The merged tree: 101 tests of
 `test/unit/docs`, 253 of the runner (1 skipped), typecheck and `governance-valid.mjs` green. No loop of this line is
 running. Not seen yet: the loop's first round, which follows this task's done, as in task-216.
+
+**The loop's first round (2026-12-30, 10:05, AC10).** `run.mjs --line trunk --watch` from the home at 0e866cf6: it
+passed over the optional real-agent check of this task, launched nothing, opened no notice and halted nothing, then
+ended with nothing left to do. A launch by the loop with 1.2.32's arguments has not been seen yet.
