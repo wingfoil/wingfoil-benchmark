@@ -105,3 +105,32 @@ test/unit/agents/session-record.test.ts`. Prettier, lint and `npm run -s typeche
 - criteria 5, 6 and 7: the scorer's exclusion, `run.json`'s fields, the held-out record, the refusal of the arm on a
   one-step scenario, one with no cap, and Codex;
 - criteria 1 and 9: the specification documents, the traceability and plan-006's step 3.
+
+**Build, second part (2026-12-30; criteria 1 to 7 and 9 done on the branch; 8 met before).** Commits on the task's
+branch, in order: the delivery and the arm; the requirements and traceability; the experiment design, the method page
+and the plan.
+
+- *Criteria 2 and 3, wired.* `src/runner/run.ts` builds the record from the run's own steps (their stored prompt and
+  transcript) before each step, with the arm's cap (`src/runner/session-record.ts`, `capOf`); the cap is a field of
+  `arm.yaml`, `session_record.caps`, one entry per scenario version with the 12-digit digest, in `arms/baseline-log/`
+  (8,410 characters, `b9589d201849`, for S2@1.1, S3@1.1 and S4@1.0, from the measure above).
+- *Criterion 4.* The record (`SESSION_LOG.md`) is written and committed (`session record before step NN`) after the
+  last snapshot and before the session; the step's commits are read from that commit; the file is taken out of the
+  workspace before the step's snapshot commit, so that no patch, tree or `commits.json` holds it. A run that is resumed
+  is rerun whole and rebuilds the record from its own steps. `arms/baseline-log/manual.md` names the file and says that
+  it is generated, rewritten before each session and no place to record anything.
+- *Criteria 5 and 6.* `run.json` holds, per step, `session_record` (`characters`, `cap`, `excess`, `dropped`,
+  `dropped_by_step`, `edited`). The record each step was given is `steps/NN/session-record.md`, which the committed list
+  of REQ-RES-06 does not name, so a `holdout: full` version holds it out through the existing seal (the test uses the
+  fixture HX).
+- *Criterion 7.* `sessionRecordRefusal`, called by the campaign check and by the run: one step, no cap, Codex.
+- *Tests.* `test/unit/runner/session-record-run.test.ts` (9 tests, the scripted fake agent) and
+  `test/unit/agents/session-record.test.ts` (11). They were written before the code; the first run of the run tests was
+  red (the arm and its field did not exist). The full suite, `npm test`: 234 files, 3,563 tests passed, 10 skipped.
+  Prettier, lint and `npm run -s typecheck` pass.
+- *Not done, and why.* `scripts/pre-review.sh main` could not be run in this headless step (its call needs approval): the
+  reviewer runs it. The check that reports a `PROJECT_RULES.md` digest differing from the recorded one, where a campaign
+  renders `baseline-docs`, is not built: the cap holds its digest, and nothing reads it yet. The acceptance features
+  (`runner.feature`, `scoring.feature`) have no scenario of their own for the arm: its acceptance tests are the unit
+  tests above, which the traceability names. The CI at the branch's head and the independent review (criterion 10) are
+  the next steps of the workflow. The `baseline-log` campaign file and its spending are the calibration's (dl-022).
