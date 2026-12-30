@@ -150,3 +150,10 @@ It read the fix of round 1, and on `main` plan-016's correction (78872363) and d
 - **AC9.** The full suites on the CI at 8fb1d379, workflow `ci` run 52608088777: both jobs green (lint, typecheck, test,
   build, bin, runner; docker). The commits after it touch this file only.
 - **AC10** follows the merge and the push.
+
+### After the merge and the push (2026-12-30, AC10)
+
+Merged as 91ac65de and pushed by the approver; the home is at 1.2.32 on 91ac65de, `manifest.mjs --check --digest` ok
+there, and the approver reports `--doctor` and `--check-config` ok from the home. The merged tree: 101 tests of
+`test/unit/docs`, 253 of the runner (1 skipped), typecheck and `governance-valid.mjs` green. No loop of this line is
+running. Not seen yet: the loop's first round, which follows this task's done, as in task-216.
