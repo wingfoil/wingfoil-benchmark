@@ -47,8 +47,8 @@ the run's score is what it would be without the record's file.
    it, nor when the agent edits the record; the quality metrics do not read the file. `run.json` says when the agent
    edited it.
 6. **What a run records** (red first). `run.json` holds, per step, the record's size in characters and the items dropped
-   by kind, and the cap used. For a scenario version that declares `holdout: full`, the record itself is a held-out file:
-   never committed in the public repository, written to the private copy, never packed.
+   by kind, and the cap used. For a scenario version that declares `holdout: full`, the record itself is a held-out
+   file: never committed in the public repository, written to the private copy, never packed.
 7. **The scope** (red first). The arm is refused, naming the reason, on a scenario version with one step or with no cap,
    and with an agent whose transcripts the extract does not read (Codex).
 8. **S4's size** (a measure, first of all, in the approver's session). S4's `baseline-docs` rendering is generated and
