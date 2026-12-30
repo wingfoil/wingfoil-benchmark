@@ -91,3 +91,17 @@ runner's own functions, with no agent and no spending, on the WingFoil pins v0.3
 
 The file is the same on the three scenarios and the two pins, so the cap is 8,410 characters for all three. S4's
 prompts do not fill it: the task goes on. S4's messages and tool calls are unknown until its dry runs.
+
+**Build, first part (2026-12-30; criteria 2 and 3: the pure core done, the rest open).** On the task's branch:
+`src/agents/session-record.ts` (`extractSteps`, `buildSessionRecord`) with `test/unit/agents/session-record.test.ts`, the
+tests committed red first (module absent) and then green: 11 tests, run with `npm run test --
+test/unit/agents/session-record.test.ts`. Prettier, lint and `npm run -s typecheck` pass. Not yet done, in this order:
+
+- the wiring of criteria 2 and 3: the extract reads each step's stored `transcript.jsonl` and its prompt; the cap comes
+  from the arm definition, one number per scenario version with the `PROJECT_RULES.md` digest (8,410 characters,
+  `b9589d201849`, from the measure above);
+- criterion 4: the write and commit after a step's snapshot in `src/runner/run.ts`, outside `diff.patch` and
+  `commits.json`, also after `--resume`; the arm directory `arms/baseline-log/` and its instruction file;
+- criteria 5, 6 and 7: the scorer's exclusion, `run.json`'s fields, the held-out record, the refusal of the arm on a
+  one-step scenario, one with no cap, and Codex;
+- criteria 1 and 9: the specification documents, the traceability and plan-006's step 3.
