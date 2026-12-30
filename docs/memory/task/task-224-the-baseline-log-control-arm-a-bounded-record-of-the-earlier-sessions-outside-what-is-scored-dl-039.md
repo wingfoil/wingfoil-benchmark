@@ -2,7 +2,7 @@
 id: task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039
 type: task
 title: "The baseline-log control arm: a bounded record of the earlier sessions, outside what is scored (dl-039)"
-status: draft
+status: pending
 release: v0.4
 wave: W24
 features: [F2.5]
