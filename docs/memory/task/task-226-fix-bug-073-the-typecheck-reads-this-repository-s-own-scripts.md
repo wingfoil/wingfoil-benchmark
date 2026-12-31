@@ -2,7 +2,7 @@
 id: task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts
 type: task
 title: "Fix bug-073: the typecheck reads this repository's own scripts"
-status: pending
+status: backlog
 release: v0.4
 wave: W24
 features: []
