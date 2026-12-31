@@ -2,7 +2,7 @@
 id: task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039
 type: task
 title: "The baseline-log control arm: a bounded record of the earlier sessions, outside what is scored (dl-039)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W24
 features: [F2.5]
@@ -184,3 +184,28 @@ line.** It settles how R2-S1 is fixed, and replaces the forms the review propose
    calibration renders `baseline-docs` again and compares the digest before the arm runs: plan-006's step 3 says so.
 
 Nothing else is added to the task. The next review reads the change against these points.
+
+**The ruling of N-154, built (2026-12-31).** On the task's branch, in three commits: the red tests, the code, the
+documents.
+
+- *Point 1 and 2 (R2-S1).* `src/core/record-header.ts` holds `RECORD_FIRST_LINE`, which the extract writes and the
+  scorer reads, `holdsRecordHeader` and `copiedFilesIn`. `contentStep` and `wordsStep` leave out a file whose added
+  lines hold it and a commit message that holds it; every other line counts. Gone: `src/core/record-lines.ts`,
+  `steps/NN/session-record.lines`, the filters by key and `copied_lines`; `run.json` holds
+  `session_record.copied_files`. N9 and N10 go with the keys (nothing hashed is committed); the limit of a reformatted
+  copy is stated with the others (point 3).
+- *Point 3.* The limits are in REQ-SCO-06, the method page and the experiment design 1.26's parity rule.
+- *Point 4 (N7).* `test/unit/scoring/checks.test.ts`, written red first, for `contains` and `words`: an agent's line
+  equal to a prompt line passes; a file with the first line does not, also after the agent's own text; the agent's
+  own file beside the copy passes; a commit message with the first line does not and one without it passes.
+- *Point 5 (R2-S2).* REQ-SCO-06, REQ-FMT-06 and REQ-RES-06 amended in place (requirements 1.86), the 1.86 summary and
+  REQ-RUN-25 rewritten; the traceability names the tests. A search of the documents, these notes excepted, finds no
+  `session-record.lines`, `copied_lines` nor keys of lines.
+- *Point 6 (N8, N11).* The resume test now reads the base of each step's `messages` call (the head after the record's
+  commit), which the double's answer for any base could not show; the metrics test, which compared two scores of a
+  pattern nothing matches, is replaced by a test that only the step's own `session-record.md` holds the first line;
+  `ignored-files.test.ts` says 1.86.
+- *Point 7.* plan-006's step 3 says that the calibration renders `baseline-docs` again and compares the digest.
+- *Checks.* `npm run -s typecheck` and `npm run -s lint` pass; `npm test`: 234 files, 3,582 passed and one failed,
+  `v0-3-reference.test.ts` (a 66 s test under the full load), which passes alone (5 tests). `scripts/pre-review.sh
+  main` is not run in this headless step.
