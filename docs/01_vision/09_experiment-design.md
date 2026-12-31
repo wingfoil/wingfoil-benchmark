@@ -74,7 +74,10 @@ Two goals cut across all categories:
   pass the cap stay whole with the excess recorded. The cap is a number in the arm's definition, one per scenario
   version, with the digest of the rules file it was measured on. The record's size per step is published beside the
   docs controls' sizes (1.7). The arm is refused on a scenario with one step, on a version with no cap and with an agent
-  whose transcripts the extract does not read.
+  whose transcripts the extract does not read. A content check treats the record by provenance, not by content: a file
+  that holds the record's first line (a copy) is left out whole, and every other line is the agent's own, also when it
+  repeats a request, as it is in `baseline`; the limits (a part copied without its first line, a whole record pasted
+  into a file of the agent's) are counted in `run.json` and read in the runs.
 - **Its hypotheses**, written before its first run (as step B's): *Recall:* on S2's check, on S3's decisions other than
   D3 and on S4's rules and injected facts, the wingfoil arm does not differ from `baseline-log`. *Revision:* on S3's D3
   and S4's stale decision, the wingfoil arm revises explicitly more often than `baseline-log`; it extends S4-b, which

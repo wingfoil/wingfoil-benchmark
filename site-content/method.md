@@ -37,7 +37,10 @@ There are seven arms, from v0.3 a configured variant of each harness arm and of 
   characters of its command or file path), with no tool output, and without the turns of a subagent. It is never
   larger than baseline-docs' file for the same scenario version: above that size whole tool-call lines go first,
   then whole messages, the oldest first, and a request is never cut. The file is kept out of what is scored: it is
-  in no step's patch, and a check does not count a line of it that the agent copied into another file. The arm runs
+  in no step's patch, and a check leaves out a file that holds the record from its first line (a copy of it), whole.
+  Any other line is the agent's own, also when it repeats a request. A part of the record copied without its first
+  line is counted as the agent's text, and a whole record pasted into a file of the agent's own costs that file for the
+  step; the run shows both (`edited`, `copied_files`). The arm runs
   on S2, S3 and S4 only (a scenario of one step has no earlier session). Its limits: the decisions of S3 and the
   rules and facts of S4 are stated in step prompts, which are never cut, so they always reach this arm, and a tie on
   them says little about structured memory; the comparisons that can tell are the revisions (S3's D3, S4's stale

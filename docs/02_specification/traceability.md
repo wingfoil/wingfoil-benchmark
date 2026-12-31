@@ -358,10 +358,12 @@ T5 and T19 reworded. Source:
 ## Amendment 1.26 (v0.4, W24 task-224, 2026-12-30)
 
 Requirements 1.86. **REQ-RUN-25** (the record of the `baseline-log` arm: its delivery outside the patches, its figures
-in `run.json`, its scope), **REQ-RUN-05, REQ-FMT-06, REQ-SCO-06** (no patch, commit list or check holds it; a copy of
-it is left out of a check, and counted): `test/unit/runner/session-record-run.test.ts` (the delivery, a resume, the
-copy and the edit scored with and without the agent's own line, the held-out copy), and
-`test/unit/scoring/checks.test.ts`.
+in `run.json`, its scope), **REQ-RUN-05, REQ-FMT-06, REQ-SCO-06** (no patch, commit list or check holds it; a file
+that holds its first line is left out of a check, and counted in `copied_files`; a line that repeats a prompt is the
+agent's own): `test/unit/runner/session-record-run.test.ts` (the delivery, a resume, the copy and the edit scored with
+and without the agent's own line, the held-out copy), and `test/unit/scoring/checks.test.ts` (`contains` and `words`:
+a prompt's line passes, a copy or a paste from the first line does not, the agent's own file beside it passes, a commit
+message with the first line does not).
 **REQ-RUN-25** (the extract and the cap): `test/unit/agents/session-record.test.ts`. **REQ-FMT-05**
 (`session_record`): the same tests and `arms/baseline-log/arm.yaml`. **REQ-RES-06** (the record git-ignored, never
 packed; a held-out version's record held out): `test/unit/results/ignored-files.test.ts`,
