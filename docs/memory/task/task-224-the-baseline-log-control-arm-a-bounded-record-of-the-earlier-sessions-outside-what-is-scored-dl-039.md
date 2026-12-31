@@ -255,3 +255,27 @@ N-155, in `46cd7d17`:
   `patchOfOther` is gone. *N6.* `record-header.test.ts` has a rename case and a `GIT binary patch` case.
 - *Checks.* `npm run lint` and `npm run typecheck` pass; the 53 test files under `test/unit/runner`, `site`, the
   record header and the checks pass (745 tests).
+
+**Review 5 (2026-12-31): accepted, against N-155 points 1 to 4.** An independent read-only agent read `46cd7d17`
+against the ruling: points 1, 2, 3 and 4 met; no blocker, no point unmet, no score or published statement made wrong.
+The S2 assertions can fail (`held` is empty if the record branch never runs). Checks on the branch: `npm run -s
+typecheck` and `npm run -s lint` pass; the touched tests (`record-header`, `session-record-run`, `checks`,
+`agents/session-record`) pass, 74 tests; `npm run pre-review -- main` was red on two lines over 120 that `46cd7d17` added
+(requirements.md's 1.86 summary, traceability.md), wrapped with the text unchanged in `0011cfc6`, then green (192 files,
+3,142 passed, 10 skipped). The full suites: passed (the runner's live check). Nits, listed for the gate and not fixed
+(N-155 point 5: they open no round):
+
+- *N1.* `session-record-run.test.ts`: the `baseline` paste test was kept and inverted (no `copied_files`, the paste in
+  the patch) where the ruling says it goes; disclosed above.
+- *N2, class: a test whose fixture cannot reach the branch it names.* `record-header.test.ts`'s `GIT binary patch` case
+  has no `+++` nor `@@` line, so it passes without the binary branch of `src/core/patch.ts`; the rename case does test.
+- *N3.* The `strip` cleanup is still worded differently in REQ-SCO-06 ("a first line that starts with `#`"), the method
+  page and the 1.86 summary ("every `#` line"); each is true.
+- *N4.* `09_experiment-design.md`'s limits list "a whole record pasted into a file of the agent's" among those found by
+  reading the runs; with its first line it is counted by `copied_files`. Imprecise, not wrong.
+- *N5.* The 1.86 summary's REQ-FMT-06 line names `copied_files` without "in `session_record`, the log arm alone"; the
+  lines above it say so.
+
+`wingfoil` commands of this review, declared vs observed: `npx --no-install wingfoil workflow next
+plan-006-release-v0.4`, declared to show the ready steps, observed to list this review as ready with `memory.submit` and
+the state evidence missing; nothing written.
