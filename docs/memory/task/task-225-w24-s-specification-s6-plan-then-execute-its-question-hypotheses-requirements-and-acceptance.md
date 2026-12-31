@@ -87,3 +87,22 @@ The four decisions leave these points open. The specification settles each one, 
 
 ## Execution notes
 
+**Build, 2026-12-31** (documents only; no code, no figure and no real-agent run, so no script output is quoted).
+
+- **Versions taken.** task-224 (in review, not merged) holds requirements 1.86, experiment design 1.26 (entry 30) and
+  traceability 1.26, so this task takes requirements 1.87, experiment design 1.27 (entry 31), traceability 1.27 and
+  features 1.13. The headers will conflict with task-224's at the merge and keep the higher number.
+- **Criterion 1.** `06_features.md` 1.13: F6.6 names v0.4, W24, G-B and the four choices; entry 18.
+- **Criterion 2.** `09_experiment-design.md` 1.27: §1's G-B row, the new §4.9 (shape, seven rules with reasons, M-B1 to
+  M-B3, hypotheses S6-a to S6-d with S6-b as Spec Kit's ground, the spike), T21 (the ceiling and a planner that builds),
+  T5 and T13 naming S6, §6's line, entry 31. The ceiling's figure, 0.95 of the baseline's final M-B1, and its remedy,
+  a stated size limit checked by script, are written before the spike reads it.
+- **Criterion 3.** `requirements.md` 1.87: the format already covers the steps, the per-part suites (`after_steps`), the
+  hold-out and the per-step cost and patch. It lacks and gets REQ-FMT-16, REQ-SCO-23 and REQ-RES-14 as new rows and
+  REQ-SCO-06's `plan-only` and `plan-size` kinds as an amendment, each with its feature file, named for S6's runner task.
+  `traceability.md` 1.27 gains Q-B1, F6.6 and T21, and T5 and T13 are amended. No REQ-RUN row changes.
+- **Criterion 4.** plan-006's and rel-v0.4's W24 rows name task-225 and the three tasks filed after it: the spike (its
+  spending waits for the approver's consent and ceiling, dl-022), S6's runner task and S6's content task.
+- **Points the approver may rule on.** Rule 2 fixes the three parts in the planning prompt (a score per session) and not
+  a free split. Rule 3 reports a planner that builds apart and never stops the run. Both follow the Design's reasons.
+
