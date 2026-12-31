@@ -2,7 +2,7 @@
 id: task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
 type: task
 title: "W24's specification: S6 plan then execute, its question, hypotheses, requirements and acceptance"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W24
 features: [F6.6]
@@ -103,6 +103,14 @@ The four decisions leave these points open. The specification settles each one, 
   `traceability.md` 1.27 gains Q-B1, F6.6 and T21, and T5 and T13 are amended. No REQ-RUN row changes.
 - **Criterion 4.** plan-006's and rel-v0.4's W24 rows name task-225 and the three tasks filed after it: the spike (its
   spending waits for the approver's consent and ceiling, dl-022), S6's runner task and S6's content task.
+- **Review round 1 (2026-12-31).** Class: an operand that checks and metrics read but no rule defines. Structural fix:
+  experiment design 1.27 §4.9 gains one **Terms** list (the plan's text, a requirement line and when it is found, the
+  copy share, a part's injected values, a code change, survival, the ceiling's aggregate as pooled counts), and the
+  REQ rows cite it. The plan's text no longer depends on a place (blocker 1); `plan-only` counts deleted files and code
+  outside the seed's directories; REQ-FMT-16 asks at least two injected values per part and names the hold-out file;
+  S6-c measures part 1's suite after steps 2 and 4 with a variance criterion; the rows of REQ-SCO-23 and REQ-RES-14
+  state or cite the amendment; the traceability rows gain REQ-FMT-08, REQ-SCO-02 and REQ-SCO-08; rule 6 says its proxy
+  under-counts; the amendment says the every-step binding does not apply to S6. Docs tests 11 files, 101 green.
 - **Points the approver may rule on.** Rule 2 fixes the three parts in the planning prompt (a score per session) and not
   a free split. Rule 3 reports a planner that builds apart and never stops the run. Both follow the Design's reasons.
 
