@@ -1897,8 +1897,8 @@ sessions, outside what is scored.
   message that holds it, and `run.json` counts those files (`copied_files`, in `session_record`: the
   `baseline-log` arm alone, the only arm written a record). Git's `strip` cleanup (an editor, `-t`,
   `commit.cleanup=strip`) drops every `#` line from a commit message, so a record pasted into one loses its mark: a
-  stated limit, found only by reading the run. Every other line is the agent's own, also when it repeats a prompt: no content key stands in for provenance (the review's R2-S1, the approver's ruling
-  N-154).
+  stated limit, found only by reading the run. Every other line is the agent's own, also when it repeats a prompt: no
+  content key stands in for provenance (the review's R2-S1, the approver's ruling N-154).
 - **REQ-FMT-05**: an arm may declare `session_record: {caps}`, the cap in characters per scenario version with the
   digest of the `PROJECT_RULES.md` it was measured on.
 - **REQ-RUN-05**: the record's commit is outside every step's patch, commits list and tree.

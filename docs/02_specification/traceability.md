@@ -364,8 +364,8 @@ agent's own): `test/unit/runner/session-record-run.test.ts` (the delivery, a res
 and without the agent's own line, the held-out copy), and `test/unit/scoring/checks.test.ts` (`contains` and `words`:
 a prompt's line passes, a copy or a paste from the first line does not, the agent's own file beside it passes, a commit
 message with the first line does not), `test/unit/core/record-header.test.ts` (the one parser: copies by file, a rename,
-a binary and a deleted file apart), and, in `test/unit/runner/session-record-run.test.ts`, that an arm without the record
-counts no copy (N-155).
+a binary and a deleted file apart), and, in `test/unit/runner/session-record-run.test.ts`, that an arm without the
+record counts no copy (N-155).
 **REQ-RUN-25** (the extract and the cap): `test/unit/agents/session-record.test.ts`. **REQ-FMT-05**
 (`session_record`): the same tests and `arms/baseline-log/arm.yaml`. **REQ-RES-06** (the record git-ignored, never
 packed; a held-out version's record held out): `test/unit/results/ignored-files.test.ts`,
