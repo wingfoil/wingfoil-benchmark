@@ -1,7 +1,7 @@
 # Traceability (v0.1, v0.2, v0.3)
 
-**Version:** 1.25
-**Date:** 2026-12-29
+**Version:** 1.26
+**Date:** 2026-12-30
 **Status:** Approved
 **Traces to:** [06_features.md](../01_vision/06_features.md) 1.2, [07_sequencer.md](../01_vision/07_sequencer.md) 1.1, [09_experiment-design.md](../01_vision/09_experiment-design.md) 1.1, [scenarios/](scenarios/), [acceptance/](acceptance/), [requirements.md](requirements.md)
 
@@ -354,3 +354,22 @@ Requirements 1.85. **REQ-FMT-15** (a panel of one vendor): `campaign.feature`, `
 `scoring.feature`, `test/acceptance/s5-scoring.test.ts`; `results.feature`, `test/acceptance/results.test.ts`. **§3**:
 T5 and T19 reworded. Source:
 [task-222](../memory/task/task-222-a-judge-s-panel-may-hold-two-models-of-one-vendor-and-the-results-say-so.md).
+
+## Amendment 1.26 (v0.4, W24 task-224, 2026-12-30)
+
+Requirements 1.86. **REQ-RUN-25** (the record of the `baseline-log` arm: its delivery outside the patches, its figures
+in `run.json`, its scope), **REQ-RUN-05, REQ-FMT-06, REQ-SCO-06** (no patch, commit list or check holds it; a file
+that holds its first line is left out of a check, and counted in `copied_files`; a line that repeats a prompt is the
+agent's own): `test/unit/runner/session-record-run.test.ts` (the delivery, a resume, the copy and the edit scored with
+and without the agent's own line, the held-out copy), and `test/unit/scoring/checks.test.ts` (`contains` and `words`:
+a prompt's line passes, a copy or a paste from the first line does not, the agent's own file beside it passes, a commit
+message with the first line does not), `test/unit/core/record-header.test.ts` (the one parser: copies by file, a rename,
+a binary and a deleted file apart), and, in `test/unit/runner/session-record-run.test.ts`, that an arm without the
+record counts no copy (N-155).
+**REQ-RUN-25** (the extract and the cap): `test/unit/agents/session-record.test.ts`. **REQ-FMT-05**
+(`session_record`): the same tests and `arms/baseline-log/arm.yaml`. **REQ-RES-06** (the record git-ignored, never
+packed; a held-out version's record held out): `test/unit/results/ignored-files.test.ts`,
+`test/unit/results/transcripts.test.ts`, `test/unit/runner/session-record-run.test.ts`. **REQ-SCO-18** (a fact stated
+in a prompt stays whole in the record): `test/unit/agents/session-record.test.ts` ("never drops a prompt"). The
+acceptance features have no scenario of this task. **§3**: T3 reworded. Source:
+[task-224](../memory/task/task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039.md).

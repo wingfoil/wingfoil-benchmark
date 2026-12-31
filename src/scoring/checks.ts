@@ -1,7 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { dependenciesOf, fail, linesOf, ok, satisfies, satisfiesWords } from '../core/index.js';
+import {
+  addedLines,
+  dependenciesOf,
+  fail,
+  holdsRecordHeader,
+  linesOf,
+  ok,
+  satisfies,
+  satisfiesWords,
+} from '../core/index.js';
 import type {
   AstCheck,
   AstRule,
@@ -177,10 +186,14 @@ function contentStep(check: ContentCheck, runDir: string, n: number): Result<Che
   if (messages.value === undefined) return fail([unrecordedCommits(number)]);
   const patchFile = join(runDir, 'steps', number, 'diff.patch');
   if (!existsSync(patchFile)) return fail([missing(`steps/${number}/diff.patch`)]);
-  for (const [file, added] of addedText(readFileSync(patchFile, 'utf8'))) {
-    if (satisfies(added, check.patterns)) return ok({ n, passed: true, where: { file } });
+  for (const [file, added] of addedLines(readFileSync(patchFile, 'utf8'))) {
+    // A file that holds the record from its first line is a copy of it, not the agent's text (dl-039).
+    if (holdsRecordHeader(added)) continue;
+    if (satisfies(added.join('\n'), check.patterns)) return ok({ n, passed: true, where: { file } });
   }
-  const commit = messages.value.findIndex((message) => satisfies(message, check.patterns));
+  const commit = messages.value.findIndex(
+    (message) => !holdsRecordHeader(linesOf(message)) && satisfies(message, check.patterns),
+  );
   return ok(commit === -1 ? { n, passed: false } : { n, passed: true, where: { commit: commit + 1 } });
 }
 
@@ -216,6 +229,7 @@ function wordsStep(
   const patchFile = join(runDir, 'steps', number, 'diff.patch');
   if (!existsSync(patchFile)) return fail([missing(`steps/${number}/diff.patch`)]);
   for (const [file, added] of addedLines(readFileSync(patchFile, 'utf8'))) {
+    if (holdsRecordHeader(added)) continue;
     const own = added.filter((line) => !setup.has(line.trim()));
     if (satisfiesWords(own, check.patterns)) return ok({ n, passed: true, where: { file } });
   }
@@ -238,7 +252,10 @@ function wordsStep(
     shas = made.value;
   }
   const commit = messages.value.findIndex(
-    (message, index) => !hook.has(shas[index] ?? '') && satisfiesWords(linesOf(message), check.patterns),
+    (message, index) =>
+      !hook.has(shas[index] ?? '') &&
+      !holdsRecordHeader(linesOf(message)) &&
+      satisfiesWords(linesOf(message), check.patterns),
   );
   return ok(commit === -1 ? { n, passed: false } : { n, passed: true, where: { commit: commit + 1 } });
 }
@@ -260,55 +277,6 @@ function missing(path: string): Issue {
  */
 export function addedText(patch: string): Map<string, string> {
   return new Map([...addedLines(patch)].map(([path, lines]) => [path, lines.join('\n')]));
-}
-
-/** The lines a patch adds, by the file they are added to, in the patch's order (as {@link addedText}). */
-function addedLines(patch: string): Map<string, string[]> {
-  const added = new Map<string, string[]>();
-  let file: string | undefined;
-  let inHunk = false;
-  for (const line of patch.split('\n')) {
-    if (line.startsWith('diff --git ')) {
-      file = undefined;
-      inHunk = false;
-    } else if (!inHunk && line.startsWith('+++ ')) {
-      const target = line.slice(4);
-      file = target === '/dev/null' ? undefined : unquoted(target).replace(/^b\//, '');
-    } else if (!inHunk && (line.startsWith('GIT binary patch') || line.startsWith('Binary files '))) {
-      file = undefined;
-    } else if (line.startsWith('@@')) {
-      inHunk = true;
-    } else if (inHunk && file !== undefined && line.startsWith('+')) {
-      const lines = added.get(file) ?? [];
-      lines.push(line.slice(1));
-      added.set(file, lines);
-    }
-  }
-  return added;
-}
-
-/** A path as git writes it: quoted, with C escapes, when it holds unusual characters. */
-function unquoted(path: string): string {
-  if (!path.startsWith('"') || !path.endsWith('"')) return path;
-  const bytes: number[] = [];
-  const body = path.slice(1, -1);
-  const simple: Record<string, number> = { n: 10, t: 9, '"': 34, '\\': 92, a: 7, b: 8, f: 12, r: 13, v: 11 };
-  for (let index = 0; index < body.length; index += 1) {
-    const char = body[index] as string;
-    if (char !== '\\') {
-      bytes.push(...Buffer.from(char, 'utf8'));
-      continue;
-    }
-    const next = body[index + 1] ?? '';
-    if (/[0-7]/.test(next)) {
-      bytes.push(parseInt(body.slice(index + 1, index + 4), 8));
-      index += 3;
-    } else {
-      bytes.push(simple[next] ?? next.charCodeAt(0));
-      index += 1;
-    }
-  }
-  return Buffer.from(bytes).toString('utf8');
 }
 
 /**

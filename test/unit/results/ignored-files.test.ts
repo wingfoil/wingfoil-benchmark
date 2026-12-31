@@ -30,6 +30,8 @@ describe('what the repository commits of a run (REQ-RES-06, bug-009)', () => {
     ])
       expect(ignored(`${dir}/${file}`), `${dir}/${file}`).toBe(false);
     expect(ignored(`${dir}/steps/01/transcript.jsonl`)).toBe(true);
+    // The record a baseline-log step was given is an excerpt of transcripts (dl-039, REQ-RES-06 as amended in 1.86).
+    expect(ignored(`${dir}/steps/02/session-record.md`)).toBe(true);
   });
 
   it("keeps an execution's aggregate, and ignores the runner's workspaces at the root", () => {

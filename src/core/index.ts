@@ -143,3 +143,5 @@ export type { ConfiguringProfile } from './configuring.js';
 export { CONFIGURED_OUTCOMES, configuredRecordSchema, configuredRecordsSchema } from './configured.js';
 export type { ConfiguredRecord } from './configured.js';
 export { RUN_FILES } from './run-files.js';
+export { addedLines } from './patch.js';
+export { copiedFilesIn, holdsRecordHeader, RECORD_FIRST_LINE } from './record-header.js';
