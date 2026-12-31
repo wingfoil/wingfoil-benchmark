@@ -40,7 +40,9 @@ There are seven arms, from v0.3 a configured variant of each harness arm and of 
   in no step's patch, and a check leaves out a file that holds the record from its first line (a copy of it), whole.
   Any other line is the agent's own, also when it repeats a request. A part of the record copied without its first
   line is counted as the agent's text, and a whole record pasted into a file of the agent's own costs that file for the
-  step; the run shows both (`edited`, `copied_files`). The arm runs
+  step; the run shows both (`edited`, `copied_files`, counted in every arm). Git's default cleanup drops a first line
+  that starts with `#` from a commit message, so a record pasted into a message loses its mark and is read as the
+  agent's text. The arm runs
   on S2, S3 and S4 only (a scenario of one step has no earlier session). Its limits: the decisions of S3 and the
   rules and facts of S4 are stated in step prompts, which are never cut, so they always reach this arm, and a tie on
   them says little about structured memory; the comparisons that can tell are the revisions (S3's D3, S4's stale

@@ -1,9 +1,10 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 
-import { RECORD_FIRST_LINE } from '../../../src/core/index.js';
+import { copiedFilesIn, RECORD_FIRST_LINE } from '../../../src/core/index.js';
 import type { Check } from '../../../src/core/index.js';
 import { checkCampaign, runCampaign } from '../../../src/runner/index.js';
 import { scoreChecks } from '../../../src/scoring/index.js';
@@ -74,6 +75,30 @@ const assistant = (text: string, command: string) =>
       ],
     },
   });
+
+/**
+ * The patch of a workspace as git would write it for new files: every regular file of `directory` (the `.git` folder
+ * left out) as added lines, the record's own file included, so that a record left in the workspace shows in it.
+ */
+function patchOfWorkspace(directory: string): string {
+  return readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => {
+      const lines = readFileSync(join(directory, entry.name), 'utf8')
+        .split('\n')
+        .filter((line) => line !== '');
+      return [
+        `diff --git a/${entry.name} b/${entry.name}`,
+        'new file mode 100644',
+        '--- /dev/null',
+        `+++ b/${entry.name}`,
+        `@@ -0,0 +1,${lines.length} @@`,
+        ...lines.map((line) => `+${line}`),
+        '',
+      ].join('\n');
+    })
+    .join('');
+}
 
 describe('the baseline-log arm: the delivery of the record (task-224, criterion 4)', () => {
   it('writes the record before each session: no session before at step 1, step 1 at step 2', async () => {
@@ -155,7 +180,9 @@ describe('the baseline-log arm: the delivery of the record (task-224, criterion 
     // The double answers for any base, so what keeps the record's commit out of a step's messages is the base: each
     // record commit is followed by a `head`, and the step's `messages` read starts from that head, not before it.
     const calls = ports.recorded.gitCalls;
-    const recordCommits = calls.flatMap((call, index) => (/session record before step/.test(call) ? [index] : []));
+    const recordCommits = calls.flatMap((call, index) =>
+      /session record before step/.test(call) ? [index] : [],
+    );
     expect(recordCommits.length).toBeGreaterThanOrEqual(2);
     for (const at of recordCommits) {
       const heads = calls.slice(0, at + 1).filter((call) => call.startsWith('head ')).length;
@@ -226,23 +253,7 @@ describe('the baseline-log arm: a content check never passes by the record (crit
     ...(match === undefined ? {} : { match }),
   });
 
-  /** The patch of `other.md` in `directory`, as git writes it, or none. */
-  const patchOfOther = (directory: string): string => {
-    const file = join(directory, 'other.md');
-    if (!existsSync(file)) return '';
-    const lines = readFileSync(file, 'utf8')
-      .split('\n')
-      .filter((line) => line !== '');
-    return [
-      'diff --git a/other.md b/other.md',
-      'new file mode 100644',
-      '--- /dev/null',
-      '+++ b/other.md',
-      `@@ -0,0 +1,${lines.length} @@`,
-      ...lines.map((line) => `+${line}`),
-      '',
-    ].join('\n');
-  };
+  const patchOfOther = patchOfWorkspace;
 
   /** A run whose agent, at step 2, does `act` in the log arm's workspace; the run's directory and its figures. */
   async function acting(act: (workspace: string, record: string) => void) {
@@ -308,15 +319,48 @@ describe('the baseline-log arm: a content check never passes by the record (crit
   });
 
   it('leaves the record in no file a score reads: only its own copy under steps/NN holds its first line', async () => {
-    // The quality metrics read snapshots, tests and the setup's patch, and the checks read `diff.patch` and
-    // `commits.json`; the record is in none of them, and the run stores one extra file with it, the step's copy.
+    // The checks read `diff.patch`: its double writes every file of the workspace as added lines, so a record left in
+    // the workspace at the snapshot would put its first line there. `commits.json` is covered by the base assertions
+    // of "holds the record in no step's diff.patch and no commits.json" above, which a messages double cannot mimic.
     const { dir } = await acting(() => undefined);
     for (const step of ['01', '02']) {
-      for (const file of ['diff.patch', 'commits.json'])
-        expect(readFileSync(join(dir, 'steps', step, file), 'utf8')).not.toContain(RECORD_FIRST_LINE);
-      expect(readFileSync(join(dir, 'steps', step, 'session-record.md'), 'utf8')).toContain(RECORD_FIRST_LINE);
+      expect(readFileSync(join(dir, 'steps', step, 'diff.patch'), 'utf8')).not.toContain(RECORD_FIRST_LINE);
+      expect(readFileSync(join(dir, 'steps', step, 'session-record.md'), 'utf8')).toContain(
+        RECORD_FIRST_LINE,
+      );
     }
     expect(existsSync(join(dir, 'steps', '02', 'session-record.lines'))).toBe(false);
+  });
+
+  it('has a double that can produce the case it denies: a workspace that holds the record yields its first line', () => {
+    const workspace = mkdtempSync(join(tmpdir(), 'record-double-'));
+    writeFileSync(join(workspace, RECORD), `${RECORD_FIRST_LINE}\nsome line\n`);
+    expect(patchOfWorkspace(workspace)).toContain(`+${RECORD_FIRST_LINE}`);
+    expect(copiedFilesIn(patchOfWorkspace(workspace))).toBe(1);
+  });
+
+  it('counts a copy in an arm without the record too, as the scorer leaves it out in every arm (never hidden)', async () => {
+    const { checked } = s1();
+    const ports = doubles({
+      onStep: (request) => {
+        // `baseline`'s own run is the first workspace: a paste of the record's top, which no record gave it.
+        if (request.step === 2 && ports.recorded.creates.length === 1) {
+          writeFileSync(
+            join(ports.recorded.creates[0]?.workspace ?? '', 'pasted.md'),
+            `${RECORD_FIRST_LINE}\nx\n`,
+          );
+        }
+      },
+      patchOf: patchOfWorkspace,
+    });
+    const summary = await runCampaign(checked, ports);
+    const steps = (index: number) =>
+      (
+        JSON.parse(readFileSync(join(summary.runs[index]?.outputDir ?? '', 'run.json'), 'utf8')) as {
+          steps: { copied_files?: number }[];
+        }
+      ).steps;
+    expect(steps(0).map((step) => step.copied_files)).toEqual([undefined, 1]);
   });
 });
 
