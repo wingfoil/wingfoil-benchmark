@@ -21,11 +21,10 @@ import {
   approximateTokens,
   baseArmOf,
   classifyStep,
+  copiedFilesIn,
   fail,
   ok,
   reasonOf,
-  RECORD_LINES_FILE,
-  recordLineKeys,
   replyFor,
   RUN_FILES,
   TOKEN_METHOD,
@@ -79,7 +78,6 @@ import type { LoopSummary } from './review-loop.js';
 import { executeWorkflow } from './workflow-run.js';
 import {
   capOf,
-  copiedLinesOf,
   figuresOf,
   RECORD_COPY,
   RECORD_FILE,
@@ -1362,12 +1360,9 @@ async function executeRun(context: RunContext, options: RunnerOptions): Promise<
         const stepDir = join(outputDir, 'steps', stepNumber(step.n));
         mkdirSync(stepDir, { recursive: true });
         writeFileSync(join(stepDir, RECORD_COPY), text);
-        // The keys of its lines, not its text: the scorer leaves them out of the agent's own text (criterion 5).
-        const keys = recordLineKeys(text);
-        writeFileSync(join(stepDir, RECORD_LINES_FILE), `${keys.join('\n')}\n`);
         await options.git.commitAll(workspace, `session record before step ${stepNumber(step.n)}`);
         previousCommit = await options.git.head(workspace);
-        sessionRecord = { text, keys: new Set(keys), figures: figuresOf(built, recordCap, text) };
+        sessionRecord = { text, figures: figuresOf(built, recordCap, text) };
       }
       const result = await executeStep(
         step,
@@ -1665,9 +1660,7 @@ export interface StepContext {
    */
   readonly sessionRecord?: {
     readonly text: string;
-    /** The keys of its lines ({@link recordLineKeys}). */
-    readonly keys: ReadonlySet<string>;
-    readonly figures: Omit<SessionRecordFigures, 'edited' | 'copiedLines'>;
+    readonly figures: Omit<SessionRecordFigures, 'edited' | 'copiedFiles'>;
   };
   /**
    * A review loop's fixer session instead of a step (REQ-RUN-21, task-149): its prompt, the directory its records go
@@ -2158,7 +2151,7 @@ export async function executeStep(
           sessionRecord: {
             ...sessionRecord.figures,
             edited: recordEdited === true,
-            copiedLines: copiedLinesOf(patch, sessionRecord.keys),
+            copiedFiles: copiedFilesIn(patch),
           },
         }),
   };
@@ -2405,7 +2398,7 @@ function record(run: RunResult, plan: RunPlan): RunResult {
                     messages: entry.messages,
                   })),
                   edited: step.sessionRecord.edited,
-                  copied_lines: step.sessionRecord.copiedLines,
+                  copied_files: step.sessionRecord.copiedFiles,
                 },
               }),
           // A step killed at its time cap reported no cost: what it can have cost at most (task-024).

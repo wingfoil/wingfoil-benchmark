@@ -2,7 +2,6 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { SessionRecord } from '../agents/index.js';
-import { recordLineKey } from '../core/index.js';
 import type { Arm, Scenario } from '../core/index.js';
 
 /** The record's file in the workspace (dl-039): the arm's instruction file names it. */
@@ -59,10 +58,10 @@ export interface SessionRecordFigures {
   /** Whether the agent changed or removed the file during the step. */
   readonly edited: boolean;
   /**
-   * How many lines the step added to files (its `diff.patch`) that are lines of the record: a copy or a move of the
-   * record into another file. The scorer leaves them out of the agent's own text; they are counted, never hidden.
+   * How many files the step's `diff.patch` adds the record's first line to: a copy, a move or a paste of the record from
+   * its top. The scorer leaves those files' added lines out of the agent's own text; they are counted, never hidden.
    */
-  readonly copiedLines: number;
+  readonly copiedFiles: number;
 }
 
 /**
@@ -73,7 +72,7 @@ export function figuresOf(
   record: SessionRecord,
   cap: number,
   written: string,
-): Omit<SessionRecordFigures, 'edited' | 'copiedLines'> {
+): Omit<SessionRecordFigures, 'edited' | 'copiedFiles'> {
   return {
     characters: written.length,
     cap,
@@ -88,15 +87,6 @@ export function figuresOf(
       messages: step.dropped.messages,
     })),
   };
-}
-
-/** The lines a patch adds, in any file, that are lines of the record whose keys are given. */
-export function copiedLinesOf(patch: string, keys: ReadonlySet<string>): number {
-  return patch
-    .split('\n')
-    .filter(
-      (line) => line.startsWith('+') && !line.startsWith('+++ ') && keys.has(recordLineKey(line.slice(1))),
-    ).length;
 }
 
 /**

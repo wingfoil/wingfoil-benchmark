@@ -82,7 +82,6 @@ describe('bench transcripts pack (REQ-RES-06 as amended in 1.22, task-047)', () 
     const { root, executionDir } = await withTranscripts();
     const dir = join(executionDir, RUN('TC', 'baseline'), 'steps', '01');
     writeFileSync(join(dir, 'session-record.md'), 'sk-ant-api03-NOT-A-REAL-KEY in a prompt\n');
-    writeFileSync(join(dir, 'session-record.lines'), '0123456789abcdef\n');
     const packed = await benchSite(root, 'transcripts', 'pack', EXECUTION);
     expect(packed.code, packed.stderr).toBe(0);
     const listed = execFileSync('tar', ['-tzf', join(root, ARCHIVE)], { encoding: 'utf8' });

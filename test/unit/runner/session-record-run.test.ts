@@ -1,9 +1,9 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 
-import { RECORD_LINES_FILE } from '../../../src/core/index.js';
+import { RECORD_FIRST_LINE } from '../../../src/core/index.js';
 import type { Check } from '../../../src/core/index.js';
 import { checkCampaign, runCampaign } from '../../../src/runner/index.js';
 import { scoreChecks } from '../../../src/scoring/index.js';
@@ -151,7 +151,17 @@ describe('the baseline-log arm: the delivery of the record (task-224, criterion 
       expect(readFileSync(join(dir, 'steps', step, 'diff.patch'), 'utf8')).toBe('clean\n');
       const commitsJson = readFileSync(join(dir, 'steps', step, 'commits.json'), 'utf8');
       expect(commitsJson).toContain('agent work');
-      expect(commitsJson).not.toMatch(/session record/i);
+    }
+    // The double answers for any base, so what keeps the record's commit out of a step's messages is the base: each
+    // record commit is followed by a `head`, and the step's `messages` read starts from that head, not before it.
+    const calls = ports.recorded.gitCalls;
+    const recordCommits = calls.flatMap((call, index) => (/session record before step/.test(call) ? [index] : []));
+    expect(recordCommits.length).toBeGreaterThanOrEqual(2);
+    for (const at of recordCommits) {
+      const heads = calls.slice(0, at + 1).filter((call) => call.startsWith('head ')).length;
+      const base = `commit-${heads + 1}`.padEnd(40, '0');
+      const read = calls.slice(at).find((call) => call.startsWith('messages '));
+      expect(read?.endsWith(` ${base}`), `${read ?? 'no messages call'} after ${calls[at] ?? ''}`).toBe(true);
     }
     // Rebuilt from the run's own steps: step 2's record holds step 1's prompt again.
     expect(readFileSync(join(dir, 'steps', '02', 'session-record.md'), 'utf8')).toContain('Request 1');
@@ -248,7 +258,7 @@ describe('the baseline-log arm: a content check never passes by the record (crit
     const summary = await runCampaign(checked, ports);
     const dir = summary.runs[1]?.outputDir ?? '';
     const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')) as {
-      steps: { session_record: { copied_lines: number; edited: boolean } }[];
+      steps: { session_record: { copied_files: number; edited: boolean } }[];
     };
     return { dir, step2: run.steps[1]?.session_record };
   }
@@ -261,11 +271,11 @@ describe('the baseline-log arm: a content check never passes by the record (crit
   };
 
   it.each([[undefined], ['words' as const]])(
-    'does not pass a check (match %s) by a copy or a move of the record into another file, and counts the lines',
+    'does not pass a check (match %s) by a copy or a move of the record into another file, and counts the file',
     async (match) => {
       // The agent copies the record to another file, as `cp` or `git mv` would: the lines are in `diff.patch`.
       const copied = await acting((workspace, record) => writeFileSync(join(workspace, 'other.md'), record));
-      expect(copied.step2?.copied_lines).toBeGreaterThan(0);
+      expect(copied.step2?.copied_files).toBe(1);
       expect(readFileSync(join(copied.dir, 'steps', '02', 'diff.patch'), 'utf8')).toContain(WORDS);
       if (match === 'words') {
         mkdirSync(join(copied.dir, 'setup'), { recursive: true });
@@ -281,7 +291,7 @@ describe('the baseline-log arm: a content check never passes by the record (crit
       const own = await acting((workspace) =>
         writeFileSync(join(workspace, 'other.md'), `my own note: ${WORDS}\n`),
       );
-      expect(own.step2?.copied_lines).toBe(0);
+      expect(own.step2?.copied_files).toBe(0);
       if (match === 'words') {
         mkdirSync(join(own.dir, 'setup'), { recursive: true });
         writeFileSync(join(own.dir, 'setup', 'diff.patch'), '');
@@ -297,22 +307,16 @@ describe('the baseline-log arm: a content check never passes by the record (crit
     expect(await passes(edited.dir)).toBe(false);
   });
 
-  it('keeps the same record out of every other kind of score: nothing else reads the keys file', async () => {
-    // The quality metrics read snapshots, tests and the setup's patch; the record is in none of them. An unchanged
-    // check and a content check that the record cannot satisfy score as they do in a run without a record.
+  it('leaves the record in no file a score reads: only its own copy under steps/NN holds its first line', async () => {
+    // The quality metrics read snapshots, tests and the setup's patch, and the checks read `diff.patch` and
+    // `commits.json`; the record is in none of them, and the run stores one extra file with it, the step's copy.
     const { dir } = await acting(() => undefined);
-    const withKeys = await scoreChecks({
-      checks: [{ ...check(), patterns: [['a phrase nobody wrote']] }],
-      runDir: dir,
-      snapshots: new Map([[2, dir]]),
-    });
-    rmSync(join(dir, 'steps', '02', RECORD_LINES_FILE));
-    const without = await scoreChecks({
-      checks: [{ ...check(), patterns: [['a phrase nobody wrote']] }],
-      runDir: dir,
-      snapshots: new Map([[2, dir]]),
-    });
-    expect(withKeys).toEqual(without);
+    for (const step of ['01', '02']) {
+      for (const file of ['diff.patch', 'commits.json'])
+        expect(readFileSync(join(dir, 'steps', step, file), 'utf8')).not.toContain(RECORD_FIRST_LINE);
+      expect(readFileSync(join(dir, 'steps', step, 'session-record.md'), 'utf8')).toContain(RECORD_FIRST_LINE);
+    }
+    expect(existsSync(join(dir, 'steps', '02', 'session-record.lines'))).toBe(false);
   });
 });
 
@@ -331,13 +335,12 @@ describe('the baseline-log arm: a held-out version (criterion 6)', () => {
     const summary = await runCampaign(checked, doubles());
 
     const outputDir = summary.runs[1]?.outputDir ?? '';
-    // The private copy holds the record each step was given, and its keys; the top directory's committed files do not.
+    // The private copy holds the record each step was given; the top directory's committed files do not.
     const copy = join(holdout, relative(root, outputDir));
     for (const step of ['01', '02']) {
       expect(readFileSync(join(copy, 'steps', step, 'session-record.md'), 'utf8')).toMatch(
         /Record of the earlier/,
       );
-      expect(existsSync(join(copy, 'steps', step, RECORD_LINES_FILE))).toBe(true);
     }
     const run = JSON.parse(readFileSync(join(outputDir, 'run.json'), 'utf8')) as { held_out: string[] };
     expect(run.held_out).toContain('steps/02/session-record.md');
