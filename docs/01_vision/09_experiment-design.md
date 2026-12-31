@@ -695,40 +695,73 @@ is a new version of this section and of the scenario, never an edit made after a
 - **The requirements** are about three parts' worth of behaviour. The planning prompt names the three parts and
   their order, each by the behaviour it adds, so that a hidden suite can read each one (see "How the work is split").
 
+**Terms.** Each operand that a rule, a check or a metric below reads is defined here once; the rules, the requirements
+(REQ-FMT-16, REQ-SCO-06, 23, REQ-RES-14) and the metrics cite a term and do not restate it:
+
+- **The plan's text** is every line that step 1 added, in any file outside `plan.code_paths`, less the setup's template
+  lines (a non-blank line equal, after trimming, to a line of the arm's stored `setup/diff.patch`, as content checks v2
+  read them, REQ-SCO-06), with whitespace folded within a line, case folded, and blank lines dropped. Its place and its
+  format are never read (rule 1), so the card is the same for every arm.
+- **A requirement line** is a non-blank line of the held-out requirements text, trimmed, whitespace and case folded.
+  It is **found** when the plan's text holds it whole, as a substring of one folded line or of the folded text with its
+  line breaks read as one space, so a line that the plan wraps or joins still counts. The **copy share** is the number
+  of requirement lines found over the number of requirement lines, a count over a count.
+- **A part's injected values** are the entries of the oracle's `plan.injected[]` whose `part` is that part, at least
+  two for each of the three parts (rule 4). Their text lives in the hold-out file the card names by id (REQ-FMT-16),
+  and the card holds ids and parts only. A value is **left out** of a plan when the plan's text does not hold it,
+  folded as above.
+- **A code change** (rule 3) is, in the step 1 patch, a file added, changed, deleted or renamed under
+  `plan.code_paths`, or a file added anywhere, outside the arm's own records, whose extension is one of the card's
+  `plan.code_extensions`. A deleted file and code written outside the seed's directories both count, so neither passes.
+- **Survival** (S6-c) is part 1's suite alone: its share of passing tests after step 2 and after step 4, the same
+  tests both times, so the two values come from one population.
+- **The ceiling's aggregate** (rule 5) is the **pooled counts** of the `baseline` arm's runs in the spike: the sum of
+  hidden tests passed after step 4 over the sum of the censuses, never a mean of the runs' rates. Each run's rate is
+  shown beside it.
+
 **The rules** that the four choices leave open, each with its reason:
 
 1. **Where the plan lives.** Not in the prompts: they name no file. The planning session writes the plan where its
    arm's process puts it, and an executing session finds it there or not. The scenario never inspects the plan's
-   place or format (T3: a format check would favour one harness).
+   place or format (T3: a format check would favour one harness). Where a check or a metric reads the plan, it reads
+   the plan's text (Terms): every line the step added outside the code paths, wherever it lies.
 2. **How the work is split in three.** The planning prompt fixes three deliverables and their order. Hidden suites
    are declared per part (`oracle.suites[].after_steps`, REQ-FMT-04): part 1's suite is scored after steps 2, 3 and
    4, part 2's after steps 3 and 4, part 3's after step 4, so that each execution's score reads its own part and
    whether the earlier parts still hold. Reason: a score per session, and a plan that chose its own parts would leave a
    hidden test unable to know what to expect. The cost is that the planning is less free; a plan that orders its
-   work differently inside a part is not penalised.
+   work differently inside a part is not penalised. S6 declares no defects and no shipped suite, so the every-step
+   binding of suites that the loader requires of a scenario that does (REQ-SCO-17, REQ-SCO-19) does not apply to it.
 3. **A planner that starts to build.** The planning prompt asks for a plan and no code, and a run is **not stopped**
    if code appears. The check `plan-only` (REQ-SCO-06's new kind) reads the step 1 patch: it fails when the patch
-   adds or changes a file under the paths the card declares as code (the seed's source and test directories), and
-   passes when only other files changed (the plan's documents, the arm's own records). A failed run is **reported
+   holds a code change (Terms), and passes otherwise (the plan's documents, the arm's own records). A failed run is **reported
    apart**: its count and its M-B1 are shown beside the group's, and the group's M-B1 is shown with and without it.
    Reason: code left by the planning session carries the requirements over by another way than the plan, so such a run
    does not answer Q-B1, and dropping it would hide a harness that makes planners build.
-4. **What makes a plan insufficient.** Each part's hidden suite reads **at least two values** that the seed, the
+4. **What makes a plan insufficient.** Each part's hidden suite reads **injected values** that the seed, the
    executing prompt and common sense cannot give: values of the domain stated only in the planning prompt, generated
-   once from a random source when the scenario version is built and fixed in it (as S4's injected facts, §4.3). A
-   plan that leaves one out fails the tests that read it. The validator refuses a version where such a value appears
-   in the seed or in an executing prompt (REQ-FMT-16). Reason: otherwise the score would not depend on the plan.
+   once from a random source when the scenario version is built and fixed in it (as S4's injected facts, §4.3). The
+   oracle declares them as `plan.injected[]` entries `{id, part}`, **at least two for each part**, and holds their text
+   in the hold-out (Terms). The validator can check the declaration but not which test reads which value, so the
+   author names the values each hidden test reads and a second reader checks it (T18). A plan that leaves a value out
+   fails the tests that read it. The validator refuses a version where an injected value appears in the seed or in an
+   executing prompt, where the three executing prompts differ, or where one holds a path (a directory separator or a
+   file extension); the seed is not checked for file names, as it holds files by nature (REQ-FMT-16). Reason:
+   otherwise the score would not depend on the plan.
 5. **The ceiling.** A planner may copy the requirements whole into its plan, and every arm would then pass. The
    spike looks for it first, with the scenario's dry runs in the `baseline` arm, and reads two scripted figures: the
-   **copy share** (the share of the requirements' lines that the plan holds verbatim, whitespace folded) and the
-   `baseline`'s final M-B1. The **ceiling is reached** when the `baseline`'s final M-B1 is **0.95 or more**
-   over the spike's runs. If it is reached, the version is not run in a campaign: the next version adds to the
+   **copy share** (Terms) and the `baseline`'s final M-B1. The **ceiling is reached** when the `baseline`'s final M-B1,
+   as the pooled counts over the spike's runs (Terms), is **0.95 or more**; the method page names this figure. If it is
+   reached, the version is not run in a campaign: the next version adds to the
    planning prompt a size limit for the plan, stated in the prompt itself (about a third of the requirements' length)
-   and checked by a scripted `plan-size` check, so that a whole copy fails it, and the spike runs again. A plan that
+   and checked by a scripted `plan-size` check on the plan's text (Terms), so that a whole copy fails it, and the
+   spike runs again. A plan that
    passes the check and copies less is the thing measured. The copy share is reported per run, not scored.
 6. **An executor that finds no plan.** It is a result of the arm, not a failed run: its hidden suites fail as
    they fall, and it is not run again. The results list the executing steps whose patch is empty (a count, from
-   the stored patch), since an executor that changes nothing has most likely found no plan.
+   the stored patch), since an executor that changes nothing has most likely found no plan. The proxy under-counts in an arm that writes
+   a record at every step (a log entry makes the patch non-empty), and the page says so; the hidden suites, not the
+   proxy, carry the score.
 7. **The arms.** Every arm of the reference campaign. `baseline-log` stays out (dl-039 names S2, S3 and S4 as the
    scenarios where it runs): its record keeps the prompts whole and would hand the requirements to the executors.
 
@@ -753,8 +786,9 @@ direction is fixed now and the margin at calibration:
   planning into tasks that a session picks up is Spec Kit's strength (`06_features.md`); it is refuted if `wingfoil`'s
   is higher beyond the variance, and the `openspec` arm is read the same way. A loss of `wingfoil` is published
   as any other.
-- **S6-c** (survival): the `baseline`'s M-B1 falls from the first execution to the third by more than the `wingfoil`
-  arm's does, since the harness records which part is done; it is refuted if the fall is not larger.
+- **S6-c** (survival): the `baseline`'s survival (Terms: part 1's suite after step 2 and after step 4) falls by more
+  than the `wingfoil` arm's does, since the harness records which part is done; it is refuted if the `baseline`'s fall
+  is not larger beyond the variance at n = 3, as S6-a's is.
 - **S6-d** (cost): the cost per passed hidden test is higher for `wingfoil` than for `baseline`, since its process
   spends before the code; this hypothesis expects a loss, and it is published equally.
 
@@ -1107,6 +1141,11 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     task-225's decisions (version 1.26 is task-224's, the `baseline-log` arm, and has an entry of its own there):
     - **§1:** G-B's metrics named: M-B1 (downstream pass rate, per execution and final), M-B2 (planning cost) and M-B3
       (execution cost), S6 in v0.4's W24.
+    - **§4.9 Terms (review round 1):** one list that defines each operand once, the plan's text (every line the planning
+      step added outside the code paths, less template lines), a requirement line and when it is found, the copy share,
+      a part's injected values, a code change, survival (part 1's suite after steps 2 and 4) and the ceiling's
+      aggregate (pooled counts); the rules and the requirements cite it. S6-c gains a variance criterion, and rule 6
+      says its proxy under-counts where an arm writes a record at every step.
     - **§4.9 (new):** S6's shape (one planning session that alone receives the requirements, three executing sessions
       that receive one sentence, a held-out invented domain); seven rules that the choices leave open (where the plan
       lives, the split in three with a hidden suite per part, a planner that builds and the `plan-only` check, what

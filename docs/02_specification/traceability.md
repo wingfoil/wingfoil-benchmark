@@ -36,7 +36,7 @@ The questions active in v0.1 are listed, and from v0.4 Q-A1 and Q-A2 (G-A, S5) a
 | Q-F2 next-change cost | S3 steps 2–5, S1 steps 4–5 | M-F2 | scoring.feature @F4.7 | REQ-RUN-09, REQ-SCO-12 |
 | Q-A1 expected requirements covered (v0.4; traceability 1.16) | S5 | M-A1 | scoring.feature, scenarios.feature (written by S5's runner task and the judge's task, W23) | REQ-FMT-04, 15; REQ-SCO-20, 21, 22; REQ-RES-13 |
 | Q-A2 ambiguities flagged (v0.4; traceability 1.16) | S5 | M-A2 (with M-A3, the questions asked, as context) | scoring.feature, runner.feature (written by S5's runner task and the judge's task, W23) | REQ-RUN-24; REQ-SCO-20, 21, 22; REQ-RES-13 |
-| Q-B1 plan executable by a fresh session (v0.4; traceability 1.27) | S6 (steps 1 to 4) | M-B1 (with M-B2 and M-B3, the costs, as context) | scoring.feature, scenarios.feature, results.feature (written by S6's runner task, W24) | REQ-FMT-04, 16; REQ-SCO-06, 09, 23; REQ-RES-14 |
+| Q-B1 plan executable by a fresh session (v0.4; traceability 1.27) | S6 (steps 1 to 4) | M-B1 (with M-B2 and M-B3, the costs, as context) | scoring.feature, scenarios.feature, results.feature (written by S6's runner task, W24) | REQ-FMT-04, 08, 16; REQ-SCO-02, 06, 08, 09, 23; REQ-RES-14 |
 | G-X1 cost of the harness | all | M-K3, M-K4 | runner.feature @F2.5; scoring.feature @F4.4 | REQ-RUN-03, REQ-SCO-08 |
 | G-X2 determinism | S1 × 3 repetitions | M-R1–M-R3 | scoring.feature @F4.5 | REQ-SCO-05, REQ-SCO-07 |
 | (model sensitivity, T14) | S1 Opus 5 slice | all of the above, as a separate comparison | campaign.feature @F1.1 (`models` slices) | REQ-FMT-01 |
@@ -91,7 +91,7 @@ The questions active in v0.1 are listed, and from v0.4 Q-A1 and Q-A2 (G-A, S5) a
 | F6.4 S4 fictional domain (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature, comparison.feature (the held-out mechanism's scenarios: task-197 and task-201, W22; Q-F1, Q-F2 in experiment design 1.16) | scenarios/S4.md; REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 13, 18; REQ-RES-02, 03, 06, 07 | W22 |
 | F6.7 S7 legacy refactoring (v0.4) | — | campaign.feature, runner.feature, scenarios.feature, scoring.feature, results.feature, comparison.feature (the held-out mechanism's scenarios: task-197 and task-201, and S7's metrics: task-198, W22; Q-D1 to Q-D3 in experiment design 1.16) | scenarios/S7.md; REQ-ARC-03; REQ-CLI-05, 06, 08, 10, 11, 14; REQ-RUN-02; REQ-FMT-04, 06, 08, 09; REQ-SCO-03, 06, 07, 09, 12, 13, 17, 19; REQ-RES-02, 03, 06, 07 | W22 |
 | F6.5 S5 spec authoring (v0.4) | — | scenarios.feature, runner.feature, scoring.feature, campaign.feature, results.feature (the spike's, S5's runner task's and the judge's task's, W23; Q-A1, Q-A2 in experiment design 1.17) | scenarios/S5.md; REQ-FMT-04, 15; REQ-RUN-24; REQ-SCO-09, 21; REQ-CLI-10; REQ-RES-02, 06, 13 | W23 |
-| F6.6 S6 plan then execute (v0.4) | — | scenarios.feature, scoring.feature, results.feature (S6's runner task, W24; Q-B1 in experiment design 1.27) | scenarios/S6.md (the content task); REQ-ARC-03; REQ-FMT-04, 16; REQ-CLI-10; REQ-SCO-06, 09, 23; REQ-RES-06, 14 | W24 |
+| F6.6 S6 plan then execute (v0.4) | — | scenarios.feature, scoring.feature, results.feature (S6's runner task, W24; Q-B1 in experiment design 1.27) | scenarios/S6.md (the content task); REQ-ARC-03; REQ-FMT-04, 08, 16; REQ-CLI-10; REQ-SCO-02, 06, 08, 09, 23; REQ-RES-06, 14 | W24 |
 | F4.6 blind rubric judge (v0.4) | J2.5 | scoring.feature, campaign.feature, results.feature, scenarios.feature (the judge's task, W23; experiment design 1.17 §4.8) | REQ-FMT-15; REQ-CLI-15; REQ-SCO-20, 21, 22; REQ-RES-13 | W23 |
 | F6.14 S11 role isolation (v0.4) | — | scenarios.feature (W25's tasks; Q-E4, M-E5 to M-E8 in experiment design 1.14) | scenarios/S11.md and its requirements, written by W25's specification task; REQ-FMT-04 | W25 |
 
@@ -364,5 +364,6 @@ T5 and T19 reworded. Source:
 M-B3 as context). **§2** gains F6.6 (S6), with REQ-FMT-16, REQ-SCO-06 as amended, REQ-SCO-23 and REQ-RES-14. Their
 acceptance scenarios are written by S6's runner task and `scenarios/S6.md` by S6's content task, two of the three tasks
 filed after this one (plan-006's W24 row), the third being the spike. **§3** gains T21 (the ceiling and a planner's
-build), and T5 and T13 name S6. Source:
+build), and T5 and T13 name S6. After review round 1, Q-B1 and F6.6 also trace REQ-FMT-08 (the validator's refusals),
+REQ-SCO-02 (the census) and REQ-SCO-08 (M-K1); the new rules cite experiment design §4.9's Terms. Source:
 [task-225](../memory/task/task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance.md).
