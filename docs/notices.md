@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039 -->
+### N-156 · 2026-12-31 · trunk:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2026-12-31T10:53:06Z
+- **Line:** trunk
+- **Element:** trunk:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039
+- **Reason:** work-item.approve@task:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039 waits for the approver
+- **Ready:** yes
+- **Head:** 07ec9a2b
+- **Evidence:** run task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039/review/5 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-156 --reason 'Approved work-item.approve@task:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039 at 07ec9a2b: run task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039/review/5 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
