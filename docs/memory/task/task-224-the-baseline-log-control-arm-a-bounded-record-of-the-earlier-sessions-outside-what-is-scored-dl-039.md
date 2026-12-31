@@ -209,3 +209,29 @@ documents.
 - *Checks.* `npm run -s typecheck` and `npm run -s lint` pass; `npm test`: 234 files, 3,582 passed and one failed,
   `v0-3-reference.test.ts` (a 66 s test under the full load), which passes alone (5 tests). `scripts/pre-review.sh
   main` is not run in this headless step.
+
+**Ruling on review 4 (N-155, 2026-12-31): proposed in the approver's session, in force once the approver resumes the
+line.** The ruling of N-154 stands. This one settles review 4's findings and closes the task's scope.
+
+1. **S1: the copies are counted only where a record exists.** `copied_files` stays in `session_record`, for the
+   `baseline-log` arm alone. The count at the step for the other arms goes away: `copiedOutsideRecordArm`,
+   `StepResult.copiedFiles`, the step's own `copied_files` in `run.json`, and the test that copies the first line in
+   `baseline`. In those arms no record is written, so there is nothing to copy; the scorer's rule stays the same in
+   every arm, and nothing is added to `src/runner/workflow-run.ts`. This replaces the fix of review 3's N1 and the
+   shared writer review 4 proposed.
+2. **The documents say that**, and no more. "Counted in every arm" goes from REQ-SCO-06, REQ-FMT-06 and the method
+   page. The method page and the experiment design also stop saying that `run.json` shows every limit: `copied_files`
+   counts a file that holds the record's first line, `edited` says the record itself was changed, and a part copied
+   without the first line, or a record pasted into a commit message that lost it, is found only by reading the run.
+3. **S2.** The assertion at `session-record-run.test.ts:240` is made on `RECORD_FIRST_LINE`, beside a positive one that
+   the same step's `session-record.md` holds it.
+4. **The nits.** N1: the assertion on `said at 2` is dropped, or its comment says what it catches. N2: the line the task
+   added to the experiment design is wrapped to 120; the older long lines are not touched. N3: the method page words
+   git's cleanup as REQ-SCO-06 does. N4: the 1.86 summary and the traceability follow points 1 and 2 and name
+   `test/unit/core/record-header.test.ts`. N5: the alias `patchOfOther` goes. N6: `record-header.test.ts` gets a
+   `GIT binary patch` case and a rename case. N7: these notes record the answers to reviews 3 and 4.
+5. **The next review** reads the change against points 1 to 4. It rejects for a blocker, for a point not met, or for a
+   defect that makes a score or a published statement wrong. Anything else it finds is listed in these notes for the
+   approver to read at the gate, and does not open another round.
+
+Nothing else is added to the task.
