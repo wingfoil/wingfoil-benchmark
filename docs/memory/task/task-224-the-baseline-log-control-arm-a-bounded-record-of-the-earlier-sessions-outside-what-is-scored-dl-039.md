@@ -157,3 +157,30 @@ and the plan.
   agent check is an allow-list (`claude-code`, `fake`). *N5.* A subagent's turns (`parent_tool_use_id`) are left out;
   the call that started it is a line; stated in REQ-RUN-25. *N6.* The test asserts the record commit's SHA is the base of
   `messagesSince` and `commitsSince`.
+
+**Ruling on review 2 (N-154, 2026-12-31): proposed in the approver's session, in force once the approver resumes the
+line.** It settles how R2-S1 is fixed, and replaces the forms the review proposed.
+
+1. **What counts as the record.** The scorer leaves out a file whose lines added in the step hold the record's own first
+   line, `# Record of the earlier sessions`: a copy, a `git mv` or a paste of the record from its top. The whole of that
+   file's added lines is left out, and the same for a commit message that holds the line. Every other line is the
+   agent's own, also when it repeats a prompt or an earlier message: what an agent chooses to write down is what a
+   content check reads in every arm, and `baseline` would pass by the same line.
+2. **What goes away.** The keys of the record's lines: `src/core/record-lines.ts`, `steps/NN/session-record.lines`, the
+   filters by key in `src/scoring/checks.ts` and `copied_lines`. In its place `run.json` counts the files left out,
+   `session_record.copied_files`. The first line is one constant, which the extract writes and the scorer reads.
+   With the keys go N9 and N10.
+3. **The limits, stated** in REQ-SCO-06 and on the method page: a part of the record copied without its first line is
+   read as the agent's own text, and an agent that pastes the whole record into a file of its own loses that file's
+   added lines for the step. Both are to be looked for in the runs by `edited` and `copied_files`, and by reading them.
+4. **Red tests first**, in `test/unit/scoring/checks.test.ts` for both match kinds (this answers N7): an agent's line
+   equal to a prompt line of the record passes; a file with the record's first line does not pass; the agent's own file
+   beside that copy still passes.
+5. **R2-S2.** The rows of REQ-SCO-06, REQ-FMT-06 and REQ-RES-06 themselves say what is built after points 1 and 2, then
+   the documents, these notes excepted, are searched for the removed terms (`session-record.lines`, `copied_lines`).
+6. **N8 and N11** are fixed: the two assertions that cannot fail are made able to, or removed with their reason here;
+   the test's 1.87 becomes 1.86.
+7. **The digest of the cap.** The Design's report of a differing `PROJECT_RULES.md` digest is not built here. The
+   calibration renders `baseline-docs` again and compares the digest before the arm runs: plan-006's step 3 says so.
+
+Nothing else is added to the task. The next review reads the change against these points.
