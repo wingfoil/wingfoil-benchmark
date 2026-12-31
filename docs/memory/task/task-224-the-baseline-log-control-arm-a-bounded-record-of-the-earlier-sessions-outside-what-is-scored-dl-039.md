@@ -2,7 +2,7 @@
 id: task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039
 type: task
 title: "The baseline-log control arm: a bounded record of the earlier sessions, outside what is scored (dl-039)"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W24
 features: [F2.5]
@@ -235,3 +235,23 @@ line.** The ruling of N-154 stands. This one settles review 4's findings and clo
    approver to read at the gate, and does not open another round.
 
 Nothing else is added to the task.
+
+**Reviews 3 and 4, answered (2026-12-31).** On the task's branch. Review 3 (B1, S1, N1-N3) was fixed in `3038d28e`: one
+parser of added lines (`src/core/patch.ts`) for the scorer and for `copied_files`; the record's test double can
+produce what it denies (`patchOfWorkspace`); the strip-cleanup limit stated. Review 4 is answered by the ruling of
+N-155, in `46cd7d17`:
+
+- *S1 (point 1).* The step-level count in the arms without a record is gone: `copiedOutsideRecordArm`,
+  `StepResult.copiedFiles` and the step's `copied_files` in `run.json`; `copied_files` stays in `session_record`.
+  `workflow-run.ts` and `records.ts` are untouched (the shared writer is not built). The test that pasted the first line
+  in `baseline` now says that no `copied_files` is written there, and shows the pasted file in that step's patch.
+- *Documents (point 2).* "Counted in every arm" is gone from REQ-SCO-06, REQ-FMT-06, the 1.86 summary and the method
+  page; they say what `copied_files` and `edited` count and that the other cases are found by reading the run.
+- *S2 (point 3).* `session-record-run.test.ts` asserts `RECORD_FIRST_LINE` absent from `run.json` and, beside it, that
+  the record the step was handed holds it.
+- *N1.* The comment on `said at 2` says what the assertion catches (a record written after the session). *N2.* The
+  experiment-design line is wrapped to 120. *N3.* The method page words the `strip` cleanup as REQ-SCO-06 does. *N4.* The
+  1.86 summary has the `strip` limit; the traceability names `record-header.test.ts` and the no-copy test. *N5.* The alias
+  `patchOfOther` is gone. *N6.* `record-header.test.ts` has a rename case and a `GIT binary patch` case.
+- *Checks.* `npm run lint` and `npm run typecheck` pass; the 53 test files under `test/unit/runner`, `site`, the
+  record header and the checks pass (745 tests).
