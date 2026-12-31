@@ -119,6 +119,7 @@ describe('the baseline-log arm: the delivery of the record (task-224, criterion 
     expect(seen.get(2)).toContain(prompt);
     expect(seen.get(2)).toContain('said at 1');
     expect(seen.get(2)).toContain('Bash ls step1');
+    // Only what a record written after the session would hold: the file is read before step 2's session runs.
     expect(seen.get(2)).not.toContain('said at 2');
   });
 
@@ -215,10 +216,12 @@ describe('the baseline-log arm: the delivery of the record (task-224, criterion 
 describe('the baseline-log arm: outside the score and what a run records (criteria 5 and 6)', () => {
   it("says in run.json when the agent edited the record, and the record's size, drops and cap per step", async () => {
     const { checked } = s1(400);
+    let held = '';
     const ports = doubles({
       transcriptOf: (request) => [assistant(`message ${request.step} ${'m'.repeat(300)}`, 'ls')],
       onStep: (request) => {
         if (request.step === 2 && ports.recorded.creates.length > 1) {
+          held = readFileSync(join(logWorkspace(ports), RECORD), 'utf8');
           writeFileSync(join(logWorkspace(ports), RECORD), 'my own notes\n');
         }
       },
@@ -236,8 +239,9 @@ describe('the baseline-log arm: outside the score and what a run records (criter
     // 400 characters cannot hold step 1's 300-character message and its tool line beside the prompt.
     expect(second?.session_record.dropped).toEqual({ tool_calls: 1, messages: 1 });
     expect(first?.session_record.dropped).toEqual({ tool_calls: 0, messages: 0 });
-    // Never the record's own text.
-    expect(JSON.stringify(run)).not.toContain('message 1');
+    // Never the record's own text: the record the agent was handed holds its first line, run.json does not.
+    expect(held).toContain(RECORD_FIRST_LINE);
+    expect(JSON.stringify(run)).not.toContain(RECORD_FIRST_LINE);
   });
 });
 
@@ -253,8 +257,6 @@ describe('the baseline-log arm: a content check never passes by the record (crit
     ...(match === undefined ? {} : { match }),
   });
 
-  const patchOfOther = patchOfWorkspace;
-
   /** A run whose agent, at step 2, does `act` in the log arm's workspace; the run's directory and its figures. */
   async function acting(act: (workspace: string, record: string) => void) {
     const { checked } = s1();
@@ -264,7 +266,7 @@ describe('the baseline-log arm: a content check never passes by the record (crit
         const workspace = logWorkspace(ports);
         act(workspace, readFileSync(join(workspace, RECORD), 'utf8'));
       },
-      patchOf: patchOfOther,
+      patchOf: patchOfWorkspace,
     });
     const summary = await runCampaign(checked, ports);
     const dir = summary.runs[1]?.outputDir ?? '';
@@ -339,7 +341,7 @@ describe('the baseline-log arm: a content check never passes by the record (crit
     expect(copiedFilesIn(patchOfWorkspace(workspace))).toBe(1);
   });
 
-  it('counts a copy in an arm without the record too, as the scorer leaves it out in every arm (never hidden)', async () => {
+  it('counts no copy in an arm without the record: nothing was written there to copy (N-155)', async () => {
     const { checked } = s1();
     const ports = doubles({
       onStep: (request) => {
@@ -354,13 +356,12 @@ describe('the baseline-log arm: a content check never passes by the record (crit
       patchOf: patchOfWorkspace,
     });
     const summary = await runCampaign(checked, ports);
-    const steps = (index: number) =>
-      (
-        JSON.parse(readFileSync(join(summary.runs[index]?.outputDir ?? '', 'run.json'), 'utf8')) as {
-          steps: { copied_files?: number }[];
-        }
-      ).steps;
-    expect(steps(0).map((step) => step.copied_files)).toEqual([undefined, 1]);
+    const run = readFileSync(join(summary.runs[0]?.outputDir ?? '', 'run.json'), 'utf8');
+    expect(run).not.toContain('copied_files');
+    // The double can produce the case: the pasted file is in that step's patch, with the first line.
+    expect(
+      readFileSync(join(summary.runs[0]?.outputDir ?? '', 'steps', '02', 'diff.patch'), 'utf8'),
+    ).toContain(`+${RECORD_FIRST_LINE}`);
   });
 });
 

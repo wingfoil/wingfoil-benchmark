@@ -234,11 +234,6 @@ export interface StepResult {
   readonly limitMessage?: string;
   /** What the step recorded of the session record it was given (dl-039, task-224): sizes and counts, never text. */
   readonly sessionRecord?: SessionRecordFigures;
-  /**
-   * In an arm without a session record: how many files the step's patch adds the record's first line to, when it is
-   * not 0 (the scorer leaves such a file out in every arm, so it is counted in every arm, never hidden; REQ-SCO-06).
-   */
-  readonly copiedFiles?: number;
 }
 
 /**
@@ -2151,7 +2146,7 @@ export async function executeStep(
     ...(rateLimitWaits.length === 0 ? {} : { rateLimitWaits }),
     ...(limitMessage === undefined ? {} : { limitMessage }),
     ...(sessionRecord === undefined
-      ? copiedOutsideRecordArm(copiedFilesIn(patch))
+      ? {}
       : {
           sessionRecord: {
             ...sessionRecord.figures,
@@ -2161,11 +2156,6 @@ export async function executeStep(
         }),
   };
   return error === undefined ? { ...result, outcome } : { ...result, outcome: 'failed', error };
-}
-
-/** A step of an arm without the record that copied it all the same: counted at the step, only when there is one. */
-function copiedOutsideRecordArm(copies: number): { copiedFiles?: number } {
-  return copies === 0 ? {} : { copiedFiles: copies };
 }
 
 /**
@@ -2411,8 +2401,6 @@ function record(run: RunResult, plan: RunPlan): RunResult {
                   copied_files: step.sessionRecord.copiedFiles,
                 },
               }),
-          // Files that hold the record's first line in an arm without the record: left out of a check as in every arm.
-          ...(step.copiedFiles === undefined ? {} : { copied_files: step.copiedFiles }),
           // A step killed at its time cap reported no cost: what it can have cost at most (task-024).
           ...(step.costBoundUsd === undefined
             ? {}

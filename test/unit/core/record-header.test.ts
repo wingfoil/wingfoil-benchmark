@@ -39,6 +39,34 @@ describe('the record header (dl-039, task-224)', () => {
     expect([...addedLines(patch).keys()]).toEqual(['copy-1.md', 'own.md', 'copy-2.md']);
   });
 
+  it('counts a copy in a renamed file, and none in a git binary patch', () => {
+    const renamed = [
+      'diff --git a/old.md b/new.md',
+      'similarity index 60%',
+      'rename from old.md',
+      'rename to new.md',
+      '--- a/old.md',
+      '+++ b/new.md',
+      '@@ -1,1 +1,2 @@',
+      ' kept',
+      `+${RECORD_FIRST_LINE}`,
+      '',
+    ].join('\n');
+    expect([...addedLines(renamed).keys()]).toEqual(['new.md']);
+    expect(copiedFilesIn(renamed)).toBe(1);
+    const binary = [
+      'diff --git a/image.png b/image.png',
+      'new file mode 100644',
+      'index 0000000..1111111',
+      'GIT binary patch',
+      'literal 4',
+      `+${RECORD_FIRST_LINE}`,
+      '',
+    ].join('\n');
+    expect(addedLines(binary).size).toBe(0);
+    expect(copiedFilesIn(binary)).toBe(0);
+  });
+
   it('counts none in an empty patch, and a removed line of the record is no copy', () => {
     expect(copiedFilesIn('')).toBe(0);
     const removed = [

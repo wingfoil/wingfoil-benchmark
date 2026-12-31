@@ -77,7 +77,9 @@ Two goals cut across all categories:
   whose transcripts the extract does not read. A content check treats the record by provenance, not by content: a file
   that holds the record's first line (a copy) is left out whole, and every other line is the agent's own, also when it
   repeats a request, as it is in `baseline`; the limits (a part copied without its first line, a record pasted into a
-  commit message whose first `#` line git's cleanup drops, a whole record pasted into a file of the agent's) are counted in `run.json` and read in the runs.
+  commit message whose first `#` line git's `strip` cleanup drops, a whole record pasted into a file of the agent's)
+  are found by reading the runs; `run.json` counts the files that hold the first line (`copied_files`) and says whether
+  the record itself was changed (`edited`).
 - **Its hypotheses**, written before its first run (as step B's): *Recall:* on S2's check, on S3's decisions other than
   D3 and on S4's rules and injected facts, the wingfoil arm does not differ from `baseline-log`. *Revision:* on S3's D3
   and S4's stale decision, the wingfoil arm revises explicitly more often than `baseline-log`; it extends S4-b, which
