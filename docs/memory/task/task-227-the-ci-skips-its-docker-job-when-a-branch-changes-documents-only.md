@@ -2,7 +2,7 @@
 id: task-227-the-ci-skips-its-docker-job-when-a-branch-changes-documents-only
 type: task
 title: "The CI skips its docker job when a branch changes documents only"
-status: pending
+status: backlog
 release: v0.4
 wave: W24
 features: []
