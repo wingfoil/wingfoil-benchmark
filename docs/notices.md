@@ -8,20 +8,56 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance -->
+### N-160 · 2027-01-01 · trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
+
+- **Status:** closed 2027-01-01T19:01:59Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2027-01-01T17:07:44Z
+- **Line:** trunk
+- **Element:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
+- **Reason:** work-item.approve@task:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance waits for the approver
+- **Ready:** yes
+- **Head:** 737bf692
+- **Evidence:** run task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance/review/7 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-160 --reason 'Approved work-item.approve@task:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance at 737bf692: run task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance/review/7 completed'`
+
+<!-- key:halt-trunk-rejected-task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance -->
+### N-159 · 2027-01-01 · trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
+
+- **Status:** closed 2027-01-01T16:50:47Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2027-01-01T16:35:21Z
+- **Line:** trunk
+- **Element:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
+- **Reason:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance rejected 2 times in review: rule it first (npx wingfoil memory history task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+<!-- key:halt-trunk-rejected-task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance -->
+### N-158 · 2027-01-01 · trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
+
+- **Status:** closed 2027-01-01T15:25:42Z — resumed by the approver
+- **Kind:** halt
+- **Opened:** 2027-01-01T09:50:37Z
+- **Line:** trunk
+- **Element:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
+- **Reason:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance rejected 2 times in review: rule it first (npx wingfoil memory history task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
 <!-- key:halt-trunk-rejected-task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance -->
 ### N-157 · 2026-12-31 · trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
 
-- **Status:** open
+- **Status:** closed 2027-01-01T09:12:40Z — resumed by the approver
 - **Kind:** halt
 - **Opened:** 2026-12-31T14:10:07Z
 - **Line:** trunk
 - **Element:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
 - **Reason:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance rejected 2 times in review: rule it first (npx wingfoil memory history task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039 -->
 ### N-156 · 2026-12-31 · trunk:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039

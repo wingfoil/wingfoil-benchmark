@@ -2,7 +2,7 @@
 id: task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts
 type: task
 title: "Fix bug-073: the typecheck reads this repository's own scripts"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W24
 features: []
@@ -88,3 +88,37 @@ The runner's files; the shell scripts; any change to what a script measures or p
   The task is not complete until criterion 2 holds for all 20.
 
 ## Execution notes
+
+**Build (developer).** Commits on the branch, in order: the red test `test/unit/scripts/typecheck-scripts.test.ts`
+(failed with the 20 scripts missing from the files TypeScript reads, before `tsconfig.json` changed); `tsconfig.json`
+`include` gains `scripts/*.mjs` with the seven small files; `dry-run-reading` and `ledger-lines`; `token-breakdown` and
+`hypotheses-reading`; `rescore` and `step-a-reading`; a prettier pass on `rescore`.
+
+- Criterion 2: `npm run -s typecheck` prints no error with `dist/` absent (it did not exist in the worktree).
+- Criterion 1: the test passes after the change (the second test finds no `scripts/runner|checks|lib` in `include`).
+- Checks run at the head: `npm run -s lint` clean, `npm test` 236 files passed, 3591 tests passed, 10 skipped.
+  `scripts/pre-review.sh main` could not be run by this headless step (it needs an approval): **to run by the reviewer**.
+- Criterion 6: `git diff main` touches nothing in `scripts/runner/`, `scripts/checks/`, `scripts/lib/`.
+- Criterion 4: no `@ts-*` directive; the only `any` in a JSDoc type are two in `tokens-per-character.mjs`, one of the
+  five files already read before this task and not edited by it.
+
+**Criterion 3, how each file was seen.** The sandbox refused saving outputs outside the repository and running
+`node scripts/…` directly, so **no byte-for-byte comparison of outputs was made**; this is a gap the reviewer should weigh.
+What was done instead: the script's own tests before and after (`budget-reading`, `check-external-links`,
+`configuring-reading`, `wingfoil-sync`, `dry-run-reading`, `ledger-lines`, `token-breakdown`, `hypotheses-reading`,
+`rescore`, `step-a-reading`), and the diff read. `approver-corpus`, `release-watch` (spawns `git` and `npm`) and
+`review-loop-figures` have no test: their diff was read and they were not run.
+
+**Behaviour that is not identical (criterion 5, guards that name the value):**
+
+- `configuring-reading`: an empty `[]` record file threw a `TypeError`; it throws `<path> holds no record`.
+- `rescore`: `interfaceV2` and `v1Words` throw with the run name where a `TypeError` came before (run undefined,
+  final `not_reached`, no snapshot for the final step, a check that is not a content check).
+- `token-breakdown`, `hypotheses-reading`, `step-a-reading`: new guards throw a message naming the value where the
+  output had `NaN` or `undefined` (a category or count outside the known set); they fire only on malformed input.
+- `release-watch`, `review-loop-figures`, `step-a-reading` load `dist/` through `await import(new URL(…, import.meta.url).href)`
+  typed from `src/`; without a build they fail at load as before, but `review-loop-figures` is now a module with a
+  top-level `await`.
+
+**Weakness seen, not corrected:** in `ledger-lines`, `costCell(…, record.cost_eur)` in the configuring branch throws on
+`.toFixed` for a record with no `cost_eur`. It is for an element of its own if wanted.
