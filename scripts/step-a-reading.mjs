@@ -22,7 +22,25 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 
-import { compare, reported } from '../dist/results/compare.js';
+/**
+ * @typedef {import('../src/results/aggregate.js').Group} Group
+ * @typedef {{ type?: string, text?: unknown, input?: { command?: unknown } }} Block
+ * @typedef {{ type?: string, command?: unknown, text?: unknown }} Item
+ * @typedef {{ type?: string, subtype?: string, result?: unknown, message?: { content?: Block[] }, item?: Item }} TranscriptEvent
+ * @typedef {{
+ *   scenario: string, version: string, model: string, repetition: number, approver_policy: unknown, arm_digest: unknown,
+ *   interventions?: { step?: number, reply?: unknown }[], steps?: { n: number }[],
+ *   agent?: { name?: string, version?: string }, harness?: { commit?: unknown },
+ * }} StoredRunRecord
+ * @typedef {ReturnType<typeof runCycle>} RunCycle
+ * @typedef {ReturnType<typeof ratios>} Ratios
+ * @typedef {ReturnType<typeof reading>} Reading
+ */
+
+// The built module is loaded when the script runs, not when it is type-checked: dist/ may not exist then, so the
+// types come from src/.
+/** @type {typeof import('../src/results/compare.js')} */
+const { compare, reported } = await import(new URL('../dist/results/compare.js', import.meta.url).href);
 
 /** Every `wingfoil <group> <verb>` of a shell command, in order. */
 const WINGFOIL =
@@ -40,7 +58,10 @@ export const VERBS = [
   'directives list',
 ];
 
-/** The `wingfoil` verbs of one shell command. */
+/**
+ * The `wingfoil` verbs of one shell command.
+ * @param {unknown} command
+ */
 export function verbsOf(command) {
   return [...String(command ?? '').matchAll(WINGFOIL)].map((m) => `${m[1]} ${m[2]}`);
 }
@@ -48,12 +69,17 @@ export function verbsOf(command) {
 const ASKS = /\bplease approve\b/i;
 const APPROVED = 'Approved. Proceed.';
 
+/**
+ * @param {string} path
+ * @returns {TranscriptEvent[]}
+ */
 function events(path) {
+  /** @type {TranscriptEvent[]} */
   const out = [];
   for (const line of readFileSync(path, 'utf8').split('\n')) {
     if (line.trim() === '') continue;
     try {
-      out.push(JSON.parse(line));
+      out.push(/** @type {TranscriptEvent} */ (JSON.parse(line)));
     } catch {
       // A partial last line of a killed session: nothing to read.
     }
@@ -64,20 +90,26 @@ function events(path) {
 /**
  * One step's sessions, from its transcript (Claude Code's stream-json or Codex's events): each session's `wingfoil`
  * verbs and whether its last message asks for an approval.
+ * @param {readonly TranscriptEvent[]} list
  */
 export function stepSessions(list) {
+  /** @typedef {{ verbs: string[], last: string }} Session */
+  /** @type {Session[]} */
   const sessions = [];
+  /** @type {Session | undefined} */
   let current;
   const open = () => {
-    current = { verbs: [], last: '' };
-    sessions.push(current);
+    /** @type {Session} */
+    const session = { verbs: [], last: '' };
+    sessions.push(session);
+    return session;
   };
   for (const event of list) {
     if ((event.type === 'system' && event.subtype === 'init') || event.type === 'thread.started') {
-      open();
+      current = open();
       continue;
     }
-    if (current === undefined) open();
+    if (current === undefined) current = open();
     if (event.type === 'assistant') {
       for (const block of event.message?.content ?? []) {
         if (block.type === 'tool_use' && typeof block.input?.command === 'string')
@@ -95,6 +127,10 @@ export function stepSessions(list) {
   return sessions.map((s) => ({ verbs: s.verbs, asks: ASKS.test(s.last) }));
 }
 
+/**
+ * @param {string} dir
+ * @returns {Generator<string, void, undefined>}
+ */
 function* runDirs(dir) {
   if (!existsSync(dir)) return;
   for (const name of readdirSync(dir).sort()) {
@@ -105,9 +141,12 @@ function* runDirs(dir) {
   }
 }
 
-/** One wingfoil run's cycle, summed over its steps. */
+/**
+ * One wingfoil run's cycle, summed over its steps.
+ * @param {string} dir
+ */
 export function runCycle(dir) {
-  const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+  const run = /** @type {StoredRunRecord} */ (JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')));
   const replies = Array.isArray(run.interventions) ? run.interventions : [];
   const counts = Object.fromEntries(VERBS.map((verb) => [verb, 0]));
   const cycle = {
@@ -126,7 +165,7 @@ export function runCycle(dir) {
     stepSessions(events(file)).forEach((session, index) => {
       if (session.asks) cycle.asked += 1;
       for (const verb of session.verbs) {
-        if (verb in counts) counts[verb] += 1;
+        if (verb in counts) counts[verb] = (counts[verb] ?? 0) + 1;
         // A resumed session (index > 0) follows the step's reply number index - 1; the first one had none in this
         // step. An approval counts as given only by "Approved. Proceed." (the arm's manual).
         if (verb === 'memory approve') {
@@ -150,8 +189,13 @@ export function runCycle(dir) {
   };
 }
 
-/** Every wingfoil run of an execution or a dry run, with a transcript. */
+/**
+ * Every wingfoil run of an execution or a dry run, with a transcript.
+ * @param {string} resultsDir
+ * @param {string} source
+ */
 export function cycles(resultsDir, source) {
+  /** @type {(RunCycle & { source: string })[]} */
   const out = [];
   for (const dir of runDirs(join(resultsDir, source, 'runs'))) {
     if (!dir.split('/').includes('wingfoil')) continue;
@@ -161,24 +205,45 @@ export function cycles(resultsDir, source) {
   return out;
 }
 
+/** @param {readonly number[]} values */
 const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+/**
+ * @param {number} a
+ * @param {number} b
+ */
 const ratio = (a, b) => (b === 0 ? null : Math.round((a / b) * 100) / 100);
 
-/** An execution's groups, its slices' included, keyed by scenario, model and arm. */
+/**
+ * An execution's groups, its slices' included, keyed by scenario, model and arm.
+ * @param {string} resultsDir
+ * @param {string} execution
+ */
 function groupsOf(resultsDir, execution) {
-  const aggregate = JSON.parse(readFileSync(join(resultsDir, execution, 'aggregate.json'), 'utf8'));
+  const aggregate = /** @type {{ groups?: Group[], slices?: Group[] }} */ (
+    JSON.parse(readFileSync(join(resultsDir, execution, 'aggregate.json'), 'utf8'))
+  );
+  /** @type {Map<string, Group>} */
   const groups = new Map();
   for (const group of [...(aggregate.groups ?? []), ...(aggregate.slices ?? [])])
     groups.set(`${group.scenario}@${group.version}|${group.model}|${group.arm}`, group);
   return groups;
 }
 
+/**
+ * @param {Group} group
+ * @param {'cost_eur' | 'turns'} metric
+ */
 function side(group, metric) {
   const figures = group.metrics.cost[metric];
   return { runs: figures.runs, values: figures.values };
 }
 
-/** wingfoil against `other` on one cost metric: the means' ratio and the comparison as pages report it. */
+/**
+ * wingfoil against `other` on one cost metric: the means' ratio and the comparison as pages report it.
+ * @param {Group} wingfoil
+ * @param {Group} other
+ * @param {'cost_eur' | 'turns'} metric
+ */
 function against(wingfoil, other, metric) {
   const base = side(other, metric);
   const arm = side(wingfoil, metric);
@@ -189,13 +254,20 @@ function against(wingfoil, other, metric) {
   };
 }
 
-/** The ratios of an execution's wingfoil groups: H1 (cost, baseline), H2 (turns, baseline), H8 (cost, docs). */
+/**
+ * The ratios of an execution's wingfoil groups: H1 (cost, baseline), H2 (turns, baseline), H8 (cost, docs).
+ * @param {string} resultsDir
+ * @param {string} execution
+ */
 export function ratios(resultsDir, execution) {
   const groups = groupsOf(resultsDir, execution);
+  /** @type {{ execution: string, scenario: string, model: string, h1: ReturnType<typeof against> | null, h2: ReturnType<typeof against> | null, h8: ReturnType<typeof against> | null }[]} */
   const out = [];
   for (const [key, group] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     if (group.arm !== 'wingfoil') continue;
     const [scenario, model] = key.split('|');
+    if (scenario === undefined || model === undefined)
+      throw new Error(`the group key "${key}" is not <scenario>@<version>|<model>|<arm>`);
     const baseline = groups.get(`${scenario}|${model}|baseline`);
     const docs = groups.get(`${scenario}|${model}|baseline-docs`);
     out.push({
@@ -210,14 +282,22 @@ export function ratios(resultsDir, execution) {
   return out;
 }
 
-/** H8's reading (v0.1.md §11): the mean of the per-scenario ratios over S1, S2, S3 and S8, per execution and model. */
+/**
+ * H8's reading (v0.1.md §11): the mean of the per-scenario ratios over S1, S2, S3 and S8, per execution and model.
+ * @param {Ratios} rows
+ */
 export function h8Means(rows) {
+  /** @type {Map<string, number[]>} */
   const out = new Map();
   for (const r of rows) {
     if (r.h8 === null || r.h8.ratio === null || !/^S(1|2|3|8)@/.test(r.scenario)) continue;
     const key = `${r.execution}|${r.model}`;
-    if (!out.has(key)) out.set(key, []);
-    out.get(key).push(r.h8.ratio);
+    let ratiosOfKey = out.get(key);
+    if (ratiosOfKey === undefined) {
+      ratiosOfKey = [];
+      out.set(key, ratiosOfKey);
+    }
+    ratiosOfKey.push(r.h8.ratio);
   }
   return [...out.entries()].map(([key, values]) => {
     const [execution, model] = key.split('|');
@@ -228,13 +308,18 @@ export function h8Means(rows) {
 /**
  * What an execution pins that a reading across two executions must state: from its campaign file, and the WingFoil
  * commit its first wingfoil run installed (`run.json`'s `harness`).
+ * @param {string} resultsDir
+ * @param {string} execution
  */
 export function pins(resultsDir, execution) {
   const campaign = parse(readFileSync(join(resultsDir, execution, 'campaign.yaml'), 'utf8'));
+  /** @type {unknown} */
   let commit = null;
   for (const dir of runDirs(join(resultsDir, execution, 'runs'))) {
     if (!dir.split('/').includes('wingfoil')) continue;
-    commit = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')).harness?.commit ?? null;
+    commit =
+      /** @type {StoredRunRecord} */ (JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'))).harness
+        ?.commit ?? null;
     break;
   }
   return {
@@ -247,7 +332,11 @@ export function pins(resultsDir, execution) {
   };
 }
 
-/** The reading of every source: the cycles of all, and the ratios and pins of the executions. */
+/**
+ * The reading of every source: the cycles of all, and the ratios and pins of the executions.
+ * @param {string} resultsDir
+ * @param {string[]} sources
+ */
 export function reading(resultsDir, sources) {
   const executions = sources.filter((source) => !source.startsWith('dry-runs/'));
   return {
@@ -258,10 +347,26 @@ export function reading(resultsDir, sources) {
   };
 }
 
+/** @param {ReturnType<typeof against> | null} r */
 const cell = (r) => (r === null ? '—' : `${r.ratio}× (${r.n}, ${r.reported})`);
 
-/** The reading as Markdown tables: the cycle's means per source, scenario and model; the ratios; the pins. */
+/**
+ * One verb's count of a run's cycle: every verb of VERBS has one.
+ * @param {RunCycle} cycle
+ * @param {string} verb
+ */
+function countOf(cycle, verb) {
+  const count = cycle.verbs[verb];
+  if (count === undefined) throw new Error(`the cycle of ${cycle.scenario} counts no "${verb}"`);
+  return count;
+}
+
+/**
+ * The reading as Markdown tables: the cycle's means per source, scenario and model; the ratios; the pins.
+ * @param {Reading} result
+ */
 export function markdown(result) {
+  /** @type {string[]} */
   const lines = [];
   lines.push('**The cycle per wingfoil run** (means over the runs of each source, scenario and model)', '');
   lines.push(
@@ -270,19 +375,28 @@ export function markdown(result) {
       'after another reply | with no reply in the step |',
   );
   lines.push('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+  /** @type {Map<string, Reading['cycles']>} */
   const groups = new Map();
   for (const c of result.cycles) {
     const key = `${c.source}|${c.scenario}|${c.model}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(c);
+    let list = groups.get(key);
+    if (list === undefined) {
+      list = [];
+      groups.set(key, list);
+    }
+    list.push(c);
   }
+  /**
+   * @param {Reading['cycles']} list
+   * @param {(c: Reading['cycles'][number]) => number} pick
+   */
   const m = (list, pick) => Math.round(mean(list.map(pick)) * 10) / 10;
   for (const [key, list] of groups) {
     const [source, scenario, model] = key.split('|');
     lines.push(
       `| ${source} | ${scenario} | ${model} | ${list.length} | ${m(list, (c) => c.steps)} | ` +
-        `${m(list, (c) => c.verbs['workflow start'])} | ${m(list, (c) => c.verbs['workflow finalize'])} | ` +
-        `${m(list, (c) => c.verbs['workflow next'])} | ${m(list, (c) => c.verbs['workflow status'])} | ` +
+        `${m(list, (c) => countOf(c, 'workflow start'))} | ${m(list, (c) => countOf(c, 'workflow finalize'))} | ` +
+        `${m(list, (c) => countOf(c, 'workflow next'))} | ${m(list, (c) => countOf(c, 'workflow status'))} | ` +
         `${m(list, (c) => c.asked)} | ${m(list, (c) => c.replies)} | ${m(list, (c) => c.approvedOnApproval)} | ` +
         `${m(list, (c) => c.approvedOnOtherReply)} | ${m(list, (c) => c.approvedWithoutReply)} |`,
     );
