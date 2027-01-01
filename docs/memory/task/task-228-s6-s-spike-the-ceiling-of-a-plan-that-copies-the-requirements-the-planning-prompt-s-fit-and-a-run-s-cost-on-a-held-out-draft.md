@@ -49,8 +49,8 @@ a run's cost are written down; S6's runner task and content task can start from 
 5. **Characterization.** The notes hold, for each run: the final hidden tests passed over the census, the copy share,
    the values left out, whether step 1 changed code (read by hand against the Terms), the executing steps with an
    empty patch, and the cost of step 1 apart from steps 2 to 4. They give the `baseline`'s pooled counts against 0.95.
-6. **Characterization.** When the ceiling is reached, the notes say so, and the next version's `plan-size` limit (rule 5)
-   goes to the approver as a proposal. A second round of runs needs a new consent. No text of §4.9 is changed here.
+6. **Characterization.** When the ceiling is reached, the notes say so, and the next version's `plan-size` limit (rule
+   5) goes to the approver as a proposal. A second round of runs needs a new consent. No text of §4.9 is changed here.
 7. **Checks.** `scripts/pre-review.sh main`, the docs and traceability tests, a search of the public tree for the
    draft's text, the CI green, an independent review (dl-020).
 
