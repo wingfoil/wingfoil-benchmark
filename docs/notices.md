@@ -8,10 +8,25 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:halt-trunk-rejected-task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance -->
+### N-157 · 2026-12-31 · trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
+
+- **Status:** open
+- **Kind:** halt
+- **Opened:** 2026-12-31T14:10:07Z
+- **Line:** trunk
+- **Element:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
+- **Reason:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance rejected 2 times in review: rule it first (npx wingfoil memory history task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance)
+- **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
+
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039 -->
 ### N-156 · 2026-12-31 · trunk:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039
 
-- **Status:** open
+- **Status:** closed 2026-12-31T12:32:41Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2026-12-31T10:53:06Z
 - **Line:** trunk
@@ -21,10 +36,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** 07ec9a2b
 - **Evidence:** run task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039/review/5 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-156 --reason 'Approved work-item.approve@task:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039 at 07ec9a2b: run task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039/review/5 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039 -->
 ### N-155 · 2026-12-31 · trunk:task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039

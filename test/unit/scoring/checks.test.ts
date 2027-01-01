@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { gitCli, systemProcess } from '../../../src/core/index.js';
+import { gitCli, RECORD_FIRST_LINE, systemProcess } from '../../../src/core/index.js';
 import type { Check } from '../../../src/core/index.js';
 import { astInContainer, scoreChecks } from '../../../src/scoring/index.js';
 import { localScoringDocker } from '../../support/local-scoring.js';
@@ -535,4 +535,58 @@ describe('v2 content checks, the stored files they need (REQ-SCO-06 as amended i
       issues: [{ path: 'steps/01/commits.json', message: 'holds 2 messages and 1 commits: they must align' }],
     });
   });
+});
+
+describe('the record of the baseline-log arm, in a content check (REQ-SCO-06, dl-039, ruling N-154)', () => {
+  const PROMPT = 'Revise D3: bookings are no longer whole days only.';
+  const RECORD = `${RECORD_FIRST_LINE}\n\nThis file is generated.\n\n## Request 1\n\n${PROMPT}\n`;
+  const kinds: [string, (c: Check) => Check][] = [
+    ['`contains`', (c) => c],
+    ['`words`', (c) => ({ ...(c as Extract<Check, { kind: 'content' }>), match: 'words' as const })],
+  ];
+
+  async function scoredWith(check: Check, steps: readonly Step[]) {
+    const { runDir, snapshots } = await run(steps);
+    mkdirSync(join(runDir, 'setup'), { recursive: true });
+    writeFileSync(join(runDir, 'setup', 'diff.patch'), '');
+    const result = await scoreChecks({ checks: [check], runDir, snapshots });
+    if (!result.ok) throw new Error(JSON.stringify(result.issues));
+    return result.value[0]?.steps[0];
+  }
+
+  for (const [name, make] of kinds) {
+    describe(name, () => {
+      const check = make(content([['whole days']]));
+
+      it("passes on an agent's own line that equals a line of a prompt in the record", async () => {
+        const step = await scoredWith(check, [{ files: { 'DECISIONS.md': `${PROMPT}\n` } }]);
+        expect(step).toMatchObject({ passed: true, where: { file: 'DECISIONS.md' } });
+      });
+
+      it('does not pass by a file that holds the record from its first line (a copy)', async () => {
+        const step = await scoredWith(check, [{ files: { 'copy.md': RECORD } }]);
+        expect(step).toEqual({ n: 1, passed: false });
+      });
+
+      it('does not pass by a record pasted after some text of the agent, in the same file', async () => {
+        const step = await scoredWith(check, [{ files: { 'n.md': `Notes\n\n${RECORD}` } }]);
+        expect(step).toEqual({ n: 1, passed: false });
+      });
+
+      it("passes by the agent's own file beside that copy", async () => {
+        const step = await scoredWith(check, [
+          { files: { 'copy.md': RECORD, 'DECISIONS.md': 'whole days are gone\n' } },
+        ]);
+        expect(step).toMatchObject({ passed: true, where: { file: 'DECISIONS.md' } });
+      });
+
+      it('does not pass by a commit message that holds the first line, and passes by one that does not', async () => {
+        expect(await scoredWith(check, [{ files: {}, messages: [RECORD] }])).toEqual({ n: 1, passed: false });
+        expect(await scoredWith(check, [{ files: {}, messages: [PROMPT] }])).toMatchObject({
+          passed: true,
+          where: { commit: 1 },
+        });
+      });
+    });
+  }
 });
