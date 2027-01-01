@@ -2,7 +2,7 @@
 id: task-228-s6-s-spike-the-ceiling-of-a-plan-that-copies-the-requirements-the-planning-prompt-s-fit-and-a-run-s-cost-on-a-held-out-draft
 type: task
 title: "S6's spike: the ceiling of a plan that copies the requirements, the planning prompt's fit and a run's cost, on a held-out draft"
-status: draft
+status: pending
 release: v0.4
 wave: W24
 features: [F6.6]
