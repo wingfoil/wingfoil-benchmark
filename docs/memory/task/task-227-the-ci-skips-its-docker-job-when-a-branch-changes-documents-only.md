@@ -2,7 +2,7 @@
 id: task-227-the-ci-skips-its-docker-job-when-a-branch-changes-documents-only
 type: task
 title: "The CI skips its docker job when a branch changes documents only"
-status: in-progress
+status: in-review
 release: v0.4
 wave: W24
 features: []
@@ -93,3 +93,21 @@ test/unit/docs/docker-reads-no-docs.test.ts` green (19 tests); `npm test` green;
 typecheck` and `bash scripts/pre-review.sh main` green.
 - Left for the review and the approver: the CI green on this branch (it changes files outside `docs/`, so both jobs
   run), and the skip shown on GitHub on the first branch of documents after this task (criterion 6).
+
+**Review (reviewer, round 1, independent and read-only, at `595831d7`): accepted, no finding.**
+
+- CI: the runner's live check `full-suites` passed at the review step's head (both jobs, since the branch changes files
+  outside `docs/`).
+- `npm run test -- test/unit/scripts/docker-needed.test.ts test/unit/docs/ci-workflow.test.ts
+  test/unit/docs/docker-reads-no-docs.test.ts`: 19 passed.
+- Design against code: merge base with `origin/main`, `--no-renames -z`, every doubt answers `yes` (the `||` in the
+  step covers a missing script too); `if: needs.suites.outputs.docker != 'no'` with the implicit `success()`; the step
+  asks only on a push to a branch other than `main`; no `paths`, no `paths-ignore`. The runner's `CI_GREEN`
+  (`scripts/runner/lib.mjs`) already counts a `skipped` job as green, so a run with `docker` skipped passes its check.
+- Reason of the rule, checked past `test/docker/`: the run image's build context is `docker/run-image/` only;
+  `wingfoil-runner.test.ts` archives this repository at the commit pinned for runner 1.2.16, not at the head; the `src/`
+  reads of `docs/` (`campaign-gates.ts`) take the test's temporary root. Criterion 3's guard reads `test/docker/` only,
+  as the criterion asks; no read of the head's `docs/` was found through `src/`.
+- Criterion 5: the three sentences agree with each other and with AGENTS.md; `scripts/full-suites.sh` is untouched.
+  Traceability: REQ-NFR-04 (the review practice enforced by a script) fits. No `wingfoil` command was run by the build.
+- Left for the approver, as criterion 6 says: the skip shown on GitHub on the first branch of documents.
