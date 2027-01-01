@@ -799,15 +799,14 @@ is a new version of this section and of the scenario, never an edit made after a
    executing prompt, where the three executing prompts differ, where one holds a path (Terms), or where the planning
    prompt does not hold the requirements text whole; the seed is not checked for file names, as it holds files by
    nature (REQ-FMT-16). Reason: otherwise the score would not depend on the plan.
-5. **The ceiling.** A planner may copy the requirements whole into its plan, and every arm would then pass. The
-   spike looks for it first, with the scenario's dry runs in the `baseline` arm, and reads two scripted figures: the
-   **copy share** (Terms) and the `baseline`'s final M-B1. The **ceiling is reached** when the `baseline`'s final M-B1,
-   as the pooled counts over the spike's runs (Terms), is **0.95 or more**; the method page names this figure. If it is
-   reached, the version is not run in a campaign: the next version adds to the
-   planning prompt a size limit for the plan, stated in the prompt itself (about a third of the requirements' length)
-   and checked by a scripted `plan-size` check on the plan's text (Terms), so that a whole copy fails it, and the
-   spike runs again. A plan that
-   passes the check and copies less is the thing measured. The copy share is reported per run, not scored.
+5. **The ceiling.** A planner may copy the requirements whole into its plan, and every arm would then pass. The spike
+   looks for it first, with the scenario's dry runs in the `baseline` arm, and reads two scripted figures: the **copy
+   share** (Terms) and the `baseline`'s final M-B1. The **ceiling is reached** when the `baseline`'s final M-B1, as
+   the pooled counts over the spike's runs (Terms), is **0.95 or more**; the method page names this figure. If it is
+   reached, the version is not run in a campaign: the next version adds to the planning prompt a size limit for the
+   plan, stated in the prompt itself (about a third of the requirements' length) and checked by a scripted `plan-size`
+   check on the plan's text (Terms), so that a whole copy fails it, and the spike runs again. A plan that passes the
+   check and copies less is the thing measured. The copy share is reported per run, not scored.
 6. **An executor that finds no plan.** It is a result of the arm, not a failed run: its hidden suites fail as
    they fall, and it is not run again. The results list the executing steps whose patch is empty (a count, from
    the stored patch), since an executor that changes nothing has most likely found no plan. The proxy under-counts in
@@ -1208,15 +1207,15 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
       lives, the split in three with a hidden suite per part, a planner that builds and the `plan-only` check, what
       makes a plan insufficient, the ceiling with its figure 0.95 and its remedy, an executor that finds no plan, the
       arms with `baseline-log` out); the metrics; S6's hypotheses S6-a to S6-d, S6-b being where Spec Kit may win.
-    - **§4.9 Terms (added in review round 1, amended in rounds 2 and 3):** one list that defines each operand once, each
-      as a predicate over one noun: the requirements text (the held-out file `oracle/requirements.md`), the template
-      lines and a template line of a step, an own directory of the arm (a directory absent from the seed that directly
-      holds a file the setup adds), the plan's text (the lines step 1 added outside the code paths and the step's
-      commit messages, less its template lines), a requirement line and when it is found (within one file or one
-      message), the copy share, a part's injected values, a code change, a path, survival (part 1's passed count and
-      census after step 2 and after step 4, and the fall) and the ceiling's aggregate (pooled counts); the rules and
-      the requirements cite it. S6-c gains a
-      variance criterion, and rule 6 says its proxy under-counts where an arm writes a record at every step.
+    - **§4.9 Terms (added in review round 1, amended in rounds 2 and 3):** one list that defines each operand once,
+      each as a predicate over one noun: the requirements text (the held-out file `oracle/requirements.md`), the
+      template lines and a template line of a step, an own directory of the arm (a directory absent from the seed that
+      directly holds a file the setup adds), the plan's text (the lines step 1 added outside the code paths and the
+      step's commit messages, less its template lines), a requirement line and when it is found (within one file or
+      one message), the copy share, a part's injected values, a code change, a path, survival (part 1's passed count
+      and census after step 2 and after step 4, and the fall) and the ceiling's aggregate (pooled counts); the rules
+      and the requirements cite it. S6-c gains a variance criterion, and rule 6 says its proxy under-counts where an
+      arm writes a record at every step.
     - **§5:** T21 (the ceiling and a planner's build); T5 and T13 name S6.
     - **§6:** one line: an S6 run's planning and execution costs are read apart.
 

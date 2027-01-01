@@ -1949,7 +1949,7 @@ REQ-SCO-06 cite the terms they read. The rows below cite those terms and restate
 - **New: REQ-FMT-16** (added in 1.87, F6.6, experiment design §4.9). A scenario's oracle may declare `plan`:
   `planning_step` (the number of the planning session's step), `executing_steps[]` (the steps after it, three for S6),
   `code_paths[]` (globs of the seed's source and test directories, which a planning session must not change) and
-  `code_extensions[]` (the extensions that the term a code change reads, §4.9). It declares `injected[]`, entries
+  `code_extensions[]` (the extensions that the term "a code change" reads, §4.9). It declares `injected[]`, entries
   `{id, part}` for the values only the planning prompt gives; their text lives in the hold-out file
   `oracle/injected.yaml` (covered by the `oracle` digest, as REQ-FMT-15's items file is), never in the card. The
   requirements text is the hold-out file `oracle/requirements.md`, under the same digest. The terms are those of
@@ -1961,23 +1961,23 @@ REQ-SCO-06 cite the terms they read. The rows below cite those terms and restate
   author and read by a second reader (T18). The seed is not checked for file names. Acceptance: `scenarios.feature`
   (the validator's refusals, each against a fixture with no real domain), by S6's runner task.
 - **Amended: REQ-SCO-06** adds two kinds of check, scored at the planning step only. `plan-only` passes when that
-  step's stored patch (REQ-RUN-05) holds no code change (§4.9 Terms, a code change); it fails otherwise and
-  records the count of files, never their names (REQ-SCO-09). `plan-size` passes when the plan's text (§4.9 Terms; the
-  check names no file) is no longer than the card's limit (a count of characters); it exists only in a version after
-  the ceiling is reached (experiment design §4.9, rule 5). Both read text only and run in the scorer's process like
-  the other kinds. Acceptance: `scoring.feature`, by S6's runner task, against the scripted fake agent (one
-  that writes only a plan, one that also writes a source file, one that writes a plan above the limit).
+  step's stored patch (REQ-RUN-05) holds no code change (§4.9 Terms, a code change); it fails otherwise and records
+  the count of files, never their names (REQ-SCO-09). `plan-size` passes when the plan's text (§4.9 Terms; the check
+  names no file) is no longer than the card's limit (a count of characters); it exists only in a version after the
+  ceiling is reached (experiment design §4.9, rule 5). Both read text only and run in the scorer's process like the
+  other kinds. Acceptance: `scoring.feature`, by S6's runner task, against the scripted fake agent (one that writes
+  only a plan, one that also writes a source file, one that writes a plan above the limit).
 - **New: REQ-SCO-23** (added in 1.87, F6.6). **S6's metrics from the stored steps.** M-B1 is, after each executing
   step, the hidden tests passed over the census of the suites due at that step (as M-Q1, REQ-SCO-02), stored as counts
   per execution and final. M-B2 is the planning step's M-K1, and M-B3 each executing step's and their sum, all from
-  `run.json`'s steps and never estimated. The cost per passed hidden test is the run's M-K1 over the final passed count,
-  and there is no figure when that count is 0. `score.json` records the copy share (§4.9 Terms: the requirement lines
-  found in the plan's text, as a count over a count) and the executing steps whose patch is empty, as step numbers (a
-  proxy that under-counts where an arm writes a record at every step, said on the page). It also records, for S6-c,
-  part 1's passed count and census after step 2 and after step 4 (§4.9 Terms, survival) and the fall
-  between them. A group's `aggregate.json` stores, per run and with `n` and the run paths (REQ-FMT-07): M-B1 per
-  execution and final, for all its runs and again for the runs that pass `plan-only` (S6-a, S6-b); the survival counts
-  and fall (S6-c); M-B2, M-B3 and the cost per passed hidden test (S6-d). Scoring never calls a model. Acceptance:
+  `run.json`'s steps and never estimated. The cost per passed hidden test is the run's M-K1 over the final passed
+  count, and there is no figure when that count is 0. `score.json` records the copy share (§4.9 Terms: the requirement
+  lines found in the plan's text, as a count over a count) and the executing steps whose patch is empty, as step
+  numbers (a proxy that under-counts where an arm writes a record at every step, said on the page). It also records,
+  for S6-c, part 1's passed count and census after step 2 and after step 4 (§4.9 Terms, survival) and the fall between
+  them. A group's `aggregate.json` stores, per run and with `n` and the run paths (REQ-FMT-07): M-B1 per execution and
+  final, for all its runs and again for the runs that pass `plan-only` (S6-a, S6-b); the survival counts and fall
+  (S6-c); M-B2, M-B3 and the cost per passed hidden test (S6-d). Scoring never calls a model. Acceptance:
   `scoring.feature`, by S6's runner task, against the scripted fake agent (a plan that carries the part, one that
   leaves a value out, an executor that changes nothing).
 - **New: REQ-RES-14** (added in 1.87, F6.6). **S6's page.** For a version held out in full, the page shows, each with
