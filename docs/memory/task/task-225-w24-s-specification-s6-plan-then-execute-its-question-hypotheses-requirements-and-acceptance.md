@@ -2,7 +2,7 @@
 id: task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
 type: task
 title: "W24's specification: S6 plan then execute, its question, hypotheses, requirements and acceptance"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W24
 features: [F6.6]
@@ -148,5 +148,16 @@ term below is written once, in experiment design 1.27 §4.9's Terms, and the REQ
    defect that makes a score or a published statement wrong. Anything else it finds is listed in these notes for the
    approver to read at the gate, and does not open another round: S6's runner task can still refine a term by an
    amendment before any run.
+
+**Build, review round 2 (2027-01-01).** Class: an operand that a Terms entry reads and no rule defines. Structural
+fix: every operand inside a Terms entry is itself a Terms entry. Experiment design 1.27 §4.9 Terms now holds the
+requirements text (`oracle/requirements.md`, under the `oracle` digest; the validator refuses a planning prompt that
+lacks it), the setup's template lines (the lines the setup added), the arm's own directories (by the stored setup
+patch), the plan's text over both stored channels (added lines and commit messages, with the limit for what else a
+session may leave), a requirement line found within one file or one message, a code change (changed files counted, the
+arm's own directories exempt, `plan.code_paths` always counted), a path (exact form) and survival (counts and fall).
+Rule 1 cites the term. A line under the metrics names each hypothesis's stored figure; REQ-SCO-23 stores and
+REQ-RES-14 shows them. The nits are done, Amendment 1.87 has a review-rounds note, entry 31 lists §4.9 before its
+Terms, and the lines this task added are within 120. The docs tests pass (11 files, 101).
 
 Nothing else is added to the task.
