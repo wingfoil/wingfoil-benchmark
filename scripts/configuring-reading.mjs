@@ -22,21 +22,16 @@ for (const id of existsSync(scenarios) ? readdirSync(scenarios).sort() : []) {
     for (const file of readdirSync(configured)
       .filter((name) => name.endsWith('.json'))
       .sort()) {
+      /** @type {import('../src/core/configured.js').ConfiguredRecord[]} */
       const records = JSON.parse(readFileSync(join(configured, file), 'utf8'));
       for (const record of records) {
         total += record.cost_eur;
         sessions += 1;
       }
       const newest = records.at(-1);
-      // A session that ended before its step reported no usage counts none (REQ-RUN-20 as amended in 1.53).
-      const usage = {
-        inputTokens: 0,
-        outputTokens: 0,
-        cacheCreationInputTokens: 0,
-        cacheReadInputTokens: 0,
-        turns: 0,
-        ...newest.usage,
-      };
+      if (newest === undefined) throw new Error(`${join(configured, file)} holds no record`);
+      // A record always holds its usage, counted at zero for a session that ended before its step (REQ-RUN-20).
+      const usage = newest.usage;
       const tokens =
         usage.inputTokens + usage.outputTokens + usage.cacheCreationInputTokens + usage.cacheReadInputTokens;
       const files = (newest.files ?? []).map((entry) => `\`${entry.path}\``).join(', ');

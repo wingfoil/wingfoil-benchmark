@@ -17,6 +17,6 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["src", "test", "eslint", "*.config.ts"],
+  "include": ["src", "test", "eslint", "*.config.ts", "scripts/*.mjs"],
   "exclude": ["test/fixtures"]
 }

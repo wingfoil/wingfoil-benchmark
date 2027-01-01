@@ -16,10 +16,55 @@ import { join } from 'node:path';
 
 import { parse } from 'yaml';
 
+/**
+ * @typedef {object} Harness
+ * @property {string} tool
+ * @property {string} [version]
+ * @property {string} commit
+ */
+/**
+ * @typedef {object} Step
+ * @property {{ costEur?: number, durationMs?: number }} [usage]
+ */
+/**
+ * What a run record holds, as far as this reading looks at it.
+ * @typedef {object} RunRecord
+ * @property {unknown} [dry_run]
+ * @property {{ name?: string, version?: string }} [agent]
+ * @property {string} model
+ * @property {unknown} [effort]
+ * @property {unknown} [approver_policy]
+ * @property {unknown} [arm_digest]
+ * @property {Harness} [harness]
+ * @property {Step[]} [steps]
+ * @property {unknown} [interventions]
+ * @property {string} outcome
+ */
+/**
+ * @typedef {object} Entry
+ * @property {number} n
+ * @property {string} scenario
+ * @property {string} arm
+ * @property {RunRecord} run
+ */
+/**
+ * The profile, as far as this reading looks at it.
+ * @typedef {object} Profile
+ * @property {{ default: string }} models
+ * @property {{ name: string, version: string, effort: Record<string, string> }} agent
+ * @property {unknown} approver_policy
+ * @property {Record<string, string>} [arm_digests]
+ * @property {Record<string, { tool: string, version?: string }>} harnesses
+ */
+
 const [root, ...rest] = process.argv.slice(2);
+/** @type {Record<string, string | undefined>} */
 const options = {};
-for (let index = 0; index < rest.length; index += 2)
-  options[rest[index].replace(/^--/, '')] = rest[index + 1];
+for (let index = 0; index < rest.length; index += 2) {
+  const flag = rest[index];
+  if (flag === undefined) throw new Error(`dry-run-reading: no option at position ${index}`);
+  options[flag.replace(/^--/, '')] = rest[index + 1];
+}
 if (root === undefined || !options.profile || !options.ceiling) {
   console.error(
     'usage: dry-run-reading.mjs <root> --profile <yaml> --ceiling <eur> [--version <v>] [--after <n>]',
@@ -30,13 +75,15 @@ const version = options.version ?? '1.1';
 const after = Number(options.after ?? 0);
 const through = options.through === undefined ? Infinity : Number(options.through);
 const ceiling = Number(options.ceiling);
-const profile = parse(readFileSync(join(root, options.profile), 'utf8'));
+const profile = /** @type {Profile} */ (parse(readFileSync(join(root, options.profile), 'utf8')));
 const model = options.model ?? profile.models.default;
 
+/** @param {string} path */
 const directories = (path) =>
   existsSync(path) ? readdirSync(path).filter((name) => statSync(join(path, name)).isDirectory()) : [];
 
 /** Every dry run of the model and version from --after to --through: its number, scenario, arm, the run record. */
+/** @type {Entry[]} */
 const runs = [];
 const base = join(root, 'results', 'dry-runs');
 for (const n of directories(base).filter((name) => Number(name) > after && Number(name) <= through)) {
@@ -50,9 +97,18 @@ for (const n of directories(base).filter((name) => Number(name) > after && Numbe
 }
 runs.sort((a, b) => a.n - b.n);
 
-/** The pins a run breaks against the profile, as `<field> <found>`. */
+/**
+ * The pins a run breaks against the profile, as `<field> <found>`.
+ * @param {Entry} entry
+ */
 function brokenPins({ arm, run }) {
+  /** @type {string[]} */
   const broken = [];
+  /**
+   * @param {string} field
+   * @param {unknown} found
+   * @param {unknown} wanted
+   */
   const expect = (field, found, wanted) => {
     if (found !== wanted) broken.push(`${field} ${found ?? 'missing'}`);
   };
@@ -71,27 +127,35 @@ function brokenPins({ arm, run }) {
   // A harness arm, configured or not, runs its harness: a record without one breaks the pin.
   const harnessOf = profile.harnesses?.[arm.replace(/-configured$/, '')];
   if (harnessOf !== undefined && run.harness === undefined) broken.push('harness missing');
-  if (run.harness !== undefined) {
-    const pinned = Object.values(profile.harnesses).find((harness) => harness.tool === run.harness.tool);
-    expect(`harness ${run.harness.tool}`, run.harness.version, pinned?.version);
+  const runHarness = run.harness;
+  if (runHarness !== undefined) {
+    const pinned = Object.values(profile.harnesses).find((harness) => harness.tool === runHarness.tool);
+    expect(`harness ${runHarness.tool}`, runHarness.version, pinned?.version);
   }
   return broken;
 }
 
+/** @param {RunRecord} run */
 const cost = (run) => (run.steps ?? []).reduce((sum, step) => sum + (step.usage?.costEur ?? 0), 0);
+/** @param {RunRecord} run */
 const seconds = (run) =>
   (run.steps ?? []).reduce((sum, step) => sum + (step.usage?.durationMs ?? 0), 0) / 1000;
+/** @param {RunRecord} run */
 const interventions = (run) => (Array.isArray(run.interventions) ? run.interventions.length : 0);
 
 /** The newest dry run of each version and arm; the older ones, superseded by it. */
+/** @type {Map<string, Entry>} */
 const newest = new Map();
+/** @type {{ old: Entry, by: Entry }[]} */
 const superseded = [];
 for (const entry of runs) {
   const key = `${entry.scenario} ${entry.arm}`;
-  if (newest.has(key)) superseded.push({ old: newest.get(key), by: entry });
+  const old = newest.get(key);
+  if (old !== undefined) superseded.push({ old, by: entry });
   newest.set(key, entry);
 }
 
+/** @param {Entry | undefined} entry */
 const cells = (entry) =>
   entry === undefined
     ? ['—', '—', '—', '—', '—', '—']
@@ -140,6 +204,7 @@ for (const entry of orphans)
 
 const total = runs.reduce((sum, entry) => sum + cost(entry.run), 0);
 const measured = [...newest.values()];
+/** @type {Record<string, number>} */
 const outcomes = {};
 for (const entry of measured) outcomes[entry.run.outcome] = (outcomes[entry.run.outcome] ?? 0) + 1;
 console.log('');
@@ -163,12 +228,13 @@ const broken = runs
   .filter(({ pins }) => pins.length > 0);
 if (broken.length === 0) console.log(`Pins: every dry run matches \`${options.profile}\`.`);
 for (const { entry, pins } of broken) console.log(`Pins broken by \`${entry.n}\`: ${pins.join(', ')}.`);
+/** @type {Record<string, Set<string>>} */
 const commits = {};
 for (const { run } of runs)
   if (run.harness !== undefined)
     (commits[run.harness.tool] ??= new Set()).add(run.harness.commit.slice(0, 12));
-const tools = Object.keys(commits).sort();
+const tools = Object.entries(commits).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 if (tools.length > 0)
   console.log(
-    `Harness commits: ${tools.map((tool) => `${tool} ${[...commits[tool]].sort().join(' and ')}`).join(', ')}.`,
+    `Harness commits: ${tools.map(([tool, shas]) => `${tool} ${[...shas].sort().join(' and ')}`).join(', ')}.`,
   );

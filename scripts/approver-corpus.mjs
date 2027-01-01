@@ -15,6 +15,10 @@ if (root === undefined) {
   process.exit(2);
 }
 
+/**
+ * @param {string} dir
+ * @returns {Generator<string>}
+ */
 function* transcripts(dir) {
   for (const name of readdirSync(dir).sort()) {
     const path = join(dir, name);
@@ -23,7 +27,12 @@ function* transcripts(dir) {
   }
 }
 
+/**
+ * @param {string} text
+ * @returns {{ agent: string, text: string }[]}
+ */
 function finalMessages(text) {
+  /** @type {{ agent: string, text: string }[]} */
   const out = [];
   let codex;
   for (const line of text.split('\n')) {
@@ -50,6 +59,7 @@ function finalMessages(text) {
   return out.filter((m) => m.text.trim() !== '');
 }
 
+/** @type {{ source: string, agent: string, text: string }[]} */
 const corpus = [];
 for (const path of transcripts(root)) {
   const source = relative(root, path).replace(/\/transcript\.jsonl$/, '');

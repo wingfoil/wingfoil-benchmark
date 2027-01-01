@@ -16,31 +16,78 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * @typedef {{
+ *   core: typeof import('../src/core/index.js'),
+ *   results: typeof import('../src/results/index.js'),
+ *   scenario: typeof import('../src/scenario/index.js'),
+ *   scoring: typeof import('../src/scoring/index.js'),
+ * }} Modules
+ * @typedef {import('../src/core/index.js').Scenario} Scenario
+ * @typedef {import('../src/scoring/index.js').ScoreFile} ScoreFile
+ * @typedef {import('../src/scoring/index.js').CheckStepScore} CheckStepScore
+ * @typedef {import('../src/scoring/index.js').CheckWhere} CheckWhere
+ * @typedef {import('../src/core/index.js').Check} Check
+ * @typedef {import('../src/results/aggregate.js').AggregateFile} AggregateFile
+ * @typedef {import('../src/results/aggregate.js').BreakEvenRun} BreakEvenRun
+ * @typedef {{ name: string, runDir: string, scenario: string, version: string, arm: string, model: string, score: ScoreFile }} Run
+ */
+
+/**
+ * The built module `module` of dist/, typed by its source.
+ * @template {keyof Modules} K
+ * @param {K} module
+ * @returns {Promise<Modules[K]>}
+ */
 const dist = (module) => import(join(ROOT, 'dist', module, 'index.js'));
 const { foldText, gitCli, systemProcess } = await dist('core');
 const { breakEvenEntry, executionRuns, mK3Of, readStoredRun } = await dist('results');
 const { loadScenario } = await dist('scenario');
 const { addedText, rebuildSnapshots, scoreChecks } = await dist('scoring');
 
-/** The content checks W16 rewrote as v2, by scenario: the 1.1 check read over the 1.0 runs. */
+/**
+ * The content checks W16 rewrote as v2, by scenario: the 1.1 check read over the 1.0 runs.
+ * @type {Record<string, string>}
+ */
 const V2_CHECKS = { S2: 'duplicate', S3: 'd3-revision' };
 
+/**
+ * A JSON file, as the shape its caller reads.
+ * @param {string} file
+ * @returns {unknown}
+ */
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
+/**
+ * @param {string} a
+ * @param {string} b
+ */
 const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** A run's name as aggregate.json writes it: its path under results/, with forward slashes. */
+/**
+ * A run's name as aggregate.json writes it: its path under results/, with forward slashes.
+ * @param {string} resultsDir
+ * @param {string} runDir
+ */
 function runName(resultsDir, runDir) {
   return relative(resultsDir, runDir).split(sep).join('/');
 }
 
-/** The runs of one execution with what the readings need: name, scenario, version, arm, model, score. */
+/**
+ * The runs of one execution with what the readings need: name, scenario, version, arm, model, score.
+ * @param {string} results
+ * @param {string} execution
+ * @returns {Run[]}
+ */
 function runsOf(results, execution) {
   // Absolute: git applies a run's patches from inside the rebuilt repository.
   const resultsDir = resolve(results);
   return executionRuns(join(resultsDir, execution)).flatMap((runDir) => {
     const scoreFile = join(runDir, 'score.json');
     if (!existsSync(scoreFile)) return [];
-    const record = json(join(runDir, 'run.json'));
+    const record = /** @type {Pick<Run, 'scenario' | 'version' | 'arm' | 'model'>} */ (
+      json(join(runDir, 'run.json'))
+    );
     return [
       {
         name: runName(resultsDir, runDir),
@@ -49,7 +96,7 @@ function runsOf(results, execution) {
         version: record.version,
         arm: record.arm,
         model: record.model,
-        score: json(scoreFile),
+        score: /** @type {ScoreFile} */ (json(scoreFile)),
       },
     ];
   });
@@ -59,19 +106,34 @@ function runsOf(results, execution) {
  * Content checks v2 over one execution: each S2@1.0 and S3@1.0 run's check under the 1.1 version's v2 check, beside
  * its published v1 verdict, at each step the check scores. A step the run did not reach is left out.
  */
-/** A scenario version, loaded once per directory, id and version. */
+/**
+ * A scenario version, loaded once per directory, id and version.
+ * @type {Map<string, Scenario>}
+ */
 const loaded = new Map();
+/**
+ * @param {string} scenariosDir
+ * @param {string} id
+ * @param {string} version
+ * @returns {Scenario}
+ */
 function scenarioOf(scenariosDir, id, version) {
   const key = `${scenariosDir}\u0000${id}@${version}`;
-  if (!loaded.has(key)) {
-    const scenario = loadScenario(scenariosDir, id, version);
-    if (!scenario.ok) throw new Error(JSON.stringify(scenario.issues));
-    loaded.set(key, scenario.value);
-  }
-  return loaded.get(key);
+  const cached = loaded.get(key);
+  if (cached !== undefined) return cached;
+  const scenario = loadScenario(scenariosDir, id, version);
+  if (!scenario.ok) throw new Error(JSON.stringify(scenario.issues));
+  loaded.set(key, scenario.value);
+  return scenario.value;
 }
 
+/**
+ * @param {string} resultsDir
+ * @param {string} scenariosDir
+ * @param {string} execution
+ */
 export async function rescoreChecks(resultsDir, scenariosDir, execution) {
+  /** @type {{ run: string, check: string, step: number, v1: boolean, v2: boolean, where: string, words: string }[]} */
   const rows = [];
   for (const run of runsOf(resultsDir, execution)) {
     const id = V2_CHECKS[run.scenario];
@@ -80,16 +142,16 @@ export async function rescoreChecks(resultsDir, scenariosDir, execution) {
     const check = scenarioOf(scenariosDir, run.scenario, '1.1').oracle.checks.find((c) => c.id === id);
     const published = (run.score.checks ?? []).find((c) => c.id === id);
     if (check === undefined || published === undefined) continue;
-    const reached = new Map(
-      (run.score.steps ?? []).filter((step) => !('not_reached' in step)).map((step) => [step.n, '']),
-    );
+    /** @type {Map<number, string>} */
+    const reached = new Map();
+    for (const step of run.score.steps ?? []) if (!('not_reached' in step)) reached.set(step.n, '');
     const v2 = await scoreChecks({ checks: [check], runDir: run.runDir, snapshots: reached });
     if (!v2.ok) throw new Error(`${run.name}: ${JSON.stringify(v2.issues)}`);
     for (const step of v2.value[0]?.steps ?? []) {
       const v1 = published.steps.find((s) => s.n === step.n);
       if (v1 === undefined || !('passed' in v1) || !('passed' in step)) continue;
-      const where =
-        v1.where === undefined ? '' : 'file' in v1.where ? v1.where.file : `commit ${v1.where.commit}`;
+      const found = whereOf(v1);
+      const where = found === undefined ? '' : 'file' in found ? found.file : `commit ${found.commit}`;
       rows.push({
         run: run.name,
         check: id,
@@ -105,18 +167,45 @@ export async function rescoreChecks(resultsDir, scenariosDir, execution) {
 }
 
 /**
+ * Where a step's verdict says a content check matched; none for a verdict that does not say.
+ * @param {CheckStepScore} step
+ * @returns {CheckWhere | undefined}
+ */
+function whereOf(step) {
+  return 'where' in step ? step.where : undefined;
+}
+
+/**
+ * The messages of the commits of step `number` (two digits), from its record.
+ * @param {Run} run
+ * @param {string} number
+ */
+function commitMessages(run, number) {
+  const commits = /** @type {{ messages: string[] }} */ (
+    json(join(run.runDir, 'steps', number, 'commits.json'))
+  );
+  return commits.messages;
+}
+
+/**
  * The words v1 matched where it passed, one per group: the first of each group's substrings found in that file's added
  * lines or that commit message; nothing when v1 failed.
+ * @param {Run} run
+ * @param {number} n
+ * @param {CheckStepScore & { passed: boolean }} v1
+ * @param {Check | undefined} check
  */
 function v1Words(run, n, v1, check) {
-  if (!v1.passed || v1.where === undefined || check === undefined) return '';
+  const matched = whereOf(v1);
+  if (!v1.passed || matched === undefined || check === undefined) return '';
+  if (check.kind !== 'content')
+    throw new Error(`${run.name}: check ${check.id} is a ${check.kind} check, not content`);
   const number = String(n).padStart(2, '0');
   const text =
-    'file' in v1.where
-      ? (addedText(readFileSync(join(run.runDir, 'steps', number, 'diff.patch'), 'utf8')).get(
-          v1.where.file,
-        ) ?? '')
-      : (json(join(run.runDir, 'steps', number, 'commits.json')).messages[v1.where.commit - 1] ?? '');
+    'file' in matched
+      ? (addedText(readFileSync(join(run.runDir, 'steps', number, 'diff.patch'), 'utf8')).get(matched.file) ??
+        '')
+      : (commitMessages(run, number)[matched.commit - 1] ?? '');
   const folded = foldText(text);
   return check.patterns
     .map((group) => group.find((pattern) => folded.includes(foldText(pattern))) ?? '?')
@@ -124,9 +213,13 @@ function v1Words(run, n, v1, check) {
     .join(' + ');
 }
 
-/** The pairwise Jaccard mean of sets, to 4 decimals, as aggregate.json computes M-R2 (REQ-SCO-07); none below 2. */
+/**
+ * The pairwise Jaccard mean of sets, to 4 decimals, as aggregate.json computes M-R2 (REQ-SCO-07); none below 2.
+ * @param {readonly (readonly unknown[])[]} sets
+ */
 function jaccardMean(sets) {
   if (sets.length < 2) return undefined;
+  /** @type {number[]} */
   const ratios = [];
   for (let i = 0; i < sets.length; i += 1) {
     for (let j = i + 1; j < sets.length; j += 1) {
@@ -139,8 +232,14 @@ function jaccardMean(sets) {
   return Math.round((ratios.reduce((s, r) => s + r, 0) / ratios.length) * 1e4) / 1e4;
 }
 
-/** A run's interface under M-R2 v2: its final snapshot rebuilt, then interface.mjs --v2 on it. */
+/**
+ * A run's interface under M-R2 v2: its final snapshot rebuilt, then interface.mjs --v2 on it.
+ * @param {Run | undefined} run
+ * @param {string} scenariosDir
+ * @returns {Promise<unknown[]>}
+ */
 async function interfaceV2(run, scenariosDir) {
+  if (run === undefined) throw new Error('M-R2 v2: a run the aggregate lists has no score.json');
   const scenario = { value: scenarioOf(scenariosDir, run.scenario, run.version) };
   const stored = readStoredRun(run.runDir);
   if (!stored.ok) throw new Error(`${run.name}: ${JSON.stringify(stored.issues)}`);
@@ -154,7 +253,9 @@ async function interfaceV2(run, scenariosDir) {
       workDir,
     });
     if (!snapshots.ok) throw new Error(`${run.name}: ${JSON.stringify(snapshots.issues)}`);
+    if ('not_reached' in run.score.final) throw new Error(`${run.name}: its final snapshot was not reached`);
     const snapshot = snapshots.value.get(run.score.final.step);
+    if (snapshot === undefined) throw new Error(`${run.name}: no snapshot of step ${run.score.final.step}`);
     const script = join(ROOT, 'docker', 'score-image', 'interface.mjs');
     const result = spawnSync(process.execPath, [script, snapshot, '--v2'], { encoding: 'utf8' });
     if (result.status !== 0) throw new Error(`${run.name}: interface.mjs exited ${result.status}`);
@@ -170,15 +271,20 @@ async function interfaceV2(run, scenariosDir) {
 /**
  * M-R2 v2 over one execution: each group with a published M-R2 (n ≥ 2, the pins equal), its reached runs' interfaces
  * from the entry point, beside the published v1 value.
+ * @param {string} resultsDir
+ * @param {string} scenariosDir
+ * @param {string} execution
  */
 export async function rescoreMR2(resultsDir, scenariosDir, execution) {
-  const aggregate = json(join(resultsDir, execution, 'aggregate.json'));
+  const aggregate = /** @type {AggregateFile} */ (json(join(resultsDir, execution, 'aggregate.json')));
   const runs = runsOf(resultsDir, execution);
+  /** @type {{ group: string, n: number, v1: number, v2: number | undefined }[]} */
   const rows = [];
   for (const group of [...aggregate.groups, ...aggregate.slices]) {
     const v1 = group.metrics.m_r.m_r2;
     if (v1 === undefined) continue;
     const reached = group.metrics.m_r.runs.map((name) => runs.find((run) => run.name === name));
+    /** @type {unknown[][]} */
     const sets = [];
     for (const run of reached) sets.push(await interfaceV2(run, scenariosDir));
     rows.push({
@@ -191,7 +297,11 @@ export async function rescoreMR2(resultsDir, scenariosDir, execution) {
   return rows.sort((a, b) => byCodeUnit(a.group, b.group));
 }
 
-/** What M-K4 reads of a run's score.json, as aggregate.ts reads it; none when step costs were not recorded. */
+/**
+ * What M-K4 reads of a run's score.json, as aggregate.ts reads it; none when step costs were not recorded.
+ * @param {Run} run
+ * @returns {BreakEvenRun | undefined}
+ */
 function breakEvenRun(run) {
   const steps = run.score.cost.steps;
   if (steps === undefined) return undefined;
@@ -203,10 +313,27 @@ function breakEvenRun(run) {
   };
 }
 
-/** M-K3 and M-K4 over one execution: REQ-SCO-08 1.49's entries beside the published 1.15 ones. */
+/**
+ * Whether every run of a list has its M-K4 reading.
+ * @param {(BreakEvenRun | undefined)[]} list
+ * @returns {list is BreakEvenRun[]}
+ */
+const allRead = (list) => !list.includes(undefined);
+
+/**
+ * M-K3 and M-K4 over one execution: REQ-SCO-08 1.49's entries beside the published 1.15 ones.
+ * @param {string} resultsDir
+ * @param {string} execution
+ */
 export function rescoreMK4(resultsDir, execution) {
-  const aggregate = json(join(resultsDir, execution, 'aggregate.json'));
+  const aggregate = /** @type {AggregateFile} */ (json(join(resultsDir, execution, 'aggregate.json')));
   const runs = runsOf(resultsDir, execution);
+  /**
+   * @param {string} scenario
+   * @param {string} version
+   * @param {string} arm
+   * @param {string} [model]
+   */
   const of = (scenario, version, arm, model) =>
     runs.filter(
       (r) =>
@@ -226,8 +353,7 @@ export function rescoreMK4(resultsDir, execution) {
           : { name: r.name, setupEur: setup.cost_eur };
       });
       const k3 = mK3Of(setups);
-      const v2 =
-        base.includes(undefined) || arm.includes(undefined) ? undefined : breakEvenEntry(base, arm, k3.value);
+      const v2 = allRead(base) && allRead(arm) ? breakEvenEntry(base, arm, k3.value) : undefined;
       return {
         entry: `${v1.scenario}@${v1.version} ${v1.arm} ${v1.model}`,
         v1: v1.value,
@@ -239,6 +365,7 @@ export function rescoreMK4(resultsDir, execution) {
     .sort((a, b) => byCodeUnit(a.entry, b.entry));
 }
 
+/** @param {number | string} value */
 const show = (value) => (typeof value === 'number' ? String(value) : value);
 
 async function main() {
@@ -246,14 +373,19 @@ async function main() {
   const scenariosDir = join(ROOT, 'scenarios');
   const catalog = parse(readFileSync(join(ROOT, 'site-content', 'catalog.yaml'), 'utf8')).executions;
   const executions = Object.keys(catalog).sort(byCodeUnit);
+  /** @type {string[]} */
   const out = [];
   const totals = {
     checks: { both: 0, v1Only: 0, v2Only: 0, neither: 0 },
     mr2: { lower: 0, same: 0, higher: 0 },
     mk4: 0,
+    mk4Reason: 0,
   };
+  /** @type {Awaited<ReturnType<typeof rescoreChecks>>} */
   const checks = [];
+  /** @type {(Awaited<ReturnType<typeof rescoreMR2>>[number] & { execution: string })[]} */
   const mr2 = [];
+  /** @type {(ReturnType<typeof rescoreMK4>[number] & { execution: string })[]} */
   const mk4 = [];
   for (const execution of executions) {
     for (const row of await rescoreChecks(resultsDir, scenariosDir, execution)) checks.push(row);
@@ -269,7 +401,9 @@ async function main() {
     totals.mr2[row.v2 < row.v1 ? 'lower' : row.v2 > row.v1 ? 'higher' : 'same'] += 1;
   }
   // 1.15's "not applicable" had one reason, a lower mean M-Q1: its reason `quality` under 1.49's names.
+  /** @param {(typeof mk4)[number]} row */
   const outcome1 = (row) => (row.v1 === 'not applicable' ? 'not applicable (quality)' : show(row.v1));
+  /** @param {(typeof mk4)[number]} row */
   const outcome2 = (row) => (row.reason === undefined ? show(row.v2) : `${show(row.v2)} (${row.reason})`);
   totals.mk4 = mk4.filter((row) => String(row.v1) !== String(row.v2)).length;
   totals.mk4Reason = mk4.filter(
@@ -288,7 +422,7 @@ async function main() {
   );
   out.push('## Totals', '');
   /** A bullet wrapped at 120 characters, its later lines indented under its text. */
-  const bullet = (text) => {
+  const bullet = (/** @type {string} */ text) => {
     const lines = [];
     let line = '-';
     for (const word of text.split(' ')) {

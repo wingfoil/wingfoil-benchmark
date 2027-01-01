@@ -18,13 +18,48 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [kind, root, ...rest] = process.argv.slice(2);
+/**
+ * @typedef {object} Agent
+ * @property {string} name
+ * @property {string} version
+ */
+/**
+ * @typedef {object} Loop
+ * @property {string} outcome
+ * @property {number} rounds
+ * @property {number} usd
+ * @property {number} eur
+ */
+/**
+ * A run record, as far as its ledger line reads it.
+ * @typedef {object} RunRecord
+ * @property {{ usage?: { costUsd?: number, costEur?: number } }[]} steps
+ * @property {unknown} [interventions]
+ * @property {string} outcome
+ * @property {string} model
+ * @property {string} effort
+ * @property {Agent} agent
+ * @property {number} [attempts]
+ */
+/**
+ * @typedef {object} Row
+ * @property {string} date
+ * @property {string[]} cells
+ * @property {number} [n]
+ * @property {string} [key]
+ */
+
+const [kind, rootArg, ...rest] = process.argv.slice(2);
+/** @type {Record<string, string | undefined>} */
 const options = {};
-for (let index = 0; index < rest.length; index += 2)
-  options[rest[index].replace(/^--/, '')] = rest[index + 1];
+for (let index = 0; index < rest.length; index += 2) {
+  const flag = rest[index];
+  if (flag === undefined) throw new Error(`ledger-lines: no option at position ${index}`);
+  options[flag.replace(/^--/, '')] = rest[index + 1];
+}
 if (
-  !['configuring', 'dry-runs', 'campaign'].includes(kind) ||
-  root === undefined ||
+  !['configuring', 'dry-runs', 'campaign'].includes(String(kind)) ||
+  rootArg === undefined ||
   !options.element ||
   !options.consent ||
   !options.ceiling ||
@@ -36,8 +71,13 @@ if (
   );
   process.exit(2);
 }
+const root = rootArg;
+const element = options.element;
+const consent = options.consent;
+const ceiling = options.ceiling;
 const version = options.version ?? '1.1';
 
+/** @type {Record<string, string | undefined>} */
 const MODELS = {
   'claude-sonnet-5-5': 'Sonnet 5.5',
   'claude-haiku-5-5': 'Haiku 5.5',
@@ -45,29 +85,53 @@ const MODELS = {
 };
 // A Codex run is worded as the ledger's Codex lines are: its effort as Codex's setting, its cost from the pinned price
 // table and nothing spent, on ChatGPT Plus (dl-024; review of task-161).
+/**
+ * @param {string} model
+ * @param {string} effort
+ * @param {Agent} agent
+ */
 const modelCell = (model, effort, agent) =>
   agent.name === 'codex'
     ? `${model}, \`model_reasoning_effort\` ${effort} (Codex CLI ${agent.version})`
     : `${MODELS[model] ?? model}, effort ${effort} (${agent.name === 'claude-code' ? 'Claude Code' : agent.name} ` +
       `${agent.version})`;
+/**
+ * @param {number} n
+ * @param {string} word
+ */
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+/**
+ * @param {number} usd
+ * @param {number} eur
+ */
 const money = (usd, eur) => `${usd.toFixed(4)} USD (${eur.toFixed(4)} €)`;
+/**
+ * @param {number} usd
+ * @param {number} eur
+ * @param {Agent} [agent]
+ */
 const costCell = (usd, eur, agent) =>
   agent?.name === 'codex'
     ? `${usd.toFixed(4)} USD API-equivalent (\`price-table\`); 0 € spent: ChatGPT Plus (dl-024)`
     : `${money(usd, eur)} API-equivalent; nothing billed per token`;
 
-/** A loop's outcome and round; `not clean at 5` already names its round. */
+/**
+ * A loop's outcome and round; `not clean at 5` already names its round.
+ * @param {Loop} loop
+ */
 const loopOutcome = (loop) =>
   loop.outcome.startsWith('not clean at') ? loop.outcome : `${loop.outcome} at round ${loop.rounds}`;
 
 /**
  * A dry run's review loop (task-154, REQ-FMT-06 as amended in 1.58): its outcome, its last round, its cost in EUR as
  * `loop.json` records it (bounds included) and in USD as its sessions reported it; undefined without a loop.
+ * @param {string} runDir
+ * @returns {Loop | undefined}
  */
 function reviewLoop(runDir) {
   const file = join(runDir, 'review', 'loop.json');
   if (!existsSync(file)) return undefined;
+  /** @type {{ outcome: string, rounds?: unknown, cost_eur?: number }} */
   const loop = JSON.parse(readFileSync(file, 'utf8'));
   let usd = 0;
   for (const n of directories(join(runDir, 'review'))) {
@@ -80,7 +144,10 @@ function reviewLoop(runDir) {
   return { outcome: loop.outcome, rounds, usd, eur: loop.cost_eur ?? 0 };
 }
 
-/** "clean" when no file under the paths holds the token file's content, "not run" without a token file. */
+/**
+ * "clean" when no file under the paths holds the token file's content, "not run" without a token file.
+ * @param {string[]} paths
+ */
 function secretScan(paths) {
   if (options['token-file'] === undefined) return 'secret scan not run';
   const present = paths.filter((path) => existsSync(join(root, path)));
@@ -94,10 +161,14 @@ function secretScan(paths) {
   return 'secret scan failed';
 }
 
+/** @param {string} path */
 const directories = (path) =>
   existsSync(path) ? readdirSync(path).filter((name) => statSync(join(path, name)).isDirectory()) : [];
 
-/** The first timestamp a transcript records, or undefined. */
+/**
+ * The first timestamp a transcript records, or undefined.
+ * @param {string} file
+ */
 function firstTimestamp(file) {
   if (!existsSync(file)) return undefined;
   return readFileSync(file, 'utf8').match(/"timestamp":"([^"]+)"/)?.[1];
@@ -107,8 +178,14 @@ function firstTimestamp(file) {
  * A stored run's ledger line, for a dry run or a campaign run: its date from its first transcript (else `fallback`,
  * a campaign's start: Codex transcripts record no timestamp), its kind cell
  * (`label` and `where` open it, the caller may close it), its model, its cost with its review loop's, its secret scan.
+ * @param {string} dir
+ * @param {string} label
+ * @param {string} where
+ * @param {string} scanned
+ * @param {string} [fallback]
  */
 function runRow(dir, label, where, scanned, fallback) {
+  /** @type {RunRecord} */
   const run = JSON.parse(readFileSync(join(root, dir, 'run.json'), 'utf8'));
   const usd = run.steps.reduce((sum, step) => sum + (step.usage?.costUsd ?? 0), 0);
   const eur = run.steps.reduce((sum, step) => sum + (step.usage?.costEur ?? 0), 0);
@@ -124,12 +201,12 @@ function runRow(dir, label, where, scanned, fallback) {
     loop,
     cells: [
       timestamp === undefined ? date : timestamp.slice(0, 10),
-      options.element,
+      element,
       `${label} (\`${where}\`, ${count(run.steps.length, 'step')}, ${count(interventions, 'intervention')}; ` +
         run.outcome,
-      options.consent,
+      consent,
       modelCell(run.model, run.effort, run.agent),
-      options.ceiling,
+      ceiling,
       // A review loop's cell is worded for Claude Code, the only agent whose runs have one so far; a Codex run with a
       // loop (a later campaign's) gets the Codex wording with its first such line (review of task-161, round 2).
       loop === undefined
@@ -141,6 +218,7 @@ function runRow(dir, label, where, scanned, fallback) {
   };
 }
 
+/** @type {Row[]} */
 const rows = [];
 if (kind === 'configuring') {
   for (const id of directories(join(root, 'scenarios'))) {
@@ -149,7 +227,9 @@ if (kind === 'configuring') {
     for (const file of readdirSync(configured).filter((name) => name.endsWith('.json'))) {
       const arm = file.replace(/\.json$/, '');
       const harness = arm.replace(/-configured$/, '');
-      for (const record of JSON.parse(readFileSync(join(configured, file), 'utf8'))) {
+      /** @type {import('../src/core/configured.js').ConfiguredRecord[]} */
+      const records = JSON.parse(readFileSync(join(configured, file), 'utf8'));
+      for (const record of records) {
         const sources = [
           `results/configuring/${id}@${version}/${harness}`,
           `scenarios/${id}/${version}/arms/${arm}`,
@@ -158,12 +238,12 @@ if (kind === 'configuring') {
           date: record.date,
           cells: [
             record.date.slice(0, 10),
-            options.element,
+            element,
             `configuring session of ${id}@${version}, ${arm} arm (${record.outcome}: ` +
               `${count(record.files?.length ?? 0, 'file')}, ${count(record.usage?.turns ?? 0, 'turn')})`,
-            options.consent,
+            consent,
             modelCell(record.model, 'medium', record.agent),
-            options.ceiling,
+            ceiling,
             costCell(record.usage?.costUsd ?? 0, record.cost_eur),
             `\`scenarios/${id}/${version}/configured/${file}\`; transcript under \`${sources[0]}/\`; ` +
               secretScan(sources),
@@ -173,7 +253,7 @@ if (kind === 'configuring') {
     }
   }
 } else if (kind === 'campaign') {
-  const execution = options.execution;
+  const execution = String(options.execution);
   const base = join(root, 'results', execution, 'runs');
   if (!/^[^/]+\/\d+$/.test(execution) || !existsSync(base)) {
     console.error(`ledger-lines.mjs: no stored execution results/${execution}/runs (expected <id>/<n>)`);
