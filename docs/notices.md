@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance -->
+### N-160 · 2027-01-01 · trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T17:07:44Z
+- **Line:** trunk
+- **Element:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
+- **Reason:** work-item.approve@task:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance waits for the approver
+- **Ready:** yes
+- **Head:** 737bf692
+- **Evidence:** run task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance/review/7 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-160 --reason 'Approved work-item.approve@task:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance at 737bf692: run task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance/review/7 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
