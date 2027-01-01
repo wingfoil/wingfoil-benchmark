@@ -8,20 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
 <!-- key:halt-trunk-rejected-task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance -->
 ### N-158 · 2027-01-01 · trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
 
-- **Status:** open
+- **Status:** closed 2027-01-01T15:25:42Z — resumed by the approver
 - **Kind:** halt
 - **Opened:** 2027-01-01T09:50:37Z
 - **Line:** trunk
 - **Element:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
 - **Reason:** trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance rejected 2 times in review: rule it first (npx wingfoil memory history task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance)
 - **Unblock:** `cd <runner home> && node scripts/runner/run.mjs --line trunk --resume`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance -->
 ### N-157 · 2026-12-31 · trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
