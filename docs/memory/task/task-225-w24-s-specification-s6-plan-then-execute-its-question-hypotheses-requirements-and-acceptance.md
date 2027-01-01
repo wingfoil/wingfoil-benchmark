@@ -189,7 +189,8 @@ is given here and is copied as it stands. Nothing else in the branch changes.
 3. **REQ-FMT-16 in Amendment 1.87:** "the extensions that make a file code wherever it lies" becomes "the extensions
    that the term 'a code change' reads, §4.9".
 4. **Experiment design §4.9, "The requirements text":** "Every denominator below is this file's, never the prompt's"
-   becomes "The copy share's denominator is this file's, never the prompt's", since M-B1 and survival divide by a census.
+   becomes "The copy share's denominator is this file's, never the prompt's", since M-B1 and survival divide by a
+   census.
 5. **Lines.** The REQ-FMT-16 line over 120 characters is wrapped, and the paragraphs of §4.9 rule 5, entry 31 and
    REQ-SCO-06 that a rewrap left with short lines are filled. Amendment 1.87's note gains one sentence on round 4.
 6. **The next review** checks that points 1 to 5 are in the text, and that the docs tests and the CI are green. It
