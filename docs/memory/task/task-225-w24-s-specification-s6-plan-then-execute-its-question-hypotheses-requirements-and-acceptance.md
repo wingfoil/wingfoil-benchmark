@@ -210,3 +210,17 @@ the approver's session, on the branch, at bff31b7d: REQ-FMT-16 has the quotation
    green. It rejects only for a red test or a red CI, or when that diff changes the meaning of the specification. A
    matter of form (a line's length, a break, a quotation mark) never opens another round. Any other finding is listed in
    these notes for the approver to read at the gate.
+
+**Review round 7 (2027-01-01, independent reviewer, read-only), against N-159 point 2.** Accepted.
+
+- **bff31b7d's diff.** `git show bff31b7d --word-diff=porcelain` shows one word-level change in 32 insertions and 33
+  deletions over `09_experiment-design.md` and `requirements.md`: the quotation marks around "a code change" in
+  REQ-FMT-16. Every other line is a reflow. The meaning of the specification is unchanged.
+- **Docs tests.** `npm run test -- test/unit/docs --maxWorkers=2 --coverage.enabled=false`: 11 files, 101 passed. The
+  sandbox refused the `nice -n 19 ionice -c3` wrapper, so they ran without it.
+- **CI.** The runner's live check `full-suites` passed. `gh run list` for the branch returns no run: the branch is not
+  pushed, and this step does not push.
+- **wingfoil commands, declared vs observed.** `wingfoil workflow next plan-006-release-v0.4`, declared to list the
+  ready steps: it listed this review step, role reviewer, action `memory.submit`, evidence missing `state`, as declared.
+- **For the approver at the gate (opens no round).** Both documents still hold lines over 120 characters (77 and 186,
+  mostly table rows that predate this task). That is form, not meaning (N-159 point 2).
