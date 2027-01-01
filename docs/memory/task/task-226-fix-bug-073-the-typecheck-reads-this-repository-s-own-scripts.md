@@ -133,6 +133,7 @@ What was done instead: the script's own tests before and after (`budget-reading`
   `loops`), `configuring-reading`, `dry-run-reading`, `hypotheses-reading`, `ledger-lines` (`configuring`, `dry-runs`,
   `campaign`), `rescore` (again after e8bbc97a), `review-loop-figures`, `step-a-reading` and `token-breakdown` (the last
   two also with `--markdown`).
+
 **After the park (2027-01-01).** The review's three should-fix classes, solved for the whole class:
 
 - **A shape of `src/` written again:** `configuring-reading` and `ledger-lines` import `ConfiguredRecord`;
@@ -154,3 +155,24 @@ What was done instead: the script's own tests before and after (`budget-reading`
 
 - **Not run, diff read:** `release-watch` and `check-external-links` call the network, `wingfoil-sync` reads another
   repository. Their changes are types, the load of `dist/` and a named constant.
+
+**Re-review of the fix's diff only (2027-01-01, a fresh reviewer session, read-only on the code).** Of deb46765, against
+the park's three should-fix classes and its nits: accepted, no finding of any severity.
+
+- Class 1 (a shape of `src/` written again): the five cases import `ConfiguredRecord`, `StepUsage`, `CampaignFile`,
+  `ScoreFile` and `RunReviewMetrics`. Other cases searched in `scripts/*.mjs`: none. `dry-run-reading`'s `RunRecord`
+  reads the raw `run.json`, which no type of `src/` describes (`StoredRun` is a camelCase view of it), so it is not a case.
+- Class 2 (a cast not on `JSON.parse`): the argv loops of `budget-reading`, `dry-run-reading` and `ledger-lines` share
+  one throwing form. `wingfoil-sync` destructures its match. No `@type {string}` cast is left in `scripts/*.mjs`.
+- Class 3 (a default for a missing figure): `step-a-reading` counts only a known verb. The `?? 0` left in
+  `dry-run-reading`, `saturation` and `wingfoil-sync` start a tally of keys not yet seen, so they stand in for no figure,
+  and they come from main.
+- The removed usage defaults of `configuring-reading` do not change its output. `usage` is required by
+  `configuredRecordSchema`, the runner writes `NO_USAGE` at zero for a session that ended early, and each of the 12
+  committed record files holds one record with its `usage`. The new `hypotheses-reading` guards fire on no committed
+  completed run: the three scores with a `not_reached` final belong to runs that are `failed` or `cap reached` (dry runs
+  2, 13 and 18), and no score has `m_f1: null`.
+- Checks at deb46765, with `dist/` absent: `npm run -s typecheck` and `npm run -s lint` clean; the seven unit test files
+  of the touched scripts (31 tests) green with 2 workers. The process exit code was 1 only because a targeted run misses
+  the global coverage threshold. The full suites are green (the runner's check). `nice`/`ionice` were refused by the
+  sandbox, so the checks ran at normal priority. No `wingfoil` command was run in this review.
