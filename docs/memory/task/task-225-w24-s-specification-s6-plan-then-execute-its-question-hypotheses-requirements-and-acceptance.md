@@ -2,7 +2,7 @@
 id: task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
 type: task
 title: "W24's specification: S6 plan then execute, its question, hypotheses, requirements and acceptance"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W24
 features: [F6.6]
@@ -159,5 +159,17 @@ arm's own directories exempt, `plan.code_paths` always counted), a path (exact f
 Rule 1 cites the term. A line under the metrics names each hypothesis's stored figure; REQ-SCO-23 stores and
 REQ-RES-14 shows them. The nits are done, Amendment 1.87 has a review-rounds note, entry 31 lists §4.9 before its
 Terms, and the lines this task added are within 120. The docs tests pass (11 files, 101).
+
+**Build, review round 3 (2027-01-01).** Class: a Terms definition whose qualifier can attach to two nouns. Structural
+fix: each Terms entry is a predicate over one noun. "An own directory of the arm" is a directory that does not exist in
+the seed and directly holds a file the setup adds, with everything under it; the repository root and an ancestor are
+never one, so a new `CLAUDE.md` at the root exempts nothing. The code-change entry is a file under `plan.code_paths`, or
+with a code extension in no own directory, so a seed directory and a new directory that is not an own directory both
+count; REQ-SCO-06 carries the same wording. "The template lines" and "a template line of a step" are two entries. Every
+statement §4.9 says is shown has a clause in REQ-RES-14 (numbered 1 to 8): the plan's-text limit on the method page, the
+copy share and the `plan-only` outcome per run, the empty-step proxy's under-count, each run's rate beside the ceiling's
+pooled figure. REQ-SCO-23 says "after step 2 and after step 4" as Terms does. The lines over 120 are wrapped
+(traceability 1.27, requirements 1.87). Docs tests 11 files, 101 green; 30 files, 256 with the site method statements
+and the scripts.
 
 Nothing else is added to the task.
