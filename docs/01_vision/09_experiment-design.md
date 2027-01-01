@@ -741,7 +741,8 @@ is a new version of this section and of the scenario, never an edit made after a
   template lines.
 - **An own directory of the arm** is a directory that does not exist in the seed and that directly holds a file the
   arm's stored `setup/diff.patch` adds, with everything under it. A directory of the seed, the repository root
-  included, is never one, and neither is an ancestor of a directory that holds such a file. Nothing in an own
+  included, is never one, and neither is an ancestor that directly holds no such file (an ancestor that directly holds
+  one is one, by the first sentence). Nothing in an own
   directory is a code change, whatever its extension, except under `plan.code_paths` (a path there always counts, in
   every arm). No harness is named (T3).
 - **The plan's text** is what step 1 left for the next session to read, in the two channels REQ-RUN-05 stores: the
