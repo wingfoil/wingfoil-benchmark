@@ -1935,25 +1935,31 @@ and patch are stored per step (REQ-RUN-05, REQ-SCO-08's M-K1). No row of the run
 format lacks is below: three rows are new and one is amended. Each names its feature file and what its scenario
 shows, and the tasks filed after this one write them (plan-006's W24 row), never this one.
 
+**Review rounds.** Round 1 moved every operand into one Terms list in experiment design §4.9. Round 2 (class: an operand
+that a Terms entry reads and no rule defines) added the requirements text (`oracle/requirements.md`), the arm's own
+directories, the commit messages in the plan's text, and the stored figure of each hypothesis; the rows below cite
+those terms and restate none.
+
 - **New: REQ-FMT-16** (added in 1.87, F6.6, experiment design §4.9). A scenario's oracle may declare `plan`:
   `planning_step` (the number of the planning session's step), `executing_steps[]` (the steps after it, three for S6),
   `code_paths[]` (globs of the seed's source and test directories, which a planning session must not change) and
   `code_extensions[]` (the extensions that make a file code wherever it lies). It declares `injected[]`, entries
   `{id, part}` for the values only the planning prompt gives; their text lives in the hold-out file `oracle/injected.yaml`
-  (covered by the `oracle` digest, as REQ-FMT-15's items file is), never in the card. The terms are those of experiment
-  design §4.9 (Terms), defined there once. The validator (REQ-FMT-08) refuses a version where `planning_step` is not
-  the first step, where the executing prompts differ from one another, where an executing prompt holds a path (a
-  directory separator or a file extension), where the seed or an executing prompt holds an injected value's text, and
-  where a part (1 to the number of executing steps) has fewer than two `injected` entries; whether a given test reads a
-  value is not checked by the validator but named by the author and read by a second reader (T18). The seed is not
-  checked for file names. Acceptance:
-  `scenarios.feature` (the validator's refusals, each against a fixture with no real domain), by S6's runner task.
+  (covered by the `oracle` digest, as REQ-FMT-15's items file is), never in the card. The requirements text is the
+  hold-out file `oracle/requirements.md`, under the same digest. The terms are those of experiment design §4.9 (Terms),
+  defined there once. The validator (REQ-FMT-08) refuses a version where `planning_step` is not the first step, where
+  the planning prompt does not hold the requirements text whole, where the executing prompts differ from one another,
+  where an executing prompt holds a path (Terms), where the seed or an executing prompt holds an injected value's text,
+  and where a part (1 to the number of executing steps) has fewer than two `injected` entries; whether a given test
+  reads a value is not checked by the validator but named by the author and read by a second reader (T18). The seed
+  is not checked for file names. Acceptance: `scenarios.feature` (the validator's refusals, each against a fixture
+  with no real domain), by S6's runner task.
 - **Amended: REQ-SCO-06** adds two kinds of check, scored at the planning step only. `plan-only` passes when that
-  step's stored patch (REQ-RUN-05) holds no code change (§4.9 Terms: a file added, changed, deleted or renamed under
-  `plan.code_paths`, or added elsewhere with a `plan.code_extensions` extension, outside the arm's own records); it
-  fails otherwise and records the count of files, never their names (REQ-SCO-09). `plan-size` passes when the plan's
-  text (§4.9 Terms: every line the step added outside `plan.code_paths`, less the setup's template lines; the check
-  names no file) is no longer than the card's limit (a count of characters); it exists only in a
+  step's stored patch (REQ-RUN-05) holds no code change (§4.9 Terms: under `plan.code_paths`, or with a
+  `plan.code_extensions` extension outside the arm's own directories); it fails otherwise and records the count of
+  files, never their names (REQ-SCO-09). `plan-size` passes when the plan's text (§4.9 Terms: the lines the step added
+  outside `plan.code_paths` and its commit messages, less the setup's template lines; the check names no file) is no
+  longer than the card's limit (a count of characters); it exists only in a
   version after the ceiling is reached (experiment design §4.9, rule 5). Both read text only and run in the scorer's
   process like the other kinds. Acceptance: `scoring.feature`, by S6's runner task, against the scripted fake agent (one
   that writes only a plan, one that also writes a source file, one that writes a plan above the limit).
@@ -1961,19 +1967,21 @@ shows, and the tasks filed after this one write them (plan-006's W24 row), never
   step, the hidden tests passed over the census of the suites due at that step (as M-Q1, REQ-SCO-02), stored as counts
   per execution and final. M-B2 is the planning step's M-K1, and M-B3 each executing step's and their sum, all from
   `run.json`'s steps and never estimated. The cost per passed hidden test is the run's M-K1 over the final passed count,
-  and there is no figure when that count is 0. `score.json` records the copy share (§4.9 Terms: the requirement lines found in the
-  plan's text, as a count over a count) and the executing steps whose patch is empty, as step numbers (a proxy that
-  under-counts where an arm writes a record at every step, said on the page). The survival figure of S6-c is part 1's
-  suite after the first and the last execution, from the same stored counts. A
-  group's `aggregate.json` stores M-B1 for all its runs and again for the runs that pass `plan-only`, each with the run
-  paths and `n` (REQ-FMT-07). Scoring never calls a model. Acceptance: `scoring.feature`, by S6's runner task, against
-  the scripted fake agent (a plan that carries the part, one that leaves a value out, an executor that changes nothing).
+  and there is no figure when that count is 0. `score.json` records the copy share (§4.9 Terms: the requirement lines
+  found in the plan's text, as a count over a count) and the executing steps whose patch is empty, as step numbers (a
+  proxy that under-counts where an arm writes a record at every step, said on the page). It also records, for S6-c,
+  part 1's passed count and census after the first and after the last execution (§4.9 Terms, survival) and the fall
+  between them. A group's `aggregate.json` stores, per run and with `n` and the run paths (REQ-FMT-07): M-B1 per
+  execution and final, for all its runs and again for the runs that pass `plan-only` (S6-a, S6-b); the survival counts
+  and fall (S6-c); M-B2, M-B3 and the cost per passed hidden test (S6-d). Scoring never calls a model. Acceptance:
+  `scoring.feature`, by S6's runner task, against the scripted fake agent (a plan that carries the part, one that
+  leaves a value out, an executor that changes nothing).
 - **New: REQ-RES-14** (added in 1.87, F6.6). **S6's page.** For a version held out in full, the page shows per arm M-B1
   per execution and final, M-B2 and M-B3 apart with their sum, the cost per passed hidden test, the count of runs that
-  fail `plan-only` with the group's M-B1 with and without them, and the count of empty executing steps, each with `n`.
-  It shows counts, ids and kinds only (REQ-RES-06), has no `baseline-log` column, and shows the hypotheses S6-a to S6-d
-  as written, whatever the result. The method page names the ceiling's figure. Acceptance: `results.feature`, by S6's
-  runner task.
+  fail `plan-only` with the group's M-B1 with and without them, the count of empty executing steps, and part 1's
+  survival counts and fall (S6-c), each with `n`. It shows counts, ids and kinds only (REQ-RES-06), has no
+  `baseline-log` column, and shows the hypotheses S6-a to S6-d as written, whatever the result. The method page names
+  the ceiling's figure. Acceptance: `results.feature`, by S6's runner task.
 - **Not applying to S6:** the every-step suite binding of `src/scenario/load.ts` (REQ-SCO-17, REQ-SCO-19) applies to a
   scenario that declares defects, non-defects or a shipped suite; S6 declares none, so its suites keep their own
   `after_steps` (rule 2). The runner task must not extend the binding to S6.

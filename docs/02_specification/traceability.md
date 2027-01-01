@@ -384,5 +384,7 @@ M-B3 as context). **§2** gains F6.6 (S6), with REQ-FMT-16, REQ-SCO-06 as amende
 acceptance scenarios are written by S6's runner task and `scenarios/S6.md` by S6's content task, two of the three tasks
 filed after this one (plan-006's W24 row), the third being the spike. **§3** gains T21 (the ceiling and a planner's
 build), and T5 and T13 name S6. After review round 1, Q-B1 and F6.6 also trace REQ-FMT-08 (the validator's refusals),
-REQ-SCO-02 (the census) and REQ-SCO-08 (M-K1); the new rules cite experiment design §4.9's Terms. Source:
+REQ-SCO-02 (the census) and REQ-SCO-08 (M-K1); the new rules cite experiment design §4.9's Terms. After round 2 the same rows trace the requirements text
+(`oracle/requirements.md`), the arm's own directories, the commit messages of the plan's text and each hypothesis's
+stored figure; no row is added. Source:
 [task-225](../memory/task/task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance.md).
