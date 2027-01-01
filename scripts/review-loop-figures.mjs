@@ -14,7 +14,7 @@ import { join } from 'node:path';
 /**
  * @typedef {{
  *   dryRun: string, key: string, outcome: string, rounds: number, mV1: number | null,
- *   mV2: { fix_induced: number, findings: number } | null,
+ *   mV2: import('../src/results/review.js').RunReviewMetrics['fixInduced'] & {} | null,
  *   reviewerEur: number | null, fixerEur: number | null, totalEur: number | null,
  * }} Row
  */

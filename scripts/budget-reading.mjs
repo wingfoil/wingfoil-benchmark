@@ -18,25 +18,22 @@ import { dirname, join, resolve } from 'node:path';
 import { parse } from 'yaml';
 
 /**
- * @typedef {{ inputTokens: number, outputTokens: number, cacheCreationInputTokens: number, cacheReadInputTokens: number,
- *   costEur: number, durationMs: number }} Usage
+ * @typedef {import('../src/results/runs.js').StepUsage} Usage
  * @typedef {{ steps: { n: number, usage: Usage }[] }} Run
  * @typedef {{ outcome: string, cost_eur: number }} Loop
  * @typedef {{ n: number, scenario: string, arm: string, run: Run, loop: Loop | undefined }} DryRun
- * @typedef {{
- *   budget: { warn_eur: number, ceiling_eur: number },
- *   caps: { run_cost_eur: number, step_time_s: number, step_tokens: number },
- *   review_loop: { caps: { session_cost_eur: number } },
- *   fail_fast: { same_error: number },
- *   currency: { usd_to_eur: number },
- * }} Spec
+ * @typedef {Required<Pick<import('../src/core/campaign.js').CampaignFile,
+ *   'budget' | 'caps' | 'review_loop' | 'fail_fast' | 'currency'>>} Spec
  */
 
 const [kind, root, ...rest] = process.argv.slice(2);
 /** @type {Record<string, string | undefined>} */
 const options = {};
-for (let index = 0; index < rest.length; index += 2)
-  options[/** @type {string} */ (rest[index]).replace(/^--/, '')] = rest[index + 1];
+for (let index = 0; index < rest.length; index += 2) {
+  const flag = rest[index];
+  if (flag === undefined) throw new Error(`budget-reading: no option at position ${index}`);
+  options[flag.replace(/^--/, '')] = rest[index + 1];
+}
 /** @type {(string | undefined)[]} */
 const kinds = ['budget', 'loops'];
 if (!kinds.includes(kind) || root === undefined) {

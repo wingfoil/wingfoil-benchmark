@@ -27,13 +27,8 @@ import { join } from 'node:path';
  *   f1: Consistent | undefined,
  * }} DryRun One scored dry run's figures.
  * @typedef {{ scenario: string, arm: string, model: string, runs: DryRun[] }} KeyEntry
- * @typedef {{
- *   checks?: { steps?: { passed?: boolean }[] }[],
- *   cost: { run: { cost_eur: number, turns: number } },
- *   final: { m_q1: Passed },
- *   holdout?: { scored?: boolean, final: { m_q1: Passed } },
- *   m_f1?: Consistent | null,
- * }} Score The parts of a dry run's score.json this script reads.
+ * @typedef {Pick<import('../src/scoring/score.js').ScoreFile, 'checks' | 'cost' | 'final' | 'holdout' | 'm_f1'>} Score
+ *   The parts of a dry run's score.json this script reads.
  * @typedef {{
  *   n: number,
  *   eur: number,
@@ -94,7 +89,18 @@ for (const n of directories(base)
         const run = /** @type {{ outcome?: string }} */ (read(join(dir, 'run.json')));
         if (run.outcome !== 'completed') continue;
         const score = /** @type {Score} */ (read(join(dir, 'score.json')));
-        const checkSteps = (score.checks ?? []).flatMap((check) => check.steps ?? []);
+        const checkSteps = (score.checks ?? []).flatMap((check) => check.steps);
+        const final = score.final;
+        if ('not_reached' in final)
+          throw new Error(`hypotheses-reading: ${dir}/score.json has no final snapshot in a completed run`);
+        if (final.m_q1 === undefined)
+          throw new Error(`hypotheses-reading: ${dir}/score.json has no final M-Q1 in a completed run`);
+        const holdoutFinal = score.holdout?.scored ? score.holdout.final : undefined;
+        if (holdoutFinal !== undefined && 'not_reached' in holdoutFinal)
+          throw new Error(`hypotheses-reading: ${dir}/score.json has no hold-out final in a completed run`);
+        const decisions = score.m_f1;
+        if (decisions !== undefined && 'not_reached' in decisions)
+          throw new Error(`hypotheses-reading: ${dir}/score.json has no M-F1 in a completed run`);
         const key = `${scenario} ${arm} ${model}`;
         let entry = keys.get(key);
         if (entry === undefined) {
@@ -105,10 +111,13 @@ for (const n of directories(base)
           n,
           eur: score.cost.run.cost_eur,
           turns: score.cost.run.turns,
-          q1: score.final.m_q1,
-          holdout: score.holdout?.scored ? score.holdout.final.m_q1 : undefined,
-          checks: { passed: checkSteps.filter((step) => step.passed).length, total: checkSteps.length },
-          f1: score.m_f1 === undefined || score.m_f1 === null ? undefined : score.m_f1,
+          q1: final.m_q1,
+          holdout: holdoutFinal?.m_q1,
+          checks: {
+            passed: checkSteps.filter((step) => 'passed' in step && step.passed).length,
+            total: checkSteps.length,
+          },
+          f1: decisions,
         });
       }
     }

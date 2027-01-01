@@ -52,8 +52,11 @@ import { join } from 'node:path';
 const [kind, rootArg, ...rest] = process.argv.slice(2);
 /** @type {Record<string, string | undefined>} */
 const options = {};
-for (let index = 0; index < rest.length; index += 2)
-  options[String(rest[index]).replace(/^--/, '')] = rest[index + 1];
+for (let index = 0; index < rest.length; index += 2) {
+  const flag = rest[index];
+  if (flag === undefined) throw new Error(`ledger-lines: no option at position ${index}`);
+  options[flag.replace(/^--/, '')] = rest[index + 1];
+}
 if (
   !['configuring', 'dry-runs', 'campaign'].includes(String(kind)) ||
   rootArg === undefined ||
@@ -224,10 +227,7 @@ if (kind === 'configuring') {
     for (const file of readdirSync(configured).filter((name) => name.endsWith('.json'))) {
       const arm = file.replace(/\.json$/, '');
       const harness = arm.replace(/-configured$/, '');
-      /**
-       * @type {{ date: string, outcome: string, files?: unknown[], usage?: { turns?: number, costUsd?: number },
-       *   model: string, agent: Agent, cost_eur: number }[]}
-       */
+      /** @type {import('../src/core/configured.js').ConfiguredRecord[]} */
       const records = JSON.parse(readFileSync(join(configured, file), 'utf8'));
       for (const record of records) {
         const sources = [

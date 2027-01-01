@@ -60,8 +60,11 @@ import { parse } from 'yaml';
 const [root, ...rest] = process.argv.slice(2);
 /** @type {Record<string, string | undefined>} */
 const options = {};
-for (let index = 0; index < rest.length; index += 2)
-  options[String(rest[index]).replace(/^--/, '')] = rest[index + 1];
+for (let index = 0; index < rest.length; index += 2) {
+  const flag = rest[index];
+  if (flag === undefined) throw new Error(`dry-run-reading: no option at position ${index}`);
+  options[flag.replace(/^--/, '')] = rest[index + 1];
+}
 if (root === undefined || !options.profile || !options.ceiling) {
   console.error(
     'usage: dry-run-reading.mjs <root> --profile <yaml> --ceiling <eur> [--version <v>] [--after <n>]',

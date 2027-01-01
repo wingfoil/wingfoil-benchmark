@@ -130,17 +130,19 @@ try {
 } catch {
   // git grep exits 1 when nothing matches: no element cites a note.
 }
-/** @type {Map<string | undefined, string[]>} */
+/** @type {Map<string, string[]>} */
 const cited = new Map();
 for (const line of grep.split('\n')) {
   const match = new RegExp(`^[^:]+:docs/04_memory/(?:.*/)?([a-z]+-\\d+)[^/]*:${SERVICE}/(F-\\d{3,})@`).exec(
     line,
   );
   if (match === null || /\/retro-v/.test(line)) continue;
-  const list = cited.get(match[2]) ?? [];
-  const id = /** @type {string} */ (match[1]);
+  const [, id, finding] = match;
+  if (id === undefined || finding === undefined)
+    throw new Error(`wingfoil-sync: the git grep line "${line}" names no element or no finding`);
+  const list = cited.get(finding) ?? [];
   if (!list.includes(id)) list.push(id);
-  cited.set(match[2], list);
+  cited.set(finding, list);
 }
 
 /**

@@ -165,7 +165,8 @@ export function runCycle(dir) {
     stepSessions(events(file)).forEach((session, index) => {
       if (session.asks) cycle.asked += 1;
       for (const verb of session.verbs) {
-        if (verb in counts) counts[verb] = (counts[verb] ?? 0) + 1;
+        const seen = counts[verb];
+        if (seen !== undefined) counts[verb] = seen + 1;
         // A resumed session (index > 0) follows the step's reply number index - 1; the first one had none in this
         // step. An approval counts as given only by "Approved. Proceed." (the arm's manual).
         if (verb === 'memory approve') {
