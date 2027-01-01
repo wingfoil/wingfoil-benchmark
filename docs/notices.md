@@ -8,6 +8,20 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-227-the-ci-skips-its-docker-job-when-a-branch-changes-documents-only -->
+### N-162 · 2027-01-01 · trunk:task-227-the-ci-skips-its-docker-job-when-a-branch-changes-documents-only
+
+- **Status:** open
+- **Kind:** gate
+- **Opened:** 2027-01-01T23:51:30Z
+- **Line:** trunk
+- **Element:** trunk:task-227-the-ci-skips-its-docker-job-when-a-branch-changes-documents-only
+- **Reason:** work-item.approve@task:task-227-the-ci-skips-its-docker-job-when-a-branch-changes-documents-only waits for the approver
+- **Ready:** yes
+- **Head:** 09372645
+- **Evidence:** run task-227-the-ci-skips-its-docker-job-when-a-branch-changes-documents-only/review/1 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-162 --reason 'Approved work-item.approve@task:task-227-the-ci-skips-its-docker-job-when-a-branch-changes-documents-only at 09372645: run task-227-the-ci-skips-its-docker-job-when-a-branch-changes-documents-only/review/1 completed'`
+
 ## Closed
 
 <!-- runner:closed -->
