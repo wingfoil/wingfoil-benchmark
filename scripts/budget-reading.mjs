@@ -17,11 +17,29 @@ import { dirname, join, resolve } from 'node:path';
 
 import { parse } from 'yaml';
 
+/**
+ * @typedef {{ inputTokens: number, outputTokens: number, cacheCreationInputTokens: number, cacheReadInputTokens: number,
+ *   costEur: number, durationMs: number }} Usage
+ * @typedef {{ steps: { n: number, usage: Usage }[] }} Run
+ * @typedef {{ outcome: string, cost_eur: number }} Loop
+ * @typedef {{ n: number, scenario: string, arm: string, run: Run, loop: Loop | undefined }} DryRun
+ * @typedef {{
+ *   budget: { warn_eur: number, ceiling_eur: number },
+ *   caps: { run_cost_eur: number, step_time_s: number, step_tokens: number },
+ *   review_loop: { caps: { session_cost_eur: number } },
+ *   fail_fast: { same_error: number },
+ *   currency: { usd_to_eur: number },
+ * }} Spec
+ */
+
 const [kind, root, ...rest] = process.argv.slice(2);
+/** @type {Record<string, string | undefined>} */
 const options = {};
 for (let index = 0; index < rest.length; index += 2)
-  options[rest[index].replace(/^--/, '')] = rest[index + 1];
-if (!['budget', 'loops'].includes(kind) || root === undefined) {
+  options[/** @type {string} */ (rest[index]).replace(/^--/, '')] = rest[index + 1];
+/** @type {(string | undefined)[]} */
+const kinds = ['budget', 'loops'];
+if (!kinds.includes(kind) || root === undefined) {
   console.error(
     'usage: budget-reading.mjs budget|loops <root> [--campaign <file> --estimate <file>] [--after <n>] [--skip <n>]',
   );
@@ -32,6 +50,7 @@ const skip = options.skip === undefined ? undefined : Number(options.skip);
 const slept = options.slept === undefined ? undefined : Number(options.slept);
 
 /** Every stored run of the dry runs read: its number, its record and its loop, if it ran one. */
+/** @type {DryRun[]} */
 const records = [];
 const base = join(root, 'results', 'dry-runs');
 for (const n of readdirSync(base)
@@ -61,8 +80,14 @@ if (records.length === 0) {
   process.exit(2);
 }
 
+/**
+ * @param {DryRun} record
+ * @returns {record is DryRun & { loop: Loop }}
+ */
+const hasLoop = (record) => record.loop !== undefined;
+
 if (kind === 'loops') {
-  const loops = records.filter((record) => record.loop !== undefined);
+  const loops = records.filter(hasLoop);
   const others = loops.filter((record) => record.loop.outcome !== 'clean');
   const clean = loops.length - others.length;
   const named = others.map((r) => `\`${r.n}\` ${r.loop.outcome} (${r.scenario} ${r.arm})`).join(', ');
@@ -74,8 +99,17 @@ if (!options.campaign || !options.estimate) {
   console.error('budget needs --campaign and --estimate');
   process.exit(2);
 }
-/** REQ-FMT-01, as `mergePreset` in src/campaign/load.ts: maps merge at every level, any other value is replaced. */
+/**
+ * REQ-FMT-01, as `mergePreset` in src/campaign/load.ts: maps merge at every level, any other value is replaced.
+ * @param {unknown} value
+ * @returns {value is Record<string, unknown>}
+ */
 const isMap = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+/**
+ * @param {unknown} preset
+ * @param {unknown} file
+ * @returns {unknown}
+ */
 const merge = (preset, file) => {
   if (!isMap(preset) || !isMap(file)) return file;
   const merged = { ...preset };
@@ -86,7 +120,7 @@ const merge = (preset, file) => {
 const campaignFile = resolve(root, options.campaign);
 const own = parse(readFileSync(campaignFile, 'utf8'));
 const preset = own.extends ? parse(readFileSync(join(dirname(campaignFile), own.extends), 'utf8')) : {};
-const spec = merge(preset, own);
+const spec = /** @type {Spec} */ (merge(preset, own));
 const high = /high ([\d.]+) EUR at/.exec(readFileSync(resolve(root, options.estimate), 'utf8'))?.[1];
 if (high === undefined) {
   console.error('the estimate names no high in EUR');
@@ -96,9 +130,17 @@ if (high === undefined) {
 const steps = records.flatMap((record) =>
   record.run.steps.map((step) => ({ ...record, step: step.n, usage: step.usage })),
 );
+/**
+ * @template T
+ * @param {T[]} items
+ * @param {(item: T) => number} pick
+ * @returns {T}
+ */
 const largest = (items, pick) => items.reduce((top, item) => (pick(item) > pick(top) ? item : top));
+/** @param {{ usage: Usage }} step */
 const tokens = ({ usage }) =>
   usage.inputTokens + usage.outputTokens + usage.cacheCreationInputTokens + usage.cacheReadInputTokens;
+/** @param {DryRun} record */
 const runCost = (record) => record.run.steps.reduce((sum, step) => sum + step.usage.costEur, 0);
 const longest = largest(
   steps.filter((step) => step.n !== slept),
@@ -107,14 +149,17 @@ const longest = largest(
 const sleptNote = slept === undefined ? '' : `; \`${slept}\` left out, the machine slept through it`;
 const heaviest = largest(steps, tokens);
 const dearest = largest(records, runCost);
-const dearestLoop = largest(
-  records.filter((record) => record.loop !== undefined),
-  (record) => record.loop.cost_eur,
-);
+const dearestLoop = largest(records.filter(hasLoop), (record) => record.loop.cost_eur);
+/** @param {number} value */
 const times = (value) => (value / Number(high)).toFixed(2);
 
 console.log('| Field | Value | Set against |');
 console.log('|---|---|---|');
+/**
+ * @param {string} field
+ * @param {string | number} value
+ * @param {string} why
+ */
 const row = (field, value, why) => console.log(`| \`${field}\` | ${value} | ${why} |`);
 row(
   'budget.warn_eur',

@@ -93,6 +93,7 @@ if (retro === undefined) {
   process.exit(1);
 }
 const retroVersion = /retro-(v[\d.]+)\.md$/.exec(retro.path)?.[1] ?? '';
+/** @type {Map<string | undefined, { sha: string | undefined, decision: string, elements: string[], target: string }>} */
 const decisions = new Map();
 for (const [cite = '', decision = '', element = '', target = ''] of table(
   show(retro.path),
@@ -129,6 +130,7 @@ try {
 } catch {
   // git grep exits 1 when nothing matches: no element cites a note.
 }
+/** @type {Map<string | undefined, string[]>} */
 const cited = new Map();
 for (const line of grep.split('\n')) {
   const match = new RegExp(`^[^:]+:docs/04_memory/(?:.*/)?([a-z]+-\\d+)[^/]*:${SERVICE}/(F-\\d{3,})@`).exec(
@@ -136,7 +138,8 @@ for (const line of grep.split('\n')) {
   );
   if (match === null || /\/retro-v/.test(line)) continue;
   const list = cited.get(match[2]) ?? [];
-  if (!list.includes(match[1])) list.push(match[1]);
+  const id = /** @type {string} */ (match[1]);
+  if (!list.includes(id)) list.push(id);
   cited.set(match[2], list);
 }
 

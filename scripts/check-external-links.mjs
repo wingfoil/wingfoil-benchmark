@@ -13,12 +13,19 @@ const files = process.argv.slice(2);
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = files.length > 0 ? files : [join(root, 'llms.txt'), join(root, 'docs/evaluate.md')];
 
-/** Every http(s) address in `text`: in a link, an autolink, a code fence or bare, without the punctuation after it. */
+/**
+ * Every http(s) address in `text`: in a link, an autolink, a code fence or bare, without the punctuation after it.
+ * @param {string} text
+ */
 function linksOf(text) {
   return [...text.matchAll(/https?:\/\/[^\s<>()[\]"'`]+/g)].map((match) => match[0].replace(/[.,;:]+$/, ''));
 }
 
-/** Why `url` does not answer, or undefined when it does. */
+/**
+ * Why `url` does not answer, or undefined when it does.
+ * @param {string} url
+ * @returns {Promise<string | undefined>}
+ */
 async function problemOf(url) {
   try {
     const response = await fetch(url, {

@@ -11,13 +11,32 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { readLoop, runReviewMetrics } from '../dist/results/review.js';
-import { executionRate } from '../dist/results/runs.js';
+/**
+ * @typedef {{
+ *   dryRun: string, key: string, outcome: string, rounds: number, mV1: number | null,
+ *   mV2: { fix_induced: number, findings: number } | null,
+ *   reviewerEur: number | null, fixerEur: number | null, totalEur: number | null,
+ * }} Row
+ */
 
-/** A money figure kept to a millionth, as the benchmark keeps money. */
+// Loaded from the build, typed from the sources: `dist/` may be absent when the types are checked.
+/** @type {typeof import('../src/results/review.js')} */
+const { readLoop, runReviewMetrics } = await import(
+  new URL('../dist/results/review.js', import.meta.url).href
+);
+/** @type {typeof import('../src/results/runs.js')} */
+const { executionRate } = await import(new URL('../dist/results/runs.js', import.meta.url).href);
+
+/**
+ * A money figure kept to a millionth, as the benchmark keeps money.
+ * @param {number} value
+ */
 const money = (value) => Math.round(value * 1e6) / 1e6;
 
-/** The subdirectories of `dir`, by name. */
+/**
+ * The subdirectories of `dir`, by name.
+ * @param {string} dir
+ */
 function directories(dir) {
   return readdirSync(dir)
     .filter((name) => statSync(join(dir, name)).isDirectory())
@@ -27,10 +46,13 @@ function directories(dir) {
 /**
  * Every dry run's loop under `root`'s `results/dry-runs/`, in execution order then by key: one row each. A loop record
  * that cannot be read is an error, never a row left out.
+ * @param {string} root
+ * @returns {Row[]}
  */
 export function figures(root) {
   const base = join(root, 'results', 'dry-runs');
   if (!existsSync(base)) return [];
+  /** @type {Row[]} */
   const rows = [];
   const executions = directories(base)
     .filter((name) => /^[1-9][0-9]*$/.test(name))
@@ -71,8 +93,12 @@ export function figures(root) {
   return rows;
 }
 
-/** The rows as a Markdown table: a loop not clean shows no M-V1, never its cap. */
+/**
+ * The rows as a Markdown table: a loop not clean shows no M-V1, never its cap.
+ * @param {Row[]} rows
+ */
 export function markdown(rows) {
+  /** @param {number | null} value */
   const eur = (value) => (value === null ? '—' : value.toFixed(4));
   return [
     '| dry run | key | outcome | rounds | M-V1 | M-V2 | reviewer EUR | fixer EUR | M-V3 EUR |',

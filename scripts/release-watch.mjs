@@ -14,7 +14,9 @@ import { dirname, join, resolve } from 'node:path';
 
 import { parse } from 'yaml';
 
-import { runWatch } from '../dist/release-watch/index.js';
+// Loaded from the build, typed from the sources: `dist/` may be absent when the types are checked.
+/** @type {typeof import('../src/release-watch/index.js')} */
+const { runWatch } = await import(new URL('../dist/release-watch/index.js', import.meta.url).href);
 
 const root = process.cwd();
 const STATE = '.release-watch/state.json';
@@ -48,7 +50,7 @@ function registry(pkg) {
 
 const clone = wingfoilClone();
 
-/** @type {import('../dist/release-watch/index.js').WatchDeps} */
+/** @type {import('../src/release-watch/index.js').WatchDeps} */
 const deps = {
   now: () => new Date(),
   env: process.env,
