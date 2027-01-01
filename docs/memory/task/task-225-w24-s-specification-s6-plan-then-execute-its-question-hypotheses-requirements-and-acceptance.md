@@ -173,3 +173,28 @@ pooled figure. REQ-SCO-23 says "after step 2 and after step 4" as Terms does. Th
 and the scripts.
 
 Nothing else is added to the task.
+
+**Ruling on review 4 (N-158, 2027-01-01): proposed in the approver's session, in force once the approver resumes the
+line.** The ruling of N-157 stands, and review 4 found everything else in it met. What is left is wording, so the text
+is given here and is copied as it stands. Nothing else in the branch changes.
+
+1. **Experiment design §4.9, "An own directory of the arm"** becomes: "is a directory that does not exist in the seed
+   and that directly holds a file the arm's stored `setup/diff.patch` adds, with everything under it. A directory of the
+   seed is never one, the repository root included. A new directory that directly holds no such file is not one by
+   itself, also when it is the ancestor of one. Nothing in an own directory is a code change, whatever its extension,
+   except under `plan.code_paths` (a path there always counts, in every arm). No harness is named (T3)." So
+   `.claude/` with a setup's `settings.json` and a setup's `commands/x.md` is an own directory, whole.
+2. **REQ-SCO-06 in Amendment 1.87 cites and does not restate.** Its two parentheses become "(§4.9 Terms, a code change)"
+   and "(§4.9 Terms; the check names no file)".
+3. **REQ-FMT-16 in Amendment 1.87:** "the extensions that make a file code wherever it lies" becomes "the extensions
+   that the term 'a code change' reads, §4.9".
+4. **Experiment design §4.9, "The requirements text":** "Every denominator below is this file's, never the prompt's"
+   becomes "The copy share's denominator is this file's, never the prompt's", since M-B1 and survival divide by a census.
+5. **Lines.** The REQ-FMT-16 line over 120 characters is wrapped, and the paragraphs of §4.9 rule 5, entry 31 and
+   REQ-SCO-06 that a rewrap left with short lines are filled. Amendment 1.87's note gains one sentence on round 4.
+6. **The next review** checks that points 1 to 5 are in the text, and that the docs tests and the CI are green. It
+   rejects only when one of them is not. Any other finding, whatever its weight, is listed in these notes for the
+   approver to read at the gate: no run exists yet, and S6's runner task writes each term's test and can amend the term
+   before one does.
+
+Nothing else is added to the task.
