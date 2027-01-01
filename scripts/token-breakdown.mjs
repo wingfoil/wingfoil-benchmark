@@ -43,7 +43,7 @@ const WINGFOIL =
 const ANY_WINGFOIL = /(?:^|[\s;&|('"])wingfoil(?:\s|$)/;
 
 /** The category of a tool call's output, from its command or its file. */
-export function categoryOf(command) {
+export function categoryOf(/** @type {unknown} */ command) {
   const text = String(command ?? '');
   const wingfoil = WINGFOIL.exec(text);
   if (wingfoil !== null) {
@@ -63,12 +63,113 @@ export function categoryOf(command) {
   return 'other';
 }
 
+/**
+ * @typedef {{
+ *   input_tokens?: number,
+ *   cache_creation_input_tokens?: number,
+ *   cache_read_input_tokens?: number,
+ *   output_tokens?: number,
+ * }} Usage
+ * @typedef {{
+ *   type?: string,
+ *   id?: string,
+ *   name?: string,
+ *   input?: Record<string, unknown>,
+ *   text?: string,
+ *   thinking?: string,
+ *   tool_use_id?: string,
+ *   content?: unknown,
+ * }} Block
+ * @typedef {{
+ *   type?: string,
+ *   command?: string,
+ *   aggregated_output?: unknown,
+ *   text?: string,
+ *   changes?: unknown,
+ * }} CodexItem
+ * @typedef {{
+ *   type?: string,
+ *   subtype?: string,
+ *   message?: { id?: string, usage?: Usage, content?: string | Block[] },
+ *   usage?: Usage,
+ *   item?: CodexItem,
+ * }} TranscriptEvent One line of a transcript, as far as this script reads it.
+ * @typedef {{ category: string, chars: number, command?: string, tokens?: number, output?: string }} Item
+ * @typedef {Item & { output: string }} OwnItem An item the agent wrote: the category its output goes to.
+ * @typedef {{ session: number, added: Item[], fresh?: number, processed?: number, turnProcessed?: number }} Call
+ * @typedef {{ tokens: number, items: OwnItem[] }} TurnOutput
+ * @typedef {{ calls: Call[], outputs: TurnOutput[], measured: boolean }} Step
+ * @typedef {Record<string, number>} ByCategory
+ * @typedef {{ calls: number, output_chars: number }} CommandSum
+ * @typedef {{ calls: number, mean_output_chars: number }} CommandMean
+ * @typedef {{
+ *   scenario: string,
+ *   arm: string,
+ *   model: string,
+ *   repetition: unknown,
+ *   steps?: { interventions?: number }[],
+ * }} RunFile The parts of a run's run.json this script reads.
+ * @typedef {{
+ *   processed: ByCategory,
+ *   output: ByCategory,
+ *   total: number,
+ *   resumed: number,
+ *   calls: number,
+ *   commands: Record<string, CommandSum>,
+ *   steps: number,
+ * }} Sum
+ * @typedef {{
+ *   scenario: string,
+ *   arm: string,
+ *   model: string,
+ *   repetition: unknown,
+ *   measured: boolean,
+ *   interventions?: number,
+ *   processed: ByCategory,
+ *   output: ByCategory,
+ *   total: number,
+ *   resumed: number,
+ *   calls: number,
+ *   commands: Record<string, CommandSum>,
+ *   steps: number,
+ * }} Run
+ * @typedef {{
+ *   model: string,
+ *   scenario: string,
+ *   arm: string,
+ *   n: number,
+ *   measured: boolean,
+ *   total: number,
+ *   resumed: number,
+ *   calls: number,
+ *   interventions: number,
+ *   processed: ByCategory,
+ *   output: ByCategory,
+ *   commands: Record<string, CommandMean>,
+ * }} Cell
+ * @typedef {{
+ *   model: string,
+ *   scenario: string,
+ *   against: string,
+ *   total: number,
+ *   resumed: number,
+ *   interventions: number,
+ *   processed: ByCategory,
+ * }} Extra
+ * @typedef {{ cells: Cell[], extras: Extra[] }} Summary
+ */
+
+/**
+ * @param {string} path
+ * @returns {TranscriptEvent[]}
+ */
 function events(path) {
+  /** @type {TranscriptEvent[]} */
   const out = [];
   for (const line of readFileSync(path, 'utf8').split('\n')) {
     if (line.trim() === '') continue;
     try {
-      out.push(JSON.parse(line));
+      out.push(/** @type {TranscriptEvent} */ (JSON.parse(line)));
     } catch {
       // A partial last line of a killed session: nothing to read.
     }
@@ -76,9 +177,13 @@ function events(path) {
   return out;
 }
 
+/** @param {unknown} value */
 const chars = (value) => (typeof value === 'string' ? value.length : JSON.stringify(value ?? '').length);
 
-/** A Claude Code tool call's command or file, which decides its output's category. */
+/**
+ * A Claude Code tool call's command or file, which decides its output's category.
+ * @param {Block} block
+ */
 function claudeCommand(block) {
   const input = block.input ?? {};
   if (typeof input.command === 'string') return input.command;
@@ -91,14 +196,22 @@ function claudeCommand(block) {
 /**
  * A Claude Code step: its calls in order (each with its processed tokens and the items added before it) and its
  * sessions' output tokens. An item is `{ category, chars }`.
+ * @param {TranscriptEvent[]} list
+ * @returns {Step}
  */
 function claudeStep(list) {
+  /** @type {Call[]} */
   const calls = [];
+  /** @type {TurnOutput[]} */
   const outputs = [];
+  /** @type {Map<string | undefined, string>} */
   const commands = new Map();
+  /** @type {Item[]} */
   let pending = [];
   let session = -1;
+  /** @type {string | undefined} */
   let lastId;
+  /** @type {OwnItem[]} */
   let sessionOutput = [];
   for (const event of list) {
     if (event.type === 'system' && event.subtype === 'init') {
@@ -121,7 +234,8 @@ function claudeStep(list) {
         pending = [];
         lastId = message.id;
       }
-      for (const block of message.content ?? []) {
+      // A string is iterated by its characters, none of which has a type: nothing to read in it.
+      for (const block of typeof message.content === 'string' ? [] : (message.content ?? [])) {
         if (block.type === 'tool_use') {
           const command = claudeCommand(block);
           commands.set(block.id, command);
@@ -164,13 +278,22 @@ function claudeStep(list) {
   return { calls, outputs, measured: true };
 }
 
-/** A Codex step: one call per completed item, every item's size estimated, each turn's usage spread over its calls. */
+/**
+ * A Codex step: one call per completed item, every item's size estimated, each turn's usage spread over its calls.
+ * @param {TranscriptEvent[]} list
+ * @returns {Step}
+ */
 function codexStep(list) {
+  /** @type {Call[]} */
   const calls = [];
+  /** @type {TurnOutput[]} */
   const outputs = [];
   let session = -1;
+  /** @type {Call[]} */
   let turn = [];
+  /** @type {OwnItem[]} */
   let turnItems = [];
+  /** @param {Usage | undefined} usage */
   const close = (usage) => {
     const processed = usage?.input_tokens ?? 0;
     // The turn's calls share its processed tokens; the items' estimated sizes are attributed first, the base after.
@@ -180,6 +303,7 @@ function codexStep(list) {
     turn = [];
     turnItems = [];
   };
+  /** @type {Item[]} */
   let pending = [];
   for (const event of list) {
     if (event.type === 'thread.started') {
@@ -226,33 +350,71 @@ function codexStep(list) {
   return { calls, outputs, measured: false };
 }
 
-const empty = () => Object.fromEntries(CATEGORIES.map((category) => [category, 0]));
+/**
+ * @param {(category: string) => number} value
+ * @returns {ByCategory}
+ */
+function byCategory(value) {
+  /** @type {ByCategory} */
+  const out = {};
+  for (const category of CATEGORIES) out[category] = value(category);
+  return out;
+}
+
+const empty = () => byCategory(() => 0);
+
+/**
+ * The figure of a category; a category outside CATEGORIES is named, never counted as 0.
+ * @param {ByCategory} by
+ * @param {string} category
+ */
+function amountOf(by, category) {
+  const amount = by[category];
+  if (amount === undefined) throw new Error(`token-breakdown: "${category}" is not one of the categories`);
+  return amount;
+}
+
+/**
+ * @param {ByCategory} by
+ * @param {string} category
+ * @param {number} amount
+ */
+function addTo(by, category, amount) {
+  by[category] = amountOf(by, category) + amount;
+}
 
 /**
  * One step's tokens by category: `processed` (each call's context re-read, items attributed by their size times the
  * later calls, the base the rest), `output`, `resumed` (processed in the calls of a resumed session) and the wingfoil
  * commands' calls and output characters.
+ * @param {TranscriptEvent[]} list
  */
 export function stepBreakdown(list) {
   const codex = list.some((event) => event.type === 'thread.started');
   const step = codex ? codexStep(list) : claudeStep(list);
   const processed = empty();
   const output = empty();
+  /** @type {Record<string, CommandSum>} */
   const commands = {};
   let resumed = 0;
   let total = 0;
+  /** @type {{ category: string, tokens: number }[]} */
   const present = [];
   step.calls.forEach((call, index) => {
     // An item's size: measured (Claude Code, the call's new tokens shared by characters) or estimated (Codex, ÷ 4).
     // The step's first call adds nothing of the step's own: its new tokens are the base.
     const addedChars = call.added.reduce((sum, item) => sum + item.chars, 0);
     for (const item of call.added) {
-      item.tokens = step.measured
-        ? index === 0 || addedChars === 0
-          ? 0
-          : (call.fresh * item.chars) / addedChars
-        : item.chars / 4;
-      present.push(item);
+      let tokens;
+      if (step.measured) {
+        if (index === 0 || addedChars === 0) tokens = 0;
+        else {
+          if (call.fresh === undefined) throw new Error(`token-breakdown: call ${index} has no fresh tokens`);
+          tokens = (call.fresh * item.chars) / addedChars;
+        }
+      } else tokens = item.chars / 4;
+      item.tokens = tokens;
+      present.push({ category: item.category, tokens });
       if (item.command !== undefined && item.category.startsWith('wingfoil')) {
         const entry = (commands[item.category] ??= { calls: 0, output_chars: 0 });
         entry.calls += 1;
@@ -260,23 +422,29 @@ export function stepBreakdown(list) {
       }
     }
     const callProcessed = step.measured ? call.processed : call.turnProcessed;
+    if (callProcessed === undefined)
+      throw new Error(`token-breakdown: call ${index} has no processed tokens`);
     let attributed = 0;
     for (const item of present) {
-      processed[item.category] += item.tokens;
+      addTo(processed, item.category, item.tokens);
       attributed += item.tokens;
     }
-    processed.base += callProcessed - attributed;
+    addTo(processed, 'base', callProcessed - attributed);
     total += callProcessed;
     if (call.session > 0) resumed += callProcessed;
   });
   for (const turn of step.outputs) {
     const size = turn.items.reduce((sum, item) => sum + item.chars, 0);
-    if (size === 0) output['agent messages'] += turn.tokens;
-    else for (const item of turn.items) output[item.output] += (turn.tokens * item.chars) / size;
+    if (size === 0) addTo(output, 'agent messages', turn.tokens);
+    else for (const item of turn.items) addTo(output, item.output, (turn.tokens * item.chars) / size);
   }
   return { processed, output, total, resumed, commands, calls: step.calls.length, measured: step.measured };
 }
 
+/**
+ * @param {string} dir
+ * @returns {Generator<string, void, undefined>}
+ */
 function* runDirs(dir) {
   for (const name of readdirSync(dir).sort()) {
     const path = join(dir, name);
@@ -286,13 +454,20 @@ function* runDirs(dir) {
   }
 }
 
-/** Every run of an execution with a transcript, summed over its steps. */
+/**
+ * Every run of an execution with a transcript, summed over its steps.
+ * @param {string} resultsDir
+ * @param {string} execution
+ * @returns {Run[]}
+ */
 export function executionBreakdown(resultsDir, execution) {
+  /** @type {Run[]} */
   const runs = [];
   for (const dir of runDirs(join(resultsDir, execution, 'runs'))) {
-    const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+    const run = /** @type {RunFile} */ (JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')));
     const stepsDir = join(dir, 'steps');
     if (!existsSync(stepsDir)) continue;
+    /** @type {Sum} */
     const sum = {
       processed: empty(),
       output: empty(),
@@ -309,8 +484,8 @@ export function executionBreakdown(resultsDir, execution) {
       const b = stepBreakdown(events(file));
       measured &&= b.measured;
       for (const c of CATEGORIES) {
-        sum.processed[c] += b.processed[c];
-        sum.output[c] += b.output[c];
+        addTo(sum.processed, c, amountOf(b.processed, c));
+        addTo(sum.output, c, amountOf(b.output, c));
       }
       sum.total += b.total;
       sum.resumed += b.resumed;
@@ -337,32 +512,48 @@ export function executionBreakdown(resultsDir, execution) {
   return runs;
 }
 
+/** @param {number} value */
 const round = (value) => Math.round(value);
 
-/** The runs' means per model, scenario and arm, and the wingfoil arm's extra over its docs control and the baseline. */
+/**
+ * The runs' means per model, scenario and arm, and the wingfoil arm's extra over its docs control and the baseline.
+ * @param {Run[]} runs
+ * @returns {Summary}
+ */
 export function summarize(runs) {
+  /** @type {Map<string, Run[]>} */
   const groups = new Map();
   for (const run of runs) {
     const key = `${run.model}\u0000${run.scenario}\u0000${run.arm}`;
     groups.set(key, [...(groups.get(key) ?? []), run]);
   }
+  /**
+   * @param {Run[]} list
+   * @param {(run: Run) => number} pick
+   */
   const mean = (list, pick) => list.reduce((sum, run) => sum + pick(run), 0) / list.length;
   const cells = [...groups.entries()]
     .map(([key, list]) => {
       const [model, scenario, arm] = key.split('\u0000');
-      const commands = {};
+      if (model === undefined || scenario === undefined || arm === undefined)
+        throw new Error(
+          `token-breakdown: the group key ${JSON.stringify(key)} does not hold a model, scenario and arm`,
+        );
+      /** @type {Record<string, CommandSum>} */
+      const sums = {};
       for (const run of list)
         for (const [name, entry] of Object.entries(run.commands)) {
-          const into = (commands[name] ??= { calls: 0, output_chars: 0 });
+          const into = (sums[name] ??= { calls: 0, output_chars: 0 });
           into.calls += entry.calls / list.length;
           into.output_chars += entry.output_chars;
         }
-      for (const entry of Object.values(commands)) {
-        entry.mean_output_chars =
-          entry.calls === 0 ? 0 : round(entry.output_chars / (entry.calls * list.length));
-        entry.calls = Math.round(entry.calls * 10) / 10;
-        delete entry.output_chars;
-      }
+      /** @type {Record<string, CommandMean>} */
+      const commands = {};
+      for (const [name, entry] of Object.entries(sums))
+        commands[name] = {
+          calls: Math.round(entry.calls * 10) / 10,
+          mean_output_chars: entry.calls === 0 ? 0 : round(entry.output_chars / (entry.calls * list.length)),
+        };
       return {
         model,
         scenario,
@@ -373,10 +564,8 @@ export function summarize(runs) {
         resumed: round(mean(list, (run) => run.resumed)),
         calls: Math.round(mean(list, (run) => run.calls) * 10) / 10,
         interventions: Math.round(mean(list, (run) => run.interventions ?? 0) * 10) / 10,
-        processed: Object.fromEntries(
-          CATEGORIES.map((c) => [c, round(mean(list, (run) => run.processed[c]))]),
-        ),
-        output: Object.fromEntries(CATEGORIES.map((c) => [c, round(mean(list, (run) => run.output[c]))])),
+        processed: byCategory((c) => round(mean(list, (run) => amountOf(run.processed, c)))),
+        output: byCategory((c) => round(mean(list, (run) => amountOf(run.output, c)))),
         commands,
       };
     })
@@ -389,6 +578,11 @@ export function summarize(runs) {
         },
       ),
     );
+  /**
+   * @param {string} model
+   * @param {string} scenario
+   * @param {string} arm
+   */
   const find = (model, scenario, arm) =>
     cells.find((cell) => cell.model === model && cell.scenario === scenario && cell.arm === arm);
   const extras = cells
@@ -397,7 +591,7 @@ export function summarize(runs) {
       ['baseline-docs', 'baseline'].flatMap((against) => {
         const other = find(cell.model, cell.scenario, against);
         if (other === undefined) return [];
-        const by = Object.fromEntries(CATEGORIES.map((c) => [c, cell.processed[c] - other.processed[c]]));
+        const by = byCategory((c) => amountOf(cell.processed, c) - amountOf(other.processed, c));
         return [
           {
             model: cell.model,
@@ -414,9 +608,12 @@ export function summarize(runs) {
   return { cells, extras };
 }
 
+/** @param {Summary} summary */
 function markdown(summary) {
+  /** @type {string[]} */
   const lines = [];
   // Calls a run, the base each call re-reads, and the tokens processed, per model and arm (means over the scenarios).
+  /** @type {Map<string, Cell[]>} */
   const byArm = new Map();
   for (const cell of summary.cells) {
     const key = `${cell.model}\u0000${cell.arm}`;
@@ -429,9 +626,10 @@ function markdown(summary) {
   lines.push('|---|---|---|---|---|---|');
   for (const [key, cells] of byArm) {
     const [model, arm] = key.split('\u0000');
+    /** @param {(cell: Cell) => number} pick */
     const avg = (pick) => cells.reduce((sum, cell) => sum + pick(cell), 0) / cells.length;
     lines.push(
-      `| ${model} | ${arm} | ${avg((c) => c.calls).toFixed(1)} | ${avg((c) => c.processed.base / c.calls / 1000).toFixed(1)} | ` +
+      `| ${model} | ${arm} | ${avg((c) => c.calls).toFixed(1)} | ${avg((c) => amountOf(c.processed, 'base') / c.calls / 1000).toFixed(1)} | ` +
         `${avg((c) => c.total / 1000).toFixed(0)} | ${avg((c) => c.resumed / 1000).toFixed(0)} |`,
     );
   }
@@ -474,10 +672,15 @@ function markdown(summary) {
   lines.push('');
   const extraModels = [...new Set(summary.extras.map((e) => e.model))];
   // Each component's share of the extra over the docs control, summed over the scenarios: what the reading cites.
+  /**
+   * @param {Extra[]} rows
+   * @param {(row: Extra) => number} pick
+   */
   const share = (rows, pick) => {
     const total = rows.reduce((sum, row) => sum + row.total, 0);
     return total === 0 ? 0 : (100 * rows.reduce((sum, row) => sum + pick(row), 0)) / total;
   };
+  /** @param {Extra} row */
   const wingfoilOf = (row) =>
     Object.entries(row.processed)
       .filter(([c]) => c.startsWith('wingfoil'))
@@ -497,13 +700,16 @@ function markdown(summary) {
     if (rows.length === 0) continue;
     const perRun = rows.reduce((sum, row) => sum + row.total, 0) / rows.length / 1000;
     const gates = rows.reduce((sum, row) => sum + row.interventions, 0) / rows.length;
+    /** @param {(row: Extra) => number} pick */
     const pct = (pick) => share(rows, pick).toFixed(0);
+    /** @param {string} category */
+    const inCategory = (category) => pct((r) => amountOf(r.processed, category));
     lines.push(
       `| ${model} | ${perRun.toFixed(0)} | ${gates.toFixed(1)} | ${gates <= 0 ? '—' : (perRun / gates).toFixed(0)} | ` +
-        `${pct((r) => r.processed.base)} | ${pct((r) => r.resumed)} | ` +
-        `${pct(wingfoilOf)} | ${pct((r) => r.processed.documents)} | ${pct((r) => r.processed['agent messages'])} | ` +
-        `${pct((r) => r.processed['wingfoil directives list'])} | ${pct((r) => r.processed['wingfoil memory search'])} | ` +
-        `${pct((r) => r.processed['wingfoil workflow status'])} | ${pct((r) => r.processed['wingfoil workflow start'])} |`,
+        `${inCategory('base')} | ${pct((r) => r.resumed)} | ` +
+        `${pct(wingfoilOf)} | ${inCategory('documents')} | ${inCategory('agent messages')} | ` +
+        `${inCategory('wingfoil directives list')} | ${inCategory('wingfoil memory search')} | ` +
+        `${inCategory('wingfoil workflow status')} | ${inCategory('wingfoil workflow start')} |`,
     );
   }
   lines.push('');
@@ -512,7 +718,7 @@ function markdown(summary) {
       const rows = summary.extras.filter((e) => e.model === model && e.against === against);
       if (rows.length === 0) continue;
       const shown = CATEGORIES.filter((c) =>
-        rows.some((row) => Math.abs(row.processed[c]) >= 0.01 * Math.abs(row.total)),
+        rows.some((row) => Math.abs(amountOf(row.processed, c)) >= 0.01 * Math.abs(row.total)),
       );
       lines.push(`**${model}: wingfoil's extra tokens processed over ${against}, per run (thousands)**`, '');
       lines.push(`| Scenario | Extra | In resumed sessions | ${shown.join(' | ')} |`);
@@ -520,7 +726,7 @@ function markdown(summary) {
       for (const row of rows)
         lines.push(
           `| ${row.scenario} | ${(row.total / 1000).toFixed(0)} | ${(row.resumed / 1000).toFixed(0)} | ` +
-            `${shown.map((c) => (row.processed[c] / 1000).toFixed(0)).join(' | ')} |`,
+            `${shown.map((c) => (amountOf(row.processed, c) / 1000).toFixed(0)).join(' | ')} |`,
         );
       lines.push('');
     }
