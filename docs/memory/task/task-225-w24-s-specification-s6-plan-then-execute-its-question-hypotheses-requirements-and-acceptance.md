@@ -199,3 +199,14 @@ is given here and is copied as it stands. Nothing else in the branch changes.
    before one does.
 
 Nothing else is added to the task.
+
+**Ruling on review 6 (N-159, 2027-01-01): proposed in the approver's session, in force once the approver resumes the
+line.** Review 6 found the meaning of every point of N-158 in the text, and two matters of form left. Both are fixed in
+the approver's session, on the branch, at bff31b7d: REQ-FMT-16 has the quotation marks of point 3, and the paragraphs of
+§4.9 rule 5, entry 31, REQ-FMT-16, REQ-SCO-06 and REQ-SCO-23 are filled. No word of the specification changed.
+
+1. **The start step changes no document.** It submits the task as it is.
+2. **The next review** reads bff31b7d's diff, which the reviewer did not write, and checks that the docs tests and the CI are
+   green. It rejects only for a red test or a red CI, or when that diff changes the meaning of the specification. A
+   matter of form (a line's length, a break, a quotation mark) never opens another round. Any other finding is listed in
+   these notes for the approver to read at the gate.
