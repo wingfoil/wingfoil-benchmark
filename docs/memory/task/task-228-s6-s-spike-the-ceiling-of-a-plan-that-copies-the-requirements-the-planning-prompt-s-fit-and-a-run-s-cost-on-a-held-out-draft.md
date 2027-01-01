@@ -73,3 +73,27 @@ the final content, its page and its hypotheses' margins (S6's content task and t
 
 <!-- What happened while building: deviations, blockers, follow-ups (filed as elements, never left
      here). For every `wingfoil` command: declared vs observed behaviour. -->
+
+**The draft (2027-01-01, the approver's session), criteria 1 and 2. No agent, no spend.** The draft of S6@1.0 is in the
+hold-out (one local commit): a small seed with its own tests, the requirements text (62 lines), four prompts, eleven
+injected values V1 to V11 (three in part 1, four in part 2, four in part 3) and one suite for each part. The approver
+has not read it yet.
+
+- **The suites**, run as scoring runs them (the tsx loader, `--test-concurrency=1`) in a scratch directory:
+
+  | Snapshot | part-1 | part-2 | part-3 |
+  | --- | --- | --- | --- |
+  | the seed | 0 / 11 | 0 / 13 | 0 / 11 |
+  | the reference | 11 / 11 | 13 / 13 | 11 / 11 |
+
+- **One value wrong at a time:** each of V1 to V11 fails at least the test named after it, and only suites that read
+  it. One limit: V9 wrong by less than about 7 units is lost in a rounding and passes.
+- **The prompts:** the planning prompt holds the requirements text whole; the three executing prompts are the same
+  bytes and name no path. No injected value is in the seed or in an executing prompt.
+- **The validator:** with a draft card, `bench scenario validate S6@1.0 --holdout <the hold-out>` finds it valid, the
+  leak scan included. The card goes on this task's branch with the profile.
+- **Corrected while it was written:** a test that the seed already passed is gone; a rule that no input could reach is
+  gone from the requirements; four values easy to guess were drawn again.
+- **For the approver to weigh:** the planning prompt says that each part is carried out later, on a request of its own.
+  It does not say that the later sessions never see the requirements; the arms' manual already says that nothing
+  carries over between requests. Saying it in the prompt would push every planner to copy more.
