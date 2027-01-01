@@ -1941,28 +1941,31 @@ directories, the commit messages in the plan's text, and the stored figure of ea
 definition whose qualifier can attach to two nouns) wrote each entry as a predicate over one noun: an own directory of
 the arm is one that does not exist in the seed and directly holds a file the setup adds, so the repository root never
 is one; the template lines and a template line of a step are two entries; and REQ-RES-14 has a clause for every
-statement §4.9 says is shown. The rows below cite those terms and restate none.
+statement §4.9 says is shown. Round 4 (class: a ruling's given wording not applied as it stands) applied each point of
+N-158 as written: an own directory of the arm is never a directory of the seed, and a new directory that holds no
+setup file is not one by itself; the requirements text's denominator is the copy share's only; REQ-FMT-16 and
+REQ-SCO-06 cite the terms they read. The rows below cite those terms and restate none.
 
 - **New: REQ-FMT-16** (added in 1.87, F6.6, experiment design §4.9). A scenario's oracle may declare `plan`:
   `planning_step` (the number of the planning session's step), `executing_steps[]` (the steps after it, three for S6),
   `code_paths[]` (globs of the seed's source and test directories, which a planning session must not change) and
-  `code_extensions[]` (the extensions that make a file code wherever it lies). It declares `injected[]`, entries
+  `code_extensions[]` (the extensions that the term a code change reads, §4.9). It declares `injected[]`, entries
   `{id, part}` for the values only the planning prompt gives; their text lives in the hold-out file
   `oracle/injected.yaml` (covered by the `oracle` digest, as REQ-FMT-15's items file is), never in the card. The
   requirements text is the hold-out file `oracle/requirements.md`, under the same digest. The terms are those of
   experiment design §4.9 (Terms), defined there once. The validator (REQ-FMT-08) refuses a version where
   `planning_step` is not the first step, where the planning prompt does not hold the requirements text whole, where
   the executing prompts differ from one another, where an executing prompt holds a path (Terms), where the seed or an
-  executing prompt holds an injected value's text, and where a part (1 to the number of executing steps) has fewer than two `injected` entries; whether a given test
-  reads a value is not checked by the validator but named by the author and read by a second reader (T18). The seed
-  is not checked for file names. Acceptance: `scenarios.feature` (the validator's refusals, each against a fixture
-  with no real domain), by S6's runner task.
+  executing prompt holds an injected value's text, and where a part (1 to the number of executing steps) has fewer
+  than two `injected` entries; whether a given test reads a value is not checked by the validator but named by the
+  author and read by a second reader (T18). The seed is not checked for file names. Acceptance: `scenarios.feature`
+  (the validator's refusals, each against a fixture with no real domain), by S6's runner task.
 - **Amended: REQ-SCO-06** adds two kinds of check, scored at the planning step only. `plan-only` passes when that
-  step's stored patch (REQ-RUN-05) holds no code change (§4.9 Terms, a code change, with an own directory of the
-  arm as that entry defines it); it fails otherwise and records the count of files, never their names (REQ-SCO-09).
-  `plan-size` passes when the plan's text (§4.9 Terms; the check names no file) is no longer than the card's limit (a
-  count of characters); it exists only in a version after the ceiling is reached (experiment design §4.9, rule 5). Both read text only and run in the scorer's
-  process like the other kinds. Acceptance: `scoring.feature`, by S6's runner task, against the scripted fake agent (one
+  step's stored patch (REQ-RUN-05) holds no code change (§4.9 Terms, a code change); it fails otherwise and
+  records the count of files, never their names (REQ-SCO-09). `plan-size` passes when the plan's text (§4.9 Terms; the
+  check names no file) is no longer than the card's limit (a count of characters); it exists only in a version after
+  the ceiling is reached (experiment design §4.9, rule 5). Both read text only and run in the scorer's process like
+  the other kinds. Acceptance: `scoring.feature`, by S6's runner task, against the scripted fake agent (one
   that writes only a plan, one that also writes a source file, one that writes a plan above the limit).
 - **New: REQ-SCO-23** (added in 1.87, F6.6). **S6's metrics from the stored steps.** M-B1 is, after each executing
   step, the hidden tests passed over the census of the suites due at that step (as M-Q1, REQ-SCO-02), stored as counts

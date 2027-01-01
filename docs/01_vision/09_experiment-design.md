@@ -733,18 +733,17 @@ is a new version of this section and of the scenario, never an edit made after a
 
 - **The requirements text** is the held-out file `oracle/requirements.md`, covered by the `oracle` digest as
   `oracle/injected.yaml` is (REQ-FMT-16). The planning prompt holds that file's text whole, beside its framing (a plan,
-  no code, the three parts), and the validator refuses a version whose planning prompt does not. Every denominator
-  below is this file's, never the prompt's.
+  no code, the three parts), and the validator refuses a version whose planning prompt does not. The copy
+  share's denominator is this file's, never the prompt's.
 - **The template lines** are the lines that the arm's stored `setup/diff.patch` adds, as content checks v2 read them
   (REQ-SCO-06).
 - **A template line of a step** is a non-blank line of that step's text that equals, after trimming, one of the
   template lines.
 - **An own directory of the arm** is a directory that does not exist in the seed and that directly holds a file the
-  arm's stored `setup/diff.patch` adds, with everything under it. A directory of the seed, the repository root
-  included, is never one, and neither is an ancestor that directly holds no such file (an ancestor that directly holds
-  one is one, by the first sentence). Nothing in an own
-  directory is a code change, whatever its extension, except under `plan.code_paths` (a path there always counts, in
-  every arm). No harness is named (T3).
+  arm's stored `setup/diff.patch` adds, with everything under it. A directory of the seed is never one, the repository
+  root included. A new directory that directly holds no such file is not one by itself, also when it is the ancestor of
+  one. Nothing in an own directory is a code change, whatever its extension, except under `plan.code_paths` (a path
+  there always counts, in every arm). No harness is named (T3).
 - **The plan's text** is what step 1 left for the next session to read, in the two channels REQ-RUN-05 stores: the
   lines it added to files outside `plan.code_paths` and the messages of the step's commits (`commits.json`), less the
   template lines of step 1, each line with whitespace folded within it and case folded, and blank lines dropped. Its
