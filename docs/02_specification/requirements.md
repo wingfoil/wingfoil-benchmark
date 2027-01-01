@@ -1950,10 +1950,10 @@ statement §4.9 says is shown. The rows below cite those terms and restate none.
   `{id, part}` for the values only the planning prompt gives; their text lives in the hold-out file
   `oracle/injected.yaml` (covered by the `oracle` digest, as REQ-FMT-15's items file is), never in the card. The
   requirements text is the hold-out file `oracle/requirements.md`, under the same digest. The terms are those of
-  experiment design §4.9 (Terms), defined there once. The validator (REQ-FMT-08) refuses a version where `planning_step` is not the first step,
-  where the planning prompt does not hold the requirements text whole, where the executing prompts differ from one another,
-  where an executing prompt holds a path (Terms), where the seed or an executing prompt holds an injected value's text,
-  and where a part (1 to the number of executing steps) has fewer than two `injected` entries; whether a given test
+  experiment design §4.9 (Terms), defined there once. The validator (REQ-FMT-08) refuses a version where
+  `planning_step` is not the first step, where the planning prompt does not hold the requirements text whole, where
+  the executing prompts differ from one another, where an executing prompt holds a path (Terms), where the seed or an
+  executing prompt holds an injected value's text, and where a part (1 to the number of executing steps) has fewer than two `injected` entries; whether a given test
   reads a value is not checked by the validator but named by the author and read by a second reader (T18). The seed
   is not checked for file names. Acceptance: `scenarios.feature` (the validator's refusals, each against a fixture
   with no real domain), by S6's runner task.
