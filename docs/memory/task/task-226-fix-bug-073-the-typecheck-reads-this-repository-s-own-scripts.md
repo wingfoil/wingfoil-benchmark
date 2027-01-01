@@ -2,7 +2,7 @@
 id: task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts
 type: task
 title: "Fix bug-073: the typecheck reads this repository's own scripts"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W24
 features: []
@@ -133,5 +133,24 @@ What was done instead: the script's own tests before and after (`budget-reading`
   `loops`), `configuring-reading`, `dry-run-reading`, `hypotheses-reading`, `ledger-lines` (`configuring`, `dry-runs`,
   `campaign`), `rescore` (again after e8bbc97a), `review-loop-figures`, `step-a-reading` and `token-breakdown` (the last
   two also with `--markdown`).
+**After the park (2027-01-01).** The review's three should-fix classes, solved for the whole class:
+
+- **A shape of `src/` written again:** `configuring-reading` and `ledger-lines` import `ConfiguredRecord`;
+  `budget-reading` imports `StepUsage` and types `Spec` as `Required<Pick<CampaignFile, …>>`; `hypotheses-reading`
+  types `Score` as a `Pick` of `ScoreFile`; `review-loop-figures` takes `mV2` from `RunReviewMetrics`. In
+  `configuring-reading` the usage defaults are gone (the schema requires `usage`), so the typed record is read as it is.
+- **A cast on a value not from `JSON.parse`:** the argv loops of `budget-reading`, `dry-run-reading` and
+  `ledger-lines` use the throwing guard of `hypotheses-reading` (one form); `wingfoil-sync` destructures the match and
+  throws naming the git grep line. The YAML casts stay, as accepted.
+- **A default in place of a missing figure:** `step-a-reading` increments a count only when the verb has one, no `?? 0`.
+  `hypotheses-reading` throws naming the score file where a completed run has no final snapshot, hold-out final, M-F1 or
+  final M-Q1 (none of the committed completed runs lacks them; the three `not_reached` scores are of runs that did not
+  complete and are skipped before).
+- Correction of the notes above: `review-loop-figures` does have a test (`test/bin/review-loop-figures.test.ts`); it
+  was run with the other touched scripts' tests (19 files, 154 tests green), `npm run -s typecheck` (no `dist/`) and
+  `npm run -s lint` green after the fix. The outputs' byte-for-byte comparison was not redone after this commit: the
+  changes are types, guards that fire on malformed input, and the removed usage defaults of a schema-required field.
+- A re-review of this fix's diff only, by an independent agent, is still to be done.
+
 - **Not run, diff read:** `release-watch` and `check-external-links` call the network, `wingfoil-sync` reads another
   repository. Their changes are types, the load of `dist/` and a named constant.
