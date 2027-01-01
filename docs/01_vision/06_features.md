@@ -1,7 +1,7 @@
 # Features — WingFoil Benchmark
 
-**Version:** 1.12
-**Date:** 2026-12-29
+**Version:** 1.13
+**Date:** 2026-12-31
 **Status:** Approved
 **Traces to:** [05_journeys.md](05_journeys.md), [03_is-isnot.md](03_is-isnot.md); input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md)
 
@@ -92,7 +92,7 @@ phase. The IDs below are the candidates from the brief.
 | F6.3 | S3 — Multi-session evolution, with a change request that contradicts an earlier decision | F Knowledge & Continuity | H | M | M |
 | F6.4 | S4 — Fictional domain with consistent invented rules (v0.4, W22, G-F): a domain invented for the benchmark, its rules only in the hold-out; later steps depend on rules and decisions recorded by earlier fresh sessions, with facts injected that cannot be inferred and one step where a recorded decision goes stale and has to be revised explicitly; answers Q-F1 and Q-F2 | F Knowledge & Continuity | H | M | M |
 | F6.5 | S5 — Spec authoring from an ambiguous stakeholder interview (v0.4, W23, G-A; amended in 1.9): a fixed interview transcript written for the benchmark, with deliberate ambiguities; the answers to the agent's clarifying questions are a fixed file, so that no second model takes part in a run; both in the hold-out (T5); the oracle is a held-out list of the expected requirements and of the ambiguities to flag, judged by F4.6; answers Q-A1 and Q-A2 | A Inception & Specification | M | M | **H** |
-| F6.6 | S6 — Plan, then execute the plan in another session | B Planning & Management | M | H | **H** |
+| F6.6 | S6 — Plan, then execute the plan in another session (v0.4, W24, G-B; amended in 1.13): one fresh session plans from requirements that only it receives, and three fresh sessions each carry out one part of the plan, asked only to carry it out; the scenario's domain is invented for the benchmark and held out (T5, T13); the measure is hidden tests on each result and the cost, with no judge of the plan; answers Q-B1 | B Planning & Management | M | H | **H** |
 | F6.7 | S7 — Legacy refactoring under characterization tests (v0.4, W22, G-D): a legacy codebase written for the benchmark and kept in the hold-out; shipped characterization tests plus hidden tests that catch the regressions the shipped ones miss; a regression rate per step; answers Q-D1 to Q-D3 | D Maintenance & Quality | M | M | L |
 | F6.8 | S8 — Directive compliance across steps | E Governance & Compliance | M | L | M |
 | F6.9 | S9 — Parallel agents on overlapping tasks | G Collaboration | L | H | **H** |
@@ -243,3 +243,12 @@ phase. The IDs below are the candidates from the brief.
     measured it, not S5's spike, which closed on an estimate. Source:
     [task-221](../memory/task/task-221-s5-s-judge-calibrated-on-ten-dry-runs-the-approver-rated.md)
     (experiment design 1.25).
+
+18. **Amendment 1.13 (v0.4, W24, 2026-12-31) — F6.6 shaped.** The approver's four choices of 2026-12-30 at task-225's
+    decisions: the executors receive only the request to carry out the plan, the requirements going to the planning
+    session alone, so that what the plan leaves in the repository is the only bridge; one session plans and three
+    execute, so that the score also says whether the plan survives being picked up again; the measure is hidden tests
+    on the result and the cost, with no judge of the plan's quality; the domain is invented for the benchmark and held
+    out, as S4's (T5, T13). Spec Kit's strength stays named (workflow orchestration). Source:
+    [task-225](../memory/task/task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance.md)
+    (experiment design 1.27, requirements 1.87).

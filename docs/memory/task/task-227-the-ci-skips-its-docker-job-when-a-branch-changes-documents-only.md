@@ -2,7 +2,7 @@
 id: task-227-the-ci-skips-its-docker-job-when-a-branch-changes-documents-only
 type: task
 title: "The CI skips its docker job when a branch changes documents only"
-status: backlog
+status: in-progress
 release: v0.4
 wave: W24
 features: []
@@ -74,3 +74,22 @@ Skipping a stage of the `suites` job; caching images; the runner's files (`scrip
   builds first.
 
 ## Execution notes
+
+**Build (developer), on `task/task-227-…`, three commits in the worktree.**
+
+- Red first: `test/unit/scripts/docker-needed.test.ts` (criterion 1), the new cases of
+  `test/unit/docs/ci-workflow.test.ts` (criteria 2 and 4) and `test/unit/docs/docker-reads-no-docs.test.ts`
+  (criterion 3) failed before the code (`npm run test -- <the three files>`: 11 failed of 19).
+- Code: `scripts/docker-needed.sh <base> <head>` (merge base, `git diff --name-only --no-renames -z`; first line `no` or
+  `yes`, second the reason; every failure of git answers `yes`). `.github/workflows/ci.yml`: the step `docker-needed` of
+  `suites` after the checkout, on a push to a branch other than `main` only, writes the job output `docker` and the
+  run's summary; the `docker` job has `if: needs.suites.outputs.docker != 'no'`. No `paths` and no `paths-ignore`.
+- Criterion 3 reads this repository through `repoPath(`, `REPO_ROOT` or a relative path up to it: the fixture run's own
+  `docs/` in `test/docker/run.test.ts` is not this repository's, and the test says so.
+- Criterion 5: one sentence each in rule 5 of `.wingfoil/directives/custom/code-review.md`, `docs/pack-deviations.md`
+  and the comment of `live_checks` in `config/runner.yaml`. `scripts/full-suites.sh` and its gate are untouched.
+- Checks run: `npm run test -- test/unit/scripts/docker-needed.test.ts test/unit/docs/ci-workflow.test.ts
+test/unit/docs/docker-reads-no-docs.test.ts` green (19 tests); `npm test` green; `npm run -s lint`, `npm run -s
+typecheck` and `bash scripts/pre-review.sh main` green.
+- Left for the review and the approver: the CI green on this branch (it changes files outside `docs/`, so both jobs
+  run), and the skip shown on GitHub on the first branch of documents after this task (criterion 6).

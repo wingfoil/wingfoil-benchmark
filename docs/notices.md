@@ -8,10 +8,28 @@ runner's home; a notice is never edited by hand.
 
 <!-- runner:open -->
 
+## Closed
+
+<!-- runner:closed -->
+
+<!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts -->
+### N-161 · 2027-01-01 · trunk:task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts
+
+- **Status:** closed 2027-01-01T22:35:42Z — the approver ruled the gate
+- **Kind:** gate
+- **Opened:** 2027-01-01T20:53:53Z
+- **Line:** trunk
+- **Element:** trunk:task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts
+- **Reason:** work-item.approve@task:task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts waits for the approver
+- **Ready:** yes
+- **Head:** 4a8670a9
+- **Evidence:** run task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts/review/2 completed
+- **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-161 --reason 'Approved work-item.approve@task:task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts at 4a8670a9: run task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts/review/2 completed'`
+
 <!-- key:gate-trunk-plan-006-release-v0.4-work-item.approve@task:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance -->
 ### N-160 · 2027-01-01 · trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance
 
-- **Status:** open
+- **Status:** closed 2027-01-01T19:01:59Z — the approver ruled the gate
 - **Kind:** gate
 - **Opened:** 2027-01-01T17:07:44Z
 - **Line:** trunk
@@ -21,10 +39,6 @@ runner's home; a notice is never edited by hand.
 - **Head:** 737bf692
 - **Evidence:** run task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance/review/7 completed
 - **Unblock:** `cd <runner home> && node scripts/runner/gate.mjs --line trunk N-160 --reason 'Approved work-item.approve@task:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance at 737bf692: run task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance/review/7 completed'`
-
-## Closed
-
-<!-- runner:closed -->
 
 <!-- key:halt-trunk-rejected-task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance -->
 ### N-159 · 2027-01-01 · trunk:task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance

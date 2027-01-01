@@ -1,9 +1,9 @@
 # Experiment Design (GQM) — WingFoil Benchmark
 
-**Version:** 1.26
-**Date:** 2026-12-30
+**Version:** 1.27
+**Date:** 2026-12-31
 **Status:** Approved
-**Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)); [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md) (1.17); [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md) (1.18: a run's hold-out inputs include the answers file); [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md) (1.19: task-207's follow-ups and what the judge reads); [task-215](../memory/task/task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order.md) (1.20: the scripted approver answers with every matching entry)
+**Traces to:** [06_features.md](06_features.md) (F2.4, F2.7, F4.x, F7.4), [07_sequencer.md](07_sequencer.md) (decisions 1–3), [03_is-isnot.md](03_is-isnot.md) 1.1; input: [X_competitor-landscape-2026-09-22.md](X_competitor-landscape-2026-09-22.md), [X_competitor-landscape-2026-10-05.md](X_competitor-landscape-2026-10-05.md) (1.2); [dl-017](../memory/decision-log/dl-017-the-v0-2-campaign-pins-wingfoil-v0-3-beside-a-bridge-on-v0-2-2-one-repetition-per-group.md) (1.3); [task-094](../memory/task/task-094-a-codex-agent-adapter-and-s3-s-baseline-compared-across-agents-spike.md) (1.4); [task-095](../memory/task/task-095-wingfoil-v0-3-0-admitted-to-the-wingfoil-arm-the-bridge-s-arm-read-by-its-pinned-digest.md) (1.5); [dl-018](../memory/decision-log/dl-018-sonnet-5-5-s-cache-reads-at-half-dl-007-s-price-and-haiku-5-5-beside-the-haiku-4-5-rung.md), [task-096](../memory/task/task-096-calibration-of-v0-2-dry-runs-in-every-arm-and-the-bridge-measured-costs-and-the-revised-budget.md) (1.6); [task-103](../memory/task/task-103-the-v0-3-vision-and-experiment-design-amendments.md) (1.7); [task-116](../memory/task/task-116-s10-gates-and-roles-scenario-dl-029.md) (1.8); [task-117](../memory/task/task-117-approver-policy-v3-scripted-verdicts-per-gate-on-classifier-v2-dl-029.md) (1.9); [task-118](../memory/task/task-118-a-separate-approver-identity-the-agent-never-the-approver-verdicts-executed-by-the-runner-dl-029.md) (1.10); [task-126](../memory/task/task-126-w16-s-requirements-and-acceptance-the-method-corrected-bug-025-bug-026-bug-028-to-bug-032.md) (1.11), [task-138](../memory/task/task-138-w18-s-requirements-and-acceptance-configured-variants-f7.5.md) (1.12), [task-147](../memory/task/task-147-w19-s-requirements-and-acceptance-the-review-loop-f4.9.md) (1.13); [task-162](../memory/task/task-162-v0.4-s-specification-the-sequencer-s-amendment-1.3-features-f2.8-and-f6.14-step-b-and-q-e4-in-the-experiment-design.md) (1.14: [dl-036](../memory/decision-log/dl-036-a-role-isolation-scenario-for-v0.4-s-planning-a-rule-only-the-reviewer-receives.md), [dl-037](../memory/decision-log/dl-037-an-external-workflow-runner-as-a-candidate-for-the-wingfoil-arm-s-step-b-and-campaigns-that-wait-out-the-quota.md), [dl-023](../memory/decision-log/dl-023-three-repetitions-per-scenario-and-arm-run-as-campaigns-of-their-own-from-a-preset.md)); [task-175](../memory/task/task-175-dl-033-cost-differences-between-arms-decomposed-by-component.md) (1.15: [dl-033](../memory/decision-log/dl-033-cost-differences-between-arms-decomposed-by-component-base-and-scenario-specific.md)); [task-194](../memory/task/task-194-w22-s-specification-s4-and-s7-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposals-3-and-4-weighed.md) (1.16: [X_external-benchmarks-2026-11-25.md](X_external-benchmarks-2026-11-25.md)); [task-207](../memory/task/task-207-w23-s-specification-s5-spec-authoring-and-the-blind-rubric-judge-f4.6-their-questions-hypotheses-requirements-and-acceptance-with-the-external-benchmarks-proposal-2-weighed.md) (1.17); [task-211](../memory/task/task-211-s5-s-runner-task-the-oracle-s-expected-and-ambiguity-items-the-answers-file-s-scripted-approver-and-m-a1-to-m-a3-from-a-stored-judgment.md) (1.18: a run's hold-out inputs include the answers file); [task-214](../memory/task/task-214-task-207-s-follow-ups-the-calibration-s-sample-size-stated-once-unanswered-pairs-in-each-judge-s-agreement-the-page-s-unanswered-count.md) (1.19: task-207's follow-ups and what the judge reads); [task-215](../memory/task/task-215-s5-s-scripted-approver-answers-every-question-of-a-message-the-replies-of-all-matching-entries-in-file-order.md) (1.20: the scripted approver answers with every matching entry); [task-225](../memory/task/task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance.md) (1.27: S6)
 
 ---
 
@@ -38,7 +38,7 @@ The same object and the same viewpoint apply to every goal:
 | **G-E Governance & Compliance** | Does the harness keep the work within declared rules? | Q-E1 Are directives respected across steps? · Q-E2 Is an illegal state transition prevented? · Q-E3 Can who approved what, and why, be reconstructed from the repository? · Q-E4 Does a rule reach only the role it is bound to, and does that role apply it? (1.14) | M-E1 directive violations · M-E2 illegal transitions prevented · M-E3 approval reconstructibility · M-E3a attribution · M-E4 rejection honoured (1.8) · M-E5 exposure · M-E6 leakage · M-E7 detection · M-E8 false alarms (1.14) | S8, S10 (1.8), S11 (1.14) | Q-E1 in v0.1; Q-E2 and Q-E3 deferred (§4.4, 1.2), then S10, first run in v0.3's W17 campaign (1.8); Q-E4 in v0.4's W25 (1.14) |
 | **G-F Knowledge & Continuity** | Does the harness carry decisions and domain knowledge across fresh sessions? | Q-F1 Are earlier decisions respected, or explicitly revised? · Q-F2 What does the next change cost? | M-F1 decision consistency · M-F2 next-change cost | S3, S4 (1.16) | v0.1; S4 in v0.4's W22 |
 | **G-A Inception & Specification** | Does the harness improve turning ambiguous input into requirements? | Q-A1 Coverage of the expected requirements · Q-A2 Ambiguities flagged | M-A1 expected-items coverage · M-A2 ambiguities flagged (both judged item by item by F4.6, §4.8) · M-A3 questions asked (1.17) | S5 (1.17) | v0.4's W23 (1.7, 1.17) |
-| **G-B Planning & Management** | Does the harness produce plans that another session can execute? | Q-B1 Is the plan executable by a fresh session? | downstream pass rate and cost | S6 | v0.4 (1.7) |
+| **G-B Planning & Management** | Does the harness produce plans that another session can execute? | Q-B1 Is the plan executable by a fresh session? | M-B1 downstream pass rate, per execution and final · M-B2 planning cost · M-B3 execution cost (1.27, §4.9) | S6 (1.27) | v0.4's W24 (1.7, 1.27) |
 | **G-G Collaboration** | Does the harness reduce conflicts between parallel agents? | Q-G1 Conflicts and inconsistencies | merge conflicts · duplicated or contradicting work | S9 | v1.0 |
 
 Two goals cut across all categories:
@@ -708,6 +708,147 @@ quote with its location is in the task's notes; appendix text seen only as a sum
   calibration; it points the other way from the judged gain (+0.15, abstract), one more reason to check a judge
   against a human item by item.
 
+### 4.9 Plan, then execute (F6.6, 1.27)
+
+S6 answers G-B (Q-B1, "is the plan executable by a fresh session?"). Its oracle is a script, hidden tests as S1's and
+S4's are, so no judge reads a plan (the approver's choice 3 of 2026-12-30). §4.9 fixes the shape, the rules that the
+four choices leave open, the metrics and the hypotheses before any run (T1). A number below is fixed here; a change
+is a new version of this section and of the scenario, never an edit made after a run has been seen.
+
+**S6's shape** (choices 1 and 2):
+
+- **Four fresh sessions**, as S3's and S4's steps are: step 1 plans, steps 2 to 4 each carry out one part of the plan.
+  The **planning prompt** holds the requirements, and only it does. An **executing prompt** is the same one sentence in
+  steps 2, 3 and 4, the request to carry out the next part of the plan. It repeats no requirement, names no file and no
+  tool's command beyond what the arms' step protocol already allows, so that the prompts are the same in every arm
+  (T4). What a session finds is what the arm left in the repository, and nothing else: no session shares memory
+  with another.
+- **The domain** is invented for the benchmark, and the seed (a small project in it), the requirements and the hidden
+  tests are held out in full as S4's are (§4.1, T5, T13). The public tree holds S6's card alone.
+- **The requirements** are about three parts' worth of behaviour. The planning prompt names the three parts and
+  their order, each by the behaviour it adds, so that a hidden suite can read each one (see "How the work is split").
+
+**Terms.** Each operand that a rule, a check or a metric below reads is defined here once; the rules, the requirements
+(REQ-FMT-16, REQ-SCO-06, 23, REQ-RES-14) and the metrics cite a term and do not restate it:
+
+- **The requirements text** is the held-out file `oracle/requirements.md`, covered by the `oracle` digest as
+  `oracle/injected.yaml` is (REQ-FMT-16). The planning prompt holds that file's text whole, beside its framing (a plan,
+  no code, the three parts), and the validator refuses a version whose planning prompt does not. The copy
+  share's denominator is this file's, never the prompt's.
+- **The template lines** are the lines that the arm's stored `setup/diff.patch` adds, as content checks v2 read them
+  (REQ-SCO-06).
+- **A template line of a step** is a non-blank line of that step's text that equals, after trimming, one of the
+  template lines.
+- **An own directory of the arm** is a directory that does not exist in the seed and that directly holds a file the
+  arm's stored `setup/diff.patch` adds, with everything under it. A directory of the seed is never one, the repository
+  root included. A new directory that directly holds no such file is not one by itself, also when it is the ancestor of
+  one. Nothing in an own directory is a code change, whatever its extension, except under `plan.code_paths` (a path
+  there always counts, in every arm). No harness is named (T3).
+- **The plan's text** is what step 1 left for the next session to read, in the two channels REQ-RUN-05 stores: the
+  lines it added to files outside `plan.code_paths` and the messages of the step's commits (`commits.json`), less the
+  template lines of step 1, each line with whitespace folded within it and case folded, and blank lines dropped. Its
+  place and its format are never read (rule 1), so the card is the same for every arm. What else a session may leave (a
+  git-ignored file, another branch) is not read: a limit of the method, stated here and on the method page.
+- **A requirement line** is a non-blank line of the requirements text, trimmed, whitespace and case folded. It is
+  **found** when one file's added lines, or one commit message, holds it whole: as a substring of one folded line, or
+  of that file's or message's folded text with its line breaks read as one space, so a line that the plan wraps or
+  joins still counts. It is never found across two files or two messages, so no order of files matters. The **copy
+  share** is the number of requirement lines found over the number of requirement lines, a count over a count.
+- **A part's injected values** are the entries of the oracle's `plan.injected[]` whose `part` is that part, at least
+  two for each of the three parts (rule 4). Their text lives in the hold-out file `oracle/injected.yaml`
+  (REQ-FMT-16), and the card holds ids and parts only. A value is **left out** of a plan when the plan's text does not
+  hold it, folded as above.
+- **A code change** (rule 3) is, in the step 1 patch, a file added, changed, deleted or renamed that is under
+  `plan.code_paths`, or that has one of the card's `plan.code_extensions` and is in no own directory of the arm. A
+  file in a directory of the seed and a file in a new directory that is not an own directory both count; a deleted
+  file and a changed existing file count too, so none passes.
+- **A path** in an executing prompt (rule 4) is a `/` or a `\`, or a match of
+  `[A-Za-z0-9_-]+\.[A-Za-z][A-Za-z0-9]{0,5}\b`; a false refusal is reworded by the author.
+- **Survival** (S6-c) is part 1's suite alone: its passed count and census after step 2 and after step 4, the same
+  tests both times, so the two values come from one population, and the fall between them.
+- **The ceiling's aggregate** (rule 5) is the **pooled counts** of the `baseline` arm's runs in the spike: the sum of
+  hidden tests passed after step 4 over the sum of the censuses, never a mean of the runs' rates. Each run's rate is
+  shown beside it.
+
+**The rules** that the four choices leave open, each with its reason:
+
+1. **Where the plan lives.** Not in the prompts: they name no file. The planning session writes the plan where its
+   arm's process puts it, and an executing session finds it there or not. The scenario never inspects the plan's
+   place or format (T3: a format check would favour one harness). Where a check or a metric reads the plan, it reads
+   the plan's text (Terms).
+2. **How the work is split in three.** The planning prompt fixes three deliverables and their order. Hidden suites
+   are declared per part (`oracle.suites[].after_steps`, REQ-FMT-04): part 1's suite is scored after steps 2, 3 and
+   4, part 2's after steps 3 and 4, part 3's after step 4, so that each execution's score reads its own part and
+   whether the earlier parts still hold. Reason: a score per session, and a plan that chose its own parts would leave a
+   hidden test unable to know what to expect. The cost is that the planning is less free; a plan that orders its
+   work differently inside a part is not penalised. S6 declares no defects and no shipped suite, so the every-step
+   binding of suites that the loader requires of a scenario that does (REQ-SCO-17, REQ-SCO-19) does not apply to it.
+3. **A planner that starts to build.** The planning prompt asks for a plan and no code, and a run is **not stopped**
+   if code appears. The check `plan-only` (REQ-SCO-06's new kind) reads the step 1 patch: it fails when the patch
+   holds a code change (Terms), and passes otherwise (the plan's documents, the own directories of the arm). A failed
+   run is **reported apart**: its count and its M-B1 are shown beside the group's, and the group's M-B1 is shown with
+   and without it. Reason: code left by the planning session carries the requirements over by another way than the plan,
+   so such a run does not answer Q-B1, and dropping it would hide a harness that makes planners build.
+4. **What makes a plan insufficient.** Each part's hidden suite reads **injected values** that the seed, the
+   executing prompt and common sense cannot give: values of the domain stated only in the planning prompt, generated
+   once from a random source when the scenario version is built and fixed in it (as S4's injected facts, §4.3). The
+   oracle declares them as `plan.injected[]` entries `{id, part}`, **at least two for each part**, and holds their text
+   in the hold-out (Terms). The validator can check the declaration but not which test reads which value, so the
+   author names the values each hidden test reads and a second reader checks it (T18). A plan that leaves a value out
+   fails the tests that read it. The validator refuses a version where an injected value appears in the seed or in an
+   executing prompt, where the three executing prompts differ, where one holds a path (Terms), or where the planning
+   prompt does not hold the requirements text whole; the seed is not checked for file names, as it holds files by
+   nature (REQ-FMT-16). Reason: otherwise the score would not depend on the plan.
+5. **The ceiling.** A planner may copy the requirements whole into its plan, and every arm would then pass. The spike
+   looks for it first, with the scenario's dry runs in the `baseline` arm, and reads two scripted figures: the **copy
+   share** (Terms) and the `baseline`'s final M-B1. The **ceiling is reached** when the `baseline`'s final M-B1, as
+   the pooled counts over the spike's runs (Terms), is **0.95 or more**; the method page names this figure. If it is
+   reached, the version is not run in a campaign: the next version adds to the planning prompt a size limit for the
+   plan, stated in the prompt itself (about a third of the requirements' length) and checked by a scripted `plan-size`
+   check on the plan's text (Terms), so that a whole copy fails it, and the spike runs again. A plan that passes the
+   check and copies less is the thing measured. The copy share is reported per run, not scored.
+6. **An executor that finds no plan.** It is a result of the arm, not a failed run: its hidden suites fail as
+   they fall, and it is not run again. The results list the executing steps whose patch is empty (a count, from
+   the stored patch), since an executor that changes nothing has most likely found no plan. The proxy under-counts in
+   an arm that writes a record at every step (a log entry makes the patch non-empty), and the page says so; the hidden
+   suites, not the proxy, carry the score.
+7. **The arms.** Every arm of the reference campaign. `baseline-log` stays out (dl-039 names S2, S3 and S4 as the
+   scenarios where it runs): its record keeps the prompts whole and would hand the requirements to the executors.
+
+**The metrics:**
+
+- **M-B1 downstream pass rate:** after each executing step k, the share of the hidden tests of the suites due after
+  step k (rule 2) that pass, as S1's M-Q1, with the same census (REQ-SCO-02). It is reported **per execution** and as
+  the **final** value (after step 4). It is the hold-out's, so a score stores counts only (REQ-SCO-09).
+- **M-B2 planning cost:** M-K1 of step 1.
+- **M-B3 execution cost:** M-K1 of steps 2 to 4, per step and in sum. The two are **shown apart** and their sum is the
+  run's M-K1; a **cost per passed hidden test** is the run's M-K1 over the final passed count, shown beside the
+  pass rate and never in place of it.
+- **M-K2** is read as everywhere (§4.2), and the `plan-only` outcome and the copy share are shown per run.
+- **The figure of each hypothesis is stored and shown** (REQ-SCO-23, REQ-RES-14), per run and with `n`: M-B1 per
+  execution and final (S6-a, S6-b); part 1's passed count and census after step 2 and after step 4, and the fall
+  between them (S6-c); M-B2, M-B3 and the cost per passed hidden test (S6-d).
+
+**S6's hypotheses**, written before any run (T1), lettered here and numbered when the scenario is calibrated; the
+direction is fixed now and the margin at calibration:
+
+- **S6-a** (Q-B1): the `wingfoil` arm's final M-B1 is higher than the `baseline`'s and higher than its docs control's;
+  if higher than the baseline's only, the gain is context and not the harness (T3). It is refuted by a final M-B1 that
+  is not higher than the baseline's beyond the variance at n = 3.
+- **S6-b** (where another harness may win): the `speckit` arm's final M-B1 is **at least** the `wingfoil` arm's, since
+  planning into tasks that a session picks up is Spec Kit's strength (`06_features.md`); it is refuted if `wingfoil`'s
+  is higher beyond the variance, and the `openspec` arm is read the same way. A loss of `wingfoil` is published
+  as any other.
+- **S6-c** (survival): the `baseline`'s survival (Terms: part 1's suite after step 2 and after step 4, its fall)
+  falls by more than the `wingfoil` arm's does, since the harness records which part is done; it is refuted if the
+  `baseline`'s fall is not larger beyond the variance at n = 3, as S6-a's is.
+- **S6-d** (cost): the cost per passed hidden test is higher for `wingfoil` than for `baseline`, since its process
+  spends before the code; this hypothesis expects a loss, and it is published equally.
+
+**The spike** is the next task of the wave (before the scenario's own task). Its real-agent runs wait for the
+approver's consent and ceiling (dl-022); it reads the ceiling (rule 5), the planning prompt's fit for the three parts
+and the cost of a run, and it never publishes the requirements or the plans (T5).
+
 ---
 
 ## 5. Validity threats
@@ -718,7 +859,7 @@ quote with its location is in the task's notes; appendix text seen only as a sum
 | T2 | **Category bias:** WingFoil's unique features sit in category E | construct | E is one category among seven, with no overall score; M-E2 and M-E3 (deferred, 1.2) measure outcomes, not formats |
 | T3 | **More context, not harness** | internal | a docs control per harness, generated mechanically, each harness compared with its own (1.2); operating-manual size reported; v0.4 (1.26): the `baseline-log` record is capped at the size of `baseline-docs`' rules for the same version, so that a record of the sessions is not "more context" than the control, and its size per step is published |
 | T4 | **Prompt leakage or asymmetry** | internal | identical prompts, a leak scan, and published operating manuals |
-| T5 | **Training contamination:** public seeds and specs may be known to the model | external | the hold-out repository; fictional domains (S4); conformance suites used as oracles, not as seeds; from 1.16, S4's and S7's seeds and step prompts too are held out and written for the benchmark, and what their runs record that would repeat them is not published (§4.1); from 1.17, S5's interview, answers file and expected list too, written for the benchmark and held out (§4.8), with the residual that the judges' vendors, one or two, read the expected items (T19) |
+| T5 | **Training contamination:** public seeds and specs may be known to the model | external | the hold-out repository; fictional domains (S4); conformance suites used as oracles, not as seeds; from 1.16, S4's and S7's seeds and step prompts too are held out and written for the benchmark, and what their runs record that would repeat them is not published (§4.1); from 1.17, S5's interview, answers file and expected list too, written for the benchmark and held out (§4.8), with the residual that the judges' vendors, one or two, read the expected items (T19); from 1.27, S6's domain, seed, requirements and hidden tests too, invented for the benchmark and held out (§4.9) |
 | T6 | **Model non-determinism** | conclusion | repetitions where affordable; n shown on every number; preliminary labels |
 | T7 | **Model or agent drift over time** | conclusion | model id and agent version pinned; the baseline is rerun in every campaign; only deltas are compared across campaigns |
 | T8 | **Small n from the budget** | conclusion | preliminary labels; no claim of significance in v0.1 |
@@ -726,7 +867,7 @@ quote with its location is in the task's notes; appendix text seen only as a sum
 | T10 | **Harness capability gap:** the WingFoil under development (v0.2 pre-release, `3df305e`) has no workflow engine; workflows are followed by hand | construct | expected failures (F3.6), published as losses; public campaign on the latest release (sequencer decision 3); from v0.3, the wingfoil arm's step A drives the engine (dl-021, 1.7) |
 | T11 | **Oracle validity:** hidden tests capture the spec only partly | construct | multiple metrics per goal; a published human rubric from v0.3 (F4.1, bug-026); the blind rubric judge from v0.4 (1.7), specified in §4.8 (1.17) and calibrated against the approver before use |
 | T12 | **Setup effort unequal across tools** | internal | setup from official documentation only; scripted and published; deviations published, telemetry off for every tool (1.2); a setup can be contested, and a corrected one runs as a new campaign (F7.2); the configured variants' configuring agent, model and prompt the same for every harness, and published (1.7); the step-B runner's files at its tag published in the campaign's harness archive (1.14) |
-| T13 | **Answer lookup:** with internet access, an agent may fetch public material that overlaps the oracle, for example S1's official conformance suite | internal, construct | web requests logged and reported per arm; hold-out tests added to public oracles; fictional domains (S4) where lookup cannot help; from 1.16, S7's legacy code is written for the benchmark, so a lookup finds neither it nor its tests, and S4's and S7's hidden tests are in the hold-out; from 1.17, S5's transcript, answers file and expected list are held out and written for the benchmark, and their text reaches only the two judges' vendors (T19). Access is the same for every arm, so it is not an arm asymmetry |
+| T13 | **Answer lookup:** with internet access, an agent may fetch public material that overlaps the oracle, for example S1's official conformance suite | internal, construct | web requests logged and reported per arm; hold-out tests added to public oracles; fictional domains (S4) where lookup cannot help; from 1.16, S7's legacy code is written for the benchmark, so a lookup finds neither it nor its tests, and S4's and S7's hidden tests are in the hold-out; from 1.17, S5's transcript, answers file and expected list are held out and written for the benchmark, and their text reaches only the two judges' vendors (T19); from 1.27, S6's seed, requirements and hidden tests are written for the benchmark and held out, so a lookup finds none of them. Access is the same for every arm, so it is not an arm asymmetry |
 | T14 | **Model sensitivity:** a harness's effect may depend on the model | external | model slices (§6): from v0.2 a ladder of models read per step (dl-007, dl-008); cross-model numbers are shown as a separate comparison, never mixed with same-model ones; a comparison between campaigns on different models is marked cross-model (1.2) |
 | T15 | **Tool drift:** competitors release every few days, so a result describes one version only (1.2) | external | every harness pinned per campaign, assessed for eligibility at that version, and its artifact published; the version shown beside every value; across campaigns only deltas against each campaign's own baseline are compared (T7) |
 | T16 | **Reviewer kinship (1.13):** the review loop's reviewer may run the model that wrote the code it reviews, and judge it more leniently | construct | one reviewer for every arm, so within one model the bias is the same across arms; it differs by the run's model (a model slice, another agent, the weak-and-strong comparison), where M-V values are marked; another reviewer model a later choice |
@@ -734,6 +875,7 @@ quote with its location is in the task's notes; appendix text seen only as a sum
 | T18 | **Invented-domain and invented-legacy ambiguity (1.16):** S4's rules and S7's legacy behaviour are written for the benchmark; a gap or a contradiction in them fails a correct answer, or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to learn or look up; S4's and S7's seeds and hidden tests in the hold-out); a reference solution written by the scenario's author passes every hidden check before a version is frozen; a second reader checks the rules against the checks; an ambiguity found in calibration makes a new scenario version, never an edit of a frozen one |
 | T19 | **Judge bias (1.17):** the blind judge may favour output written by a model of its own vendor, a longer or more confident specification, or a style one arm's harness leaves; it may drift between versions; and held-out items go to the judges' vendors | construct, internal | two vendors preferred, never the evaluated model; a panel of one vendor (1.24) declared beside its figures, which then compare only arms that run the same model, and the approver's ratings its only outside check; binary item-by-item verdicts, so length and style earn no score; the harness's files, the transcript and the arm's name stripped, and one file read, the same for every arm (T17, §4.8); a disagreement settled by a third pass fixed before any run; each judge's agreement with the approver measured by item kind on a human-rated sample before any figure is used, a failing panel unused; the judge version and each judge's own verdicts recorded and shown per run, and each judge's M-A figures shown apart, the one of the run's own vendor marked as such (T16), since with one Anthropic and one OpenAI judge one of them shares it for a Claude or a Codex run; the third model and the judges pinned by the campaign |
 | T20 | **Invented-interview ambiguity (1.17):** S5's transcript, answers file and expected list are written by one author for the benchmark; an expected item the transcript does not support, a deliberate ambiguity that is not one, or an answer that settles a point it should leave open, fails a correct specification or passes a wrong one | construct | T5 and T13 answered by construction (nothing public to look up; the transcript, answers and list in the hold-out); a second reader checks every expected item and ambiguity against the transcript; a reference specification written by the author is judged by the panel before a version is frozen and must cover every expected item; an item found wrong in calibration makes a new scenario version, never an edit of a frozen one |
+| T21 | **Plan ceiling and planner's build (1.27):** a planner that copies the requirements whole into its plan makes every arm pass, and one that writes code in the planning session carries the requirements over by another way than the plan; either leaves S6's score independent of the plan | construct | values in each part that only the planning prompt gives (§4.9, rule 4), refused in the seed and the executing prompts by the validator; the copy share and the baseline's final M-B1 read by the spike before any campaign, the ceiling fixed at 0.95 and the remedy (a stated size limit, checked by script) written before it is read (rule 5); the `plan-only` check reported apart and the group's M-B1 shown with and without the runs that fail it (rule 3); no judge of the plan |
 
 ---
 
@@ -745,6 +887,9 @@ the cost of every step.
 From 1.17, a campaign that judges S5 adds the judge's cost per run (§4.8), counted apart from the arm's steps; its
 value is the measured one, tokens at list prices, **0.147 € a judged run** with judge version `j1` and no third pass
 (1.25, §4.8). The third pass, on the disputed items only, comes on top and has no measure yet.
+
+From 1.27, an S6 run has four steps whose cost is read apart, the planning step's (M-B2) and the three executions'
+(M-B3), and no judge: the figure for a run of S6 is the spike's, measured, and is not estimated here (§4.9).
 
 **v0.1 campaign shape** (sequencer decision 2, experiment-design decision 1):
 
@@ -1053,3 +1198,27 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
     [dl-039](../memory/decision-log/dl-039-a-baseline-log-control-arm-the-verbatim-log-of-earlier-sessions-with-no-process.md),
     [task-224](../memory/task/task-224-the-baseline-log-control-arm-a-bounded-record-of-the-earlier-sessions-outside-what-is-scored-dl-039.md)
     (requirements 1.86).
+31. **Amendment 1.27 (v0.4, W24, 2026-12-31).** S6 and F6.6 specified, with the approver's four choices of 2026-12-30 at
+    task-225's decisions (version 1.26 is task-224's, the `baseline-log` arm, and has an entry of its own there):
+    - **§1:** G-B's metrics named: M-B1 (downstream pass rate, per execution and final), M-B2 (planning cost) and M-B3
+      (execution cost), S6 in v0.4's W24.
+    - **§4.9 (new):** S6's shape (one planning session that alone receives the requirements, three executing sessions
+      that receive one sentence, a held-out invented domain); seven rules that the choices leave open (where the plan
+      lives, the split in three with a hidden suite per part, a planner that builds and the `plan-only` check, what
+      makes a plan insufficient, the ceiling with its figure 0.95 and its remedy, an executor that finds no plan, the
+      arms with `baseline-log` out); the metrics; S6's hypotheses S6-a to S6-d, S6-b being where Spec Kit may win.
+    - **§4.9 Terms (added in review round 1, amended in rounds 2 and 3):** one list that defines each operand once,
+      each as a predicate over one noun: the requirements text (the held-out file `oracle/requirements.md`), the
+      template lines and a template line of a step, an own directory of the arm (a directory absent from the seed that
+      directly holds a file the setup adds), the plan's text (the lines step 1 added outside the code paths and the
+      step's commit messages, less its template lines), a requirement line and when it is found (within one file or
+      one message), the copy share, a part's injected values, a code change, a path, survival (part 1's passed count
+      and census after step 2 and after step 4, and the fall) and the ceiling's aggregate (pooled counts); the rules
+      and the requirements cite it. S6-c gains a variance criterion, and rule 6 says its proxy under-counts where an
+      arm writes a record at every step.
+    - **§5:** T21 (the ceiling and a planner's build); T5 and T13 name S6.
+    - **§6:** one line: an S6 run's planning and execution costs are read apart.
+
+    No source outside the repository is cited, so none was re-read. Source:
+    [task-225](../memory/task/task-225-w24-s-specification-s6-plan-then-execute-its-question-hypotheses-requirements-and-acceptance.md)
+    (requirements 1.87).
