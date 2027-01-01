@@ -735,14 +735,18 @@ is a new version of this section and of the scenario, never an edit made after a
   `oracle/injected.yaml` is (REQ-FMT-16). The planning prompt holds that file's text whole, beside its framing (a plan,
   no code, the three parts), and the validator refuses a version whose planning prompt does not. Every denominator
   below is this file's, never the prompt's.
-- **The setup's template lines** are the lines that the arm's stored `setup/diff.patch` adds, as content checks v2 read
-  them (REQ-SCO-06): a non-blank line of a step's text that equals, after trimming, one of them.
-- **The arm's own directories** are each directory that holds a file the arm's stored `setup/diff.patch` adds and that
-  the seed does not have, with everything under it. Nothing in them is a code change, whatever its extension, except
-  under `plan.code_paths` (a path there always counts, in every arm). No harness is named (T3).
+- **The template lines** are the lines that the arm's stored `setup/diff.patch` adds, as content checks v2 read them
+  (REQ-SCO-06).
+- **A template line of a step** is a non-blank line of that step's text that equals, after trimming, one of the
+  template lines.
+- **An own directory of the arm** is a directory that does not exist in the seed and that directly holds a file the
+  arm's stored `setup/diff.patch` adds, with everything under it. A directory of the seed, the repository root
+  included, is never one, and neither is an ancestor of a directory that holds such a file. Nothing in an own
+  directory is a code change, whatever its extension, except under `plan.code_paths` (a path there always counts, in
+  every arm). No harness is named (T3).
 - **The plan's text** is what step 1 left for the next session to read, in the two channels REQ-RUN-05 stores: the
   lines it added to files outside `plan.code_paths` and the messages of the step's commits (`commits.json`), less the
-  setup's template lines, each line with whitespace folded within it and case folded, and blank lines dropped. Its
+  template lines of step 1, each line with whitespace folded within it and case folded, and blank lines dropped. Its
   place and its format are never read (rule 1), so the card is the same for every arm. What else a session may leave (a
   git-ignored file, another branch) is not read: a limit of the method, stated here and on the method page.
 - **A requirement line** is a non-blank line of the requirements text, trimmed, whitespace and case folded. It is
@@ -754,10 +758,10 @@ is a new version of this section and of the scenario, never an edit made after a
   two for each of the three parts (rule 4). Their text lives in the hold-out file `oracle/injected.yaml`
   (REQ-FMT-16), and the card holds ids and parts only. A value is **left out** of a plan when the plan's text does not
   hold it, folded as above.
-- **A code change** (rule 3) is, in the step 1 patch, a file added, changed, deleted or renamed under
-  `plan.code_paths`, or anywhere else outside the arm's own directories when its extension is one of the card's
-  `plan.code_extensions`. A deleted file, a changed existing file and code written outside the seed's directories all
-  count, so none passes.
+- **A code change** (rule 3) is, in the step 1 patch, a file added, changed, deleted or renamed that is under
+  `plan.code_paths`, or that has one of the card's `plan.code_extensions` and is in no own directory of the arm. A
+  file in a directory of the seed and a file in a new directory that is not an own directory both count; a deleted
+  file and a changed existing file count too, so none passes.
 - **A path** in an executing prompt (rule 4) is a `/` or a `\`, or a match of
   `[A-Za-z0-9_-]+\.[A-Za-z][A-Za-z0-9]{0,5}\b`; a false refusal is reworded by the author.
 - **Survival** (S6-c) is part 1's suite alone: its passed count and census after step 2 and after step 4, the same
@@ -781,9 +785,9 @@ is a new version of this section and of the scenario, never an edit made after a
    binding of suites that the loader requires of a scenario that does (REQ-SCO-17, REQ-SCO-19) does not apply to it.
 3. **A planner that starts to build.** The planning prompt asks for a plan and no code, and a run is **not stopped**
    if code appears. The check `plan-only` (REQ-SCO-06's new kind) reads the step 1 patch: it fails when the patch
-   holds a code change (Terms), and passes otherwise (the plan's documents, the arm's own directories). A failed run is
-   **reported apart**: its count and its M-B1 are shown beside the group's, and the group's M-B1 is shown with and
-   without it. Reason: code left by the planning session carries the requirements over by another way than the plan,
+   holds a code change (Terms), and passes otherwise (the plan's documents, the own directories of the arm). A failed
+   run is **reported apart**: its count and its M-B1 are shown beside the group's, and the group's M-B1 is shown with
+   and without it. Reason: code left by the planning session carries the requirements over by another way than the plan,
    so such a run does not answer Q-B1, and dropping it would hide a harness that makes planners build.
 4. **What makes a plan insufficient.** Each part's hidden suite reads **injected values** that the seed, the
    executing prompt and common sense cannot give: values of the domain stated only in the planning prompt, generated
@@ -1204,12 +1208,14 @@ The 30 € target above did not hold, and stays as the record of v0.1's plan.
       lives, the split in three with a hidden suite per part, a planner that builds and the `plan-only` check, what
       makes a plan insufficient, the ceiling with its figure 0.95 and its remedy, an executor that finds no plan, the
       arms with `baseline-log` out); the metrics; S6's hypotheses S6-a to S6-d, S6-b being where Spec Kit may win.
-    - **§4.9 Terms (added in review round 1, amended in round 2):** one list that defines each operand once: the
-      requirements text (the held-out file `oracle/requirements.md`), the setup's template lines, the arm's own
-      directories, the plan's text (the lines step 1 added outside the code paths and the step's commit messages, less
-      template lines), a requirement line and when it is found (within one file or one message), the copy share, a
-      part's injected values, a code change, a path, survival (part 1's passed count and census after steps 2 and 4,
-      and the fall) and the ceiling's aggregate (pooled counts); the rules and the requirements cite it. S6-c gains a
+    - **§4.9 Terms (added in review round 1, amended in rounds 2 and 3):** one list that defines each operand once, each
+      as a predicate over one noun: the requirements text (the held-out file `oracle/requirements.md`), the template
+      lines and a template line of a step, an own directory of the arm (a directory absent from the seed that directly
+      holds a file the setup adds), the plan's text (the lines step 1 added outside the code paths and the step's
+      commit messages, less its template lines), a requirement line and when it is found (within one file or one
+      message), the copy share, a part's injected values, a code change, a path, survival (part 1's passed count and
+      census after step 2 and after step 4, and the fall) and the ceiling's aggregate (pooled counts); the rules and
+      the requirements cite it. S6-c gains a
       variance criterion, and rule 6 says its proxy under-counts where an arm writes a record at every step.
     - **§5:** T21 (the ceiling and a planner's build); T5 and T13 name S6.
     - **§6:** one line: an S6 run's planning and execution costs are read apart.
