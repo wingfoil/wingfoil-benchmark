@@ -32,14 +32,14 @@ doubt, runs both jobs.
 
 ## Acceptance criteria
 
-1. **Red-first.** A script, tested in `test/unit/scripts/` on throwaway repositories, answers whether the docker
-   suite is needed for a head against a base. It answers **no** only when there is at least one changed file and every one is
-   under `docs/`. It answers **yes** for: a file outside `docs/`, such as `README.md`, `.wingfoil/` or `site-content/`;
-   a file renamed from outside `docs/` into it, and the reverse; a deleted file outside `docs/`; no change at all; a
-   base that does not exist or shares no history; any failure of git.
+1. **Red-first.** A script, tested in `test/unit/scripts/` on throwaway repositories, answers whether the docker suite
+   is needed for a head against a base. It answers **no** only when there is at least one changed file and every one
+   is under `docs/`. It answers **yes** for: a file outside `docs/`, such as `README.md`, `.wingfoil/` or
+   `site-content/`; a file renamed from outside `docs/` into it, and the reverse; a deleted file outside `docs/`; no
+   change at all; a base that does not exist or shares no history; any failure of git.
 2. **Red-first.** `test/unit/docs/ci-workflow.test.ts`: the `suites` job asks the script after the checkout and gives
-   the answer as its output, and the `docker` job runs unless the answer is **no**. A push to `main` and a run started by
-   hand never ask: they run both. The existing tests of the workflow still hold (the order, the bounds, no secret).
+   the answer as its output, and the `docker` job runs unless the answer is **no**. A push to `main` and a run started
+   by hand never ask: they run both. The existing tests of the workflow still hold (the order, the bounds, no secret).
 3. **Red-first.** A test finds that no file of `test/docker/` names a path of this repository's `docs/`, so that the
    reason for the rule cannot stop being true unseen.
 4. **Characterization.** The workflow still runs on every push it runs on today. It has no `paths` and no
