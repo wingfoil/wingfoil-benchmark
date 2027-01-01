@@ -122,3 +122,16 @@ What was done instead: the script's own tests before and after (`budget-reading`
 
 **Weakness seen, not corrected:** in `ledger-lines`, `costCell(…, record.cost_eur)` in the configuring branch throws on
 `.toFixed` for a record with no `cost_eur`. It is for an element of its own if wanted.
+
+**Before the review (2027-01-01, the approver's session).** Two gaps of the build step, closed on the branch at e8bbc97a:
+
+- **Criterion 2.** At 296c67d4 `npm run typecheck` was red (two errors in `rescore.mjs`): the prettier pass had moved a
+  cast past the member access. e8bbc97a reads the messages through a small function that holds the cast.
+  `bash scripts/pre-review.sh main` is green at e8bbc97a.
+- **Criterion 3, byte for byte.** The scripts at the merge base (65545f76) and on the branch were run in a temporary
+  copy, on the same full results, and their outputs are identical: `approver-corpus`, `budget-reading` (`budget`,
+  `loops`), `configuring-reading`, `dry-run-reading`, `hypotheses-reading`, `ledger-lines` (`configuring`, `dry-runs`,
+  `campaign`), `rescore` (again after e8bbc97a), `review-loop-figures`, `step-a-reading` and `token-breakdown` (the last
+  two also with `--markdown`).
+- **Not run, diff read:** `release-watch` and `check-external-links` call the network, `wingfoil-sync` reads another
+  repository. Their changes are types, the load of `dist/` and a named constant.
