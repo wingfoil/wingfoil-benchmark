@@ -176,6 +176,18 @@ function whereOf(step) {
 }
 
 /**
+ * The messages of the commits of step `number` (two digits), from its record.
+ * @param {Run} run
+ * @param {string} number
+ */
+function commitMessages(run, number) {
+  const commits = /** @type {{ messages: string[] }} */ (
+    json(join(run.runDir, 'steps', number, 'commits.json'))
+  );
+  return commits.messages;
+}
+
+/**
  * The words v1 matched where it passed, one per group: the first of each group's substrings found in that file's added
  * lines or that commit message; nothing when v1 failed.
  * @param {Run} run
@@ -193,9 +205,7 @@ function v1Words(run, n, v1, check) {
     'file' in matched
       ? (addedText(readFileSync(join(run.runDir, 'steps', number, 'diff.patch'), 'utf8')).get(matched.file) ??
         '')
-      : /** @type {{ messages: string[] }} */ (
-          json(join(run.runDir, 'steps', number, 'commits.json')).messages[matched.commit - 1] ?? ''
-        );
+      : (commitMessages(run, number)[matched.commit - 1] ?? '');
   const folded = foldText(text);
   return check.patterns
     .map((group) => group.find((pattern) => folded.includes(foldText(pattern))) ?? '?')
