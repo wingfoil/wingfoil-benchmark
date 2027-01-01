@@ -193,8 +193,9 @@ function v1Words(run, n, v1, check) {
     'file' in matched
       ? (addedText(readFileSync(join(run.runDir, 'steps', number, 'diff.patch'), 'utf8')).get(matched.file) ??
         '')
-      : (/** @type {{ messages: string[] }} */ (json(join(run.runDir, 'steps', number, 'commits.json')))
-          .messages[matched.commit - 1] ?? '');
+      : /** @type {{ messages: string[] }} */ (
+          json(join(run.runDir, 'steps', number, 'commits.json')).messages[matched.commit - 1] ?? ''
+        );
   const folded = foldText(text);
   return check.patterns
     .map((group) => group.find((pattern) => folded.includes(foldText(pattern))) ?? '?')
