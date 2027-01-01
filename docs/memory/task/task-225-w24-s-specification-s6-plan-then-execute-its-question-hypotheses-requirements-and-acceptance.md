@@ -114,3 +114,39 @@ The four decisions leave these points open. The specification settles each one, 
 - **Points the approver may rule on.** Rule 2 fixes the three parts in the planning prompt (a score per session) and not
   a free split. Rule 3 reports a planner that builds apart and never stops the run. Both follow the Design's reasons.
 
+
+**Ruling on review 2 (N-157, 2026-12-31): proposed in the approver's session on 2027-01-01, in force once the approver
+resumes the line.** Review 1's findings are resolved. This ruling settles review 2's and closes the task's scope. Each
+term below is written once, in experiment design 1.27 §4.9's Terms, and the REQ rows and Amendment 1.87 cite it.
+
+1. **N1: the requirements text is a file.** The held-out requirements are `oracle/requirements.md`, covered by the
+   `oracle` digest as `oracle/injected.yaml` is. The planning prompt holds that file's text whole, beside its framing
+   (a plan, no code, the three parts). The copy share's denominator is the file's requirement lines, never the prompt's.
+   The validator refuses a version whose planning prompt does not hold the text (REQ-FMT-16).
+2. **N2: the arm's own places, by script.** "The arm's own records" becomes **the arm's own directories**: a directory
+   that holds a file the arm's stored `setup/diff.patch` adds and that does not exist in the seed, with everything under
+   it. A file there is no code change, whatever its extension. `plan.code_paths` always counts, in every arm. The rule
+   names no harness (T3). Outside these directories, a file with a `plan.code_extensions` extension is a code change
+   when it is added, changed, deleted or renamed, which settles the nit on changed files too.
+3. **N3: the plan's text includes the commit messages.** It is the lines step 1 added to files outside
+   `plan.code_paths`, less the setup's template lines, and the messages of the step's commits (`commits.json`,
+   REQ-RUN-05), as content checks v2 read both. What else a session may leave, such as a git-ignored file or another
+   branch, is not read: a limit stated in §4.9 and on the method page. Rule 1 cites the term and does not restate it.
+4. **N4: each hypothesis has a stored figure.** `aggregate.json` stores, per run and with `n`: M-B1 per execution and
+   final (S6-a, S6-b); part 1's passed count and census after step 2 and after step 4, and the fall between the two
+   (S6-c); M-B2, M-B3 and the cost per passed hidden test (S6-d). REQ-RES-14's page shows each of them. REQ-SCO-23 and
+   REQ-RES-14 say so.
+5. **The nits.** A requirement line is found within one file or one commit message, never across two, so no order of
+   files matters. A path in an executing prompt is a `/` or a `\`, or a match of
+   `[A-Za-z0-9_-]+\.[A-Za-z][A-Za-z0-9]{0,5}\b`; a false refusal is reworded by the author. The template lines are the
+   lines the setup added. Terms cites `oracle/injected.yaml`. REQ-RES-14's row says "the count of". Entry 31 lists
+   §4.9 before its Terms, Amendment 1.87 gains a note on the review rounds, and the lines this task added are wrapped
+   to 120.
+6. **The branch already holds `main`** (task-224's 1.86 and 1.26), merged in the approver's session on 2027-01-01. The
+   versions stay 1.87 and 1.27.
+7. **The next review** reads the change against points 1 to 5. It rejects for a blocker, for a point not met, or for a
+   defect that makes a score or a published statement wrong. Anything else it finds is listed in these notes for the
+   approver to read at the gate, and does not open another round: S6's runner task can still refine a term by an
+   amendment before any run.
+
+Nothing else is added to the task.
