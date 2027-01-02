@@ -2,7 +2,7 @@
 id: bug-073-the-typecheck-covers-5-of-the-34-files-in-scripts-so-a-type-error-in-the-others-is-seen-by-no-gate
 type: bug
 title: "The typecheck covers 5 of the 34 files in scripts/, so a type error in the others is seen by no gate"
-status: approved
+status: fixed
 fixed_by: task-226-fix-bug-073-the-typecheck-reads-this-repository-s-own-scripts
 tags: ["v0.4","review-practice","ci"]
 ---
