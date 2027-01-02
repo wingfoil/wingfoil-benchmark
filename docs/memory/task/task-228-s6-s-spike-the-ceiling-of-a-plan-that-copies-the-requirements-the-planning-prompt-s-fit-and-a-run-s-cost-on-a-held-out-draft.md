@@ -75,9 +75,9 @@ the final content, its page and its hypotheses' margins (S6's content task and t
      here). For every `wingfoil` command: declared vs observed behaviour. -->
 
 **The draft (2027-01-01, the approver's session), criteria 1 and 2. No agent, no spend.** The draft of S6@1.0 is in the
-hold-out (one local commit): a small seed with its own tests, the requirements text (62 lines), four prompts, eleven
+hold-out (one local commit): a small seed with its own tests, the requirements text (63 lines), four prompts, eleven
 injected values V1 to V11 (three in part 1, four in part 2, four in part 3) and one suite for each part. The approver
-has not read it yet.
+read it and accepted it as written on 2027-01-02, the planning prompt's silence below included.
 
 - **The suites**, run as scoring runs them (the tsx loader, `--test-concurrency=1`) in a scratch directory:
 
